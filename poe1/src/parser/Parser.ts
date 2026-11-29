@@ -1147,11 +1147,14 @@ function parseEldritchItem (section: string[]): void {
 function parseSynthesised (section: string[], item: ParserState) {
   if (section.length === 1) {
     if (section[0] === _$.SECTION_SYNTHESISED) {
+      // exile-appraiser: 命運卡「冒險犯難」的獎勵段也是「追憶之物」(issue #79),名稱對不上就不是追憶物品
+      const match = _$.ITEM_SYNTHESISED.exec(item.baseType ?? item.name)
+      if (!match) return 'SECTION_SKIPPED'
       item.isSynthesised = true
       if (item.baseType) {
-        item.baseType = _$.ITEM_SYNTHESISED.exec(item.baseType)![1]
+        item.baseType = match[1]
       } else {
-        item.name = _$.ITEM_SYNTHESISED.exec(item.name)![1]
+        item.name = match[1]
       }
       return 'SECTION_PARSED'
     }
