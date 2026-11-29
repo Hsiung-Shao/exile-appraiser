@@ -17,9 +17,10 @@ import type { OcrRegion } from '@ipc/types'
 import { rectRecognizer, regionRect } from './capture'
 import { loadLocateIndex } from './locate-data'
 import { selftestOcrLang, textLangFor } from './ocr-lang'
-import { WIN_OCR_SCRIPT } from './script'
+import { MAC_OCR_SCRIPT, WIN_OCR_SCRIPT } from './script'
 import { PanelRegionCache, cacheKey, smartRecognize, type SmartOcrResult } from './strategy'
 import { WinOcr } from './WinOcr'
+import { MacOcr } from './MacOcr'
 
 export { runRuneshapeSelftest } from './runeshape-selftest'
 
@@ -44,7 +45,7 @@ export async function runOcrSelftest (file: string, argv: string[]): Promise<num
   out(`[ocr-selftest] ${file} ${size.width}x${size.height} region=${region ? JSON.stringify(region) : '整張'} → 搜尋範圍 ${search.x},${search.y} ${search.width}x${search.height}`)
   const lang = selftestOcrLang(file, argv)
   const index = await loadLocateIndex(__dirname, out, textLangFor(lang))
-  const ocr = new WinOcr(WIN_OCR_SCRIPT, { timeoutMs: 60_000, log: out, lang })
+  const ocr = process.platform === 'darwin' ? new MacOcr(MAC_OCR_SCRIPT, { timeoutMs: 60_000, log: out, lang }) : new WinOcr(WIN_OCR_SCRIPT, { timeoutMs: 60_000, log: out, lang })
   const cache = new PanelRegionCache()
   const key = cacheKey({ w: size.width, h: size.height }, { x: 0, y: 0 }, search)
   const print = (label: string, wall: number, res: SmartOcrResult) => {

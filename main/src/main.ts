@@ -28,7 +28,9 @@ import { trayStrings, type TrayLang } from './tray-strings'
 import { Broadcaster, previewHandlers, registerIpc, type HandlerCtx, type HandlerTable } from './host-handlers'
 import { startPreviewServer, type PreviewServer } from './preview-server'
 import { WinOcr } from './ocr/WinOcr'
-import { WIN_OCR_SCRIPT } from './ocr/script'
+import { MacOcr } from './ocr/MacOcr'
+import { MAC_OCR_SCRIPT, WIN_OCR_SCRIPT } from './ocr/script'
+import { macScreenPermissionLog } from './ocr/mac-permission'
 import { RevealScan } from './ocr/reveal-scan'
 import { runOcrSelftest, runRuneshapeSelftest } from './ocr/selftest'
 import { loadLocateIndex } from './ocr/locate-data'
@@ -867,7 +869,9 @@ if (!skipStartup) app.whenReady().then(() => {
 
   // WP-S:OCR 常駐 PowerShell 行程(第一次辨識才啟動,閒置 10 分鐘自動結束);褻瀆與符文塑形兩個掃描共用
   // 第 22 步:語言包跟著設定的客戶端語言(`ocr-lang.ts`;PoE2 英文 → en-US、其他 → zh-Hant-TW);host-config 到了才知道,之前掃描本來就不跑
-  const winOcr = new WinOcr(WIN_OCR_SCRIPT, { idleMs: 10 * 60_000 })
+  const winOcr = process.platform === 'darwin' ? new MacOcr(MAC_OCR_SCRIPT, { idleMs: 10 * 60_000 }) : new WinOcr(WIN_OCR_SCRIPT, { idleMs: 10 * 60_000 })
+  // macOS 擷取要螢幕錄製權限,啟動時記一行狀態
+  macScreenPermissionLog()
   /** 兩個掃描的偵測器語言 = WinOcr 目前的語言包(換語言時兩者一起換) */
   const ocrTextLang = () => textLangFor(winOcr.lang)
   /** 第 11 步:設定頁「徽章外觀」的系統字體清單(一次性 PowerShell,成功後快取) */
@@ -894,7 +898,8 @@ if (!skipStartup) app.whenReady().then(() => {
   // 效能修正第 17 步:擷取先用 overlay 原生 screenshot()(只抓 attach 的遊戲 client、同步數十 ms),throw / 尺寸不符 / 全黑才退回 desktopCapturer;
   // 視窗模式沒有 attach 的遊戲視窗(掃描本來就不跑,scanBlock = not-overlay),不傳 screenshot = 一律 desktopCapturer
   const clientCapture = createOverlayClientCapture({
-    screenshot: poeWindow ? () => poeWindow!.screenshot() : undefined,
+    // screenshot() 只有 Windows 實作,其他平台直接走 desktopCapturer
+    screenshot: poeWindow && process.platform === 'win32' ? () => poeWindow!.screenshot() : undefined,
     shotBounds: () => poeWindow?.bounds ?? { x: 0, y: 0, width: 0, height: 0 },
     log: (msg) => { console.log(msg) }
   })
