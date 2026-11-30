@@ -3,6 +3,9 @@
 //               不開 webview、不自動開 DevTools;狀態變化印 log(開發/驗證用)。
 // 第五輪 30.4:`isInteractable` 改成 getter / setter,改變時同步通知 `onInteractableChange`(main 的 overlay 閒置隱藏:
 //               取得焦點前要先把被閒置隱藏的視窗顯示出來,所以 assertOverlayActive 先設旗標再 activateOverlay)。
+// 2026-11-30 macOS:electron-overlay-window 把 overlay 設在 'screen-saver' 視窗層(attach / focus 時 `setAlwaysOnTop(true, 'screen-saver')`),
+//               輸入法的候選字視窗層級比它低 → 在懸浮選單搜尋框打中文時候選字被蓋在 overlay 後面。
+//               可互動期間降到 'floating'(仍在遊戲視窗之上),交還遊戲時恢復 'screen-saver'(`applyLevel`)。Windows 不動。
 import { BrowserWindow, dialog } from 'electron'
 import { OverlayController } from 'electron-overlay-window'
 import type { GameWindow } from './GameWindow'
@@ -19,6 +22,19 @@ export class OverlayWindow {
     if (this._isInteractable === v) return
     this._isInteractable = v
     this.onInteractableChange?.(v)
+    if (process.platform === 'darwin') this.applyLevel()
+  }
+
+  /**
+   * 置頂層級:macOS 可互動時 'floating'(輸入法候選字視窗才浮得上來,見檔頭),其他一律套件的 'screen-saver'。
+   * 視窗再顯示(main.ts裡閒置隱藏的 showInactive)後也要呼叫,否則會被蓋回 'screen-saver'。
+   */
+  applyLevel () {
+    if (this.window.isDestroyed()) return
+    // windows 永遠 'screen-saver'
+    const level = process.platform === 'darwin' && this._isInteractable ? 'floating' : 'screen-saver'
+    this.window.setAlwaysOnTop(true, level)
+    if (process.platform === 'darwin') console.log(`[overlay] macOS 視窗層 → ${level}`)
   }
 
   public wasUsedRecently = true

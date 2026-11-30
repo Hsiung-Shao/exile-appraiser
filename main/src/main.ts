@@ -846,12 +846,13 @@ if (!skipStartup) app.whenReady().then(() => {
   let overlayIdle: OverlayIdleHider | undefined
   if (overlay && poeWindow) {
     const gw = poeWindow
+    const ov = overlay
     const idle = overlayIdle = new OverlayIdleHider({
       win: {
         isVisible: () => !w.isDestroyed() && w.isVisible(),
         hide: () => { if (!w.isDestroyed()) w.hide() },
-        // 同 electron-overlay-window 在遊戲 focus 時的做法
-        showInactive: () => { if (w.isDestroyed()) return; w.showInactive(); w.setAlwaysOnTop(true, 'screen-saver') }
+        // 同 electron-overlay-window 在遊戲 focus 時的做法;層級交給 OverlayWindow(macOS 可互動時是 'floating',其他保持 'screen-saver' 同原本)
+        showInactive: () => { if (w.isDestroyed()) return; w.showInactive(); ov.applyLevel() }
       },
       gameFocused: () => gw.targetHasFocus,
       log: (msg) => { console.log(msg) }
