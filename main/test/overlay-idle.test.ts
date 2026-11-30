@@ -245,7 +245,9 @@ describe('接線守門', () => {
     const src = read('../src/windowing/OverlayWindow.ts')
     // 先通知(閒置隱藏可能 showInactive + screen-saver)再套層級,否則被蓋回去
     expect(src).toMatch(/this\._isInteractable = v[\s\S]*?this\.onInteractableChange\?\.\(v\)\s*\n\s*if \(process\.platform === 'darwin'\) this\.applyLevel\(\)/)
-    expect(src).toContain("const level = process.platform === 'darwin' && this._isInteractable ? 'floating' : 'screen-saver'")
+    // 取得焦點後才降(鎖定查價在面板畫出前就 activateOverlay,全螢幕下會被蓋住)
+    expect(src).toContain("const level = process.platform === 'darwin' && this._isInteractable && this.window.isFocused() ? 'floating' : 'screen-saver'")
+    expect(src).toMatch(/this\.window\.on\('focus', \(\) => \{\s*if \(!this\.isInteractable\) return[\s\S]*?if \(process\.platform === 'darwin'\) this\.applyLevel\(\)\s*\}\)/)
     const main = read('../src/main.ts')
     expect(main).toContain("showInactive: () => { if (w.isDestroyed()) return; w.showInactive(); ov.applyLevel() }")
     expect(main).not.toMatch(/showInactive: \(\) => \{[^}]*setAlwaysOnTop\(true, 'screen-saver'\)/)

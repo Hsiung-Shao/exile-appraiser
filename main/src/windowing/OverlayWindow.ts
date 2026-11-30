@@ -6,6 +6,8 @@
 // 2026-11-30 macOS:electron-overlay-window 把 overlay 設在 'screen-saver' 視窗層(attach / focus 時 `setAlwaysOnTop(true, 'screen-saver')`),
 //               輸入法的候選字視窗層級比它低 → 在懸浮選單搜尋框打中文時候選字被蓋在 overlay 後面。
 //               可互動期間降到 'floating'(仍在遊戲視窗之上),交還遊戲時恢復 'screen-saver'(`applyLevel`)。Windows 不動。
+//               要等 overlay 真的取得焦點(window 'focus')才降:鎖定查價在面板還沒畫出來時就 activateOverlay,
+//               同時降層級會在全螢幕遊戲下被蓋住(快速查價是面板先顯示、游標移開物品面板就直接消失了,所以沒事)。
 import { BrowserWindow, dialog } from 'electron'
 import { OverlayController } from 'electron-overlay-window'
 import type { GameWindow } from './GameWindow'
@@ -32,7 +34,7 @@ export class OverlayWindow {
   applyLevel () {
     if (this.window.isDestroyed()) return
     // windows 永遠 'screen-saver'
-    const level = process.platform === 'darwin' && this._isInteractable ? 'floating' : 'screen-saver'
+    const level = process.platform === 'darwin' && this._isInteractable && this.window.isFocused() ? 'floating' : 'screen-saver'
     this.window.setAlwaysOnTop(true, level)
     if (process.platform === 'darwin') console.log(`[overlay] macOS 視窗層 → ${level}`)
   }
@@ -57,7 +59,12 @@ export class OverlayWindow {
       }, 200)
     })
     // 從別的視窗直接點回自己的面板(不是回遊戲)→ 繼續(審查 2026-11-20 第 2 輪)
-    this.window.on('focus', () => { if (this.isInteractable) this.send('timer-action', 'back') })
+    // macOS:取得焦點後才降到 'floating'(見檔頭)
+    this.window.on('focus', () => {
+      if (!this.isInteractable) return
+      this.send('timer-action', 'back')
+      if (process.platform === 'darwin') this.applyLevel()
+    })
   }
 
   assertOverlayActive = () => {
