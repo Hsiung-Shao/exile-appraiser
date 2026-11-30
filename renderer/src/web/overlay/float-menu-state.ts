@@ -13,3 +13,6 @@ export const floatMenuChip = shallowRef<MenuChip>('all')
 export const floatMenuQuery = shallowRef('')
 /** 鍵盤選取的項目 id(`MenuItem.id`);清單變了找不到 → 視為沒選 */
 export const floatMenuSel = shallowRef<string | null>(null)
+
+/** 2026-11-30 物價追蹤:分類('all' = 全部;分頁每次叫出依有沒有釘選重算,不在這裡) */
+export const floatMenuTrackGroup = shallowRef('all')

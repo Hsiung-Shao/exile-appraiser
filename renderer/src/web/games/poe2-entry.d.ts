@@ -118,6 +118,8 @@ export declare function scheduleDisplayZhPreload (realm: string, later?: (fn: ()
 /** 2026-10-15:懸浮選單限流狀態點(poe2/src/web/price-check/trade/common.ts tradeSession 的子集) */
 export declare function poe2TradeSession (realm: Realm): { limits: { SEARCH: Set<RateLimiter>, EXCHANGE: Set<RateLimiter>, FETCH: Set<RateLimiter> } }
 export declare function parseClipboard (clipboard: string): Result<Poe2ParsedItem, string>
+/** 2026-11-30:懸浮選單物價追蹤 —— 目前資料集 `ITEM_BY_REF(ns, refName)[0]` 的名稱 / 圖示(poe2/src/index.ts) */
+export declare function itemByRef (ns: string, refName: string): { name: string, icon: string } | undefined
 /** 2026-11-09:物品 → poe2db.tw 頁(EE2 `getPoe2dbPath`;poe2/src/web/item-check/poedb.ts) */
 export declare function poe2dbUrl (item: Poe2ParsedItem, language: 'en' | 'cmn-Hant'): string
 /** 2026-11-13:物品 → poe2wiki.net 頁(EE2 `openWiki`;只有英文) */

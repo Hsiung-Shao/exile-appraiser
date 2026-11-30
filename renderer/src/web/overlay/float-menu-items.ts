@@ -3,13 +3,15 @@
  *
  * 選單上可搜尋 / 鍵盤選取的項目攤平成 `MenuItem`,順序 = 畫面順序:自動辨識開關 → 正則書籤 → 工具。
  * 市況列與倉庫本頁價值是資訊列,不在這份清單裡(不能選、不參與搜尋)。
+ * 物價追蹤區(2026-11-30)**參與搜尋**:同一個搜尋框的字由 `FloatMenuPriceTrack.vue` 拿去比對 poe.ninja 快照的物品
+ * 只是那些列不攤平成 `MenuItem`:這份清單沒有 `kind: 'price'` 的項目,物價列也不參與 ↑↓ / Enter 鍵盤選取。
  * 純函式(只 import 型別 + 同目錄),`renderer/test/float-menu-items.test.ts` 測。
  */
 import type { GroupedBookmarks, RegexGame } from '@exile-appraiser/regex'
 import { FLOAT_MENU_TOGGLES, type FloatMenuToggleKey } from './float-menu-geom'
 
-export type MenuKind = 'bookmark' | 'scan' | 'tool'
-/** 篩選膠囊:全部 / 書籤 / 辨識 / 工具 */
+export type MenuKind = 'bookmark' | 'scan' | 'price' | 'tool'
+/** 篩選膠囊:全部 / 書籤 / 辨識 / 物價 / 工具(2026-11-30「物價」= 只看物價追蹤區;選它時這份清單的項目全部濾掉) */
 export type MenuChip = 'all' | MenuKind
 export type MenuTool = 'settings' | 'sheet' | 'dust' | 'timer-toggle' | 'timer-pause' | 'timer-reset'
 
@@ -29,7 +31,7 @@ export interface MenuItem {
   tool?: MenuTool
 }
 
-export const MENU_CHIPS: readonly MenuChip[] = ['all', 'bookmark', 'scan', 'tool']
+export const MENU_CHIPS: readonly MenuChip[] = ['all', 'bookmark', 'scan', 'price', 'tool']
 
 /** 工具列(順序 = 畫面順序) */
 export const MENU_TOOLS: ReadonlyArray<{ tool: MenuTool, label: string }> = [

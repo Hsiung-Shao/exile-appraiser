@@ -5,7 +5,7 @@
  */
 import * as fs from 'node:fs'
 import * as path from 'node:path'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { defineComponent, h, nextTick } from 'vue'
 import { createI18n } from 'vue-i18n'
 import { createNinjaClient, toSnapshot } from '@exile-appraiser/core/ninja'
@@ -15,7 +15,9 @@ import { Host } from '../src/web/background/IPC'
 import { useLeagues } from '../src/web/background/Leagues'
 import { ensureStateLoaded, useRegexStore } from '../src/web/regex/store'
 import FloatMenu from '../src/web/overlay/FloatMenu.vue'
-import { floatMenuChip, floatMenuQuery, floatMenuSection, floatMenuSel } from '../src/web/overlay/float-menu-state'
+import { floatMenuChip, floatMenuQuery, floatMenuSection, floatMenuSel, floatMenuTrackGroup } from '../src/web/overlay/float-menu-state'
+import { usePoeninja } from '../src/web/background/Prices'
+import { normPriceTrack } from '../src/web/overlay/price-track'
 import { stashValue } from '../src/web/overlay/stash-value'
 import { tradeSession } from '@poe1/trade/common'
 import { mount, text, findAll, byAttr, focusedNode, type MiniNode } from './mini-dom'
@@ -64,6 +66,7 @@ function render () {
   return { container, app, errors, warnings, events }
 }
 function reset () {
+  floatMenuTrackGroup.value = 'all'
   floatMenuSection.value = ''
   floatMenuChip.value = 'all'
   floatMenuQuery.value = ''
@@ -89,7 +92,7 @@ beforeAll(async () => {
 }, 120_000)
 
 describe('F7 選單掛載(PoE2)', () => {
-  it('搜尋框聚焦;分組順序 市況 → 倉庫 → 辨識 → 書籤 → 工具;設定 emit settings、✕ emit close', async () => {
+  it('搜尋框聚焦;分組順序 市況 → 倉庫 → 辨識 → 物價追蹤 → 書籤 → 工具;設定 emit settings、✕ emit close', async () => {
     reset()
     const { container, errors, warnings, events, app } = render()
     await settle()
@@ -97,7 +100,7 @@ describe('F7 選單掛載(PoE2)', () => {
     expect(warnings).toEqual([])
     // onMounted 沒 focus → 叫出選單後打字進不了搜尋框
     expect(focusedNode()).toBe(one(container, 'data-menu', 'search'))
-    expect(groups(container)).toEqual(['market', 'stash', 'scan', 'bookmarks', 'tools'])
+    expect(groups(container)).toEqual(['market', 'stash', 'scan', 'price', 'bookmarks', 'tools'])
     const s = text(container)
     for (const w of ['流亡鑑價', '市況', '倉庫本頁價值', '自動辨識', '正則書籤', '工具', '設定', '速查表', '拆粉排行']) expect(s, w).toContain(w)
     // PoE2 倉庫本頁價值淡化並說明只在 PoE1 可用
@@ -230,14 +233,15 @@ describe('F7 選單掛載(PoE2)', () => {
       reset()
       let r = render()
       await settle()
-      let sw = findAll(r.container, byAttr('role', 'switch'))
+      // 物價追蹤開關也是 role=switch → 只看辨識開關(data-toggle)
+      let sw = findAll(r.container, byAttr('data-toggle'))
       expect(sw.map(n => n.attrs['data-toggle'])).toEqual(['revealAutoEnabled', 'runeshapeEnabled'])
       expect(text(r.container)).toContain('自動辨識 · PoE2')
       expect(sw[1].attrs['aria-checked']).toBe('false')
       click(sw[1])
       await settle()
       expect(config.runeshapeEnabled).toBe(true)
-      sw = findAll(r.container, byAttr('role', 'switch'))
+      sw = findAll(r.container, byAttr('data-toggle'))
       expect(sw[1].attrs['aria-checked']).toBe('true')
       expect(text(sw[1])).toContain('開')
       r.app.unmount()
@@ -247,7 +251,7 @@ describe('F7 選單掛載(PoE2)', () => {
       config.stashReadQuantity = true
       r = render()
       await settle()
-      sw = findAll(r.container, byAttr('role', 'switch'))
+      sw = findAll(r.container, byAttr('data-toggle'))
       expect(sw.map(n => n.attrs['data-toggle'])).toEqual(['stashPricesEnabled', 'stashReadQuantity', 'stashShowNames'])
       expect(text(sw[1])).toContain('倉庫價值')
       expect(text(r.container)).toContain('自動辨識 · PoE1')
@@ -310,6 +314,174 @@ describe('F6 市況列', () => {
     expect(ninjaRequests().length).toBe(before)
     expect(errors).toEqual([])
     app.unmount()
+  })
+})
+
+describe('F9 物價追蹤', () => {
+  const ninjaRequests = () => ((globalThis as Record<string, unknown>).__requests as Array<{ url: string }>).filter(r => r.url.includes('poe.ninja'))
+  const trackRows = (c: MiniNode) => findAll(c, byAttr('data-menu', 'track-row'))
+  const keysOf = (c: MiniNode) => trackRows(c).map(n => n.attrs['data-key'] as string)
+  // 開關預設關(使用者裁定);這組測試除了開關那條都在打開的狀態下跑
+  beforeEach(() => { AppConfig().priceTrack.enabled = true })
+  afterAll(() => { AppConfig().priceTrack.enabled = false })
+
+  it('沒有釘選 → 最貴(依價格排);釘選 → 釘選分頁;價格在走勢圖前;全程不上網', async () => {
+    const config = AppConfig()
+    const saved = JSON.parse(JSON.stringify(config.priceTrack))
+    try {
+      // 同 F6:國際服 + 聯盟清單載入後讀 beforeAll 放好的快取(單獨跑這個測試也成立)
+      config.game = 'poe2'
+      await useLeagues().load()
+      await settle()
+      config.priceTrack.poe2.splice(0)
+      config.priceTrack.unit = 'chaos'
+      reset()
+      const before = ninjaRequests().length
+      const { container, errors, app } = render()
+      await settle(60)
+      expect(groups(container)).toContain('price')
+      expect(one(container, 'data-track-tab', 'top').attrs['aria-pressed']).toBe('true')
+      const snap = usePoeninja().snapshot.value!
+      const keys = keysOf(container)
+      expect(keys.length).toBeGreaterThan(3)
+      const chaos = keys.map(k => snap.prices[k].c)
+      expect([...chaos].sort((a, b) => b - a)).toEqual(chaos)
+      // PoE2 單位:自動 / 崇高 / 混沌 / 神聖
+      expect(findAll(container, byAttr('data-track-unit')).map(n => n.attrs['data-track-unit'])).toEqual(['auto', 'exalted', 'chaos', 'div'])
+
+      // 釘第二列 → 寫設定;切到釘選分頁只剩那一列
+      click(findAll(trackRows(container)[1], byAttr('data-action', 'track-pin'))[0])
+      await settle()
+      expect(config.priceTrack.poe2).toEqual([{ key: keys[1] }])
+      click(one(container, 'data-track-tab', 'pinned'))
+      await settle()
+      expect(keysOf(container)).toEqual([keys[1]])
+      expect(text(one(container, 'data-track-tab', 'pinned'))).toContain('1')
+
+      // 釘選合計已刪除(使用者要求):沒有 Σ 鈕 / 合計列 / 數量格
+      expect(byAction(container, 'track-sum')).toEqual([])
+      expect(findAll(container, byAttr('data-menu', 'track-sum'))).toEqual([])
+      expect(findAll(container, byAttr('data-menu', 'track-count'))).toEqual([])
+      // 每列順序:價格 → 漲跌 % → 走勢圖
+      const hit = trackRows(container)[0].children.find(n => n.attrs.class === 'fm-track-hit')!
+      const cells = hit.children.map(n => n.attrs.class)
+      expect(cells.indexOf('fm-track-price')).toBeGreaterThan(-1)
+      expect(cells.indexOf('fm-track-price')).toBeLessThan(cells.indexOf('fm-track-spark'))
+      expect(cells.indexOf('fm-track-change fm-delta num')).toBe(cells.indexOf('fm-track-price') + 1)
+      expect(cells.indexOf('fm-track-spark')).toBe(cells.indexOf('fm-track-change fm-delta num') + 1)
+
+      // 有釘選 → 重新叫出選單預設停在釘選;列不是按鈕(沒有 fm-row hover),只有名稱是倉庫搜尋連結
+      app.unmount()
+      reset()
+      const again = render()
+      await settle(60)
+      expect(one(again.container, 'data-track-tab', 'pinned').attrs['aria-pressed']).toBe('true')
+      expect(keysOf(again.container)).toEqual([keys[1]])
+      const row = trackRows(again.container)[0]
+      expect(findAll(row, (n: MiniNode) => String(n.attrs.class ?? '').split(/\s+/).includes('fm-row'))).toEqual([])
+      expect(findAll(row, byAttr('data-action', 'track-stash-search')).map(n => n.attrs['data-menu'])).toEqual(['track-name'])
+      // 分頁與顯示單位分兩行
+      expect(findAll(one(again.container, 'data-menu', 'track-tabs'), byAttr('data-track-unit'))).toEqual([])
+      expect(findAll(one(again.container, 'data-menu', 'track-units'), byAttr('data-track-unit'))).toHaveLength(4)
+      // 再按圖釘 = 取消
+      click(findAll(trackRows(again.container)[0], byAttr('data-action', 'track-pin'))[0])
+      await settle()
+      expect(config.priceTrack.poe2).toEqual([])
+      expect(findAll(again.container, byAttr('data-menu', 'track-empty'))).toHaveLength(1)
+      expect(ninjaRequests().length).toBe(before)
+      expect(again.errors).toEqual([])
+      again.app.unmount()
+      expect(errors).toEqual([])
+    } finally {
+      config.priceTrack = saved
+    }
+  })
+
+  it('搜尋框也搜物價;沒有符合 → 這區不畫、選單顯示沒有符合;「物價」膠囊只剩這一區', async () => {
+    reset()
+    const { container, errors, app } = render()
+    await settle(60)
+    // 先在「最貴」選一個分類 → 開始搜尋時跳回全部分類
+    click(one(container, 'data-track-tab', 'top'))
+    await settle()
+    call(one(container, 'data-menu', 'track-group'), 'onChange', { target: { value: 'Runes' } })
+    await settle()
+    expect(floatMenuTrackGroup.value).toBe('Runes')
+    call(one(container, 'data-menu', 'search'), 'onInput', { target: { value: 'divine' } })
+    await settle()
+    expect(floatMenuTrackGroup.value).toBe('all')
+    expect(one(container, 'data-menu', 'track-group').attrs.value).toBe('all')
+    expect(groups(container)).toContain('price')
+    expect(keysOf(container)).toContain('currency|Divine Orb')
+    expect(findAll(container, byAttr('data-menu', 'no-match'))).toEqual([])
+    call(one(container, 'data-menu', 'search'), 'onInput', { target: { value: 'zzz不存在' } })
+    await settle()
+    expect(groups(container)).not.toContain('price')
+    expect(findAll(container, byAttr('data-menu', 'no-match'))).toHaveLength(1)
+    click(one(container, 'data-chip', 'price'))
+    await settle()
+    expect(groups(container)).toEqual(['price'])
+    expect(findAll(container, byAttr('data-menu', 'no-match'))).toEqual([])
+    expect(text(one(container, 'data-menu', 'track-empty'))).toContain('zzz不存在')
+    expect(errors).toEqual([])
+    app.unmount()
+  })
+
+  it('標題列開關:預設關(只剩標題列 + 提示);打開有清單;關閉 → 搜尋不列物價;再打開恢復', async () => {
+    const config = AppConfig()
+    try {
+      config.priceTrack = normPriceTrack(undefined)
+      expect(config.priceTrack.enabled).toBe(false)
+      reset()
+      const { container, errors, app } = render()
+      await settle(60)
+      const sw = () => byAction(container, 'track-toggle')[0]
+      expect(sw().attrs.role).toBe('switch')
+      expect(sw().attrs['aria-checked']).toBe('false')
+      expect(trackRows(container)).toEqual([])
+      expect(findAll(container, byAttr('data-menu', 'track-off'))).toHaveLength(1)
+      click(sw())
+      await settle()
+      expect(config.priceTrack.enabled).toBe(true)
+      expect(sw().attrs['aria-checked']).toBe('true')
+      expect(trackRows(container).length).toBeGreaterThan(0)
+      click(sw())
+      await settle()
+      expect(config.priceTrack.enabled).toBe(false)
+      expect(sw().attrs['aria-checked']).toBe('false')
+      expect(trackRows(container)).toEqual([])
+      expect(findAll(container, byAttr('data-menu', 'track-off'))).toHaveLength(1)
+      expect(byAction(container, 'track-refresh')[0].attrs.disabled).toBe(true)
+      call(one(container, 'data-menu', 'search'), 'onInput', { target: { value: 'divine' } })
+      await settle()
+      expect(groups(container)).not.toContain('price')
+      click(one(container, 'data-chip', 'price'))
+      await settle()
+      expect(groups(container)).toEqual(['price'])
+      expect(findAll(container, byAttr('data-menu', 'track-off'))).toHaveLength(1)
+      click(sw())
+      await settle()
+      expect(keysOf(container)).toContain('currency|Divine Orb')
+      expect(errors).toEqual([])
+      app.unmount()
+    } finally {
+      config.priceTrack.enabled = true
+    }
+  })
+
+  it('點列 = 倉庫搜尋(純瀏覽器不能貼 → 提示);原始碼守門:只有「更新」鈕會呼叫 queuePricesFetch', async () => {
+    reset()
+    const { container, errors, app } = render()
+    await settle(60)
+    click(findAll(trackRows(container)[0], byAttr('data-action', 'track-stash-search'))[0])
+    await settle()
+    expect(findAll(container, byAttr('data-menu', 'notice'))).toHaveLength(1)
+    expect(errors).toEqual([])
+    app.unmount()
+    const src = fs.readFileSync(path.join(ROOT, 'renderer/src/web/overlay/FloatMenuPriceTrack.vue'), 'utf8')
+    expect(src.match(/queuePricesFetch\(/g)).toHaveLength(1)
+    expect(src).toMatch(/function refresh \(\) \{[^}]*queuePricesFetch\(\)/)
+    expect(src).not.toMatch(/\.load\(/)
   })
 })
 
