@@ -23,7 +23,7 @@ const SETTINGS_FILES = [...TAB_FILES, ...['SettingsWindow.vue', 'OcrScanSection.
 const OLD_IDS = ['general', 'game', 'price-check', 'hotkeys', 'chat', 'regex', 'dust', 'log', 'about']
 
 describe('分頁表與舊 id 映射', () => {
-  it('分頁 id 與 ipc/types.ts 的 SettingsTabId 一致、不重複;三組依序 = 設定 4 頁 + 功能 5 頁 + 工具 4 頁', () => {
+  it('分頁 id 與 ipc/types.ts 的 SettingsTabId 一致、不重複;三組依序 = 設定 4 頁 + 功能 5 頁 + 工具 5 頁', () => {
     const m = /export type SettingsTabId = ([^\n]+)/.exec(read('ipc/types.ts'))!
     const union = [...m[1].matchAll(/'([a-z-]+)'/g)].map(x => x[1])
     expect(SETTINGS_TABS.map(t => t.id)).toEqual(union)
@@ -31,14 +31,14 @@ describe('分頁表與舊 id 映射', () => {
     expect(SETTINGS_TAB_GROUPS.map(g => g.id)).toEqual(['settings', 'features', 'tools'])
     expect(SETTINGS_TABS.filter(t => t.group === 'settings').map(t => t.id)).toEqual(['general', 'game', 'hotkeys', 'startup'])
     expect(SETTINGS_TABS.filter(t => t.group === 'features').map(t => t.id)).toEqual(['price-check', 'stash', 'chat', 'recognition', 'timer'])
-    expect(SETTINGS_TABS.filter(t => t.group === 'tools').map(t => t.id)).toEqual(['regex', 'dust', 'log', 'about'])
+    expect(SETTINGS_TABS.filter(t => t.group === 'tools').map(t => t.id)).toEqual(['regex', 'dust', 'track', 'log', 'about'])
     // 每頁都有圖示與頁首說明
     for (const t of SETTINGS_TABS) {
       expect(t.icon, t.id).toMatch(/^M/)
       expect(typeof get(zh, t.lead.slice(4)), `zh ${t.lead}`).toBe('string')
       expect(typeof get(en, t.lead.slice(4)), `en ${t.lead}`).toBe('string')
     }
-    expect(SETTINGS_TABS.filter(t => t.fill).map(t => t.id)).toEqual(['dust', 'log'])
+    expect(SETTINGS_TABS.filter(t => t.fill).map(t => t.id)).toEqual(['dust', 'track', 'log'])
   })
   it('舊值:stash-chat → 倉庫;其餘舊 id 沿用(chat = 聊天指令頁);兩個遊戲都對得到看得見的分頁', () => {
     expect(LEGACY_SETTINGS_TABS).toEqual({ 'stash-chat': 'stash' })

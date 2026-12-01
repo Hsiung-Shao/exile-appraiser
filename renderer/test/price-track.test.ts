@@ -160,20 +160,23 @@ describe('釘選 / 單位', () => {
 describe('normPriceTrack', () => {
   it('設定檔沒有這欄 / 壞值 → 預設', () => {
     // 開關預設關;只有存檔明確 true 才開(使用者的選擇照存檔,不重置)
-    expect(normPriceTrack(undefined)).toEqual({ enabled: false, poe1: [], poe2: [], unit: 'auto', limit: 10 })
-    expect(normPriceTrack({ unit: 'gold', limit: 'x', showSum: 1, poe1: 'x', enabled: 1 })).toEqual({ enabled: false, poe1: [], poe2: [], unit: 'auto', limit: 10 })
+    expect(normPriceTrack(undefined)).toEqual({ enabled: false, poe1: [], poe2: [], unit: 'auto', limit: 10, menuRows: 5 })
+    expect(normPriceTrack({ unit: 'gold', limit: 'x', showSum: 1, poe1: 'x', enabled: 1 })).toEqual({ enabled: false, poe1: [], poe2: [], unit: 'auto', limit: 10, menuRows: 5 })
     expect(normPriceTrack({ enabled: true }).enabled).toBe(true)
     expect(normPriceTrack(JSON.parse(JSON.stringify(normPriceTrack({ enabled: true })))).enabled).toBe(true)
     expect(normPriceTrack(JSON.parse(JSON.stringify(normPriceTrack({ enabled: false })))).enabled).toBe(false)
   })
   it('釘選清單照存檔讀回(只確認是陣列);limit 夾 1–50', () => {
     const poe2 = [{ key: 'currency|A' }, { key: 'unique|Headhunter|Leather Belt' }]
-    expect(normPriceTrack({ enabled: true, unit: 'exalted', limit: 99, poe2 })).toEqual({ enabled: true, poe1: [], poe2, unit: 'exalted', limit: 50 })
+    expect(normPriceTrack({ enabled: true, unit: 'exalted', limit: 99, poe2 })).toEqual({ enabled: true, poe1: [], poe2, unit: 'exalted', limit: 50, menuRows: 5 })
+    // 2026-12-02 選單「全部」列數:預設 5,夾在 1 ~ 20,壞值回預設
+    expect([0, 3.7, 99, 'x'].map(m => normPriceTrack({ menuRows: m }).menuRows)).toEqual([1, 3, 20, 5])
   })
 })
 
 describe('接線 / 字串', () => {
-  const vue = read('renderer/src/web/overlay/FloatMenuPriceTrack.vue')
+  // 2026-12-02:選單元件、共用狀態、設定 › 物價追蹤三處的字串一起檢查
+  const vue = ['renderer/src/web/overlay/FloatMenuPriceTrack.vue', 'renderer/src/web/overlay/use-price-track.ts', 'renderer/src/web/settings/tabs/PriceTrack.vue'].map(read).join('\n')
   it('用到的 ppz.track.* 與每個分組、單位兩語都有,且沒有 vue-i18n 特殊字元', () => {
     const used = [...vue.matchAll(/ppz\.track\.([a-z0-9_]+)/g)].map(x => x[1]).filter(k => k !== 'cat' && !k.endsWith('_'))
     expect(used.length).toBeGreaterThan(20)
@@ -190,7 +193,7 @@ describe('接線 / 字串', () => {
     const m = read('renderer/src/web/overlay/FloatMenu.vue')
     expect(m.indexOf('<float-menu-price-track')).toBeGreaterThan(m.indexOf('data-group="scan"'))
     expect(m.indexOf('<float-menu-price-track')).toBeLessThan(m.indexOf('data-group="bookmarks"'))
-    expect(vue).toContain("import { itemByRef as poe2ItemByRef } from '@poe2-entry'")
+    expect(read('renderer/src/web/overlay/use-price-track.ts')).toContain("import { itemByRef as poe2ItemByRef } from '@poe2-entry'")
     expect(read('poe2/src/renderer-entry.ts')).toContain("export { itemByRef } from './index'")
   })
 })

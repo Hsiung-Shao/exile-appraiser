@@ -39,13 +39,17 @@ export interface PriceTrackConfig {
   unit: TrackUnit
   /** 「最貴」每組幾筆(傳奇 ×2;上游 `limit` 預設 10、傳奇 `topLimit: 20`) */
   limit: number
+  /** 2026-12-02:懸浮選單「全部」一次看得到幾列釘選,多的捲動(使用者要求預設 5、可調) */
+  menuRows: number
 }
 
 export const PRICE_TRACK_MAX_ENTRIES = 100
 export const PRICE_TRACK_LIMIT_DEFAULT = 10
+export const PRICE_TRACK_MENU_ROWS_DEFAULT = 5
+export const PRICE_TRACK_MENU_ROWS_MAX = 20
 
 export function defaultPriceTrack (): PriceTrackConfig {
-  return { enabled: false, poe1: [], poe2: [], unit: 'auto', limit: PRICE_TRACK_LIMIT_DEFAULT }
+  return { enabled: false, poe1: [], poe2: [], unit: 'auto', limit: PRICE_TRACK_LIMIT_DEFAULT, menuRows: PRICE_TRACK_MENU_ROWS_DEFAULT }
 }
 
 /** 設定檔沒有這欄 → 預設;純量欄位壞值逐欄回預設。釘選清單是本程式自己寫的(全新功能,沒有舊格式),只確認是陣列 */
@@ -54,8 +58,9 @@ export function normPriceTrack (v: unknown): PriceTrackConfig {
   const d = defaultPriceTrack()
   const unit = TRACK_UNITS.poe2.includes(o.unit as TrackUnit) ? o.unit as TrackUnit : d.unit
   const limit = typeof o.limit === 'number' && Number.isFinite(o.limit) ? Math.min(50, Math.max(1, Math.floor(o.limit))) : d.limit
+  const menuRows = typeof o.menuRows === 'number' && Number.isFinite(o.menuRows) ? Math.min(PRICE_TRACK_MENU_ROWS_MAX, Math.max(1, Math.floor(o.menuRows))) : d.menuRows
   const entries = (x: unknown): PriceTrackEntry[] => Array.isArray(x) ? x as PriceTrackEntry[] : []
-  return { enabled: o.enabled === true, poe1: entries(o.poe1), poe2: entries(o.poe2), unit, limit }
+  return { enabled: o.enabled === true, poe1: entries(o.poe1), poe2: entries(o.poe2), unit, limit, menuRows }
 }
 
 /** 這一代可用的單位(PoE1 設了崇高石 → 自動) */

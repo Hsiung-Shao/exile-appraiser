@@ -101,6 +101,7 @@ import RecognitionTab from './tabs/Recognition.vue'
 import TimerTab from './tabs/Timer.vue'
 import RegexTab from './tabs/Regex.vue'
 import DustTab from './tabs/Dust.vue'
+import PriceTrackTab from './tabs/PriceTrack.vue'
 import LogTab from './tabs/Log.vue'
 import AboutTab from './tabs/About.vue'
 import { settingsTab as lastTab, settingsBack, type TabId } from './tabState'
@@ -140,6 +141,7 @@ export default defineComponent({
       timer: TimerTab,
       regex: RegexTab,
       dust: DustTab,
+      track: PriceTrackTab,
       log: LogTab,
       about: AboutTab
     }

@@ -108,9 +108,9 @@
         </div>
       </section>
 
-      <!-- 2026-11-30 物價追蹤:「全部」與「物價」膠囊才畫;搜尋時只在有符合時出現 -->
-      <float-menu-price-track v-if="chip === 'all' || chip === 'price'" :query="query" :only="chip === 'price'"
-        @matches="priceHits = $event" @pasted="emit('pasted')" @notice="notice = $event" />
+      <!-- 2026-11-30 物價追蹤;2026-12-02 「全部」只列釘選(精簡)、「物價」膠囊是完整瀏覽 -->
+      <float-menu-price-track v-if="chip === 'all' || chip === 'price'" :query="query" :mode="chip === 'price' ? 'full' : 'compact'"
+        @matches="priceHits = $event" @pasted="emit('pasted')" @notice="notice = $event" @manage="emit('open-tab', 'track')" />
 
       <!-- 正則書籤 -->
       <section v-if="showBookmarks" class="fm-group" data-group="bookmarks">

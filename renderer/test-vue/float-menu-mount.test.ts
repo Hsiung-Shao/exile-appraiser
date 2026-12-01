@@ -5,7 +5,7 @@
  */
 import * as fs from 'node:fs'
 import * as path from 'node:path'
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { defineComponent, h, nextTick } from 'vue'
 import { createI18n } from 'vue-i18n'
 import { createNinjaClient, toSnapshot } from '@exile-appraiser/core/ninja'
@@ -94,8 +94,10 @@ beforeAll(async () => {
 describe('F7 選單掛載(PoE2)', () => {
   it('搜尋框聚焦;分組順序 市況 → 倉庫 → 辨識 → 物價追蹤 → 書籤 → 工具;設定 emit settings、✕ emit close', async () => {
     reset()
+    AppConfig().priceTrack.enabled = true // 2026-12-02:「全部」的物價追蹤區只在開著時畫
     const { container, errors, warnings, events, app } = render()
     await settle()
+    AppConfig().priceTrack.enabled = false
     expect(errors).toEqual([])
     expect(warnings).toEqual([])
     // onMounted 沒 focus → 叫出選單後打字進不了搜尋框
@@ -321,87 +323,118 @@ describe('F9 物價追蹤', () => {
   const ninjaRequests = () => ((globalThis as Record<string, unknown>).__requests as Array<{ url: string }>).filter(r => r.url.includes('poe.ninja'))
   const trackRows = (c: MiniNode) => findAll(c, byAttr('data-menu', 'track-row'))
   const keysOf = (c: MiniNode) => trackRows(c).map(n => n.attrs['data-key'] as string)
-  // 開關預設關(使用者裁定);這組測試除了開關那條都在打開的狀態下跑
-  beforeEach(() => { AppConfig().priceTrack.enabled = true })
-  afterAll(() => { AppConfig().priceTrack.enabled = false })
+  const section = (c: MiniNode) => one(c, 'data-group', 'price')
+  // 開關(設定頁「在懸浮選單顯示」)預設關;這組測試除了開關那條都在打開的狀態下跑
+  let saved = ''
+  beforeEach(async () => {
+    saved = JSON.stringify(AppConfig().priceTrack)
+    AppConfig().game = 'poe2'
+    await useLeagues().load()
+    await settle()
+    AppConfig().priceTrack.enabled = true
+    AppConfig().priceTrack.poe2.splice(0)
+  })
+  afterEach(() => { AppConfig().priceTrack = JSON.parse(saved) })
+  const topKeys = () => Object.entries(usePoeninja().snapshot.value!.prices).filter(([, e]) => e.c > 0).sort((x, y) => y[1].c - x[1].c).map(([k]) => k)
 
-  it('沒有釘選 → 最貴(依價格排);釘選 → 釘選分頁;價格在走勢圖前;全程不上網', async () => {
+  it('「全部」= 精簡:沒有釘選 → 一句說明 +「挑選物品」(開設定 › 物價追蹤);有釘選 → 只列釘選;沒有圖釘 / 分頁 / 單位;不上網', async () => {
     const config = AppConfig()
-    const saved = JSON.parse(JSON.stringify(config.priceTrack))
-    try {
-      // 同 F6:國際服 + 聯盟清單載入後讀 beforeAll 放好的快取(單獨跑這個測試也成立)
-      config.game = 'poe2'
-      await useLeagues().load()
-      await settle()
-      config.priceTrack.poe2.splice(0)
-      config.priceTrack.unit = 'chaos'
-      reset()
-      const before = ninjaRequests().length
-      const { container, errors, app } = render()
-      await settle(60)
-      expect(groups(container)).toContain('price')
-      expect(one(container, 'data-track-tab', 'top').attrs['aria-pressed']).toBe('true')
-      const snap = usePoeninja().snapshot.value!
-      const keys = keysOf(container)
-      expect(keys.length).toBeGreaterThan(3)
-      const chaos = keys.map(k => snap.prices[k].c)
-      expect([...chaos].sort((a, b) => b - a)).toEqual(chaos)
-      // PoE2 單位:自動 / 崇高 / 混沌 / 神聖
-      expect(findAll(container, byAttr('data-track-unit')).map(n => n.attrs['data-track-unit'])).toEqual(['auto', 'exalted', 'chaos', 'div'])
-
-      // 釘第二列 → 寫設定;切到釘選分頁只剩那一列
-      click(findAll(trackRows(container)[1], byAttr('data-action', 'track-pin'))[0])
-      await settle()
-      expect(config.priceTrack.poe2).toEqual([{ key: keys[1] }])
-      click(one(container, 'data-track-tab', 'pinned'))
-      await settle()
-      expect(keysOf(container)).toEqual([keys[1]])
-      expect(text(one(container, 'data-track-tab', 'pinned'))).toContain('1')
-
-      // 釘選合計已刪除(使用者要求):沒有 Σ 鈕 / 合計列 / 數量格
-      expect(byAction(container, 'track-sum')).toEqual([])
-      expect(findAll(container, byAttr('data-menu', 'track-sum'))).toEqual([])
-      expect(findAll(container, byAttr('data-menu', 'track-count'))).toEqual([])
-      // 每列順序:價格 → 漲跌 % → 走勢圖
-      const hit = trackRows(container)[0].children.find(n => n.attrs.class === 'fm-track-hit')!
-      const cells = hit.children.map(n => n.attrs.class)
-      expect(cells.indexOf('fm-track-price')).toBeGreaterThan(-1)
-      expect(cells.indexOf('fm-track-price')).toBeLessThan(cells.indexOf('fm-track-spark'))
-      expect(cells.indexOf('fm-track-change fm-delta num')).toBe(cells.indexOf('fm-track-price') + 1)
-      expect(cells.indexOf('fm-track-spark')).toBe(cells.indexOf('fm-track-change fm-delta num') + 1)
-
-      // 有釘選 → 重新叫出選單預設停在釘選;列不是按鈕(沒有 fm-row hover),只有名稱是倉庫搜尋連結
-      app.unmount()
-      reset()
-      const again = render()
-      await settle(60)
-      expect(one(again.container, 'data-track-tab', 'pinned').attrs['aria-pressed']).toBe('true')
-      expect(keysOf(again.container)).toEqual([keys[1]])
-      const row = trackRows(again.container)[0]
-      expect(findAll(row, (n: MiniNode) => String(n.attrs.class ?? '').split(/\s+/).includes('fm-row'))).toEqual([])
-      expect(findAll(row, byAttr('data-action', 'track-stash-search')).map(n => n.attrs['data-menu'])).toEqual(['track-name'])
-      // 分頁與顯示單位分兩行
-      expect(findAll(one(again.container, 'data-menu', 'track-tabs'), byAttr('data-track-unit'))).toEqual([])
-      expect(findAll(one(again.container, 'data-menu', 'track-units'), byAttr('data-track-unit'))).toHaveLength(4)
-      // 再按圖釘 = 取消
-      click(findAll(trackRows(again.container)[0], byAttr('data-action', 'track-pin'))[0])
-      await settle()
-      expect(config.priceTrack.poe2).toEqual([])
-      expect(findAll(again.container, byAttr('data-menu', 'track-empty'))).toHaveLength(1)
-      expect(ninjaRequests().length).toBe(before)
-      expect(again.errors).toEqual([])
-      again.app.unmount()
-      expect(errors).toEqual([])
-    } finally {
-      config.priceTrack = saved
-    }
+    reset()
+    const before = ninjaRequests().length
+    const { container, errors, events, app } = render()
+    await settle(60)
+    expect(section(container).attrs['data-mode']).toBe('compact')
+    expect(findAll(container, byAttr('data-menu', 'track-empty'))).toHaveLength(1)
+    click(byAction(container, 'track-pick')[0])
+    click(byAction(container, 'track-manage')[0])
+    expect(events).toEqual(['open-tab:track', 'open-tab:track'])
+    const keys = topKeys()
+    config.priceTrack.poe2.push({ key: keys[2] }, { key: keys[0] })
+    await settle()
+    expect(keysOf(container)).toEqual([keys[2], keys[0]])
+    expect(byAction(container, 'track-pin')).toEqual([])
+    expect(findAll(container, byAttr('data-track-tab'))).toEqual([])
+    expect(findAll(container, byAttr('data-track-unit'))).toEqual([])
+    // 每列:圖示 → 名稱 + 副標 → 灰色走勢 → 價格(下一行 7 天漲跌)
+    const cells = trackRows(container)[0].children.map(n => String(n.attrs.class))
+    expect(cells).toEqual(['fm-ic', 'fm-main', 'fm-track-spark mute', 'fm-track-price'])
+    expect(findAll(trackRows(container)[0].children[3], byAttr('data-menu', 'track-change'))).toHaveLength(1)
+    expect(findAll(trackRows(container)[0], byAttr('data-sparkline')).every(n => n.attrs['data-tone'] === 'const')).toBe(true)
+    expect(ninjaRequests().length).toBe(before)
+    expect(errors).toEqual([])
+    app.unmount()
   })
 
-  it('搜尋框也搜物價;沒有符合 → 這區不畫、選單顯示沒有符合;「物價」膠囊只剩這一區', async () => {
+  it('精簡:搜尋只篩釘選;沒有符合 → 這區不畫、選單顯示沒有符合;關閉 → 「全部」整區不畫', async () => {
+    const config = AppConfig()
+    config.priceTrack.poe2.push({ key: 'currency|Divine Orb' })
     reset()
     const { container, errors, app } = render()
     await settle(60)
-    // 先在「最貴」選一個分類 → 開始搜尋時跳回全部分類
+    call(one(container, 'data-menu', 'search'), 'onInput', { target: { value: 'divine' } })
+    await settle()
+    expect(keysOf(container)).toEqual(['currency|Divine Orb'])
+    call(one(container, 'data-menu', 'search'), 'onInput', { target: { value: 'zzz不存在' } })
+    await settle()
+    expect(groups(container)).not.toContain('price')
+    expect(findAll(container, byAttr('data-menu', 'no-match'))).toHaveLength(1)
+    call(one(container, 'data-menu', 'search'), 'onInput', { target: { value: '' } })
+    config.priceTrack.enabled = false
+    await settle()
+    expect(groups(container)).not.toContain('price')
+    expect(errors).toEqual([])
+    app.unmount()
+  })
+
+  it('「物價」膠囊 = 完整:最貴依價格排、PoE2 四種單位;釘選 → 釘選分頁;再叫出停在釘選;取消釘選;虛擬捲動只畫一部分', async () => {
+    const config = AppConfig()
+    config.priceTrack.unit = 'chaos'
+    reset()
+    floatMenuChip.value = 'price'
+    const before = ninjaRequests().length
+    const { container, errors, app } = render()
+    await settle(60)
+    expect(section(container).attrs['data-mode']).toBe('full')
+    expect(one(container, 'data-track-tab', 'top').attrs['aria-pressed']).toBe('true')
+    const snap = usePoeninja().snapshot.value!
+    const keys = keysOf(container)
+    expect(keys.length).toBeGreaterThan(3)
+    const chaos = keys.map(k => snap.prices[k].c)
+    expect([...chaos].sort((a, b) => b - a)).toEqual(chaos)
+    // 虛擬捲動:清單總數在 data-count,量不到高度時只畫前 12 列
+    const total = Number(one(container, 'data-menu', 'track-rows').attrs['data-count'])
+    expect(trackRows(container).length).toBe(Math.min(total, 12))
+    expect(findAll(container, byAttr('data-track-unit')).map(n => n.attrs['data-track-unit'])).toEqual(['auto', 'exalted', 'chaos', 'div'])
+    click(findAll(trackRows(container)[1], byAttr('data-action', 'track-pin'))[0])
+    await settle()
+    expect(config.priceTrack.poe2).toEqual([{ key: keys[1] }])
+    click(one(container, 'data-track-tab', 'pinned'))
+    await settle()
+    expect(keysOf(container)).toEqual([keys[1]])
+    // 每列順序:價格 → 漲跌 % → 走勢圖
+    const hit = trackRows(container)[0].children.find(n => n.attrs.class === 'fm-track-hit')!
+    const cells = hit.children.map(n => n.attrs.class)
+    expect(cells.indexOf('fm-track-change fm-delta num')).toBe(cells.indexOf('fm-track-price') + 1)
+    expect(cells.indexOf('fm-track-spark')).toBe(cells.indexOf('fm-track-change fm-delta num') + 1)
+    app.unmount()
+    const again = render()
+    await settle(60)
+    expect(one(again.container, 'data-track-tab', 'pinned').attrs['aria-pressed']).toBe('true')
+    click(findAll(trackRows(again.container)[0], byAttr('data-action', 'track-pin'))[0])
+    await settle()
+    expect(config.priceTrack.poe2).toEqual([])
+    expect(findAll(again.container, byAttr('data-menu', 'track-empty'))).toHaveLength(1)
+    expect(ninjaRequests().length).toBe(before)
+    expect(again.errors).toEqual([])
+    again.app.unmount()
+    expect(errors).toEqual([])
+  })
+
+  it('「物價」膠囊搜尋:開始搜尋時分類跳回全部;沒有符合顯示在這一區', async () => {
+    reset()
+    floatMenuChip.value = 'price'
+    const { container, errors, app } = render()
+    await settle(60)
     click(one(container, 'data-track-tab', 'top'))
     await settle()
     call(one(container, 'data-menu', 'track-group'), 'onChange', { target: { value: 'Runes' } })
@@ -410,15 +443,8 @@ describe('F9 物價追蹤', () => {
     call(one(container, 'data-menu', 'search'), 'onInput', { target: { value: 'divine' } })
     await settle()
     expect(floatMenuTrackGroup.value).toBe('all')
-    expect(one(container, 'data-menu', 'track-group').attrs.value).toBe('all')
-    expect(groups(container)).toContain('price')
     expect(keysOf(container)).toContain('currency|Divine Orb')
-    expect(findAll(container, byAttr('data-menu', 'no-match'))).toEqual([])
     call(one(container, 'data-menu', 'search'), 'onInput', { target: { value: 'zzz不存在' } })
-    await settle()
-    expect(groups(container)).not.toContain('price')
-    expect(findAll(container, byAttr('data-menu', 'no-match'))).toHaveLength(1)
-    click(one(container, 'data-chip', 'price'))
     await settle()
     expect(groups(container)).toEqual(['price'])
     expect(findAll(container, byAttr('data-menu', 'no-match'))).toEqual([])
@@ -429,74 +455,43 @@ describe('F9 物價追蹤', () => {
 
   it('走勢跟顯示單位換算:PoE2 神聖石以崇高石顯示,漲跌與市況列相同', async () => {
     const config = AppConfig()
-    const saved = config.priceTrack.unit
-    try {
-      config.game = 'poe2'
-      await useLeagues().load()
-      config.priceTrack.unit = 'exalted'
-      reset()
-      const { container, errors, app } = render()
-      await settle(60)
-      call(one(container, 'data-menu', 'search'), 'onInput', { target: { value: 'divine orb' } })
-      await settle()
-      const row = trackRows(container).find(n => n.attrs['data-key'] === 'currency|Divine Orb')!
-      const trackChange = text(findAll(row, byAttr('data-menu', 'track-change'))[0])
-      // 搜尋中市況列不畫 → 清空搜尋後讀市況列
-      call(one(container, 'data-menu', 'search'), 'onInput', { target: { value: '' } })
-      await settle()
-      const market = text(findAll(one(container, 'data-menu', 'market'), (n: MiniNode) => String(n.attrs.class ?? '').includes('fm-delta'))[0])
-      expect(market).toBe('+25.3%')
-      expect(trackChange).toBe(market)
-      expect(errors).toEqual([])
-      app.unmount()
-    } finally {
-      config.priceTrack.unit = saved
-    }
+    config.priceTrack.unit = 'exalted'
+    config.priceTrack.poe2.push({ key: 'currency|Divine Orb' })
+    reset()
+    const { container, errors, app } = render()
+    await settle(60)
+    const row = trackRows(container).find(n => n.attrs['data-key'] === 'currency|Divine Orb')!
+    const trackChange = text(findAll(row, byAttr('data-menu', 'track-change'))[0])
+    const market = text(findAll(one(container, 'data-menu', 'market'), (n: MiniNode) => String(n.attrs.class ?? '').includes('fm-delta'))[0])
+    expect(market).toBe('+25.3%')
+    expect(trackChange).toBe(market)
+    expect(errors).toEqual([])
+    app.unmount()
   })
 
-  it('標題列開關:預設關(只剩標題列 + 提示);打開有清單;關閉 → 搜尋不列物價;再打開恢復', async () => {
+  it('開關預設關:「全部」不畫這區;「物價」膠囊顯示開關 + 提示,打開有清單', async () => {
     const config = AppConfig()
-    try {
-      config.priceTrack = normPriceTrack(undefined)
-      expect(config.priceTrack.enabled).toBe(false)
-      reset()
-      const { container, errors, app } = render()
-      await settle(60)
-      const sw = () => byAction(container, 'track-toggle')[0]
-      expect(sw().attrs.role).toBe('switch')
-      expect(sw().attrs['aria-checked']).toBe('false')
-      expect(trackRows(container)).toEqual([])
-      expect(findAll(container, byAttr('data-menu', 'track-off'))).toHaveLength(1)
-      click(sw())
-      await settle()
-      expect(config.priceTrack.enabled).toBe(true)
-      expect(sw().attrs['aria-checked']).toBe('true')
-      expect(trackRows(container).length).toBeGreaterThan(0)
-      click(sw())
-      await settle()
-      expect(config.priceTrack.enabled).toBe(false)
-      expect(sw().attrs['aria-checked']).toBe('false')
-      expect(trackRows(container)).toEqual([])
-      expect(findAll(container, byAttr('data-menu', 'track-off'))).toHaveLength(1)
-      expect(byAction(container, 'track-refresh')[0].attrs.disabled).toBe(true)
-      call(one(container, 'data-menu', 'search'), 'onInput', { target: { value: 'divine' } })
-      await settle()
-      expect(groups(container)).not.toContain('price')
-      click(one(container, 'data-chip', 'price'))
-      await settle()
-      expect(groups(container)).toEqual(['price'])
-      expect(findAll(container, byAttr('data-menu', 'track-off'))).toHaveLength(1)
-      click(sw())
-      await settle()
-      expect(keysOf(container)).toContain('currency|Divine Orb')
-      expect(errors).toEqual([])
-      app.unmount()
-    } finally {
-      config.priceTrack.enabled = true
-    }
+    config.priceTrack = normPriceTrack(undefined)
+    expect(config.priceTrack.enabled).toBe(false)
+    reset()
+    const { container, errors, app } = render()
+    await settle(60)
+    expect(groups(container)).not.toContain('price')
+    click(one(container, 'data-chip', 'price'))
+    await settle()
+    const sw = () => byAction(container, 'track-toggle')[0]
+    expect(sw().attrs['aria-checked']).toBe('false')
+    expect(findAll(container, byAttr('data-menu', 'track-off'))).toHaveLength(1)
+    click(sw())
+    await settle()
+    expect(config.priceTrack.enabled).toBe(true)
+    expect(keysOf(container).length).toBeGreaterThan(0)
+    expect(errors).toEqual([])
+    app.unmount()
   })
 
-  it('點列 = 倉庫搜尋(純瀏覽器不能貼 → 提示);原始碼守門:只有「更新」鈕會呼叫 queuePricesFetch', async () => {
+  it('點名稱 = 倉庫搜尋(純瀏覽器不能貼 → 提示);原始碼守門:只有共用的 refresh 會呼叫 queuePricesFetch', async () => {
+    AppConfig().priceTrack.poe2.push({ key: 'currency|Divine Orb' })
     reset()
     const { container, errors, app } = render()
     await settle(60)
@@ -505,10 +500,14 @@ describe('F9 物價追蹤', () => {
     expect(findAll(container, byAttr('data-menu', 'notice'))).toHaveLength(1)
     expect(errors).toEqual([])
     app.unmount()
-    const src = fs.readFileSync(path.join(ROOT, 'renderer/src/web/overlay/FloatMenuPriceTrack.vue'), 'utf8')
-    expect(src.match(/queuePricesFetch\(/g)).toHaveLength(1)
-    expect(src).toMatch(/function refresh \(\) \{[^}]*queuePricesFetch\(\)/)
-    expect(src).not.toMatch(/\.load\(/)
+    const read = (f: string) => fs.readFileSync(path.join(ROOT, f), 'utf8')
+    const shared = read('renderer/src/web/overlay/use-price-track.ts')
+    expect(shared.match(/queuePricesFetch\(/g)).toHaveLength(1)
+    expect(shared).toMatch(/function refresh \(\) \{[^}]*queuePricesFetch\(\)/)
+    for (const f of ['renderer/src/web/overlay/FloatMenuPriceTrack.vue', 'renderer/src/web/settings/tabs/PriceTrack.vue', 'renderer/src/web/overlay/use-price-track.ts']) {
+      expect(read(f), f).not.toMatch(/\.load\(/)
+      if (!f.endsWith('use-price-track.ts')) expect(read(f), f).not.toMatch(/queuePricesFetch\(/)
+    }
   })
 })
 
