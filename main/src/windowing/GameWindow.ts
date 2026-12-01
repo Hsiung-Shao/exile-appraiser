@@ -4,6 +4,7 @@
 import type { BrowserWindow } from 'electron'
 import { EventEmitter } from 'events'
 import { OverlayController, type AttachEvent } from 'electron-overlay-window'
+import { macGameBounds } from './mac-game-bounds'
 
 export interface GameWindow {
   on: (event: 'active-change', listener: (isActive: boolean) => void) => this
@@ -12,7 +13,8 @@ export class GameWindow extends EventEmitter {
   private _isActive = false
   private _isTracking = false
 
-  get bounds () { return OverlayController.targetBounds }
+  // macOS 的 targetBounds 是含標題列的 point 外框 必須換成 mac client 的實體像素
+  get bounds () { return process.platform === 'darwin' ? macGameBounds(OverlayController) : OverlayController.targetBounds }
 
   get isActive () { return this._isActive }
 

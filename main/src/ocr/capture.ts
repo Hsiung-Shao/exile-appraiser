@@ -25,7 +25,8 @@ export { ocrScale, regionRect, type PhysRect }
 
 /** 螢幕的實體像素矩形(`nativeOrigin` 是 Electron 新版才有的欄位;沒有就以 DIP × scaleFactor 推) */
 export function displayPhysRect (d: Display): PhysRect {
-  const origin = (d as Display & { nativeOrigin?: { x: number, y: number } }).nativeOrigin ??
+  // macOS 不用`nativeOrigin`, 一律 DIP × scaleFactor(與 windowing/mac-bounds.ts 同一個座標系)
+  const origin = (process.platform === 'darwin' ? undefined : (d as Display & { nativeOrigin?: { x: number, y: number } }).nativeOrigin) ??
     { x: Math.round(d.bounds.x * d.scaleFactor), y: Math.round(d.bounds.y * d.scaleFactor) }
   return {
     x: origin.x,

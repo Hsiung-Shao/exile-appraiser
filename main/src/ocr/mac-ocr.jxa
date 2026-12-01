@@ -1,0 +1,204 @@
+// 常駐 macOS OCR 服務(JXA + Vision VNRecognizeTextRequest;與 Live Text / 預覽程式選取文字同一個引擎)。
+//
+// 協定與 `win-ocr.ps1` 逐欄相同,`WinOcr.ts` 同一個用戶端兩個平台共用:
+//   由 WinOcr.ts 以 `/usr/bin/osascript -l JavaScript -e <本檔>` 啟動(esbuild text loader 內嵌進 main.js);stdin 留給資料。
+//   啟動:stdout `{"ready":true,"lang":"zh-Hant-TW","langs":[...],"maxDim":N}`;
+//         Vision 不支援要的語言 `{"error":"lang-unsupported: ...","lang":...,"langs":[...]}` 後結束(exit 3)。
+//         (刻意不回 `lang-missing`:那會讓設定頁顯示 Windows 語言包的安裝步驟;macOS 沒有語言包可裝,只能升級系統)
+//   請求:stdin `{"id":"1","path":"/.../x.img"}` 或 `{"id":"1","image":"<base64>"}`,可加 `"words":false`
+//   回應:stdout `{"id":"1","ms":123,"w":W,"h":H,"lines":[{"text","x","y","w","h","words":[{"text","x","y","w","h"}]}]}`
+//         失敗 `{"id":"1","error":"..."}`
+// 座標 = 送進來那張圖的像素、左上原點(Vision 是 0–1 正規化、左下原點,這裡換算)。
+// 行依上緣 y(同高再依 x)排序,近似 Windows OCR 的閱讀順序(Vision 不保證順序)。
+// 與 Windows 的差異:Vision 不在 CJK 字之間插空白(比對端本來就會去掉空白);沒有 word 級結果,
+// words 由「非空白連續字元」的子字串範圍框推出(繁中一行常常只有一個 word;runtime 掃描用 words:false,不受影響)。
+// 語言:環境變數 EXILE_OCR_LANG(WinOcr 的語言包代號,預設 zh-Hant-TW)→ Vision 語言:zh-Hant-TW → zh-Hant + en-US、en-US → en-US。
+// 語言校正:預設開(EE2 在真實截圖上驗過);環境變數 EXILE_OCR_LANG_CORRECTION=0 關閉。
+// 需要 macOS 10.15+(VNRecognizeTextRequest);繁中需要 macOS 11+(Vision revision 2)。
+
+ObjC.import('Foundation');
+ObjC.import('AppKit');
+ObjC.import('Vision');
+ObjC.import('stdlib');
+
+var env = $.NSProcessInfo.processInfo.environment;
+function getenv(name) {
+    var v = env.objectForKey(name);
+    return (v && !v.isNil()) ? ObjC.unwrap(v) : '';
+}
+
+var stdout = $.NSFileHandle.fileHandleWithStandardOutput;
+var stdin = $.NSFileHandle.fileHandleWithStandardInput;
+
+// 輸出一律 ASCII(與 win-ocr.ps1 相同:非 ASCII 以 \uXXXX 跳脫)
+function emit(obj) {
+    var s = JSON.stringify(obj).replace(/[\u007f-￿]/g, function (c) {
+        return '\\u' + ('0000' + c.charCodeAt(0).toString(16)).slice(-4);
+    }) + '\n';
+    stdout.writeData($(s).dataUsingEncoding($.NSUTF8StringEncoding));
+}
+
+function num(v) { return Math.round(v * 100) / 100; }
+
+// 逐行讀 stdin(位元組先累積,能完整解成 UTF-8 才轉字串,避免多位元組字元被 chunk 切斷)
+var pendingText = '';
+var pendingBytes = $.NSMutableData.data;
+function readLine() {
+    while (true) {
+        var nl = pendingText.indexOf('\n');
+        if (nl >= 0) {
+            var line = pendingText.slice(0, nl);
+            pendingText = pendingText.slice(nl + 1);
+            return line;
+        }
+        var chunk = stdin.availableData;
+        if (!chunk || chunk.isNil() || chunk.length === 0) {
+            if (pendingText.length) { var rest = pendingText; pendingText = ''; return rest; }
+            return null; // EOF:WinOcr.close() 關掉 stdin
+        }
+        pendingBytes.appendData(chunk);
+        var str = $.NSString.alloc.initWithDataEncoding(pendingBytes, $.NSUTF8StringEncoding);
+        if (!str || str.isNil()) continue;
+        pendingText += ObjC.unwrap(str);
+        pendingBytes = $.NSMutableData.data;
+    }
+}
+
+function visionLanguages(tag) {
+    var t = String(tag || '').toLowerCase();
+    if (t === 'zh-hant-tw' || t === 'zh-hant' || t === 'zh-tw') return ['zh-Hant', 'en-US'];
+    if (t === 'zh-hans-cn' || t === 'zh-hans' || t === 'zh-cn') return ['zh-Hans', 'en-US'];
+    if (t === 'en' || t === 'en-us') return ['en-US'];
+    return [String(tag)];
+}
+
+// Vision 支援的辨識語言(Accurate);查不到(舊系統沒有這些 API)回 null = 不檢查
+function supportedLanguages() {
+    try {
+        var r = $.VNRecognizeTextRequest.alloc.init;
+        r.recognitionLevel = 0;
+        var a = r.supportedRecognitionLanguagesAndReturnError(Ref()); // macOS 12+
+        if (a && !a.isNil()) return ObjC.deepUnwrap(a);
+    } catch (e) {}
+    try {
+        // macOS 11:revision 2 才有中文
+        var b = $.VNRecognizeTextRequest.supportedRecognitionLanguagesForTextRecognitionLevelRevisionError(0, 2, Ref());
+        if (b && !b.isNil()) return ObjC.deepUnwrap(b);
+    } catch (e) {}
+    return null;
+}
+
+if (typeof $.VNRecognizeTextRequest === 'undefined') {
+    emit({ error: 'unsupported-os: Vision text recognition needs macOS 10.15+', lang: getenv('EXILE_OCR_LANG'), langs: [] });
+    $.exit(3);
+}
+
+var wanted = getenv('EXILE_OCR_LANG') || 'zh-Hant-TW';
+var visionLangs = visionLanguages(wanted);
+var supported = supportedLanguages();
+var langsOut = supported || [];
+if (supported) {
+    var lower = supported.map(function (s) { return String(s).toLowerCase(); });
+    if (lower.indexOf(visionLangs[0].toLowerCase()) < 0) {
+        emit({
+            error: 'lang-unsupported: Vision on this macOS does not support ' + visionLangs[0] +
+                ' (Traditional Chinese needs macOS 11+); supported: ' + supported.join(', '),
+            lang: wanted,
+            langs: langsOut
+        });
+        $.exit(3);
+    }
+    // 次要語言(en-US)不支援就拿掉,不讓整個請求失敗
+    visionLangs = visionLangs.filter(function (l, i) { return i === 0 || lower.indexOf(l.toLowerCase()) >= 0; });
+}
+var correction = getenv('EXILE_OCR_LANG_CORRECTION') !== '0';
+
+emit({ ready: true, lang: wanted, langs: langsOut, maxDim: 16384 });
+
+function recognize(req) {
+    var data;
+    if (req.path) {
+        data = $.NSData.dataWithContentsOfFile(String(req.path));
+    } else if (req.image) {
+        data = $.NSData.alloc.initWithBase64EncodedStringOptions(String(req.image), 0);
+    } else {
+        throw new Error('request has neither image nor path');
+    }
+    if (!data || data.isNil()) throw new Error('could not read image');
+
+    // NSImage 給的是 point;像素大小要看 bitmap rep
+    var rep = $.NSBitmapImageRep.imageRepWithData(data);
+    if (!rep || rep.isNil()) throw new Error('could not decode image');
+    var W = Number(rep.pixelsWide);
+    var H = Number(rep.pixelsHigh);
+
+    var request = $.VNRecognizeTextRequest.alloc.init;
+    request.recognitionLevel = 0; // VNRequestTextRecognitionLevelAccurate
+    request.usesLanguageCorrection = correction;
+    request.recognitionLanguages = $(visionLangs);
+
+    var handler = $.VNImageRequestHandler.alloc.initWithDataOptions(data, $({}));
+    var err = Ref();
+    if (!handler.performRequestsError($([request]), err)) {
+        var e = err[0];
+        throw new Error(e && !e.isNil() ? ObjC.unwrap(e.localizedDescription) : 'Vision request failed');
+    }
+
+    function toPixels(box) {
+        return {
+            x: box.origin.x * W,
+            y: (1 - box.origin.y - box.size.height) * H,
+            w: box.size.width * W,
+            h: box.size.height * H
+        };
+    }
+
+    var withWords = req.words !== false;
+    var results = request.results;
+    var n = (results && !results.isNil()) ? Number(results.count) : 0;
+    var lines = [];
+    for (var i = 0; i < n; i++) {
+        var observation = results.objectAtIndex(i);
+        var candidates = observation.topCandidates(1);
+        if (Number(candidates.count) === 0) continue;
+        var candidate = candidates.objectAtIndex(0);
+        var text = ObjC.unwrap(candidate.string);
+        if (!text || !String(text).trim()) continue;
+        var lb = toPixels(observation.boundingBox);
+        var line = { text: text, x: num(lb.x), y: num(lb.y), w: num(lb.w), h: num(lb.h) };
+        if (withWords) {
+            var words = [];
+            var re = /\S+/g, m;
+            while ((m = re.exec(text)) !== null) {
+                var wb = lb;
+                try {
+                    var rect = candidate.boundingBoxForRangeError($.NSMakeRange(m.index, m[0].length), Ref());
+                    // 旋轉的字回傳四邊形;取它的軸對齊外框(= Windows OcrWord.BoundingRect)
+                    if (rect && !rect.isNil()) wb = toPixels(rect.boundingBox);
+                } catch (e2) {}
+                words.push({ text: m[0], x: num(wb.x), y: num(wb.y), w: num(wb.w), h: num(wb.h) });
+            }
+            line.words = words;
+        }
+        lines.push(line);
+    }
+    lines.sort(function (a, b) { return (a.y - b.y) || (a.x - b.x); });
+    return { w: W, h: H, lines: lines };
+}
+
+while (true) {
+    var raw = readLine();
+    if (raw === null) break;
+    if (!raw.trim()) continue;
+    var id = '';
+    try {
+        var t0 = Date.now();
+        var req = JSON.parse(raw);
+        id = String(req.id == null ? '' : req.id);
+        var r = recognize(req);
+        emit({ id: id, ms: Date.now() - t0, w: r.w, h: r.h, lines: r.lines });
+    } catch (e) {
+        emit({ id: id, error: String(e && e.message ? e.message : e) });
+    }
+}
+$.exit(0);

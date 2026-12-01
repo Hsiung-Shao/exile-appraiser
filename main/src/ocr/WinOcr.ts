@@ -152,7 +152,7 @@ interface Pending {
 const LANG_MISSING_TTL_MS = 30_000
 
 export class WinOcr {
-  private readonly script: string
+  protected readonly script: string
   private readonly opts: Required<Omit<WinOcrOptions, 'log'>> & { log: (msg: string) => void }
   private proc: ChildProcessWithoutNullStreams | null = null
   private readyPromise: Promise<OcrReady> | null = null
@@ -195,11 +195,18 @@ export class WinOcr {
     return true
   }
 
+  /** 啟動 OCR 服務行程的指令;不支援的平台回 null(子類別會覆寫 例如 `MacOcr`) */
+  protected launch (): { command: string, args: string[] } | null {
+    if (process.platform !== 'win32') return null
+    return { command: 'powershell.exe', args: ['-NoProfile', '-NonInteractive', '-EncodedCommand', encodeScript(this.script)] }
+  }
+
   /** 啟動(或沿用)行程;resolve = 語言包可用。 */
   start (): Promise<OcrReady> {
     if (this.readyPromise) return this.readyPromise
-    if (process.platform !== 'win32') {
-      return Promise.reject(new OcrError('unsupported-platform', 'Windows OCR 只在 Windows 上可用'))
+    const launch = this.launch()
+    if (!launch) {
+      return Promise.reject(new OcrError('unsupported-platform', 'OCR 在平台上不可用'))
     }
     if (this.langMissing && Date.now() - this.langMissing.at < LANG_MISSING_TTL_MS) {
       return Promise.reject(this.langMissing.error)
@@ -209,7 +216,7 @@ export class WinOcr {
     delete env.ELECTRON_RUN_AS_NODE
     let proc: ChildProcessWithoutNullStreams
     try {
-      proc = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-EncodedCommand', encodeScript(this.script)], {
+      proc = spawn(launch.command, launch.args, {
         windowsHide: true,
         env
       })
