@@ -83,6 +83,17 @@ describe('planStatText / applyStatPlan', () => {
     expect(zhOut[0].matchers).toEqual([{ string: '遺跡有 #% 機率有 1 個額外後綴', superseded: true }, { string: '遺物有#% 滿溢機率擁有 1 條額外後綴' }])
   })
 
+  it('舊版沒繁中、但英文另有一種現行寫法(其繁中是資料裡那句)→ 不標,避免把另一種寫法的譯句標掉(審查第 1 輪)', () => {
+    const R = 'Two Forms'
+    const en = () => [stat(R, [{ string: 'Form A #' }, { string: 'Form B #' }])]
+    const zh = () => [stat(R, [{ string: '寫法甲 #' }])]
+    const old = [{ key: 'a', en: 'Form A {0}', zh: '寫法甲 {0}' }, { key: 'b', en: 'Form B {0}', zh: null }]
+    const neu = [{ key: 'a', en: 'Form A {0}', zh: '寫法甲 {0}' }, { key: 'b', en: 'Form B {0}', zh: '寫法乙 {0}' }]
+    const plan = planStatText({ enStats: en(), zhStats: zh(), ggpkOld: old, ggpkNew: neu })
+    const zhOut = parseRows(applyStatPlan(toFile(zh()), 'cmn-Hant', { adds: plan.adds.filter((a: any) => a.lang === 'cmn-Hant') }))
+    expect(zhOut[0].matchers).toEqual([{ string: '寫法甲 #' }, { string: '寫法乙 #' }])
+  })
+
   it('比對舊文字不分大小寫', () => {
     const enStats = [stat(REF, [{ string: '#% INCREASED rarity of items found' }])]
     const plan = planStatText({ enStats, zhStats: [], ggpkOld, ggpkNew })
@@ -392,6 +403,12 @@ describe('planBaseZhNames(規則 37,issue #81 #84 #85 #87 #88)', () => {
     expect(applyItemPlan(toFile(zhRows()), 'en', { zhNames: p })).toBe(toFile(zhRows()))
     // 重跑不再改
     expect(planBaseZhNames({ zhItems: out, baseOld, baseNew })).toEqual([])
+  })
+
+  it('同一物品刻意用兩列存兩種譯名(黑牙魔符 / 黯牙魔符)→ 不改,否則舊名查不到(審查第 1 輪)', () => {
+    const rows = [{ name: '黑牙魔符', refName: 'Black Maw Talisman', namespace: 'ITEM' }, { name: '黯牙魔符', refName: 'Black Maw Talisman', namespace: 'ITEM' }]
+    const p = planBaseZhNames({ zhItems: rows, baseOld: [{ path: 'x', en: 'Black Maw Talisman', zh: '黑牙魔符' }], baseNew: [{ path: 'x', en: 'Black Maw Talisman', zh: '新譯魔符' }] })
+    expect(p).toEqual([])
   })
 })
 
@@ -950,6 +967,11 @@ describe('planSupportGemNames / applyStatPlan', () => {
     const p = planSupportGemNames({ enStats: en(), zhStats: zh330(), ggpkNew: ggpkE, ggpkOld: ggpkNew, baseNew })
     const zhOut = parseRows(applyStatPlan(toFile(zh330()), 'cmn-Hant', { adds: p.adds }))
     expect(zhOut[0].matchers.filter((m: any) => !m.superseded).map((m: any) => m.string)).toEqual(['別的寫法', '插槽中的寶石被等級 # 的 施放迴響輔助'])
+    // 還沒跑過全名那輪的資料(只有舊句型 + 短名是現行)直接跑句型改變的那輪:舊短名句也要標掉(審查第 1 輪)
+    const zhShortOnly = () => [{ ref: REF, matchers: [{ string: '插槽中的寶石被等級 # 的 施放迴響 輔助' }] }]
+    const p2 = planSupportGemNames({ enStats: en(), zhStats: zhShortOnly(), ggpkNew: ggpkE, ggpkOld: ggpkNew, baseNew })
+    const out2 = parseRows(applyStatPlan(toFile(zhShortOnly()), 'cmn-Hant', { adds: p2.adds }))
+    expect(out2[0].matchers.filter((m: any) => !m.superseded).map((m: any) => m.string)).toEqual(['插槽中的寶石被等級 # 的 施放迴響輔助'])
     // 句型沒變(舊 = 新):照原本只標短名那句
     const same = planSupportGemNames({ enStats: en(), zhStats: zh(), ggpkNew, ggpkOld: ggpkNew, baseNew })
     expect(same.adds).toEqual(planSupportGemNames({ enStats: en(), zhStats: zh(), ggpkNew, baseNew }).adds)

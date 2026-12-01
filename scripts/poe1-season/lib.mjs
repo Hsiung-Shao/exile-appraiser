@@ -170,8 +170,11 @@ export function planStatText ({ enStats, zhStats, ggpkOld, ggpkNew }) {
           const n = newByKey.get(o.key)
           return c.lang === 'en'
             ? exactKey(n.en) !== exactKey(o.en) && !newEn.has(exactKey(o.en))
-            // 舊版沒繁中(null):空字串在 newZh 裡(新版也有沒譯的列),不能拿來判斷舊句還在
-            : Boolean(n.zh) && exactKey(n.zh) !== exactKey(o.zh) && (!o.zh || !newZh.has(exactKey(o.zh)))
+            // 舊版沒繁中(null):空字串在 newZh 裡(新版也有沒譯的列),不能拿來判斷舊句還在;
+            // 套用時對不到舊句、靠「同旗標剛好一條」後援,所以英文要只有這一種同旗標現行寫法,否則會標到另一種寫法的譯句
+            : Boolean(n.zh) && exactKey(n.zh) !== exactKey(o.zh) && (o.zh
+              ? !newZh.has(exactKey(o.zh))
+              : liveOf(stat).filter(x => JSON.stringify(flagsOf(x)) === JSON.stringify(flags)).length === 1)
         })
         adds.push({
           lang: c.lang,
@@ -320,8 +323,9 @@ export function planSupportGemNames ({ enStats, zhStats, ggpkNew, ggpkOld = /** 
     if (zh.length !== 1) { rejects.push({ reason: 'GGPK 沒有唯一的輔助寶石名', ref: stat.ref, candidates: zh }); continue }
     const en = fill(tpl.en, `${m[1]} Support`)
     if (!has([stat], en)) adds.push({ lang: 'en', ref: stat.ref, matcher: { string: en }, supersedes: fill(tpl.en, m[1]) })
-    const short = fill(tpl.zh, zh[0].replace(/輔助$/, ''))
-    const supersedes = oldZh && oldZh !== tpl.zh ? [short, fill(oldZh, zh[0])] : short
+    const shortName = zh[0].replace(/輔助$/, '')
+    // 句型變了:舊句是舊句型組的(短名與全名兩種)
+    const supersedes = oldZh && oldZh !== tpl.zh ? [fill(oldZh, shortName), fill(oldZh, zh[0])] : fill(tpl.zh, shortName)
     if (!has(zhByRef.get(stat.ref) ?? [], fill(tpl.zh, zh[0]))) adds.push({ lang: 'cmn-Hant', ref: stat.ref, matcher: { string: fill(tpl.zh, zh[0]) }, supersedes })
   }
   return { adds, rejects }
@@ -1698,6 +1702,8 @@ export function planBaseZhNames ({ zhItems, baseOld, baseNew }) {
     if (item.namespace !== 'ITEM' || seen.has(item.refName)) continue
     seen.add(item.refName)
     const zh = uniq((zhOf.get(item.refName) ?? []).map(r => r.zh))
+    // 同一物品刻意用兩列存兩種譯名(黑牙魔符 / 黯牙魔符):套用會把每列改成同名、舊名查不到 → 不動
+    if (new Set(zhItems.filter(i => i.namespace === 'ITEM' && i.refName === item.refName).map(i => i.name)).size > 1) continue
     const changed = !(oldOf.get(item.refName) ?? []).some(r => r.zh === zh[0])
     if (zh.length === 1 && changed && item.name !== zh[0]) out.push({ namespace: 'ITEM', refName: item.refName, from: item.name, zh: zh[0] })
   }
