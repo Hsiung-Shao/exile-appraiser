@@ -53,7 +53,8 @@ describe('GitHub issue #62 / #63', () => {
       g.meta.disabled = false
       for (const s of g.stats) s.disabled = false
     }
-    expect(queryComplexity(createTradeRequest(preset.filters, preset.stats).query)?.kind).toBe('mercenary')
+    // 2026-12-02 #86:兩個技能組同時啟用本身就會被拒,先報這個
+    expect(queryComplexity(createTradeRequest(preset.filters, preset.stats).query)?.kind).toBe('mercenary-groups')
   })
 })
 

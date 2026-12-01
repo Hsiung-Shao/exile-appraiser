@@ -48,7 +48,7 @@
     <!-- exile-appraiser: 2026-11-18 傭兵契約書條件超過交易站大約能接受的條數時提醒(使用者要求) -->
     <p v-if="tooComplex" :class="[$style.complexityHint, $style.complexityWarn]" data-hint="query-too-complex">
       <i class="fas fa-exclamation-triangle" />
-      {{ t(tooComplex.kind === 'mercenary' ? 'ppz.listing.too_complex_merc' : 'ppz.listing.too_complex', [tooComplex.count, tooComplex.limit]) }}
+      {{ t(tooComplex.kind === 'mercenary-groups' ? 'ppz.listing.too_complex_merc_groups' : tooComplex.kind === 'mercenary' ? 'ppz.listing.too_complex_merc' : 'ppz.listing.too_complex', [tooComplex.count, tooComplex.limit]) }}
     </p>
     <dust-value v-if="item.dustEquivalent" :item="item"/>
   </div>
