@@ -48,7 +48,7 @@ export function defaultPriceTrack (): PriceTrackConfig {
   return { enabled: false, poe1: [], poe2: [], unit: 'auto', limit: PRICE_TRACK_LIMIT_DEFAULT }
 }
 
-/** 預設;純量欄位壞值逐欄回預設。釘選清單是本程式自己寫的,只確認是陣列 */
+/** 設定檔沒有這欄 → 預設;純量欄位壞值逐欄回預設。釘選清單是本程式自己寫的(全新功能,沒有舊格式),只確認是陣列 */
 export function normPriceTrack (v: unknown): PriceTrackConfig {
   const o = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>
   const d = defaultPriceTrack()
@@ -161,6 +161,69 @@ export function trendOf (raw: ReadonlyArray<number | null> | undefined, rawChang
   }
 }
 
+/** 顯示用的計價通貨(`trackAmount` / `autoCurrency` 的單位) */
+export type TrackCurrency = Exclude<TrackUnit, 'auto'>
+
+const DIVINE_KEY = 'currency|Divine Orb'
+const EXALTED_KEY = 'currency|Exalted Orb'
+/** 走勢序列(漲跌 %);`zero` = 計價基準自己(恆為 0) */
+type Series = { s: ReadonlyArray<number | null>, sc?: number } | 'zero'
+
+function seriesOf (e: Prices[string] | undefined): Series | null {
+  return e && Array.isArray(e.s) ? { s: e.s, sc: e.sc } : null
+}
+/** 以 A 計的 B 漲 p% → 以 B 計的 A 漲跌 %(同 market-rate.ts `invertChange`) */
+function invert (p: number): number {
+  return p === 0 ? 0 : (1 / (1 + p / 100) - 1) * 100
+}
+
+/**
+ * poe.ninja 每列走勢的計價基準:PoE1 混沌石、PoE2 神聖石(PoE2 的神聖石那列例外,是對混沌石,見 market-rate.ts)。
+ * 這一列「以基準計」的走勢;PoE2 神聖石 = 基準自己。
+ */
+function rowSeries (game: NinjaGame, prices: Prices, key: string): Series | null {
+  if (game === 'poe2' && key === DIVINE_KEY) return 'zero'
+  return seriesOf(prices[key])
+}
+/** 顯示單位「以基準計」的走勢(換算分母) */
+function unitSeries (game: NinjaGame, prices: Prices, cur: TrackCurrency): Series | null {
+  if (game === 'poe1') {
+    if (cur === 'chaos') return 'zero'
+    return cur === 'div' ? seriesOf(prices[DIVINE_KEY]) : null
+  }
+  if (cur === 'div') return 'zero'
+  if (cur === 'exalted') return seriesOf(prices[EXALTED_KEY])
+  // 混沌石以神聖石計 = 神聖石那列(神聖石以混沌石計)反算
+  const d = seriesOf(prices[DIVINE_KEY])
+  if (!d || d === 'zero') return null
+  return { s: d.s.map(p => p == null ? null : invert(p)), sc: d.sc == null ? undefined : invert(d.sc) }
+}
+
+const at = (x: Series, i: number): number | null => x === 'zero' ? 0 : (x.s[i] ?? null)
+/** 以基準計:物品漲 a%、顯示單位漲 u% → 物品以顯示單位計的漲跌 % */
+const ratio = (a: number, u: number): number => u === 0 ? a : ((1 + a / 100) / (1 + u / 100) - 1) * 100  // 單位 = 基準時照原值(不引入浮點誤差)
+
+/**
+ * 走勢換成**目前顯示的單位**計價,與市況列同一套反算。
+ * 例:PoE2 神聖石以崇高石顯示 = 崇高石那列反算 = 市況列;PoE1 以神聖石顯示 = 物品(混沌計)÷ 神聖石(混沌計)。
+ * 換算需要的那一列沒有走勢 → 沒有走勢(不畫圖,不拿別的基準充數)。
+ */
+export function trackTrendIn (game: NinjaGame, prices: Prices | null | undefined, key: string, cur: TrackCurrency): TrackTrend {
+  const a = prices ? rowSeries(game, prices, key) : null
+  const u = prices ? unitSeries(game, prices, cur) : null
+  if (!a || !u) return trendOf(undefined, undefined)
+  const n = Math.max(a === 'zero' ? 0 : a.s.length, u === 'zero' ? 0 : u.s.length) || (a === 'zero' && u === 'zero' ? 7 : 0)
+  const points: Array<number | null> = []
+  for (let i = 0; i < n; i++) {
+    const pa = at(a, i)
+    const pu = at(u, i)
+    points.push(pa == null || pu == null ? null : ratio(pa, pu))
+  }
+  const ca = a === 'zero' ? 0 : a.sc
+  const cu = u === 'zero' ? 0 : u.sc
+  return trendOf(points, ca != null && cu != null ? ratio(ca, cu) : undefined)
+}
+
 /** 名稱 / 圖示查詢(目前資料集的 `ITEM_BY_REF(ns, refName)[0]`);查不到 → undefined */
 export type TrackLookup = (ns: string, refName: string) => { name: string, icon?: string } | undefined
 
@@ -177,7 +240,6 @@ export interface TrackRow {
   /** chaos 價(0 = 快照沒有價格) */
   chaos: number
   lowConfidence: boolean
-  trend: TrackTrend
 }
 
 type Prices = NinjaSnapshot['prices']
@@ -239,8 +301,7 @@ export function trackRowOf (prices: Prices | null | undefined, key: string, look
     name: hit?.name ? (foulborn ? foulbornPrefix + hit.name : hit.name) : info.name,
     icon: hasIcon(hit?.icon) ? hit.icon : '',
     chaos: e && e.c > 0 ? e.c : 0,
-    lowConfidence: e?.lc === true,
-    trend: trendOf(e?.s, e?.sc)
+    lowConfidence: e?.lc === true
   }
   if (info.kind === 'unique' && info.base && prices && baseCountOf(prices, info.name) > 1) {
     row.baseName = lookup('ITEM', info.base)?.name || info.base

@@ -5,8 +5,9 @@ import { describe, expect, it } from 'vitest'
 import type { NinjaSnapshot, NinjaSnapshotEntry } from '@exile-appraiser/core/ninja'
 import {
   normPriceTrack, parseTrackKey, searchTrackRows, togglePinned, topTrackRows, trackAmount, trackGroupOf,
-  trackGroupsOf, trackRowOf, trackRowsOf, trendOf, unitFor, PRICE_TRACK_MAX_ENTRIES, TRACK_GROUP_ORDER, TRACK_UNITS, type TrackLookup
+  trackGroupsOf, trackRowOf, trackRowsOf, trackTrendIn, trendOf, unitFor, PRICE_TRACK_MAX_ENTRIES, TRACK_GROUP_ORDER, TRACK_UNITS, type TrackLookup
 } from '../src/web/overlay/price-track'
+import { marketRateOf } from '../src/web/overlay/market-rate'
 
 const ROOT = path.resolve(__dirname, '../..')
 const read = (p: string) => fs.readFileSync(path.join(ROOT, p), 'utf8')
@@ -63,7 +64,7 @@ describe('trackRowOf / trackRowsOf', () => {
   it('名稱 / 圖示換成客戶端語言;查不到 → 英文、%NOT_FOUND% → 沒圖示', () => {
     const s = snap({ 'currency|Divine Orb': e(200, 'Currency', { s: [0, 1, 2], sc: 2 }), 'currency|Chaos Orb': e(1, 'Currency'), 'card|The Doctor': e(900, 'DivinationCard', { lc: true }) })
     const d = trackRowOf(s.prices, 'currency|Divine Orb', lookup)!
-    expect([d.name, d.icon, d.chaos, d.group, d.trend.tone, d.trend.change]).toEqual(['神聖石', 'https://x/divine.png', 200, 'Currency', 'up', 2])
+    expect([d.name, d.icon, d.chaos, d.group]).toEqual(['神聖石', 'https://x/divine.png', 200, 'Currency'])
     expect(trackRowOf(s.prices, 'currency|Chaos Orb', lookup)!.icon).toBe('')
     const doc = trackRowOf(s.prices, 'card|The Doctor', lookup)!
     expect([doc.name, doc.lowConfidence]).toEqual(['The Doctor', true])
@@ -191,5 +192,54 @@ describe('接線 / 字串', () => {
     expect(m.indexOf('<float-menu-price-track')).toBeLessThan(m.indexOf('data-group="bookmarks"'))
     expect(vue).toContain("import { itemByRef as poe2ItemByRef } from '@poe2-entry'")
     expect(read('poe2/src/renderer-entry.ts')).toContain("export { itemByRef } from './index'")
+  })
+})
+
+describe('走勢依顯示單位換算(2026-11-30 使用者回報神聖石走勢與市況列不同)', () => {
+  // 數字取自錄製的 PoE2 exchange_Currency(core/test/recordings/ninja/poe2)
+  const DIV = { c: 9.61, n: 0, lc: false, t: 'Currency', s: [-0.07, -1.16, -0.19, 1.45, 3.11, 6.82, 23.46], sc: 23.46 }
+  const EX = { c: 0.01573157, n: 0, lc: false, t: 'Currency', s: [-2.53, -2.99, -1.76, -2.04, -4.44, -7.78, -20.17], sc: -20.17 }
+  const RUNE = { c: 2, n: 0, lc: false, t: 'Runes', s: [0, 1, 2, null, 4, 5, 10], sc: 10 }
+  const poe2 = { 'currency|Divine Orb': DIV, 'currency|Exalted Orb': EX, 'currency|Rune': RUNE }
+  const pick = (t: { points: number[], change: number | null, drawMin: number, drawMax: number }) => ({ points: t.points, change: t.change, drawMin: t.drawMin, drawMax: t.drawMax })
+
+  it('PoE2 神聖石以崇高石顯示 = 市況列(點、漲跌、縱軸範圍逐一相同)', () => {
+    const m = marketRateOf({ schema: 4, game: 'poe2', league: 'L', fetchedAt: 1, divineRate: 9.61, exaltedRate: 0.01573157, prices: poe2 }, { game: 'poe2', league: 'L' })!
+    const t = trackTrendIn('poe2', poe2, 'currency|Divine Orb', 'exalted')
+    expect(t.points.length).toBe(m.points.length)
+    t.points.forEach((p, i) => { expect(p).toBeCloseTo(m.points[i], 9) })
+    expect(t.change).toBeCloseTo(m.change!, 9)
+    expect(t.drawMin).toBeCloseTo(m.drawMin, 9)
+    expect(t.drawMax).toBeCloseTo(m.drawMax, 9)
+    expect(t.tone).toBe(m.tone)
+  })
+  it('PoE2:基準(神聖石)以神聖石顯示 = 持平;崇高石以崇高石顯示 = 持平', () => {
+    expect(trackTrendIn('poe2', poe2, 'currency|Divine Orb', 'div')).toMatchObject({ change: 0, tone: 'const' })
+    expect(trackTrendIn('poe2', poe2, 'currency|Divine Orb', 'div').points).toEqual([0, 0, 0, 0, 0, 0, 0])
+    const ex = trackTrendIn('poe2', poe2, 'currency|Exalted Orb', 'exalted')
+    expect(ex.tone).toBe('const')
+    ex.points.forEach(p => { expect(p).toBeCloseTo(0, 9) })
+  })
+  it('PoE2 一般物品:神聖石 = 原值;崇高石 = ÷ 崇高石走勢;混沌石 = × 神聖石對混沌石;缺的點跳過', () => {
+    expect(pick(trackTrendIn('poe2', poe2, 'currency|Rune', 'div'))).toEqual(pick(trendOf(RUNE.s, RUNE.sc)))
+    const ex = trackTrendIn('poe2', poe2, 'currency|Rune', 'exalted')
+    expect(ex.points).toHaveLength(6)
+    expect(ex.points[6 - 1]).toBeCloseTo(((1.10) / (1 - 0.2017) - 1) * 100, 9)
+    expect(ex.change).toBeCloseTo(((1.10) / (1 - 0.2017) - 1) * 100, 9)
+    expect(trackTrendIn('poe2', poe2, 'currency|Rune', 'chaos').change).toBeCloseTo((1.10 * 1.2346 - 1) * 100, 9)
+  })
+  it('PoE1:神聖石以混沌石顯示 = 市況列;以神聖石顯示 = 持平;物品以神聖石顯示 = ÷ 神聖石走勢', () => {
+    const p1 = { 'currency|Divine Orb': { ...DIV, c: 200 }, 'currency|X': { c: 5, n: 0, lc: false, t: 'Currency', s: [0, 2, 4, 6, 8, 10, 12], sc: 12 } }
+    const m = marketRateOf({ schema: 4, game: 'poe1', league: 'L', fetchedAt: 1, divineRate: 200, exaltedRate: null, prices: p1 }, { game: 'poe1', league: 'L' })!
+    const t = trackTrendIn('poe1', p1, 'currency|Divine Orb', 'chaos')
+    expect(pick(t)).toEqual({ points: m.points, change: m.change, drawMin: m.drawMin, drawMax: m.drawMax })
+    expect(trackTrendIn('poe1', p1, 'currency|Divine Orb', 'div').tone).toBe('const')
+    expect(trackTrendIn('poe1', p1, 'currency|X', 'div').change).toBeCloseTo((1.12 / 1.2346 - 1) * 100, 9)
+  })
+  it('換算需要的那一列沒有走勢 → 沒有走勢(不拿原值充數)', () => {
+    const noEx = { 'currency|Divine Orb': DIV, 'currency|Rune': RUNE }
+    expect(trackTrendIn('poe2', noEx, 'currency|Rune', 'exalted').points).toEqual([])
+    expect(trackTrendIn('poe2', null, 'currency|Rune', 'div').points).toEqual([])
+    expect(trackTrendIn('poe1', poe2, 'currency|Rune', 'exalted').points).toEqual([])
   })
 })

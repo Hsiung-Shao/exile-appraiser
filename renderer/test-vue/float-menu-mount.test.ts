@@ -427,6 +427,33 @@ describe('F9 物價追蹤', () => {
     app.unmount()
   })
 
+  it('走勢跟顯示單位換算:PoE2 神聖石以崇高石顯示,漲跌與市況列相同', async () => {
+    const config = AppConfig()
+    const saved = config.priceTrack.unit
+    try {
+      config.game = 'poe2'
+      await useLeagues().load()
+      config.priceTrack.unit = 'exalted'
+      reset()
+      const { container, errors, app } = render()
+      await settle(60)
+      call(one(container, 'data-menu', 'search'), 'onInput', { target: { value: 'divine orb' } })
+      await settle()
+      const row = trackRows(container).find(n => n.attrs['data-key'] === 'currency|Divine Orb')!
+      const trackChange = text(findAll(row, byAttr('data-menu', 'track-change'))[0])
+      // 搜尋中市況列不畫 → 清空搜尋後讀市況列
+      call(one(container, 'data-menu', 'search'), 'onInput', { target: { value: '' } })
+      await settle()
+      const market = text(findAll(one(container, 'data-menu', 'market'), (n: MiniNode) => String(n.attrs.class ?? '').includes('fm-delta'))[0])
+      expect(market).toBe('+25.3%')
+      expect(trackChange).toBe(market)
+      expect(errors).toEqual([])
+      app.unmount()
+    } finally {
+      config.priceTrack.unit = saved
+    }
+  })
+
   it('標題列開關:預設關(只剩標題列 + 提示);打開有清單;關閉 → 搜尋不列物價;再打開恢復', async () => {
     const config = AppConfig()
     try {

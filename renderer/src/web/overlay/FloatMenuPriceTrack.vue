@@ -7,6 +7,7 @@
   - 工具列兩行:① 釘選 / 最貴(上游 tabs;搜尋中隱藏;叫出時有釘選就停在釘選)+ 分類下拉(上游 group chips);② 顯示單位(上游 DISPLAY_UNITS)。
   - 搜尋用選單上方的搜尋框(不另開一個);「物價」膠囊 = 只看這一區。開始搜尋時分類自動跳回全部分類。
   - 每列:列本身不可點;名稱是連結,點了 = 倉庫搜尋這個物品(上游 stash-search;走正則書籤同一條 `regex-paste`),尾端圖釘 = 釘選 / 取消。
+  - 走勢與漲跌 % 換成這一列實際顯示的單位計價(price-track.ts `trackTrendIn`,與市況列同一套反算)。
   - 每列順序:圖示、名稱、價格、7 天漲跌 %(小字、欄內置中)、走勢圖、圖釘(使用者要求價格在走勢圖前面、漲跌在價格右邊)。上游的釘選合計 / 數量(showSum / showCount)使用者要求刪除。
   釘選與設定存 `config.priceTrack`(兩代各一份,poe.ninja 鍵);分類是模組狀態(float-menu-state.ts),分頁每次叫出重算。
 -->
@@ -68,9 +69,9 @@
                 data-menu="track-price">{{ priceOf(r.chaos)!.text }}<img class="fm-cur" :src="priceOf(r.chaos)!.icon" alt=""></span>
               <span v-else class="fm-sub" data-menu="track-price">{{ t('ppz.track.no_price') }}</span>
             </span>
-            <span class="fm-track-change fm-delta num" :data-tone="r.trend.tone" data-menu="track-change">{{ r.trend.change != null ? changeText(r.trend.change) : '' }}</span>
+            <span class="fm-track-change fm-delta num" :data-tone="trendOfRow(r).tone" data-menu="track-change">{{ trendOfRow(r).change != null ? changeText(trendOfRow(r).change!) : '' }}</span>
             <span class="fm-track-spark" data-menu="track-spark">
-              <price-sparkline v-if="r.trend.points.length" :points="r.trend.points" :draw-min="r.trend.drawMin" :draw-max="r.trend.drawMax" :tone="r.trend.tone" />
+              <price-sparkline v-if="trendOfRow(r).points.length" :points="trendOfRow(r).points" :draw-min="trendOfRow(r).drawMin" :draw-max="trendOfRow(r).drawMax" :tone="trendOfRow(r).tone" />
             </span>
           </div>
           <button type="button" class="fm-track-pin" :class="{ on: pinned.has(r.key) }" :aria-pressed="pinned.has(r.key) ? 'true' : 'false'"
@@ -103,8 +104,8 @@ import { quickNoticeKey, type QuickOutcome } from '@/web/regex/quick-geom'
 import PriceSparkline from '@/web/ui/PriceSparkline.vue'
 import { floatMenuTrackGroup as trackGroup } from './float-menu-state'
 import {
-  searchTrackRows, togglePinned, topTrackRows, trackAmount, trackGroupsOf, trackRowOf, trackRowsOf, unitFor,
-  TRACK_UNITS, type TrackLookup, type TrackRow, type TrackUnit
+  searchTrackRows, togglePinned, topTrackRows, trackAmount, trackGroupsOf, trackRowOf, trackRowsOf, trackTrendIn, unitFor,
+  TRACK_UNITS, type TrackCurrency, type TrackLookup, type TrackRow, type TrackTrend, type TrackUnit
 } from './price-track'
 
 const props = defineProps<{
@@ -225,19 +226,28 @@ function variantOf (r: TrackRow): string {
   if (i.tier) parts.push(`T${i.tier}`)
   return parts.join(' · ')
 }
+/** 同市況列(FloatMenu.vue `changeText`):一律一位小數 */
 function changeText (n: number): string {
-  const v = Math.abs(n) < 10 ? n.toFixed(1) : n.toFixed(0)
-  return `${n > 0 ? '+' : ''}${v}%`
+  return `${n > 0 ? '+' : ''}${n.toFixed(1)}%`
 }
-function priceOf (chaos: number): { text: string, icon: string } | null {
+function priceOf (chaos: number): { text: string, icon: string, cur: TrackCurrency } | null {
   if (!(chaos > 0)) return null
   const u = unit.value
   if (u !== 'auto') {
     const a = trackAmount(chaos, u, { divineRate: ninja.xchgRate.value, exaltedRate: ninja.exaltedRate.value })
-    if (a != null) return { text: fmtAmount(a, u), icon: currencyIcon(game.value, UNIT_ICON[u]) }
+    if (a != null) return { text: fmtAmount(a, u), icon: currencyIcon(game.value, UNIT_ICON[u]), cur: u }
   }
   const v = ninja.autoCurrency(chaos)
-  return { text: fmtAmount(v.min, v.currency), icon: currencyIcon(game.value, AUTO_ICON[v.currency] ?? 'chaos') }
+  return { text: fmtAmount(v.min, v.currency), icon: currencyIcon(game.value, AUTO_ICON[v.currency] ?? 'chaos'), cur: v.currency }
+}
+/** 走勢跟著這一列實際顯示的單位換算(price-track.ts `trackTrendIn`;沒有價格 = poe.ninja 計價基準);畫面上的列各算一次 */
+const trends = computed(() => {
+  const prices = snap.value?.prices
+  const base: TrackCurrency = game.value === 'poe2' ? 'div' : 'chaos'
+  return new Map(shown.value.map(r => [r.key, trackTrendIn(game.value, prices, r.key, priceOf(r.chaos)?.cur ?? base)]))
+})
+function trendOfRow (r: TrackRow): TrackTrend {
+  return trends.value.get(r.key) ?? trackTrendIn(game.value, undefined, r.key, 'chaos')
 }
 
 function refresh () {
