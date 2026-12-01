@@ -6,7 +6,7 @@
   - 標題列:拖曳把手(pointer capture,放開才寫設定 `floatMenu` 比例;顯示時夾回畫面,float-menu-geom.ts)、名稱、
     聯盟切換(useLeagues;換聯盟 → Prices.ts 讀新聯盟快取 → 市況自動重讀)、精簡限流點(PoE1 交易站限流規則有無排隊 +
     429 Retry-After 倒數 `useRateLimitWait`;不嵌 RateLimiterState —— 它的彈出框往上會出畫面)、✕。
-  - 搜尋框(onMounted 聚焦)+ 篩選膠囊 全部 / 書籤 / 辨識 / 工具;清單模型、篩選、鍵盤在 float-menu-items.ts
+  - 搜尋框(onMounted 聚焦)+ 篩選膠囊 全部 / 書籤 / 辨識 / 物價 / 工具;清單模型、篩選、鍵盤在 float-menu-items.ts
     (↑↓ / Home / End / Enter;1–9、← →、Tab 不攔;overlay 的 Esc 由 main 攔下 → 收起選單)。
   - 分組:市況(market-rate.ts,**只讀 poe.ninja 既有快照,不觸發上網**)→ 倉庫本頁價值(PoE1 讀 stash-value.ts 共用狀態,沒資料顯示佔位;PoE2 淡化)→
     自動辨識開關(FLOAT_MENU_TOGGLES,直接寫設定)

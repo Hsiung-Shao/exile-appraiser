@@ -4,6 +4,7 @@
  * 選單上可搜尋 / 鍵盤選取的項目攤平成 `MenuItem`,順序 = 畫面順序:自動辨識開關 → 正則書籤 → 工具。
  * 市況列與倉庫本頁價值是資訊列,不在這份清單裡(不能選、不參與搜尋)。
  * 物價追蹤區(2026-11-30)**參與搜尋**:同一個搜尋框的字由 `FloatMenuPriceTrack.vue` 拿去比對 poe.ninja 快照的物品
+ * (`price-track.ts` `searchTrackRows`;有符合才畫出那一區,`FloatMenu.vue` 的「沒有符合」也算進它的筆數),
  * 只是那些列不攤平成 `MenuItem`:這份清單沒有 `kind: 'price'` 的項目,物價列也不參與 ↑↓ / Enter 鍵盤選取。
  * 純函式(只 import 型別 + 同目錄),`renderer/test/float-menu-items.test.ts` 測。
  */

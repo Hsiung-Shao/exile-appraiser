@@ -178,8 +178,8 @@ export interface Config {
    */
   stashValueCard: OverlayPos | null
   /**
-   * 2026-11-30:懸浮選單「物價追蹤」:兩代各自的釘選(poe.ninja 鍵 + 數量)、顯示單位、
-   * 合計開關、「最貴」每組筆數。只在 renderer 用,不進 host-config(overlay/price-track.ts)。
+   * 2026-11-30:懸浮選單「物價追蹤」:開關(預設關)、兩代各自的釘選(poe.ninja 鍵)、顯示單位、
+   * 「最貴」每組筆數。只在 renderer 用,不進 host-config(overlay/price-track.ts)。
    */
   priceTrack: PriceTrackConfig
   /** 2026-11-09(移植 APT):游標下物品開 poedb / poe2db 頁的熱鍵(預設空 = 不註冊;兩種視窗模式都有) */
@@ -677,7 +677,7 @@ function applyLoaded (raw: string) {
   config.cheatSheetZoom = normSettingsWindow(loaded.cheatSheetZoom)
   // 2026-10-15 H2:倉庫價值卡位置(舊設定檔沒有 / 壞值 → null = 面板底部預設)
   config.stashValueCard = normOverlayPos(loaded.stashValueCard)
-  // 2026-11-30:物價追蹤(舊設定檔沒有 / 壞值 → 預設,逐欄清理)
+  // 2026-11-30:物價追蹤(設定檔沒有 → 預設;純量欄位壞值逐欄回預設,釘選清單只確認是陣列)
   config.priceTrack = normPriceTrack(loaded.priceTrack)
   // 2026-11-09:poedb / 計時器(舊設定檔沒有 / 壞值 → 空熱鍵、active、null)
   config.hotkeyPoedb = typeof loaded.hotkeyPoedb === 'string' ? loaded.hotkeyPoedb : fresh.hotkeyPoedb
