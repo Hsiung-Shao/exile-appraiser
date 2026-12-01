@@ -719,7 +719,7 @@
       "refresh_short": "更新",
       "menu_rows": "選單顯示幾列",
       "show_in_menu": "在懸浮選單顯示",
-      "show_in_menu_note": "關閉後「全部」不列釘選;「物價」膠囊仍可瀏覽",
+      "show_in_menu_note": "關閉後「全部」不顯示物價追蹤;「物價」膠囊也會顯示已關閉,可在那裡再打開",
       "unit": "價格單位",
       "league": "聯盟",
       "league_none": "沒有選聯盟",

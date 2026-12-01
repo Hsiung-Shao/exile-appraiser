@@ -719,7 +719,7 @@
       "refresh_short": "Refresh",
       "menu_rows": "Rows in float menu",
       "show_in_menu": "Show in float menu",
-      "show_in_menu_note": "When off, “All” no longer lists pins; the Prices chip still browses",
+      "show_in_menu_note": "When off, “All” hides price track; the Prices chip shows it is off and can turn it back on",
       "unit": "Price unit",
       "league": "League",
       "league_none": "No league selected",

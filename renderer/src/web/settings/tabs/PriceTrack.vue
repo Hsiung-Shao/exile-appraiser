@@ -26,7 +26,7 @@
       <label class="pt-opt">
         <span>{{ t('ppz.track.menu_rows') }}</span>
         <input type="number" class="input sm pt-num" min="1" :max="PRICE_TRACK_MENU_ROWS_MAX" :value="config.priceTrack.menuRows" data-setting="track-menu-rows"
-          @change="setMenuRows(($event.target as HTMLInputElement).value)">
+          @change="setMenuRows($event.target as HTMLInputElement)">
       </label>
       <div class="pt-opt pt-league">
         <span class="pt-muted">{{ t('ppz.track.league') }}</span>
@@ -163,10 +163,11 @@ const windowRows = computed(() => list.value.slice(startIdx.value, endIdx.value)
 
 function setView (v: 'all' | 'pinned') { view.value = v }
 /** 選單「全部」看得到幾列:夾在 1 ~ 上限(同 normPriceTrack);空白 / 壞值回原值 */
-function setMenuRows (raw: string) {
-  const n = Number(raw)
-  if (raw.trim() === '' || !Number.isFinite(n)) return
-  config.priceTrack.menuRows = normPriceTrack({ menuRows: n }).menuRows
+function setMenuRows (el: HTMLInputElement) {
+  const n = Number(el.value)
+  if (el.value.trim() !== '' && Number.isFinite(n)) config.priceTrack.menuRows = normPriceTrack({ menuRows: n }).menuRows
+  // 夾住後設定可能沒變,Vue 不會重寫 :value → 自己寫回(審查第 1 輪)
+  el.value = String(config.priceTrack.menuRows)
 }
 function setGroup (v: string) { group.value = v }
 async function onStash (r: TrackRow) {

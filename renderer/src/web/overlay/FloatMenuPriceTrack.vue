@@ -209,8 +209,11 @@ const emptyText = computed(() => {
 watch(() => !searching.value ? -1 : !enabled.value ? 0 : compact.value ? compactRows.value.length : hits.value.length,
   n => { emit('matches', n) }, { immediate: true })
 
-function setTab (v: 'pinned' | 'top') { trackTab.value = v; scrollTop.value = 0; if (scroller.value) scroller.value.scrollTop = 0 }
-function setGroup (v: string) { trackGroup.value = v; scrollTop.value = 0; if (scroller.value) scroller.value.scrollTop = 0 }
+function toTop () { scrollTop.value = 0; if (scroller.value) scroller.value.scrollTop = 0 }
+function setTab (v: 'pinned' | 'top') { trackTab.value = v; toTop() }
+function setGroup (v: string) { trackGroup.value = v; toTop() }
+// 搜尋字改變 → 回到結果最前面(審查第 1 輪)
+watch(() => props.query, toTop)
 
 const scroller = shallowRef<HTMLElement | null>(null)
 const scrollTop = shallowRef(0)
@@ -218,23 +221,20 @@ const viewH = shallowRef(0)
 const rowH = shallowRef(39)
 function measure () {
   const el = scroller.value
-  if (!el || typeof getComputedStyle !== 'function') return
-  const fs = parseFloat(getComputedStyle(el).fontSize)
-  if (fs > 0) rowH.value = Math.round(fs * ROW_EM)
+  if (!el) return
+  // 捲動容器重建(切回「物價」膠囊 / 開關重開)時實際位置是 0,不能沿用舊值(審查第 1 輪)
+  scrollTop.value = el.scrollTop || 0
   viewH.value = el.clientHeight || 0
+  const fs = typeof getComputedStyle === 'function' ? parseFloat(getComputedStyle(el).fontSize) : 0
+  if (fs > 0) rowH.value = Math.round(fs * ROW_EM)
 }
 const onScroll = rafThrottle(() => {
   scrollTop.value = scroller.value?.scrollTop ?? 0
   if (!viewH.value) measure()
 })
-let ro: ResizeObserver | undefined
-onMounted(() => {
-  measure()
-  if (typeof ResizeObserver !== 'undefined') {
-    ro = new ResizeObserver(measure)
-    watch(scroller, (el, old) => { if (old) ro?.unobserve(old); if (el) { ro?.observe(el); measure() } }, { immediate: true })
-  }
-})
+const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : undefined
+watch(scroller, (el, old) => { if (old) ro?.unobserve(old); if (el) { ro?.observe(el); measure() } })
+onMounted(measure)
 onBeforeUnmount(() => { ro?.disconnect(); onScroll.cancel() })
 
 const startIdx = computed(() => windowStartIdx(scrollTop.value, rowH.value, OVERSCAN))

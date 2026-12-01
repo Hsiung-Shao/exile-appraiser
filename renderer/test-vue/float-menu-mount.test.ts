@@ -430,6 +430,35 @@ describe('F9 物價追蹤', () => {
     expect(errors).toEqual([])
   })
 
+  it('「物價」膠囊捲動後切到「全部」再切回 / 打字搜尋 → 清單回到最前面,不會整片空白(審查第 1 輪)', async () => {
+    reset()
+    floatMenuChip.value = 'price'
+    const { container, errors, app } = render()
+    await settle(60)
+    const first = keysOf(container)
+    expect(first.length).toBeGreaterThan(0)
+    const scrollFar = () => {
+      const sc = one(container, 'data-menu', 'track-rows') as MiniNode & { scrollTop?: number }
+      sc.scrollTop = 5000
+      call(sc, 'onScroll')
+    }
+    scrollFar()
+    await settle()
+    expect(keysOf(container)).not.toEqual(first)
+    click(one(container, 'data-chip', 'all'))
+    await settle()
+    click(one(container, 'data-chip', 'price'))
+    await settle()
+    expect(keysOf(container)).toEqual(first)
+    scrollFar()
+    await settle()
+    call(one(container, 'data-menu', 'search'), 'onInput', { target: { value: 'orb' } })
+    await settle()
+    expect(keysOf(container).length).toBeGreaterThan(0)
+    expect(errors).toEqual([])
+    app.unmount()
+  })
+
   it('「物價」膠囊搜尋:開始搜尋時分類跳回全部;沒有符合顯示在這一區', async () => {
     reset()
     floatMenuChip.value = 'price'
