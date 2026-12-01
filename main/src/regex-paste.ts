@@ -8,6 +8,11 @@
  *    electron-overlay-window `focusTarget`)→ 每 `FOCUS_POLL_MS` 看一次遊戲有沒有真的取得前景(`targetHasFocus`),
  *    最多等 `FOCUS_TIMEOUT_MS`;等不到 → 只複製(`focus-timeout`),**不對別的視窗送鍵**。取得後再等 `SETTLE_MS` 讓遊戲處理焦點。
  *    書籤熱鍵(遊戲本來就在前景)不必等。
+ *    **2026-11-30 macOS 修正(正則書籤在 mac 上貼不進倉庫搜尋)**:
+ *    electron-overlay-window 的 mac 原生碼在 overlay 取得焦點時**不送 blur**(`mac.mm` `checkAndHandleWindow`:
+ *    「We count the target as focused even if the overlay is focused」),`targetHasFocus` 一直是 true →
+ *    原本只看 `gameFocused` 會略過交還焦點,三個按鍵送進 overlay 自己(Windows 會送 blur,所以沒事)。
+ *    改成:overlay 可互動(`overlayInteractable`)就一律先交還焦點;「遊戲就緒」= `gameFocused` **且** overlay 視窗已失去焦點(`overlayFocused`)。
  * 3. 寫剪貼簿(**不還原**:使用者要的是「複製 + 貼上」,之後還能自己再貼;`restoreClipboard` 只管查價 / 聊天指令)→
  *    沿用倉庫搜尋的按鍵序列 `stashSearchSequence`(Ctrl+F → Ctrl+V → Enter,`text-box.ts`)。
  * 4. 送鍵期間(含之後 `CTRL_QUIET_MS`)請倉庫頁籤捲動忽略 Ctrl 狀態變化(`quietCtrl`,第五輪 30.1 的 Ctrl 輪詢器會看到我們自己送的 Ctrl,
@@ -62,8 +67,10 @@ export interface RegexPasteDeps {
   tap: (key: TextBoxKey, mods: TextBoxKey[]) => void
   /** overlay → 遊戲(`OverlayWindow.assertGameActive`) */
   focusGame: () => void
-  /** 遊戲視窗目前在前景(`GameWindow.targetHasFocus`) */
+  /** 遊戲視窗目前在前景(`GameWindow.targetHasFocus`;macOS 上 overlay 有焦點時仍是 true,見檔頭) */
   gameFocused: () => boolean
+  /** overlay 視窗本身有鍵盤焦點(`BrowserWindow.isFocused()`;省略 = 一律 false) */
+  overlayFocused?: () => boolean
   sleep?: (ms: number) => Promise<void>
   /** 送鍵期間請倉庫頁籤捲動忽略 Ctrl(`StashScroll.quietCtrl`) */
   quietCtrl?: (on: boolean) => void
@@ -84,8 +91,14 @@ export class RegexPaster {
 
   get isBusy (): boolean { return this.busy }
 
+  /** 可以送鍵:遊戲在前景,且按鍵不會進 overlay 自己 */
+  private ready (): boolean {
+    return this.deps.gameFocused() && !(this.deps.overlayFocused?.() ?? false)
+  }
+
   async paste (text: string): Promise<RegexPasteResult> {
-    const block = regexPasteBlock({ ...this.deps.env(), busy: this.busy }, text)
+    const env = this.deps.env()
+    const block = regexPasteBlock({ ...env, busy: this.busy }, text)
     if (block) {
       const copied = copiesOnBlock(block)
       if (copied && !(await this.writeSafely(text))) return copyFailed()
@@ -94,21 +107,22 @@ export class RegexPaster {
     }
     this.busy = true
     try {
-      if (!this.deps.gameFocused()) {
+      // overlay 可互動 = 焦點(可能)在 overlay → 一律先交還(macOS 上 gameFocused 這時仍是 true,不能只看它)
+      if (env.overlayInteractable || !this.ready()) {
         this.deps.focusGame()
         let waited = 0
-        while (!this.deps.gameFocused() && waited < FOCUS_TIMEOUT_MS) {
+        while (!this.ready() && waited < FOCUS_TIMEOUT_MS) {
           await this.sleep(FOCUS_POLL_MS)
           waited += FOCUS_POLL_MS
         }
-        if (!this.deps.gameFocused()) {
+        if (!this.ready()) {
           if (!(await this.writeSafely(text))) return copyFailed()
-          this.log(`[regex-quick] 等不到遊戲取得前景(${FOCUS_TIMEOUT_MS} ms),只複製`)
+          this.log(`[regex-quick] 等不到遊戲取得前景(${FOCUS_TIMEOUT_MS} ms;gameFocused=${this.deps.gameFocused()} overlayFocused=${this.deps.overlayFocused?.() ?? false}),只複製`)
           return { pasted: false, copied: true, reason: 'focus-timeout' }
         }
         await this.sleep(SETTLE_MS)
         // 等待期間使用者切走了 → 不送(按鍵會進別的視窗)
-        if (!this.deps.gameFocused()) {
+        if (!this.ready()) {
           if (!(await this.writeSafely(text))) return copyFailed()
           return { pasted: false, copied: true, reason: 'focus-timeout' }
         }
@@ -117,7 +131,7 @@ export class RegexPaster {
       const seq = stashSearchSequence(text, this.deps.platform)
       if (!(await this.writeSafely(seq.clipboard))) return copyFailed()
       // 寫入期間遊戲可能失焦(原本同步寫入沒有這個空窗)→ 不送鍵(按鍵會進別的視窗),只複製
-      if (!this.deps.gameFocused()) {
+      if (!this.ready()) {
         this.log('[regex-quick] 寫入剪貼簿期間遊戲失去前景,只複製')
         return { pasted: false, copied: true, reason: 'focus-timeout' }
       }

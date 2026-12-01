@@ -1688,6 +1688,8 @@ if (!skipStartup) app.whenReady().then(() => {
     tap: (key, mods) => { uIOhook.keyTap(UiohookKey[key], mods.map(m => UiohookKey[m])) },
     focusGame: () => { overlay?.assertGameActive() },
     gameFocused: () => Boolean(poeWindow?.targetHasFocus),
+    // macOS:overlay 有焦點時 targetHasFocus 仍是 true(regex-paste.ts 檔頭)→ 另看 overlay 視窗本身有沒有焦點
+    overlayFocused: () => Boolean(overlay?.window && !overlay.window.isDestroyed() && overlay.window.isFocused()),
     quietCtrl: (on) => { stashScroll?.quietCtrl(on) },
     log: (msg) => { console.log(msg) }
   })

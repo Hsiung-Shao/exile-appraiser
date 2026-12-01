@@ -62,6 +62,43 @@ function setup (o: {
   return { p, ev, focus: (v: boolean) => { focused = v }, get clock () { return clock } }
 }
 
+describe('RegexPaster macOS:overlay 有焦點時 targetHasFocus 仍是 true(2026-11-30 使用者回報 mac 貼不進倉庫搜尋)', () => {
+  /** mac 情境:gameFocused 一直 true;overlay 視窗焦點在 focusGame 之後 `releaseAfterMs` 才放掉(null = 一直不放) */
+  function mac (releaseAfterMs: number | null) {
+    const ev: string[] = []
+    let clock = 0
+    let overlayFocused = true
+    let focusAt: number | null = null
+    const p = new RegexPaster({
+      env: () => ({ mode: 'overlay', attached: true, gameFocused: true, overlayInteractable: true }),
+      writeClipboard: (t) => { ev.push(`clip:${t}`) },
+      tap: (k, m) => { ev.push(`tap:${[...m, k].join('+')}`) },
+      focusGame: () => { ev.push('focusGame'); focusAt = clock },
+      gameFocused: () => true,
+      overlayFocused: () => overlayFocused,
+      platform: 'darwin',
+      sleep: async (ms) => {
+        clock += ms
+        if (focusAt != null && releaseAfterMs != null && clock - focusAt >= releaseAfterMs) overlayFocused = false
+      }
+    })
+    return { p, ev }
+  }
+  it('overlay 可互動 → 一律先交還焦點,等 overlay 失去焦點才送 Ctrl+F → Cmd+V → Enter', async () => {
+    const s = mac(60)
+    expect(await s.p.paste('崇高石')).toEqual({ pasted: true })
+    expect(s.ev).toEqual(['focusGame', 'clip:崇高石', 'tap:Ctrl+F', 'tap:Meta+V', 'tap:Enter'])
+  })
+  it('overlay 一直不放焦點 → 只複製(focus-timeout),不把按鍵送進 overlay', async () => {
+    const s = mac(null)
+    expect(await s.p.paste('崇高石')).toEqual({ pasted: false, copied: true, reason: 'focus-timeout' })
+    expect(s.ev.filter(e => e.startsWith('tap:'))).toEqual([])
+  })
+  it('main 接線:overlayFocused 看 overlay 視窗本身的焦點', () => {
+    expect(read('../src/main.ts')).toMatch(/overlayFocused: \(\) => Boolean\(overlay\?\.window && !overlay\.window\.isDestroyed\(\) && overlay\.window\.isFocused\(\)\)/)
+  })
+})
+
 describe('RegexPaster', () => {
   it('遊戲在前景(書籤熱鍵):寫剪貼簿 → Ctrl+F → Ctrl+V → Enter,不搶焦點、不等待;quietCtrl 包住送鍵', async () => {
     const s = setup()
