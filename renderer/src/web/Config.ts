@@ -25,6 +25,7 @@ import { defaultOcrBadgeStyle, normOcrBadgeStyle, type OcrBadgeStyle } from './o
 import { normSettingsFontSize, normSettingsWindow, type SettingsWindowRect } from './settings/settings-window-geom'
 import { RELATED_SCALE_DEFAULT, normRelatedItemsScale } from './related-items-scale'
 import { normFloatMenuPos, normOverlayPos, type FloatMenuPos, type OverlayPos } from './overlay/float-menu-geom'
+import { defaultPriceTrack, normPriceTrack, type PriceTrackConfig } from './overlay/price-track'
 import { TIMER_DISPLAYS, TIMER_MODES, clampInt, normTimerSound, type TimerDisplay, type TimerMode, type TimerSound } from './overlay/timer-display'
 import { migratePoe1TownPreset, normRoute, presetRoute, type Route } from '../../../core/src/speedrun/routes'
 import { defaultListingLayout, normListingLayout } from './price-panel/listing-layout'
@@ -176,6 +177,11 @@ export interface Config {
    * null = 倉庫面板底部預設(stash-view.ts `stashValueCardPos`);顯示時夾回畫面內、不回寫。只在 renderer 用,不進 host-config。
    */
   stashValueCard: OverlayPos | null
+  /**
+   * 2026-11-30:懸浮選單「物價追蹤」:開關(預設關)、兩代各自的釘選(poe.ninja 鍵)、顯示單位、
+   * 「最貴」每組筆數。只在 renderer 用,不進 host-config(overlay/price-track.ts)。
+   */
+  priceTrack: PriceTrackConfig
   /** 2026-11-09(移植 APT):游標下物品開 poedb / poe2db 頁的熱鍵(預設空 = 不註冊;兩種視窗模式都有) */
   hotkeyPoedb: string
   /** 2026-11-13(移植 APT / EE2 `openWiki`):游標下物品開 poewiki / poe2wiki 頁的熱鍵(預設空;註冊條件同 poedb) */
@@ -419,6 +425,7 @@ function createConfig (): Config {
     cheatSheets: [] as string[],
     cheatSheetZoom: null as SettingsWindowRect | null,
     stashValueCard: null as OverlayPos | null,
+    priceTrack: defaultPriceTrack(),
     hotkeyPoedb: '',
     hotkeyWiki: '',
     hotkeyMapCheck: '',
@@ -517,6 +524,7 @@ function serialize (): string {
     cheatSheets: config.cheatSheets,
     cheatSheetZoom: config.cheatSheetZoom,
     stashValueCard: config.stashValueCard,
+    priceTrack: config.priceTrack,
     hotkeyPoedb: config.hotkeyPoedb,
     hotkeyWiki: config.hotkeyWiki,
     hotkeyMapCheck: config.hotkeyMapCheck,
@@ -669,6 +677,8 @@ function applyLoaded (raw: string) {
   config.cheatSheetZoom = normSettingsWindow(loaded.cheatSheetZoom)
   // 2026-10-15 H2:倉庫價值卡位置(舊設定檔沒有 / 壞值 → null = 面板底部預設)
   config.stashValueCard = normOverlayPos(loaded.stashValueCard)
+  // 2026-11-30:物價追蹤(設定檔沒有 → 預設;純量欄位壞值逐欄回預設,釘選清單只確認是陣列)
+  config.priceTrack = normPriceTrack(loaded.priceTrack)
   // 2026-11-09:poedb / 計時器(舊設定檔沒有 / 壞值 → 空熱鍵、active、null)
   config.hotkeyPoedb = typeof loaded.hotkeyPoedb === 'string' ? loaded.hotkeyPoedb : fresh.hotkeyPoedb
   config.hotkeyWiki = typeof loaded.hotkeyWiki === 'string' ? loaded.hotkeyWiki : fresh.hotkeyWiki

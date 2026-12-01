@@ -29,4 +29,6 @@ export const conforms: {
   withRuneTrade429: typeof decl.withRuneTrade429
   // 2026-10-15 懸浮選單限流點
   poe2TradeSession: typeof decl.poe2TradeSession
+  // 2026-11-30 懸浮選單物價追蹤
+  itemByRef: typeof decl.itemByRef
 } = real

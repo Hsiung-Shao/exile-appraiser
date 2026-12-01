@@ -6,10 +6,12 @@
   - 標題列:拖曳把手(pointer capture,放開才寫設定 `floatMenu` 比例;顯示時夾回畫面,float-menu-geom.ts)、名稱、
     聯盟切換(useLeagues;換聯盟 → Prices.ts 讀新聯盟快取 → 市況自動重讀)、精簡限流點(PoE1 交易站限流規則有無排隊 +
     429 Retry-After 倒數 `useRateLimitWait`;不嵌 RateLimiterState —— 它的彈出框往上會出畫面)、✕。
-  - 搜尋框(onMounted 聚焦)+ 篩選膠囊 全部 / 書籤 / 辨識 / 工具;清單模型、篩選、鍵盤在 float-menu-items.ts
+  - 搜尋框(onMounted 聚焦)+ 篩選膠囊 全部 / 書籤 / 辨識 / 物價 / 工具;清單模型、篩選、鍵盤在 float-menu-items.ts
     (↑↓ / Home / End / Enter;1–9、← →、Tab 不攔;overlay 的 Esc 由 main 攔下 → 收起選單)。
   - 分組:市況(market-rate.ts,**只讀 poe.ninja 既有快照,不觸發上網**)→ 倉庫本頁價值(PoE1 讀 stash-value.ts 共用狀態,沒資料顯示佔位;PoE2 淡化)→
-    自動辨識開關(FLOAT_MENU_TOGGLES,直接寫設定)→ 正則書籤(PoE1 / PoE2 切換、資料夾收合與快速面板共用、字串預覽、熱鍵;
+    自動辨識開關(FLOAT_MENU_TOGGLES,直接寫設定)
+    → 物價追蹤(2026-11-30,FloatMenuPriceTrack;只讀快照,「更新」鈕按了才上網)
+    → 正則書籤(PoE1 / PoE2 切換、資料夾收合與快速面板共用、字串預覽、熱鍵;
     目前遊戲 = 貼進遊戲 `runRegexBookmark(…, 'menu')`,另一代 = 只複製 `copyRegexBookmark`;「前往正則 ↗」)→
     工具(設定 / 速查表展開 / 拆粉排行 → open-tab 'dust')。底部鍵盤提示。
   - 速查表:內建一張或使用者匯入(`sheet-pick` → userData/cheatsheets,設定 `cheatSheet`);縮圖 hover 暫時放大(點擊穿透),
@@ -106,6 +108,10 @@
         </div>
       </section>
 
+      <!-- 2026-11-30 物價追蹤:「全部」與「物價」膠囊才畫;搜尋時只在有符合時出現 -->
+      <float-menu-price-track v-if="chip === 'all' || chip === 'price'" :query="query" :only="chip === 'price'"
+        @matches="priceHits = $event" @pasted="emit('pasted')" @notice="notice = $event" />
+
       <!-- 正則書籤 -->
       <section v-if="showBookmarks" class="fm-group" data-group="bookmarks">
         <div class="fm-grp">
@@ -194,7 +200,7 @@
         </div>
       </section>
 
-      <p v-if="queryOn && !rows.length" class="fm-empty" data-menu="no-match">{{ t('ppz.menu.no_match', { q: query.trim() }) }}</p>
+      <p v-if="noMatch" class="fm-empty" data-menu="no-match">{{ t('ppz.menu.no_match', { q: query.trim() }) }}</p>
     </div>
 
     <p v-if="notice" class="fm-notice" data-menu="notice">{{ notice }}</p>
@@ -264,6 +270,7 @@ import { usePoeninja } from '@/web/background/Prices'
 import { useRateLimitWait } from '@/web/background/rate-limit-wait'
 import { currencyIcon } from '@/web/price-panel/currency-icon'
 import PriceSparkline from '@/web/ui/PriceSparkline.vue'
+import FloatMenuPriceTrack from './FloatMenuPriceTrack.vue'
 import { bgImageUrl, normBgFile } from '@/web/useTheme'
 import { bookmarkGroupsOf, gameLabel, setBookmarkFolderCollapsed, useRegexStore } from '@/web/regex/store'
 import { copyRegexBookmark, quickRunning, runRegexBookmark } from '@/web/regex/quick'
@@ -296,7 +303,7 @@ const { t } = useI18n()
 const config = AppConfig()
 const store = useRegexStore()
 const games: RegexGame[] = ['poe1', 'poe2']
-const CHIP_LABELS: Record<MenuChip, string> = { all: 'ppz.menu.chip_all', bookmark: 'ppz.menu.chip_bookmark', scan: 'ppz.menu.chip_scan', tool: 'ppz.menu.chip_tool' }
+const CHIP_LABELS: Record<MenuChip, string> = { all: 'ppz.menu.chip_all', bookmark: 'ppz.menu.chip_bookmark', scan: 'ppz.menu.chip_scan', price: 'ppz.menu.chip_price', tool: 'ppz.menu.chip_tool' }
 
 const overlayKey = computed(() => config.overlayKey)
 
@@ -365,6 +372,10 @@ const toolItems = computed(() => filtered.value.filter(i => i.kind === 'tool'))
 const toolRow1 = computed(() => toolItems.value.filter(i => !i.tool!.startsWith('timer-')))
 const toolRow2 = computed(() => toolItems.value.filter(i => i.tool!.startsWith('timer-')))
 const showInfo = computed(() => chip.value === 'all' && !queryOn.value)
+/** 2026-11-30 物價追蹤區搜尋中符合的筆數(沒在搜尋 = -1;FloatMenuPriceTrack 回報) */
+const priceHits = shallowRef(-1)
+/** 「物價」膠囊的沒有符合由物價追蹤區自己顯示;「全部」時物價也沒有符合才算 */
+const noMatch = computed(() => queryOn.value && !rows.value.length && chip.value !== 'price' && (chip.value !== 'all' || priceHits.value <= 0))
 const showBookmarks = computed(() => (chip.value === 'all' || chip.value === 'bookmark') && (!queryOn.value || filtered.value.some(i => i.kind === 'bookmark')))
 /** 書籤依資料夾分組(只留篩選後的);搜尋中一律展開 */
 const bmGroups = computed(() => {

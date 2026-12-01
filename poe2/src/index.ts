@@ -10,7 +10,7 @@
 import type { DataSource, GameAdapter, ItemTextLanguage, ParseFailure, ParseResult, PresetOptions, TradeContext } from '@exile-appraiser/core/games/adapter'
 import { tradeWebBase, useEnglishNames, type Language, type Realm } from '@exile-appraiser/core/realm'
 import { chooseParseLanguage, detectItemTextLanguage, markersFromClientStrings, type LanguageMarkers } from '@exile-appraiser/core/realm/item-language'
-import { init, loadForLang, configureDataSource, activateLangData, clientStringsFor, LOADED_DATA } from '@/assets/data'
+import { init, loadForLang, configureDataSource, activateLangData, clientStringsFor, LOADED_DATA, ITEM_BY_REF, type BaseType } from '@/assets/data'
 import { parseClipboard as upstreamParse } from '@/parser'
 import type { ParsedItem } from '@/parser/ParsedItem'
 import { setHostOptions } from '@/parser/host-options'
@@ -118,6 +118,15 @@ export async function prepareItemText (text: string, realm: Realm): Promise<Item
 /** 第 27 步:目前資料集的語系。 */
 export function dataLanguage (): Language | undefined {
   return LOADED_DATA?.lang as Language | undefined
+}
+
+/**
+ * 2026-11-30:目前資料集 `ITEM_BY_REF(ns, refName)[0]` 的名稱 / 圖示(renderer 懸浮選單「物價追蹤」把 poe.ninja 英文名換成客戶端語言)。
+ * `ITEM_BY_REF` 是資料載入時才換上的 live binding,每次呼叫時才讀。
+ */
+export function itemByRef (ns: string, refName: string): { name: string, icon: string } | undefined {
+  const b = ITEM_BY_REF(ns as BaseType['namespace'], refName)?.[0]
+  return b ? { name: b.name, icon: b.icon } : undefined
 }
 
 function parseClipboard (text: string): ParseResult<ParsedItem> | ParseFailure {
