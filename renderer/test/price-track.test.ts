@@ -157,7 +157,7 @@ describe('釘選 / 單位', () => {
 })
 
 describe('normPriceTrack', () => {
-  it('舊設定檔 / 壞值 → 預設', () => {
+  it('設定檔沒有這欄 / 壞值 → 預設', () => {
     // 開關預設關;只有存檔明確 true 才開(使用者的選擇照存檔,不重置)
     expect(normPriceTrack(undefined)).toEqual({ enabled: false, poe1: [], poe2: [], unit: 'auto', limit: 10 })
     expect(normPriceTrack({ unit: 'gold', limit: 'x', showSum: 1, poe1: 'x', enabled: 1 })).toEqual({ enabled: false, poe1: [], poe2: [], unit: 'auto', limit: 10 })
@@ -165,16 +165,9 @@ describe('normPriceTrack', () => {
     expect(normPriceTrack(JSON.parse(JSON.stringify(normPriceTrack({ enabled: true })))).enabled).toBe(true)
     expect(normPriceTrack(JSON.parse(JSON.stringify(normPriceTrack({ enabled: false })))).enabled).toBe(false)
   })
-  it('逐筆清理:去重、去壞鍵、上限 100;limit 夾 1–50;舊版的合計 / 數量欄位丟掉', () => {
-    const v = normPriceTrack({
-      enabled: true,
-      unit: 'exalted',
-      showSum: true,
-      limit: 99,
-      poe2: [{ key: 'currency|A', count: 2.7 }, { key: 'currency|A', count: 5 }, { key: 'nobar' }, { key: 5 }, null, { key: 'currency|B', count: -3 }, { key: 'currency|C' }]
-    })
-    expect(v).toEqual({ enabled: true, poe1: [], poe2: [{ key: 'currency|A' }, { key: 'currency|B' }, { key: 'currency|C' }], unit: 'exalted', limit: 50 })
-    expect(normPriceTrack({ poe1: Array.from({ length: 150 }, (_, i) => ({ key: `currency|${i}` })) }).poe1).toHaveLength(100)
+  it('釘選清單照存檔讀回(只確認是陣列);limit 夾 1–50', () => {
+    const poe2 = [{ key: 'currency|A' }, { key: 'unique|Headhunter|Leather Belt' }]
+    expect(normPriceTrack({ enabled: true, unit: 'exalted', limit: 99, poe2 })).toEqual({ enabled: true, poe1: [], poe2, unit: 'exalted', limit: 50 })
   })
 })
 

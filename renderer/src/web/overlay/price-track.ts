@@ -48,26 +48,14 @@ export function defaultPriceTrack (): PriceTrackConfig {
   return { enabled: false, poe1: [], poe2: [], unit: 'auto', limit: PRICE_TRACK_LIMIT_DEFAULT }
 }
 
-function normEntries (v: unknown): PriceTrackEntry[] {
-  const out: PriceTrackEntry[] = []
-  const seen = new Set<string>()
-  for (const e of Array.isArray(v) ? v : []) {
-    const key = (e as { key?: unknown } | null)?.key
-    if (typeof key !== 'string' || !key.includes('|') || key.length > 300 || seen.has(key)) continue
-    seen.add(key)
-    out.push({ key })
-    if (out.length >= PRICE_TRACK_MAX_ENTRIES) break
-  }
-  return out
-}
-
-/** 舊設定檔沒有 / 壞值 → 預設;逐欄回預設(2026-11-30 釘選合計移除:舊檔的 `showSum` / `count` 讀入即丟) */
+/** 預設;純量欄位壞值逐欄回預設。釘選清單是本程式自己寫的,只確認是陣列 */
 export function normPriceTrack (v: unknown): PriceTrackConfig {
   const o = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>
   const d = defaultPriceTrack()
   const unit = TRACK_UNITS.poe2.includes(o.unit as TrackUnit) ? o.unit as TrackUnit : d.unit
   const limit = typeof o.limit === 'number' && Number.isFinite(o.limit) ? Math.min(50, Math.max(1, Math.floor(o.limit))) : d.limit
-  return { enabled: o.enabled === true, poe1: normEntries(o.poe1), poe2: normEntries(o.poe2), unit, limit }
+  const entries = (x: unknown): PriceTrackEntry[] => Array.isArray(x) ? x as PriceTrackEntry[] : []
+  return { enabled: o.enabled === true, poe1: entries(o.poe1), poe2: entries(o.poe2), unit, limit }
 }
 
 /** 這一代可用的單位(PoE1 設了崇高石 → 自動) */
