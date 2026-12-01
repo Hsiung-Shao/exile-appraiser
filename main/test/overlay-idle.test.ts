@@ -227,8 +227,8 @@ describe('接線守門', () => {
     expect(main).toContain('overlay.onInteractableChange = (v) => { idle.setInteractable(v) }')
     expect(main).toContain("w.on('show', () => { idle.onWindowShown() })")
     expect(main).toContain("beforeItemCopy: () => { overlayIdle?.wake('熱鍵查價') }")
-    // 重新顯示照 electron-overlay-window 的做法(不搶焦點 + screen-saver 層級)
-    expect(main).toMatch(/w\.showInactive\(\); w\.setAlwaysOnTop\(true, 'screen-saver'\)/)
+    // 重新顯示照 electron-overlay-window 的做法(不搶焦點 + 置頂層級;層級由 OverlayWindow.applyLevel 決定,非 macOS = screen-saver)
+    expect(main).toMatch(/w\.showInactive\(\); ov\.applyLevel\(\)/)
     const shortcuts = read('../src/Shortcuts.ts')
     // S1 查價熱鍵順序:beforeItemCopy → armItemRead → 送複製鍵;cursor 到 beforeItemCopy 之間不可 await
     const before = shortcuts.indexOf('this.opts.beforeItemCopy?.()')
@@ -241,6 +241,17 @@ describe('接線守門', () => {
     expect(shortcuts.slice(cursor, before)).not.toMatch(/\bawait\b/)
   })
 
+  it('OverlayWindow(macOS):可互動時降到 floating 層(輸入法候選字在 overlay 上),不可互動恢復 screen-saver;通知閒置隱藏之後才套,閒置再顯示也走 applyLevel', () => {
+    const src = read('../src/windowing/OverlayWindow.ts')
+    // 先通知(閒置隱藏可能 showInactive + screen-saver)再套層級,否則被蓋回去
+    expect(src).toMatch(/this\._isInteractable = v[\s\S]*?this\.onInteractableChange\?\.\(v\)\s*\n\s*if \(process\.platform === 'darwin'\) this\.applyLevel\(\)/)
+    // 取得焦點後才降(鎖定查價在面板畫出前就 activateOverlay,全螢幕下會被蓋住)
+    expect(src).toContain("const level = process.platform === 'darwin' && this._isInteractable && this.window.isFocused() ? 'floating' : 'screen-saver'")
+    expect(src).toMatch(/this\.window\.on\('focus', \(\) => \{\s*if \(!this\.isInteractable\) return[\s\S]*?if \(process\.platform === 'darwin'\) this\.applyLevel\(\)\s*\}\)/)
+    const main = read('../src/main.ts')
+    expect(main).toContain("showInactive: () => { if (w.isDestroyed()) return; w.showInactive(); ov.applyLevel() }")
+    expect(main).not.toMatch(/showInactive: \(\) => \{[^}]*setAlwaysOnTop\(true, 'screen-saver'\)/)
+  })
   it('OverlayWindow:assertOverlayActive 先設可互動(→ 顯示)再 activateOverlay', () => {
     const src = read('../src/windowing/OverlayWindow.ts')
     const fn = src.slice(src.indexOf('assertOverlayActive = () =>'), src.indexOf('assertGameActive = () =>'))
