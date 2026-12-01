@@ -60,7 +60,7 @@
           <div class="fm-track-hit">
             <span class="fm-ic"><img v-if="r.icon" :src="r.icon" alt="" loading="lazy" @error="($event.target as HTMLImageElement).style.visibility = 'hidden'"><template v-else>?</template></span>
             <span class="fm-main">
-              <button type="button" class="fm-track-name" :disabled="running"
+              <button type="button" class="fm-track-name" :disabled="running" :title="r.name"
                 data-menu="track-name" data-action="track-stash-search" @click="stashSearch(r)">{{ r.name }}</button>
               <span v-if="variantOf(r)" class="fm-sub">{{ variantOf(r) }}</span>
             </span>
@@ -360,9 +360,14 @@ async function stashSearch (r: TrackRow) {
   background: transparent;
   color: var(--ink-0);
   text-align: left;
-  white-space: nowrap;
+  /* 名稱欄窄(價格 / 漲跌 / 走勢 / 圖釘佔掉大半),單行會只剩前兩三個字 → 最多兩行,還放不下才省略(完整名稱在 title) */
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
   cursor: pointer;
 }
 .fm-track-name:hover:not(:disabled) { color: var(--gold); text-decoration: underline; }
