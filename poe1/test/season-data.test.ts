@@ -719,6 +719,17 @@ describe('3.30 詞綴寫法(cmn-Hant)', () => {
       expect(refsOf(item)).toContain(`Socketed Gems are Supported by Level # ${gem} (Random Support Gem)`)
     }
   })
+
+  // 3.30.0e 才給譯名 / 改譯名(規則 37):原本是 item.unknown
+  it.each([
+    ['81', "Originator's Exalted Orb"], // #84 #88 同一顆
+    ['85', 'Primordial Exalted Orb'],
+    ['87', "Captain's Leg"]
+  ])('D17x GitHub issue #%s 的實機文字認得出物品(%s)', (n, refName) => {
+    const item = parse(fs.readFileSync(path.join(HERE, `docs/issue-${n}.cmn-Hant.txt`), 'utf8'))
+    expect(item.info.refName).toBe(refName)
+    expect(unknownOf(item)).toEqual([])
+  })
 })
 
 function readNdjson (lang: string, file: string): any[] {

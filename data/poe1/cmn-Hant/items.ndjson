@@ -5546,7 +5546,7 @@
 {"name":"巨像利爪","refName":"Gargantuan Claws","namespace":"ITEM"}
 {"name":"華麗軀幹","refName":"Ornate Torso","namespace":"ITEM"}
 {"name":"焦黑肺臟","refName":"Blackened Lungs","namespace":"ITEM"}
-{"name":"船長之腿","refName":"Captain's Leg","namespace":"ITEM"}
+{"name":"隊長之腿","refName":"Captain's Leg","namespace":"ITEM"}
 {"name":"坑漥之臂","refName":"Pocked Arm","namespace":"ITEM"}
 {"name":"月光長弓","refName":"Lunar Bow","namespace":"ITEM"}
 {"name":"璀璨權杖","refName":"Resplendent Sceptre","namespace":"ITEM"}
@@ -5660,5 +5660,5 @@
 {"name":"壟罩的頭盔","refName":"Enshrouded Helmet","namespace":"ITEM"}
 {"name":"壟罩的箭袋","refName":"Enshrouded Quiver","namespace":"ITEM"}
 {"name":"壟罩的盾牌","refName":"Enshrouded Shield","namespace":"ITEM"}
-{"name":"Originator's Exalted Orb","refName":"Originator's Exalted Orb","namespace":"ITEM","tradeTag":"originators-exalted-orb","exchangeable":true,"icon":"https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvU2VjcmV0c29mdGhlQXRsYXMvT3JpZ2luYXRvcnNFeGFsdGVkT3JiIiwic2NhbGUiOjF9XQ/49732248b0/OriginatorsExaltedOrb.png"}
-{"name":"Primordial Exalted Orb","refName":"Primordial Exalted Orb","namespace":"ITEM","tradeTag":"primordial-exalted-orb","exchangeable":true,"icon":"https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvU3Ryb25naG9sZHMvUHJpbW9yZGlhbEV4YWx0ZWRPcmIiLCJzY2FsZSI6MX1d/e885112ad7/PrimordialExaltedOrb.png"}
+{"name":"開創者的崇高石","refName":"Originator's Exalted Orb","namespace":"ITEM","tradeTag":"originators-exalted-orb","exchangeable":true,"icon":"https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvU2VjcmV0c29mdGhlQXRsYXMvT3JpZ2luYXRvcnNFeGFsdGVkT3JiIiwic2NhbGUiOjF9XQ/49732248b0/OriginatorsExaltedOrb.png"}
+{"name":"原始崇高石","refName":"Primordial Exalted Orb","namespace":"ITEM","tradeTag":"primordial-exalted-orb","exchangeable":true,"icon":"https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvU3Ryb25naG9sZHMvUHJpbW9yZGlhbEV4YWx0ZWRPcmIiLCJzY2FsZSI6MX1d/e885112ad7/PrimordialExaltedOrb.png"}

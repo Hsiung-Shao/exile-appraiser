@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { toMatcherText, planStatText, planTradeText, planOtherTradeTexts, planDeadIds, planItems, applyStatPlan, applyItemPlan, planUniques, planTradeBases, planSupportGemNames, planGems, planMinionDoubled, planRandomSkillGem, planNewStats, planGrantsSkill, planFillIds, planEffectStats, planTypeIds, planRoomNames, planCitadel, planExtraZh, planZhForms, planCondForms, planMercenaryBuilds, planNamedSlots, planTimelessJewels, planFixedCase, planMercenarySkills, EXTRA_ZH_MATCHERS, planGrownPassives, planPassiveRenames, planForbiddenNotables, planMergeDuplicates, planFlagMerge, planIndexableSkills, planDropNoIdStats, planSharedZh, planPresenceForms, betterOf, BETTER_OVERRIDES } from '../../scripts/poe1-season/lib.mjs'
+import { toMatcherText, planStatText, planTradeText, planOtherTradeTexts, planDeadIds, planItems, applyStatPlan, applyItemPlan, planUniques, planTradeBases, planSupportGemNames, planGems, planMinionDoubled, planRandomSkillGem, planNewStats, planGrantsSkill, planFillIds, planEffectStats, planTypeIds, planRoomNames, planCitadel, planExtraZh, planZhForms, planCondForms, planMercenaryBuilds, planNamedSlots, planTimelessJewels, planFixedCase, planMercenarySkills, EXTRA_ZH_MATCHERS, planGrownPassives, planPassiveRenames, planForbiddenNotables, planMergeDuplicates, planFlagMerge, planIndexableSkills, planDropNoIdStats, planSharedZh, planPresenceForms, planBaseZhNames, betterOf, BETTER_OVERRIDES } from '../../scripts/poe1-season/lib.mjs'
 
 /**
  * 賽季更新腳本的純函式測試(合成輸入,不讀 data/)。
@@ -70,6 +70,17 @@ describe('planStatText / applyStatPlan', () => {
     // 其他列不被動到
     expect(enOut[0]).toEqual(enRows()[0])
     expect(zhOut[2]).toEqual(zhRows()[2])
+  })
+
+  it('GGPK 舊版沒繁中、新版才有(3.30.0e 遺物後綴):資料原本的繁中標 superseded;新版另有沒繁中的列也不影響', () => {
+    const R = 'Remnants have #% chance to have an additional Suffix Modifier'
+    const en = () => [stat(R, [{ string: R, superseded: true }, { string: '#% Surpassing Chance for Remnants to have an additional Suffix Modifier' }])]
+    const zh = () => [stat(R, [{ string: '遺跡有 #% 機率有 1 個額外後綴' }])]
+    const old = [{ key: 'k2', en: '{0:+d}% Surpassing Chance for Remnants to have an additional Suffix Modifier', zh: null }]
+    const neu = [{ key: 'k2', en: old[0].en, zh: '遺物有{0:+d}% 滿溢機率擁有 1 條額外後綴' }, { key: 'k3', en: 'untranslated', zh: null }]
+    const plan = planStatText({ enStats: en(), zhStats: zh(), ggpkOld: old, ggpkNew: neu })
+    const zhOut = parseRows(applyStatPlan(toFile(zh()), 'cmn-Hant', { adds: plan.adds.filter((a: any) => a.lang === 'cmn-Hant') }))
+    expect(zhOut[0].matchers).toEqual([{ string: '遺跡有 #% 機率有 1 個額外後綴', superseded: true }, { string: '遺物有#% 滿溢機率擁有 1 條額外後綴' }])
   })
 
   it('比對舊文字不分大小寫', () => {
@@ -338,6 +349,49 @@ describe('planUniques / applyItemPlan', () => {
     expect(zhOut.at(-2)).toEqual({ name: '新傳奇', refName: 'New Unique', namespace: 'UNIQUE', unique: { base: 'Basalt Flask' } })
     // 重跑不重複加
     expect(planUniques({ enItems: enOut, tradeItems, words }).adds).toEqual([])
+  })
+})
+
+describe('planBaseZhNames(規則 37,issue #81 #84 #85 #87 #88)', () => {
+  const zhRows = () => [
+    { name: "Originator's Exalted Orb", refName: "Originator's Exalted Orb", namespace: 'ITEM' },
+    { name: '船長之腿', refName: "Captain's Leg", namespace: 'ITEM' },
+    { name: '石化藥劑', refName: 'Basalt Flask', namespace: 'ITEM' },
+    { name: '兩譯名', refName: 'Two Zh', namespace: 'ITEM' },
+    { name: '沒譯名', refName: 'No Zh', namespace: 'ITEM' },
+    { name: '凋落的 地圖', refName: 'Blighted Map', namespace: 'ITEM' },
+    { name: '舊傳奇', refName: 'Same Name', namespace: 'UNIQUE', unique: { base: 'Basalt Flask' } }
+  ]
+  // 舊版:崇高石沒譯名、腿是舊名;凋落地圖兩版都沒空格(遊戲剪貼簿印的有空格,資料照實機 → 不能跟)
+  const baseOld = [
+    { path: 'a', en: "Originator's Exalted Orb", zh: null },
+    { path: 'b', en: "Captain's Leg", zh: '船長之腿' },
+    { path: 'c', en: 'Basalt Flask', zh: '石化藥劑' },
+    { path: 'g', en: 'Blighted Map', zh: '凋落的地圖' }
+  ]
+  const baseNew = [
+    { path: 'g', en: 'Blighted Map', zh: '凋落的地圖' },
+    { path: 'a', en: "Originator's Exalted Orb", zh: '開創者的崇高石' },
+    { path: 'b', en: "Captain's Leg", zh: '隊長之腿' },
+    { path: 'c', en: 'Basalt Flask', zh: '石化藥劑' },
+    { path: 'd1', en: 'Two Zh', zh: '甲' },
+    { path: 'd2', en: 'Two Zh', zh: '乙' },
+    { path: 'e', en: 'No Zh', zh: null },
+    { path: 'f', en: 'Same Name', zh: '底材名' }
+  ]
+
+  it('GGPK 這版才改的底材繁中名 → 改成新名;兩版相同(凋落地圖)、相同、譯名不唯一、沒譯名、傳奇列都不動', () => {
+    const p = planBaseZhNames({ zhItems: zhRows(), baseOld, baseNew })
+    expect(p).toEqual([
+      { namespace: 'ITEM', refName: "Originator's Exalted Orb", from: "Originator's Exalted Orb", zh: '開創者的崇高石' },
+      { namespace: 'ITEM', refName: "Captain's Leg", from: '船長之腿', zh: '隊長之腿' }
+    ])
+    const out = parseRows(applyItemPlan(toFile(zhRows()), 'cmn-Hant', { zhNames: p }))
+    expect(out.map((r: any) => r.name)).toEqual(['開創者的崇高石', '隊長之腿', '石化藥劑', '兩譯名', '沒譯名', '凋落的 地圖', '舊傳奇'])
+    // 英文檔不動
+    expect(applyItemPlan(toFile(zhRows()), 'en', { zhNames: p })).toBe(toFile(zhRows()))
+    // 重跑不再改
+    expect(planBaseZhNames({ zhItems: out, baseOld, baseNew })).toEqual([])
   })
 })
 
@@ -888,6 +942,17 @@ describe('planSupportGemNames / applyStatPlan', () => {
     expect(enOut[0].matchers).toEqual([{ string: 'Socketed Gems are Supported by Level # Spell Echo', superseded: true }, { string: 'Socketed Gems are Supported by Level # Spell Echo Support' }])
     expect(zhOut[0].matchers).toEqual([{ string: '插槽中的寶石被等級 # 的 施放迴響 輔助', superseded: true }, { string: '插槽中的寶石被等級 # 的 施放迴響輔助 輔助' }])
     expect(planSupportGemNames({ enStats: enOut, zhStats: zhOut, ggpkNew, baseNew }).adds).toEqual([])
+  })
+
+  it('3.30.0e 繁中句型拿掉「輔助」:新句加進去,舊句型 + 全名那句標 superseded(現行寫法只剩一個);句型沒變不多標', () => {
+    const zh330 = () => [{ ref: REF, matchers: [{ string: '插槽中的寶石被等級 # 的 施放迴響 輔助', superseded: true }, { string: '插槽中的寶石被等級 # 的 施放迴響輔助 輔助' }, { string: '別的寫法' }] }]
+    const ggpkE = [{ ...ggpkNew[0], zh: '插槽中的寶石被等級 {0} 的 {1}' }]
+    const p = planSupportGemNames({ enStats: en(), zhStats: zh330(), ggpkNew: ggpkE, ggpkOld: ggpkNew, baseNew })
+    const zhOut = parseRows(applyStatPlan(toFile(zh330()), 'cmn-Hant', { adds: p.adds }))
+    expect(zhOut[0].matchers.filter((m: any) => !m.superseded).map((m: any) => m.string)).toEqual(['別的寫法', '插槽中的寶石被等級 # 的 施放迴響輔助'])
+    // 句型沒變(舊 = 新):照原本只標短名那句
+    const same = planSupportGemNames({ enStats: en(), zhStats: zh(), ggpkNew, ggpkOld: ggpkNew, baseNew })
+    expect(same.adds).toEqual(planSupportGemNames({ enStats: en(), zhStats: zh(), ggpkNew, baseNew }).adds)
   })
 })
 

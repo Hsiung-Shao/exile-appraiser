@@ -15,10 +15,13 @@ import os from 'node:os'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { BETTER_OVERRIDES, eachStat, applyItemPlan, applyStatPlan, planDeadIds, planGems, planItems, planMercenaryBuilds, planMercenarySkills, planSplitStats, planExtraZh, planNamedSlots, planTimelessJewels, planFixedCase, planFlagMerge, planIndexableSkills, planDropNoIdStats, planZhForms, planCondForms, planEffectStats, planFillIds, planGrantsSkill, planMinionDoubled, planRandomSkillGem, planCitadel, planUniqueZhNames, planNewStats, planStatText, planSupportGemNames, planGrownPassives, planPassiveRenames, planForbiddenNotables, planMergeDuplicates, planSharedZh, planPresenceForms, planRoomNames, planTypeIds, planTradeBases, planTradeText, planOtherTradeTexts, planUniques } from './lib.mjs'
+import { BETTER_OVERRIDES, eachStat, applyItemPlan, applyStatPlan, planDeadIds, planGems, planItems, planMercenaryBuilds, planMercenarySkills, planSplitStats, planExtraZh, planNamedSlots, planTimelessJewels, planFixedCase, planFlagMerge, planIndexableSkills, planDropNoIdStats, planZhForms, planCondForms, planEffectStats, planFillIds, planGrantsSkill, planMinionDoubled, planRandomSkillGem, planCitadel, planUniqueZhNames, planBaseZhNames, planNewStats, planStatText, planSupportGemNames, planGrownPassives, planPassiveRenames, planForbiddenNotables, planMergeDuplicates, planSharedZh, planPresenceForms, planRoomNames, planTypeIds, planTradeBases, planTradeText, planOtherTradeTexts, planUniques } from './lib.mjs'
+import { CATALOG_FILE, writeTradeCatalog } from './dump-trade-catalog.mjs'
+import { setGameVersion } from '../season/lib.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(HERE, '../..')
+const TRADE_STATS_FILE = path.join(ROOT, 'poe1/test/docs/trade-stats.json')
 const args = process.argv.slice(2)
 const flag = (/** @type {string} */ name) => {
   const i = args.indexOf(name)
@@ -77,7 +80,7 @@ const rows = (/** @type {string} */ t) => t.split(/\r?\n/).filter(l => l.trim())
 const ruleA = planStatText({ enStats: rows(text['en/stats']), zhStats: rows(text['cmn-Hant/stats']), ggpkOld: ggpk.stats.old, ggpkNew: ggpk.stats.new })
 const afterA = Object.fromEntries(LANGS.map(lang => [lang, rows(applyStatPlan(text[`${lang}/stats`], lang, { adds: ruleA.adds }))]))
 const ruleB = planTradeText({ enStats: afterA.en, zhStats: afterA['cmn-Hant'], tradeStats, ggpkNew: ggpk.stats.new, ggpkOld: ggpk.stats.old })
-const gemNames = planSupportGemNames({ enStats: afterA.en, zhStats: afterA['cmn-Hant'], ggpkNew: ggpk.stats.new, baseNew: ggpk.base.new })
+const gemNames = planSupportGemNames({ enStats: afterA.en, zhStats: afterA['cmn-Hant'], ggpkNew: ggpk.stats.new, ggpkOld: ggpk.stats.old, baseNew: ggpk.base.new })
 const minions = planMinionDoubled({ enStats: afterA.en, zhStats: afterA['cmn-Hant'], ggpkNew: ggpk.stats.new })
 const skillGems = planRandomSkillGem({ enStats: afterA.en, zhStats: afterA['cmn-Hant'] })
 const grants = planGrantsSkill({ enStats: afterA.en, zhStats: afterA['cmn-Hant'], skills: ggpk.skills, template: ggpk.strings?.ModGrantsEffectWithLevel })
@@ -112,7 +115,8 @@ const uniques = planUniques({ enItems: rows(applyItemPlan(text['en/items'], 'en'
 const gems = planGems({ enItems: rows(text['en/items']), tradeItems, gems: ggpk.gems, skills: ggpk.skills })
 const builds = planMercenaryBuilds({ enItems: rows(text['en/items']), builds: ggpk.builds ?? [], tradeItems })
 const zhNames = planUniqueZhNames({ zhItems: rows(text['cmn-Hant/items']), words: ggpk.words })
-const itemPlan = { ...items, bases: bases.adds, uniques: uniques.adds, gems: gems.adds, zhNames, builds: builds.adds }
+const baseZhNames = planBaseZhNames({ zhItems: rows(text['cmn-Hant/items']), baseOld: ggpk.base.old, baseNew: ggpk.base.new })
+const itemPlan = { ...items, bases: bases.adds, uniques: uniques.adds, gems: gems.adds, zhNames: [...zhNames, ...baseZhNames], builds: builds.adds }
 const betterFix = [...eachStat(afterB)].filter(s => s.ref in BETTER_OVERRIDES && s.better !== BETTER_OVERRIDES[s.ref]).length
 const fill = planFillIds({ enStats: afterB, tradeStats })
 const typeIds = planTypeIds({ enStats: afterB, zhStats: afterA['cmn-Hant'], tradeStats, ggpkNew: ggpk.stats.new })
@@ -160,7 +164,7 @@ const summary = [
   `失效 id:替換 ${Object.keys(dead.replace).length}、移除 ${dead.remove.length}`,
   `新詞綴:${newStats.length} 列;方向校正 ${betterFix} 條;補交易站 id ${Object.keys(fill).length} 條`,
   `傭兵技能(規則 24):新增 ${mercSkills.newStats.length} 列、掛到既有技能 ${Object.keys(mercSkills.extra).length} 條、拒收 ${mercSkills.rejects.length}`,
-  `物品:改名 ${items.renames.length}、新增 ${items.adds.length}、新底材 ${bases.adds.length}、新傳奇 ${uniques.adds.length}、新變異寶石 ${gems.adds.length}、傭兵流派 ${builds.adds.length}、傳奇繁中改名 ${zhNames.length}`,
+  `物品:改名 ${items.renames.length}、新增 ${items.adds.length}、新底材 ${bases.adds.length}、新傳奇 ${uniques.adds.length}、新變異寶石 ${gems.adds.length}、傭兵流派 ${builds.adds.length}、傳奇繁中改名 ${zhNames.length}、底材繁中改名 ${baseZhNames.length}`,
   `頭目面前跟基底(規則 36):繁中 +${presence.adds.length}`,
   `共用同一句(規則 35):刪 en ${shared.en.drops.length} / 繁中 ${shared['cmn-Hant'].drops.length} 句;判不準(兩個 id 都送)en ${shared.en.ambiguous.length} / 繁中 ${shared['cmn-Hant'].ambiguous.length}`,
   `拒收(沒改資料):${rejects.length}`

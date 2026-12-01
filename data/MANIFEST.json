@@ -7,10 +7,10 @@
       "generatedAt": "2026-09-28T17:27:49.065Z"
     },
     "data/poe1": {
-      "repo": "ExileAppraiser 自己維護(底 = apt-patched 384d1c5;scripts/poe1-season/update.mjs 以 GGPK 3.30.0d build 3.30.0.4 + 國際服交易站資料更新)",
+      "repo": "ExileAppraiser 自己維護(底 = apt-patched 384d1c5;scripts/poe1-season/update.mjs 以 GGPK 3.30.0e build 3.30.0.6 + 國際服交易站資料更新)",
       "path": "data/poe1",
-      "generatedAt": "2026-11-27T23:16:11.510Z",
-      "fetchedAt": "2026-11-27T09:09:55.932Z"
+      "generatedAt": "2026-12-01T22:25:15.247Z",
+      "fetchedAt": "2026-12-01T22:25:12.074Z"
     },
     "data/poe1/item-classes": {
       "repo": "PoE1 GGPK itemclasses(Name 欄)+ clientstrings(Text 欄白名單)+ alternatequalitytypes(Description 欄)+ keywordpopups(Term 欄白名單);game_version 3.29.3;來源檔 sha256 itemclasses ae5f620c8167bf60ddeb638ffe631616d6fe199c57dea97efde2b2ebd81858d3 / clientstrings 1a00ded04f9f1ce888bceae162fc60ef2aeedb8aeeb7222b97e8990cb0ae59ec / alternatequalitytypes efd5f26dbf3b4401a41b5e92121eb9944204a63e42da93d6d974a69130ce32f5 / keywordpopups 417507ab455ddda0ba6d5284a537f081d4c2e161212c6ce77ba88d57eb881555",
@@ -76,7 +76,7 @@
       "repo": "poe2db.tw / poedb.tw 仲裁(regex/scripts/data/item-mod-forms-arb.json → regex/scripts/gen-item-mod-forms.mjs 產生;產出檔 arbSha256 = 原始結果檔雜湊)",
       "path": "regex/scripts/data/item-mod-forms-arb.json",
       "fetchedAt": "2026-10-10",
-      "generatedAt": "2026-11-25T11:41:35.890Z"
+      "generatedAt": "2026-12-01T22:25:15.444Z"
     },
     "data/regex/labels.poe1.json": {
       "repo": "clientstrings(pob-zh-engine tools/ggpk_zh/out/poe1/tables/clientstrings.json(clientstrings,欄 Text;meta game_version 3.30.0d);regex/scripts/gen-labels.mjs 產生)",
@@ -111,28 +111,28 @@
       "bytes": 9751
     },
     "data/poe1/cmn-Hant/items-name.index.bin": {
-      "sha256": "ca23ee9ccca9874985bfc54645f027c6359c4f76002faff9ddc9b991374a45c1",
+      "sha256": "cec07371e976d3fb481836b1ee526169452d39823fb75fb13c4804bbfcf032b9",
       "bytes": 44664
     },
     "data/poe1/cmn-Hant/items-ref.index.bin": {
-      "sha256": "2917c4e3412f14332689a941ef9419ab786d42dc73823f8ccc5194cb2fada3f8",
+      "sha256": "758739ef1ff3a1c80d64e9515257d0f233b80d3031fe9a11f0337eabb5d3f1a4",
       "bytes": 44624
     },
     "data/poe1/cmn-Hant/items.ndjson": {
-      "sha256": "1615758addb32ea966cbbbb0918131c0ceb186685215bb7dd3d7147fa2955cfe",
-      "bytes": 1558080
+      "sha256": "e0512952c25d2a7afe7da92c2f2cfa0b24d4ae46a2b89b204ce1571ba333074e",
+      "bytes": 1558070
     },
     "data/poe1/cmn-Hant/stats-matcher.index.bin": {
-      "sha256": "8b61593a6ae31325d01bfa220c20d24d5170e66e4aa2345fabc63fb063caf94b",
-      "bytes": 135136
+      "sha256": "0646ec95f9e7181df476ffd8cf3bb1bff4ffe66649cdd2c23b63d6f72f9be1ad",
+      "bytes": 136664
     },
     "data/poe1/cmn-Hant/stats-ref.index.bin": {
-      "sha256": "d92b19ad1ea09d5173087e995d50ed97982b75d6b79540498d9da7f549be0578",
+      "sha256": "e310bc89a7d403b0f6d1b838e40a6be866e442bc60328dd9142220f5871e2fd4",
       "bytes": 86744
     },
     "data/poe1/cmn-Hant/stats.ndjson": {
-      "sha256": "e27040ef6c1e1589efbd192fedaf7cc5edcdc49de0f14fc25726595cbd5462dc",
-      "bytes": 2970310
+      "sha256": "cda37029a9d0e10a968b7645e2770cf9e8801415da563712c4517af21ac4243a",
+      "bytes": 2986516
     },
     "data/poe1/en/app_i18n.json": {
       "sha256": "bca7876bee90bbebf59110eb0f6952a861fed08f0e92e336b87631a6def00fcf",
@@ -155,16 +155,16 @@
       "bytes": 1559675
     },
     "data/poe1/en/stats-matcher.index.bin": {
-      "sha256": "ea0c8d640d23f82b04dc298356dfc72c5546f67381bab45162ffd43e734b1992",
+      "sha256": "c0fae611f21cda084cf942f8bd483811f255d626b5a71f399bf82d7b81dd2ca8",
       "bytes": 134704
     },
     "data/poe1/en/stats-ref.index.bin": {
-      "sha256": "5d38913da32b8a4ee343d3fde2c3cefa7a1fccfcefc500756699b59190323d01",
+      "sha256": "3055822935abcdf60e2f2e6e7672c7761f01be907580c4139b1a60efd7c7996f",
       "bytes": 86744
     },
     "data/poe1/en/stats.ndjson": {
-      "sha256": "14ca291d08b585c5d4e5affb1ec9a09e72c4264d48cd30e8d1a0118cfdd5c195",
-      "bytes": 3095232
+      "sha256": "c569be2d7bdd5e5e009756432ec6f780004beeb975068379447a4a1d091c0c37",
+      "bytes": 3095358
     },
     "data/poe1/item-classes/item-classes.json": {
       "sha256": "590944932aac9e73cc513bdedb85f0b3ba748732ab3fe77eaf229bac810898a5",
