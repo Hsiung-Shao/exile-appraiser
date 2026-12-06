@@ -1186,7 +1186,8 @@
       "regex_bookmark": "Bookmark",
       "tools": "Tools",
       "timer": "Timer",
-      "stash_prices": "Stash prices"
+      "stash_prices": "Stash prices",
+      "guide": "Campaign guide"
     },
     "hk": {
       "menu_toggle": "Show / hide",
@@ -1204,7 +1205,9 @@
       "timer_pause": "Timer pause / resume",
       "timer_undo": "Timer undo split",
       "timer_skip": "Timer skip split",
-      "goto_page": "{page} ›"
+      "goto_page": "{page} ›",
+      "guide_prev": "Campaign guide: previous zone",
+      "guide_next": "Campaign guide: next zone"
     },
     "timer": {
       "section": "Timer",
@@ -1329,11 +1332,53 @@
       "dust": "Which uniques are worth disenchanting, priced by poe.ninja",
       "track": "Currency and item prices from poe.ninja; pinned ones show in the float menu",
       "log": "Kept on this PC only; copy and paste it yourself when reporting a problem",
-      "about": "Version, data sources, community and credits"
+      "about": "Version, data sources, community and credits",
+      "guide": "Shows what to do in the current zone (PoE1 only)"
     },
     "page_hotkeys": {
       "label": "Hotkeys on this page",
       "edit": "Change in the hotkey table ›"
+    },
+    "tab_guide": "Campaign guide",
+    "guide": {
+      "section": "Campaign guide",
+      "lead": "Switches to the steps for each zone as you enter it: main quests, bosses to kill, passive points and gems to collect. PoE1 in overlay mode only.",
+      "enabled": "Show campaign guide",
+      "source": "Step order comes from the community route exile-leveling (MIT); game names and rewards come from the game data.",
+      "route": "Route",
+      "league_start": "League start route (extra waypoints)",
+      "library": "Visit the Library in Act 3",
+      "bandit": "Bandits",
+      "bandit_kill": "Kill all (+1 passive point)",
+      "bandit_alira": "Help Alira",
+      "bandit_kraityn": "Help Kraityn",
+      "bandit_oak": "Help Oak",
+      "show": "Show",
+      "rewards": "Quest rewards",
+      "hints": "Community hints",
+      "class": "Class",
+      "class_auto": "Detect from level-up messages in Client.txt",
+      "class_unset": "Unknown",
+      "progress": "Progress",
+      "reset_progress": "Start from Act 1",
+      "reset_pos": "Reset position",
+      "client_log": "Client.txt",
+      "client_log_hint": "Following zones needs the game's Client.txt (shared with the timer's auto split; set it on the Timer page).",
+      "act": "Act {n}",
+      "off_route": "{area} is not near the route (progress kept)",
+      "skill_points": "Passive +{n}",
+      "respec_points": "Respec +{n}",
+      "pick_one": "Pick one: ",
+      "sep": ", ",
+      "class_unknown": "Class unknown — detected after the next level up, or pick it in settings",
+      "class_none": "Class unknown (detected after the next level up)",
+      "class_only": "Class: {cls}",
+      "class_char": "Class: {cls} ({name})",
+      "prev": "Previous zone",
+      "next": "Next zone",
+      "jump_act": "Jump to act",
+      "drag": "Drag to move the campaign guide",
+      "menu_toggle": "Campaign guide"
     }
   }
 }

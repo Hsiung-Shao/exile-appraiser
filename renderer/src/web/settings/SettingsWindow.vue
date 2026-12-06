@@ -99,6 +99,7 @@ import StashTab from './tabs/Stash.vue'
 import ChatTab from './tabs/Chat.vue'
 import RecognitionTab from './tabs/Recognition.vue'
 import TimerTab from './tabs/Timer.vue'
+import GuideTab from './tabs/Guide.vue'
 import RegexTab from './tabs/Regex.vue'
 import DustTab from './tabs/Dust.vue'
 import PriceTrackTab from './tabs/PriceTrack.vue'
@@ -139,6 +140,7 @@ export default defineComponent({
       chat: ChatTab,
       recognition: RecognitionTab,
       timer: TimerTab,
+      guide: GuideTab,
       regex: RegexTab,
       dust: DustTab,
       track: PriceTrackTab,

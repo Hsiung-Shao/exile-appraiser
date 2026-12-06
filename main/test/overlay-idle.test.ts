@@ -7,7 +7,7 @@ import {
   OVERLAY_IDLE_HIDE_DELAY_MS, OverlayIdleHider, describeOverlayContent, overlayContentWanted, overlayWanted, sanitizeOverlayContent
 } from '../src/windowing/overlay-idle'
 
-const NONE: OverlayContentState = { panel: false, settings: false, picker: false, reveal: false, rune: false, quick: false, menu: false, stash: false, timer: false }
+const NONE: OverlayContentState = { panel: false, settings: false, picker: false, reveal: false, rune: false, quick: false, menu: false, stash: false, timer: false, map: false, guide: false }
 const withC = (k: keyof OverlayContentState): OverlayContentState => ({ ...NONE, [k]: true })
 const read = (rel: string) => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), 'utf8')
 
@@ -62,6 +62,10 @@ describe('純函式', () => {
     // 2026-11-09:計時器顯示中也不能閒置隱藏
     expect(sanitizeOverlayContent({ timer: true })).toEqual({ ...NONE, timer: true })
     expect(overlayContentWanted({ ...NONE, timer: true })).toBe(true)
+    // 2026-12-06:地圖詞綴檢查(原本 sanitize 漏掉)與章節助手
+    expect(sanitizeOverlayContent({ map: true })).toEqual({ ...NONE, map: true })
+    expect(sanitizeOverlayContent({ guide: true })).toEqual({ ...NONE, guide: true })
+    expect(overlayContentWanted({ ...NONE, guide: true })).toBe(true)
   })
 })
 

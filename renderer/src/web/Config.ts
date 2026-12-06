@@ -25,6 +25,7 @@ import { defaultOcrBadgeStyle, normOcrBadgeStyle, type OcrBadgeStyle } from './o
 import { normSettingsFontSize, normSettingsWindow, type SettingsWindowRect } from './settings/settings-window-geom'
 import { RELATED_SCALE_DEFAULT, normRelatedItemsScale } from './related-items-scale'
 import { normFloatMenuPos, normOverlayPos, type FloatMenuPos, type OverlayPos } from './overlay/float-menu-geom'
+import { defaultGuideConfig, normGuideConfig, type CampaignGuideConfig } from './overlay/guide-config'
 import { defaultPriceTrack, normPriceTrack, type PriceTrackConfig } from './overlay/price-track'
 import { TIMER_DISPLAYS, TIMER_MODES, clampInt, normTimerSound, type TimerDisplay, type TimerMode, type TimerSound } from './overlay/timer-display'
 import { migratePoe1TownPreset, normRoute, presetRoute, type Route } from '../../../core/src/speedrun/routes'
@@ -205,6 +206,11 @@ export interface Config {
   speedrun: { poe1: Route, poe2: Route }
   /** Client.txt 手動路徑(空 = 自動找:執行中的遊戲目錄 → 預設安裝位置) */
   clientLogPath: string
+  /** 2026-12-06 章節助手(只 PoE1;overlay/guide-config.ts) */
+  campaignGuide: CampaignGuideConfig
+  /** 章節助手上一區 / 下一區熱鍵(預設空;只在 overlay + PoE1 + 章節助手開著) */
+  hotkeyGuidePrev: string
+  hotkeyGuideNext: string
   /** 計時器顯示的分段列數(1–20) */
   speedrunRows: number
   /** 2026-11-28 計時器模式(speedrun / 一般計時器 / 倒數計時);非 speedrun 不讀 Client.txt */
@@ -439,6 +445,9 @@ function createConfig (): Config {
     hotkeyTimerSkip: '',
     speedrun: speedrunPresets(systemUiLanguage() === 'en' ? 'en' : 'cmn-Hant'),
     clientLogPath: '',
+    campaignGuide: defaultGuideConfig(),
+    hotkeyGuidePrev: '',
+    hotkeyGuideNext: '',
     speedrunRows: 5,
     timerMode: 'speedrun' as TimerMode,
     timerCountdownSec: 300,
@@ -538,6 +547,9 @@ function serialize (): string {
     hotkeyTimerSkip: config.hotkeyTimerSkip,
     speedrun: config.speedrun,
     clientLogPath: config.clientLogPath,
+    campaignGuide: config.campaignGuide,
+    hotkeyGuidePrev: config.hotkeyGuidePrev,
+    hotkeyGuideNext: config.hotkeyGuideNext,
     speedrunRows: config.speedrunRows,
     timerMode: config.timerMode,
     timerCountdownSec: config.timerCountdownSec,
@@ -711,6 +723,10 @@ function applyLoaded (raw: string) {
   }
   config.configVersion = 3
   config.clientLogPath = typeof loaded.clientLogPath === 'string' ? loaded.clientLogPath : ''
+  // 2026-12-06 章節助手(舊設定檔沒有 → 預設關)
+  config.campaignGuide = normGuideConfig(loaded.campaignGuide)
+  config.hotkeyGuidePrev = typeof loaded.hotkeyGuidePrev === 'string' ? loaded.hotkeyGuidePrev : fresh.hotkeyGuidePrev
+  config.hotkeyGuideNext = typeof loaded.hotkeyGuideNext === 'string' ? loaded.hotkeyGuideNext : fresh.hotkeyGuideNext
   config.speedrunRows = typeof loaded.speedrunRows === 'number' && Number.isFinite(loaded.speedrunRows)
     ? Math.min(20, Math.max(1, Math.round(loaded.speedrunRows)))
     : fresh.speedrunRows
@@ -805,6 +821,9 @@ export function hostConfigOf (c: Config, regexHotkeys: readonly RegexBookmarkHot
     hotkeyTimerSkip: c.hotkeyTimerSkip,
     speedrunAutoLog: c.timerMode === 'speedrun' && (c.speedrun[c.game].autoStart || c.speedrun[c.game].autoSplit),
     clientLogPath: c.clientLogPath,
+    campaignGuide: c.campaignGuide.enabled && c.game === 'poe1',
+    hotkeyGuidePrev: c.hotkeyGuidePrev,
+    hotkeyGuideNext: c.hotkeyGuideNext,
     // 第 33 步:書籤個別熱鍵存在 regex_state.json(regex/store.ts 讀檔後寫入這個 ref);main 只註冊目前遊戲的
     regexBookmarkHotkeys: regexHotkeys.map(b => ({ ...b }))
   }

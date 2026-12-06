@@ -122,7 +122,8 @@ describe('熱鍵總表與衝突檢查(T13)', () => {
   it('T13 overlay:工具 + 計時器群組依序列 poedb / timerToggle / timerReset,欄位接對(2026-11-18 計時器自成一組)', () => {
     for (const game of ['poe1', 'poe2'] as const) {
       const groups = hotkeyTable(fullConfig(game), { overlay: true })
-      expect(groups.map(x => x.id).slice(-2), game).toEqual(['tools', 'timer'])
+      // 2026-12-06:PoE1 最後多一組章節助手
+      expect(groups.map(x => x.id).filter(id => id !== 'guide').slice(-2), game).toEqual(['tools', 'timer'])
       expect(groups.filter(x => x.id === 'tools' || x.id === 'timer').flatMap(x => x.rows).map(r => r.kind === 'edit' ? [r.id, r.field, r.optional === true] : r.id)).toEqual([
         ['poedb', 'hotkeyPoedb', true],
         // 2026-11-13:物品開 wiki

@@ -94,7 +94,9 @@ const FIELD_DS: Record<HotkeyField, string> = {
   hotkeyTimerReset: 'hotkey-timer-reset',
   hotkeyTimerPause: 'hotkey-timer-pause',
   hotkeyTimerUndo: 'hotkey-timer-undo',
-  hotkeyTimerSkip: 'hotkey-timer-skip'
+  hotkeyTimerSkip: 'hotkey-timer-skip',
+  hotkeyGuidePrev: 'hotkey-guide-prev',
+  hotkeyGuideNext: 'hotkey-guide-next'
 }
 
 export default defineComponent({
@@ -109,6 +111,7 @@ export default defineComponent({
       { overlay: config.overlayMode, bookmarkFolders: regexBookmarkFolders.value }))
     /** `needs` 指的功能關著(計時器 = 顯示時機設成關閉) */
     function featureOff (needs: NonNullable<Extract<HotkeyRow, { kind: 'edit' }>['needs']>): boolean {
+      if (needs === 'campaignGuide') return !config.campaignGuide.enabled
       return needs === 'timerDisplay' ? config.timerDisplay === 'off' : !config[needs]
     }
     /** 該列目前的熱鍵(快速查價 = 按住鍵 + 主鍵,main 以合併後的字串註冊,被佔用的錯誤也是這個字串) */

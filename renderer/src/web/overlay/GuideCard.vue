@@ -1,0 +1,216 @@
+<!--
+  章節助手小卡(2026-12-06,只 PoE1;資料 data/poe1/campaign/guide.json,步驟順序來自 exile-leveling(MIT)、名稱與獎勵來自 GGPK)。
+  - 顯示目前區域塊的步驟(Client.txt 進入區域自動換;guide-state.ts),交付任務的步驟下方列獎勵(天賦點 / 洗點 / 屬性 / 依職業的寶石)。
+  - 平常點擊穿透;懸浮選單開著(prop `interactive`)時可拖曳、出現 上一區 / 下一區 / 章節選單。做法同 TimerWidget.vue。
+  - 位置 `campaignGuide.pos`(overlay 比例;放開才寫);null = 畫面右上。顯示中寫 `overlayLayers.guide`(30.4 閒置隱藏)、回報 OCR 遮罩(來源 guide)。
+  - 不送任何輸入。
+-->
+<template>
+  <div v-if="visible" ref="el" class="gd" :class="{ movable: interactive, dragging }" :style="{ left: place.left + 'px', top: place.top + 'px' }"
+    data-guide="card" :title="interactive ? t('ppz.guide.drag') : undefined"
+    @pointerdown="onDown" @pointermove="onMove" @pointerup="onUp" @pointercancel="onUp">
+    <div class="gd-head">
+      <span class="gd-act">{{ t('ppz.guide.act', { n: act }) }}</span>
+      <span class="gd-area" data-guide="area">{{ areaName }}</span>
+    </div>
+    <div v-if="offRoute" class="gd-off" data-guide="off-route">{{ t('ppz.guide.off_route', { area: offRoute }) }}</div>
+    <ol class="gd-steps">
+      <li v-for="s in rows" :key="`${s.act}-${s.i}`" class="gd-step" :data-step="`${s.act}-${s.i}`">
+        <div class="gd-text" :class="{ move: s.move }">{{ s.text }}</div>
+        <div v-if="s.reward" class="gd-reward" data-guide="reward">
+          <span v-if="s.reward.skill" class="gd-pill gold">{{ t('ppz.guide.skill_points', { n: s.reward.skill }) }}</span>
+          <span v-if="s.reward.respec" class="gd-pill">{{ t('ppz.guide.respec_points', { n: s.reward.respec }) }}</span>
+          <span v-for="st in s.reward.stats" :key="st" class="gd-pill">{{ st }}</span>
+          <div v-if="s.reward.items === null && s.hasItems" class="gd-items muted">{{ t('ppz.guide.class_unknown') }}</div>
+          <div v-else-if="s.reward.items && s.reward.items.length" class="gd-items" data-guide="items">
+            {{ t('ppz.guide.pick_one') }}{{ s.reward.items.map(x => x.name).join(t('ppz.guide.sep')) }}
+          </div>
+        </div>
+        <ul v-if="config.campaignGuide.hints && s.sub" class="gd-sub">
+          <li v-for="(h, k) in s.sub" :key="k">{{ h }}</li>
+        </ul>
+      </li>
+    </ol>
+    <div class="gd-foot">
+      <span data-guide="class">{{ classLine }}</span>
+    </div>
+    <div v-if="interactive" class="gd-ctrl">
+      <button type="button" class="gd-btn" data-action="guide-prev" :aria-label="t('ppz.guide.prev')" :title="t('ppz.guide.prev')"
+        @pointerdown.stop @click="guideAction('prev')"><i class="fas fa-chevron-left" aria-hidden="true"></i></button>
+      <select class="gd-sel" data-action="guide-act" :aria-label="t('ppz.guide.jump_act')" :value="act" @pointerdown.stop
+        @change="guideJumpAct(Number(($event.target as HTMLSelectElement).value))">
+        <option v-for="n in 10" :key="n" :value="n">{{ t('ppz.guide.act', { n }) }}</option>
+      </select>
+      <button type="button" class="gd-btn" data-action="guide-next" :aria-label="t('ppz.guide.next')" :title="t('ppz.guide.next')"
+        @pointerdown.stop @click="guideAction('next')"><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, onUnmounted, shallowRef, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { AppConfig } from '../Config'
+import { overlayLayers } from './overlay-content'
+import { overlayPlace, overlayPosOf } from './float-menu-geom'
+import { Host } from '../background/IPC'
+import { areaLabel, pickText, questReward, stepText } from '../../../../core/src/campaign/guide'
+import { guideAction, guideActive, guideBlock, guideData, guideJumpAct, guideLang, guideOffRoute, loadGuideData } from './guide-state'
+
+const props = defineProps<{ interactive: boolean }>()
+const { t } = useI18n()
+const config = AppConfig()
+
+const active = computed(() => guideActive())
+watch(active, (on) => { if (on) void loadGuideData() }, { immediate: true })
+
+const lang = computed(() => guideLang())
+const block = computed(() => guideBlock.value)
+const act = computed(() => block.value[0]?.act ?? 1)
+const areaName = computed(() => {
+  const g = guideData.value
+  const a = block.value[0]?.step.area
+  return g && a ? areaLabel(g, a, lang.value) : ''
+})
+const offRoute = computed(() => {
+  const g = guideData.value
+  const a = guideOffRoute.value
+  return g && a ? areaLabel(g, a, lang.value) : ''
+})
+
+const rows = computed(() => {
+  const g = guideData.value
+  if (!g) return []
+  const c = config.campaignGuide
+  return block.value.map(s => {
+    const reward = c.rewards && s.step.q ? questReward(g, s.step.q, c.cls, lang.value) : null
+    return {
+      act: s.act,
+      i: s.i,
+      text: stepText(g, s.step, lang.value),
+      move: s.step.t.startsWith('➞') || s.step.t === '{waypoint}' || s.step.t === '{logout}',
+      reward,
+      hasItems: !!(s.step.q && g.quests[s.step.q.id]?.offers),
+      sub: s.step.sub
+    }
+  })
+})
+
+const classLine = computed(() => {
+  const g = guideData.value
+  const c = config.campaignGuide
+  if (!c.cls) return t('ppz.guide.class_none')
+  const name = g?.classes[c.cls] ? pickText(g.classes[c.cls], lang.value) : c.cls
+  return c.charName ? t('ppz.guide.class_char', { cls: name, name: c.charName }) : t('ppz.guide.class_only', { cls: name })
+})
+
+const visible = computed(() => active.value && guideData.value != null && block.value.length > 0)
+watch(visible, (v) => { overlayLayers.guide = v }, { immediate: true })
+
+const view = shallowRef({ w: window.innerWidth, h: window.innerHeight })
+const onResize = () => { view.value = { w: window.innerWidth, h: window.innerHeight } }
+window.addEventListener('resize', onResize)
+
+const el = shallowRef<HTMLElement | null>(null)
+const size = shallowRef({ w: 300, h: 180 })
+const measure = () => {
+  const r = el.value?.getBoundingClientRect?.()
+  if (r && r.width > 0 && r.height > 0 && (r.width !== size.value.w || r.height !== size.value.h)) size.value = { w: r.width, h: r.height }
+}
+let ro: ResizeObserver | null = null
+watch(el, (node) => {
+  ro?.disconnect()
+  ro = null
+  if (!node) return
+  measure()
+  if (typeof ResizeObserver !== 'undefined') { ro = new ResizeObserver(measure); ro.observe(node) }
+}, { flush: 'post' })
+
+// 拖曳:草稿 > 存的位置 > 右上預設;放開才寫設定
+const draft = shallowRef<{ left: number, top: number } | null>(null)
+const dragging = shallowRef(false)
+let grab = { dx: 0, dy: 0, id: -1 }
+const place = computed(() => draft.value ??
+  overlayPlace(config.campaignGuide.pos, view.value, size.value, { left: view.value.w - size.value.w - Math.round(view.value.w * 0.02), top: Math.round(view.value.h * 0.12) }))
+function onDown (e: PointerEvent) {
+  if (!props.interactive || e.button !== 0) return
+  measure()
+  grab = { dx: e.clientX - place.value.left, dy: e.clientY - place.value.top, id: e.pointerId }
+  dragging.value = true
+  try { (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId) } catch { /* 合成事件沒有對應的指標 */ }
+  e.preventDefault()
+}
+function onMove (e: PointerEvent) {
+  if (!dragging.value || e.pointerId !== grab.id) return
+  const v = view.value
+  draft.value = overlayPlace({ x: (e.clientX - grab.dx) / Math.max(1, v.w), y: (e.clientY - grab.dy) / Math.max(1, v.h) }, v, size.value, { left: 0, top: 0 })
+}
+function onUp (e: PointerEvent) {
+  if (!dragging.value || e.pointerId !== grab.id) return
+  dragging.value = false
+  if (draft.value) {
+    config.campaignGuide.pos = overlayPosOf(draft.value, view.value, size.value)
+    console.log(`[guide] 移到 ${config.campaignGuide.pos.x}, ${config.campaignGuide.pos.y}`)
+  }
+  draft.value = null
+}
+// OCR 擷取會截到 overlay 自己:回報外框當遮罩(同 TimerWidget)
+let maskKey = ''
+function reportMask () {
+  const r = visible.value ? el.value?.getBoundingClientRect?.() : undefined
+  const rects = r && r.width > 0 && r.height > 0 ? [{ x: r.left, y: r.top, w: r.width, h: r.height }] : []
+  const viewport = { w: view.value.w, h: view.value.h }
+  const key = JSON.stringify([viewport, rects])
+  if (key === maskKey) return
+  maskKey = key
+  Host.scanMask({ source: 'guide', viewport, rects })
+}
+watch([visible, place, size, view], reportMask, { flush: 'post', immediate: true })
+
+watch(() => props.interactive, (on) => { if (!on) { dragging.value = false; draft.value = null } })
+
+onUnmounted(() => {
+  ro?.disconnect()
+  window.removeEventListener('resize', onResize)
+  overlayLayers.guide = false
+  if (maskKey) Host.scanMask({ source: 'guide', viewport: { w: view.value.w, h: view.value.h }, rects: [] })
+})
+</script>
+
+<style scoped>
+.gd {
+  position: fixed;
+  z-index: 40;
+  width: 21em;
+  max-height: 70vh;
+  overflow: hidden;
+  padding: 0.45em 0.6em 0.5em;
+  border-radius: 0.45em;
+  background: color-mix(in srgb, #0b0d10 76%, transparent);
+  color: #f2efe6;
+  pointer-events: none;
+  user-select: none;
+  font-size: var(--fs-sm, 13px);
+}
+.gd.movable { pointer-events: auto; cursor: grab; outline: 1px dashed color-mix(in srgb, var(--gold, #c9a14a) 70%, transparent); }
+.gd.movable.dragging { cursor: grabbing; }
+.gd-head { display: flex; align-items: baseline; gap: 0.5em; padding-bottom: 0.25em; border-bottom: 1px solid rgb(255 255 255 / 0.12); }
+.gd-act { color: var(--gold, #d8aa4b); font-weight: 600; white-space: nowrap; }
+.gd-area { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gd-off { margin-top: 0.25em; font-size: 0.85em; color: #e8b04a; }
+.gd-steps { list-style: none; margin: 0.25em 0 0; padding: 0; }
+.gd-step { padding: 0.16em 0; }
+.gd-step + .gd-step { border-top: 1px solid rgb(255 255 255 / 0.06); }
+.gd-text.move { color: #9fc3ff; }
+.gd-reward { display: flex; flex-wrap: wrap; gap: 0.25em; margin: 0.15em 0 0 0.6em; font-size: 0.88em; }
+.gd-pill { padding: 0 0.4em; border-radius: 0.3em; background: rgb(255 255 255 / 0.1); }
+.gd-pill.gold { color: var(--gold, #d8aa4b); }
+.gd-items { flex-basis: 100%; opacity: 0.9; }
+.gd-sub { list-style: none; margin: 0.1em 0 0 0.6em; padding: 0; font-size: 0.82em; opacity: 0.65; }
+.gd-foot { margin-top: 0.3em; font-size: 0.82em; opacity: 0.7; }
+.muted { color: #9aa0a6; }
+.gd-ctrl { display: flex; justify-content: flex-end; align-items: center; gap: 0.3em; margin-top: 0.35em; }
+.gd-btn { width: 2em; height: 2em; border-radius: 0.3em; background: rgb(29 29 29 / 0.86); color: #fff; line-height: 1; }
+.gd-btn:hover { background: rgb(60 60 60 / 0.9); }
+.gd-sel { height: 2em; border-radius: 0.3em; background: rgb(29 29 29 / 0.86); color: #fff; padding: 0 0.3em; }
+</style>

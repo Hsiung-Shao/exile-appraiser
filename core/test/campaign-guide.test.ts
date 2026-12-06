@@ -1,0 +1,152 @@
+// 2026-12-06 章節助手:路線資料(data/poe1/campaign/guide.json)與純函式。
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { describe, expect, it } from 'vitest'
+import {
+  blockEnd, blockStart, classOf, flattenGuide, indexOfRef, locate, nextBlock, prevBlock, questReward, stepActive, stepText,
+  type GuideData, type GuideOptions
+} from '../src/campaign/guide'
+import { parseLevelLine } from '../src/speedrun/client-log'
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
+const g = JSON.parse(fs.readFileSync(path.join(root, 'data/poe1/campaign/guide.json'), 'utf8')) as GuideData
+const DEF: GuideOptions = { leagueStart: true, bandit: 'kill', library: false }
+
+describe('資料完整', () => {
+  it('D1 十章都有步驟;每步的句型、區域、任務都對得到,佔位數 = token 數', () => {
+    expect(g.acts.map(a => a.act)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+    for (const a of g.acts) {
+      expect(a.steps.length, `act ${a.act}`).toBeGreaterThan(10)
+      for (const s of a.steps) {
+        const tpl = g.templates[s.t]
+        expect(tpl, s.t).toBeTruthy()
+        expect(g.areas[s.area], s.area).toBeTruthy()
+        if (s.q) expect(g.quests[s.q.id], s.q.id).toBeTruthy()
+        for (const lang of ['en', 'zh'] as const) {
+          const holes = new Set([...tpl[lang].matchAll(/\{(\d+)\}/g)].map(m => Number(m[1])))
+          expect(holes.size, `${s.t} ${lang}`).toBe(s.p.length)
+        }
+      }
+    }
+  })
+  it('D2 繁中名稱取自 GGPK:區域 / 任務幾乎都有繁中;七個基礎職業都有', () => {
+    const areas = Object.values(g.areas)
+    expect(areas.filter(a => a.zh).length).toBe(areas.length)
+    const quests = Object.values(g.quests)
+    expect(quests.filter(q => q.zh).length).toBe(quests.length)
+    expect(Object.keys(g.classes).sort()).toEqual(['Duelist', 'Marauder', 'Ranger', 'Scion', 'Shadow', 'Templar', 'Witch'])
+  })
+})
+
+describe('步驟文字與獎勵', () => {
+  it('T1 第一步:中英句型 + GGPK 名稱', () => {
+    const s = g.acts[0].steps[0]
+    expect(stepText(g, s, 'en')).toBe('Find and kill Hillock')
+    expect(stepText(g, s, 'cmn-Hant')).toBe('找到並擊殺 西拉克')
+  })
+  it('T2 找不到繁中的名稱照英文顯示(不自己翻)', () => {
+    const s = g.acts.flatMap(a => a.steps).find(x => x.p.some(p => p.zh === null))!
+    const p = s.p.find(x => x.zh === null)!
+    expect(stepText(g, s, 'cmn-Hant')).toContain(p.en)
+  })
+  it('T3 交付任務的獎勵:天賦點、盜賊屬性(取自 stats 資料)、依職業的寶石', () => {
+    const dweller = questReward(g, { id: 'a1q7' }, null, 'cmn-Hant')!
+    expect(dweller.skill).toBe(1)
+    const enemy = questReward(g, { id: 'a1q1' }, 'Witch', 'cmn-Hant')!
+    expect(enemy.items!.length).toBeGreaterThan(2)
+    expect(enemy.items!.every(x => x.gem)).toBe(true)
+    expect(questReward(g, { id: 'a1q1' }, null, 'cmn-Hant')!.items).toBeNull()
+    // 不同職業的選項不同
+    const marauder = questReward(g, { id: 'a1q1' }, 'Marauder', 'en')!.items!.map(x => x.name)
+    const witch = questReward(g, { id: 'a1q1' }, 'Witch', 'en')!.items!.map(x => x.name)
+    expect(marauder).not.toEqual(witch)
+    const bandit = g.quests.a2q2
+    if (bandit?.stats) expect(bandit.stats[0].zh).toBe('+15% 全部元素抗性')
+  })
+  it('T4 指定獎勵選項時只算那一個(a1q2 / a1q2b)', () => {
+    const all = questReward(g, { id: 'a1q2' }, 'Witch', 'en')
+    const b = questReward(g, { id: 'a1q2', offer: 'a1q2b' }, 'Witch', 'en')
+    if (all?.items && b?.items) expect(b.items.length).toBeLessThanOrEqual(all.items.length)
+  })
+})
+
+describe('路線條件', () => {
+  it('C1 #ifdef / #ifndef', () => {
+    const s = { area: 'x', t: 'x', p: [], cond: ['LEAGUE_START', '!BANDIT_KILL'] }
+    expect(stepActive(s, new Set(['LEAGUE_START']))).toBe(true)
+    expect(stepActive(s, new Set(['LEAGUE_START', 'BANDIT_KILL']))).toBe(false)
+    expect(stepActive({ area: 'x', t: 'x', p: [] }, new Set())).toBe(true)
+  })
+  it('C2 盜賊選擇只留一種分支;開季路線步驟較多', () => {
+    const kill = flattenGuide(g, DEF)
+    const alira = flattenGuide(g, { ...DEF, bandit: 'alira' })
+    expect(kill.length).not.toBe(alira.length)
+    expect(flattenGuide(g, { ...DEF, leagueStart: false }).length).toBeLessThan(kill.length)
+    for (const s of kill) expect(s.step.cond?.some(c => c.startsWith('BANDIT_') && c !== 'BANDIT_KILL') ?? false).toBe(false)
+  })
+})
+
+describe('進度', () => {
+  const steps = flattenGuide(g, DEF)
+  const starts: number[] = []
+  for (let i = 0; i < steps.length; i = blockEnd(steps, i) + 1) starts.push(i)
+
+  it('P1 照路線依序進入每個區域 → 每次都正好到下一個區域塊(整條路線,不跳、不脫離)', () => {
+    let p = 0
+    for (const b of starts.slice(1)) {
+      // 章節交界:新一章第一塊沿用上一章最後的區域(「➞ 前往下一章」),人沒有換區域 → 不會有進入事件
+      if (steps[b].step.area === steps[b - 1].step.area) {
+        expect(steps[b].act).toBe(steps[b - 1].act + 1)
+        continue
+      }
+      const at = locate(steps, p, steps[b].step.area)
+      expect(at, `${steps[b].act}-${steps[b].i} ${steps[b].step.area}`).toBe(b)
+      p = at!
+    }
+  })
+  it('P2 同一區重進不動;路線外的區域 = null;回頭進上一區 → 往前找', () => {
+    const p = starts[5]
+    expect(locate(steps, p, steps[p].step.area)).toBe(p)
+    expect(locate(steps, p, 'MapWorldsBogus')).toBeNull()
+    // 回頭:找一個上一塊的區域在往後 80 步內不再出現的位置(否則往後找會先中)
+    const k = starts.findIndex((b, n) => n > 0 && !steps.slice(b, b + 81).some(s => s.step.area === steps[starts[n - 1]].step.area))
+    expect(k).toBeGreaterThan(0)
+    expect(locate(steps, starts[k], steps[starts[k - 1]].step.area)).toBe(starts[k - 1])
+  })
+  it('P3 上一區 / 下一區 / 塊的起點', () => {
+    expect(nextBlock(steps, 0)).toBe(starts[1])
+    expect(prevBlock(steps, starts[2])).toBe(starts[1])
+    expect(prevBlock(steps, 0)).toBe(0)
+    expect(blockStart(steps, starts[3] + 0)).toBe(starts[3])
+    const last = starts[starts.length - 1]
+    expect(nextBlock(steps, last)).toBe(last)
+  })
+  it('P4 進度以 {act, i} 存:換設定被過濾掉時取同章下一個還在的步驟', () => {
+    expect(indexOfRef(steps, null)).toBe(0)
+    const s = steps[starts[10]]
+    expect(indexOfRef(steps, { act: s.act, i: s.i })).toBe(starts[10])
+    const leagueOnly = g.acts[0].steps.findIndex(x => x.cond?.includes('LEAGUE_START'))
+    const noLs = flattenGuide(g, { ...DEF, leagueStart: false })
+    const at = indexOfRef(noLs, { act: 1, i: leagueOnly })
+    expect(noLs[at].act).toBe(1)
+  })
+})
+
+describe('Client.txt 升級訊息 → 職業', () => {
+  it('L1 英文 / 繁中 / 全形括號;聊天不中', () => {
+    expect(parseLevelLine('2026/12/06 12:00:00 123 abc [INFO Client 1234] : MyWitch (Witch) is now level 2')).toEqual({ name: 'MyWitch', cls: 'Witch', level: 2 })
+    expect(parseLevelLine('2026/12/06 12:00:00 123 abc [INFO Client 1234] : 小女巫 (死靈師) 現在等級 70')).toEqual({ name: '小女巫', cls: '死靈師', level: 70 })
+    expect(parseLevelLine('[INFO Client 1] : 某人（女巫） 現在等級 3')).toEqual({ name: '某人', cls: '女巫', level: 3 })
+    expect(parseLevelLine('[INFO Client 1] #Someone: MyWitch (Witch) is now level 2')).toBeNull()
+    expect(parseLevelLine('[INFO Client 1] : You have entered The Coast.')).toBeNull()
+  })
+  it('L2 職業 / 昇華名(中英)→ 基礎職業', () => {
+    expect(classOf(g, 'Witch')).toBe('Witch')
+    expect(classOf(g, '女巫')).toBe('Witch')
+    expect(classOf(g, 'Necromancer')).toBe('Witch')
+    expect(classOf(g, '死靈師')).toBe('Witch')
+    expect(classOf(g, 'Juggernaut')).toBe('Marauder')
+    expect(classOf(g, 'Nobody')).toBeNull()
+  })
+})

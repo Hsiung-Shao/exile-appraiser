@@ -17,16 +17,17 @@ import type { HotkeyConfigLike } from './hotkey-conflicts'
 /** 總表直接編輯的設定鍵 */
 export type HotkeyField = 'hotkey' | 'hotkeyLocked' | 'overlayKey' | 'hotkeyOcrReveal' | 'hotkeyOcrRegion' |
   'hotkeyRuneshapeToggle' | 'hotkeyRuneshapeRegion' | 'hotkeyRegexQuick' | 'hotkeyStashToggle' | 'hotkeyStashRegion' |
-  'hotkeyPoedb' | 'hotkeyWiki' | 'hotkeyMapCheck' | 'hotkeyTimerToggle' | 'hotkeyTimerReset' | 'hotkeyTimerPause' | 'hotkeyTimerUndo' | 'hotkeyTimerSkip'
+  'hotkeyPoedb' | 'hotkeyWiki' | 'hotkeyMapCheck' | 'hotkeyTimerToggle' | 'hotkeyTimerReset' | 'hotkeyTimerPause' | 'hotkeyTimerUndo' | 'hotkeyTimerSkip' |
+  'hotkeyGuidePrev' | 'hotkeyGuideNext'
 
 export type HotkeyRow =
   /** `optional` = 選填(預設不綁;第 36 步:空值「未設定」用灰字,不用錯誤紅字) */
-  | { kind: 'edit', id: string, label: string, field: HotkeyField, hold?: boolean, needs?: 'revealAutoEnabled' | 'runeshapeEnabled' | 'stashPricesEnabled' | 'timerDisplay', optional?: boolean }
+  | { kind: 'edit', id: string, label: string, field: HotkeyField, hold?: boolean, needs?: 'revealAutoEnabled' | 'runeshapeEnabled' | 'stashPricesEnabled' | 'timerDisplay' | 'campaignGuide', optional?: boolean }
   /** `folder` = 第 36 步正則書籤所在資料夾(未分類 / 不是書籤 = 沒有) */
   | { kind: 'ref', id: string, label: string, text: string, hotkey: string, tab: SettingsTabId, folder?: string }
 
 export interface HotkeyGroup {
-  id: 'price' | 'menu' | 'scan' | 'regex' | 'stash' | 'tools' | 'timer'
+  id: 'price' | 'menu' | 'scan' | 'regex' | 'stash' | 'tools' | 'timer' | 'guide'
   /** 組標題(i18n 鍵) */
   title: string
   /** 「到 … 編輯」連結目標(唯讀列在那一頁改;沒有 → 無) */
@@ -43,7 +44,8 @@ export interface HotkeyTableOpts {
 
 /** 選填熱鍵(Config 預設空 = 預設不綁;守門測試對照 Config 預設值) */
 export const OPTIONAL_HOTKEY_FIELDS: readonly HotkeyField[] = ['hotkeyOcrRegion', 'hotkeyRuneshapeToggle', 'hotkeyRuneshapeRegion', 'hotkeyRegexQuick', 'hotkeyStashToggle', 'hotkeyStashRegion',
-  'hotkeyPoedb', 'hotkeyWiki', 'hotkeyMapCheck', 'hotkeyTimerToggle', 'hotkeyTimerReset', 'hotkeyTimerPause', 'hotkeyTimerUndo', 'hotkeyTimerSkip']
+  'hotkeyPoedb', 'hotkeyWiki', 'hotkeyMapCheck', 'hotkeyTimerToggle', 'hotkeyTimerReset', 'hotkeyTimerPause', 'hotkeyTimerUndo', 'hotkeyTimerSkip',
+  'hotkeyGuidePrev', 'hotkeyGuideNext']
 
 /** 總表的組與列(順序 = main 的註冊順序,先到先得) */
 export function hotkeyTable (c: HotkeyConfigLike, opts: HotkeyTableOpts): HotkeyGroup[] {
@@ -126,6 +128,18 @@ export function hotkeyTable (c: HotkeyConfigLike, opts: HotkeyTableOpts): Hotkey
       { kind: 'edit', id: 'timerSkip', label: 'ppz.hk.timer_skip', field: 'hotkeyTimerSkip', needs: 'timerDisplay', optional: true }
     ]
   })
+  // 2026-12-06 章節助手(只 PoE1;main 在章節助手開著時才註冊)
+  if (c.game === 'poe1') {
+    groups.push({
+      id: 'guide',
+      title: 'ppz.hk_group.guide',
+      tab: 'guide',
+      rows: [
+        { kind: 'edit', id: 'guidePrev', label: 'ppz.hk.guide_prev', field: 'hotkeyGuidePrev', needs: 'campaignGuide', optional: true },
+        { kind: 'edit', id: 'guideNext', label: 'ppz.hk.guide_next', field: 'hotkeyGuideNext', needs: 'campaignGuide', optional: true }
+      ]
+    })
+  }
   return groups
 }
 

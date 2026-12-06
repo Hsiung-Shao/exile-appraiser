@@ -1,0 +1,125 @@
+// 2026-12-06 章節助手(只 PoE1):設定正規化、host-config、分頁 / 熱鍵、進度狀態、接線與兩語字串。
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { describe, expect, it } from 'vitest'
+import { AppConfig, _roundTripForTest, hostConfigOf } from '../src/web/Config'
+import { defaultGuideConfig, normGuideConfig } from '../src/web/overlay/guide-config'
+import { guideAction, guideArea, guideBlock, guideData, guideJumpAct, guideLevel, guideOffRoute, guidePointer, guideSteps } from '../src/web/overlay/guide-state'
+import { isTabVisible, resolveSettingsTab } from '../src/web/settings/settings-tabs'
+import type { GuideData } from '../../core/src/campaign/guide'
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
+const read = (p: string) => fs.readFileSync(path.join(root, p), 'utf8')
+
+describe('設定', () => {
+  it('G1 預設關;壞值逐欄回預設;字串裁切', () => {
+    expect(normGuideConfig(undefined)).toEqual(defaultGuideConfig())
+    expect(defaultGuideConfig().enabled).toBe(false)
+    const n = normGuideConfig({ enabled: true, bandit: 'nope', step: { act: 11, i: 0 }, cls: '  Witch ', clsAuto: 'x', pos: { x: 0.5, y: 0.2 } })
+    expect(n.enabled).toBe(true)
+    expect(n.bandit).toBe('kill')
+    expect(n.step).toBeNull()
+    expect(n.cls).toBe('Witch')
+    expect(n.clsAuto).toBe(true)
+    expect(normGuideConfig({ step: { act: 3, i: 12 }, bandit: 'oak' })).toMatchObject({ step: { act: 3, i: 12 }, bandit: 'oak' })
+  })
+  it('G2 設定檔往返;host-config 只在 PoE1 開著時 campaignGuide = true', () => {
+    const raw = JSON.stringify({ campaignGuide: { enabled: true, bandit: 'alira', step: { act: 2, i: 5 } }, hotkeyGuideNext: 'Ctrl + ]' })
+    const { config, serialized } = _roundTripForTest(raw)
+    expect(config.campaignGuide).toMatchObject({ enabled: true, bandit: 'alira', step: { act: 2, i: 5 } })
+    expect(JSON.parse(serialized).campaignGuide.bandit).toBe('alira')
+    const c = { ...config, game: 'poe1' as const }
+    expect(hostConfigOf(c).campaignGuide).toBe(true)
+    expect(hostConfigOf(c).hotkeyGuideNext).toBe('Ctrl + ]')
+    expect(hostConfigOf({ ...c, game: 'poe2' }).campaignGuide).toBe(false)
+    expect(hostConfigOf({ ...c, campaignGuide: { ...c.campaignGuide, enabled: false } }).campaignGuide).toBe(false)
+  })
+  it('G3 分頁只在 PoE1;PoE2 指定 guide → 計時器頁', () => {
+    expect(isTabVisible('guide', 'poe1')).toBe(true)
+    expect(isTabVisible('guide', 'poe2')).toBe(false)
+    expect(resolveSettingsTab('guide', 'poe1')).toBe('guide')
+    expect(resolveSettingsTab('guide', 'poe2')).toBe('timer')
+  })
+})
+
+describe('進度狀態(真資料)', () => {
+  const data = JSON.parse(read('data/poe1/campaign/guide.json')) as GuideData
+
+  it('S1 進入區域 → 跟著路線;路線外 → 標出來、不動進度;熱鍵上一區 / 下一區;跳章', () => {
+    const c = AppConfig()
+    c.game = 'poe1'
+    c.overlayMode = true
+    c.campaignGuide = { ...defaultGuideConfig(), enabled: true }
+    guideData.value = data
+    expect(guidePointer.value).toBe(0)
+    const steps = guideSteps.value
+    const second = guideBlock.value.length
+    guideArea(steps[second].step.area)
+    expect(guidePointer.value).toBe(second)
+    expect(c.campaignGuide.step).toEqual({ act: steps[second].act, i: steps[second].i })
+
+    guideArea('MapWorldsBogus')
+    expect(guideOffRoute.value).toBe('MapWorldsBogus')
+    expect(guidePointer.value).toBe(second)
+
+    guideAction('prev')
+    expect(guidePointer.value).toBe(0)
+    expect(guideOffRoute.value).toBeNull()
+    guideAction('next')
+    expect(guidePointer.value).toBe(second)
+
+    guideJumpAct(4)
+    expect(guideBlock.value[0].act).toBe(4)
+  })
+  it('S2 PoE2 / 關閉時不動', () => {
+    const c = AppConfig()
+    c.campaignGuide.step = null
+    c.game = 'poe2'
+    guideAction('next')
+    expect(c.campaignGuide.step).toBeNull()
+    c.game = 'poe1'
+    c.campaignGuide.enabled = false
+    guideAction('next')
+    expect(c.campaignGuide.step).toBeNull()
+    c.campaignGuide.enabled = true
+  })
+  it('S3 升級訊息 → 職業(昇華名也認);關掉自動判斷就不改', () => {
+    const c = AppConfig()
+    c.campaignGuide.cls = null
+    guideLevel({ name: 'Me', cls: '死靈師', level: 2 })
+    expect(c.campaignGuide.cls).toBe('Witch')
+    expect(c.campaignGuide.charName).toBe('Me')
+    c.campaignGuide.clsAuto = false
+    guideLevel({ name: 'Me', cls: 'Juggernaut', level: 3 })
+    expect(c.campaignGuide.cls).toBe('Witch')
+    c.campaignGuide = defaultGuideConfig()
+  })
+})
+
+describe('接線與字串', () => {
+  it('W1 App.vue:小卡、區域 / 升級 / 熱鍵事件', () => {
+    const app = read('renderer/src/web/App.vue')
+    expect(app).toMatch(/<guide-card v-if="isOverlay"/)
+    expect(app).toContain('guideArea(')
+    expect(app).toContain('Host.onGameLevel(guideLevel)')
+    expect(app).toContain('Host.onGuideAction(guideAction)')
+    const card = read('renderer/src/web/overlay/GuideCard.vue')
+    expect(card).toContain('overlayLayers.guide')
+    expect(card).toContain("'guide'")
+  })
+  it('W2 兩語 ppz.guide.* 鍵相同', () => {
+    const zh = JSON.parse(read('renderer/src/i18n/cmn-Hant.json')).ppz
+    const en = JSON.parse(read('renderer/src/i18n/en.json')).ppz
+    expect(Object.keys(zh.guide).sort()).toEqual(Object.keys(en.guide).sort())
+    for (const v of [zh, en]) {
+      expect(v.tab_guide).toBeTruthy()
+      expect(v.tab_lead.guide).toBeTruthy()
+      expect(v.hk.guide_prev && v.hk.guide_next && v.hk_group.guide).toBeTruthy()
+    }
+  })
+  it('W3 資料來源授權:exile-leveling MIT 檔在 LICENSES/、NOTICE 有列', () => {
+    expect(read('LICENSES/exile-leveling.MIT')).toContain('MIT')
+    expect(read('NOTICE.md')).toContain('exile-leveling')
+  })
+})

@@ -31,7 +31,7 @@ import type { OverlayContentState } from '@ipc/types'
 export const OVERLAY_IDLE_HIDE_DELAY_MS = 500
 
 /** 第 33 步加 `quick`(正則書籤快速面板)、2026-10-08 加 `menu`(懸浮選單);舊 renderer 不送 = false */
-const CONTENT_KEYS = ['panel', 'settings', 'picker', 'reveal', 'rune', 'quick', 'menu', 'stash', 'timer', 'map'] as const
+const CONTENT_KEYS = ['panel', 'settings', 'picker', 'reveal', 'rune', 'quick', 'menu', 'stash', 'timer', 'map', 'guide'] as const
 
 /** renderer 回報的內容有沒有要畫的東西(null = 還沒回報 → 當成有,保守不藏) */
 export function overlayContentWanted (c: OverlayContentState | null): boolean {
@@ -64,7 +64,10 @@ export function sanitizeOverlayContent (v: unknown): OverlayContentState | null 
     quick: o.quick === true,
     menu: o.menu === true,
     stash: o.stash === true,
-    timer: o.timer === true
+    timer: o.timer === true,
+    // 2026-12-06:補上 map(原本漏了 → 地圖詞綴檢查層不算內容)與章節助手
+    map: o.map === true,
+    guide: o.guide === true
   }
 }
 

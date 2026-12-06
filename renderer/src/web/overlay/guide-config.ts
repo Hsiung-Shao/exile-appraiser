@@ -1,0 +1,66 @@
+/**
+ * 章節助手設定(2026-12-06,只 PoE1):`config.campaignGuide`。
+ * 相對路徑匯入(renderer vitest 不載別名)。
+ */
+import type { Bandit, StepRef } from '../../../../core/src/campaign/guide'
+import { normOverlayPos, type OverlayPos } from './float-menu-geom'
+
+export interface CampaignGuideConfig {
+  /** 預設關(新功能;開了才讀 Client.txt) */
+  enabled: boolean
+  /** 開季路線(exile-leveling `LEAGUE_START`:多拿幾個傳送點與支線) */
+  leagueStart: boolean
+  /** 盜賊任務選擇(預設全殺 = 多一點天賦) */
+  bandit: Bandit
+  /** 第 3 章去圖書館(`LIBRARY`) */
+  library: boolean
+  /** 顯示社群英文提示(`#sub`;只有英文) */
+  hints: boolean
+  /** 顯示任務獎勵(天賦點 / 寶石) */
+  rewards: boolean
+  /** 小卡位置(overlay 比例;懸浮選單開著時拖曳)。null = 畫面右上 */
+  pos: OverlayPos | null
+  /** 目前進度(該章原始步驟序號;換設定不變) */
+  step: StepRef | null
+  /** 職業(英文基礎職業名;null = 還不知道) */
+  cls: string | null
+  /** 從 Client.txt 升級訊息自動判斷職業(關掉 = 只用手動選的) */
+  clsAuto: boolean
+  /** 最近一次升級訊息的角色名(畫面顯示用) */
+  charName: string | null
+}
+
+export const GUIDE_BANDITS: readonly Bandit[] = ['kill', 'alira', 'kraityn', 'oak']
+
+export function defaultGuideConfig (): CampaignGuideConfig {
+  return { enabled: false, leagueStart: true, bandit: 'kill', library: false, hints: true, rewards: true, pos: null, step: null, cls: null, clsAuto: true, charName: null }
+}
+
+function normStep (v: unknown): StepRef | null {
+  if (!v || typeof v !== 'object') return null
+  const o = v as Record<string, unknown>
+  const act = Number(o.act); const i = Number(o.i)
+  return Number.isInteger(act) && act >= 1 && act <= 10 && Number.isInteger(i) && i >= 0 ? { act, i } : null
+}
+
+/** 設定檔 → 設定(沒有 / 壞值逐欄回預設) */
+export function normGuideConfig (v: unknown): CampaignGuideConfig {
+  const d = defaultGuideConfig()
+  if (!v || typeof v !== 'object') return d
+  const o = v as Record<string, unknown>
+  const bool = (k: keyof CampaignGuideConfig, def: boolean) => typeof o[k] === 'boolean' ? o[k] as boolean : def
+  const str = (k: keyof CampaignGuideConfig) => typeof o[k] === 'string' && (o[k] as string).trim() ? (o[k] as string).trim().slice(0, 64) : null
+  return {
+    enabled: bool('enabled', d.enabled),
+    leagueStart: bool('leagueStart', d.leagueStart),
+    bandit: GUIDE_BANDITS.includes(o.bandit as Bandit) ? o.bandit as Bandit : d.bandit,
+    library: bool('library', d.library),
+    hints: bool('hints', d.hints),
+    rewards: bool('rewards', d.rewards),
+    pos: normOverlayPos(o.pos),
+    step: normStep(o.step),
+    cls: str('cls'),
+    clsAuto: bool('clsAuto', d.clsAuto),
+    charName: str('charName')
+  }
+}

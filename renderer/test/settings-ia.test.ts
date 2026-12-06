@@ -23,14 +23,14 @@ const SETTINGS_FILES = [...TAB_FILES, ...['SettingsWindow.vue', 'OcrScanSection.
 const OLD_IDS = ['general', 'game', 'price-check', 'hotkeys', 'chat', 'regex', 'dust', 'log', 'about']
 
 describe('分頁表與舊 id 映射', () => {
-  it('分頁 id 與 ipc/types.ts 的 SettingsTabId 一致、不重複;三組依序 = 設定 4 頁 + 功能 5 頁 + 工具 5 頁', () => {
+  it('分頁 id 與 ipc/types.ts 的 SettingsTabId 一致、不重複;三組依序 = 設定 4 頁 + 功能 6 頁 + 工具 5 頁', () => {
     const m = /export type SettingsTabId = ([^\n]+)/.exec(read('ipc/types.ts'))!
     const union = [...m[1].matchAll(/'([a-z-]+)'/g)].map(x => x[1])
     expect(SETTINGS_TABS.map(t => t.id)).toEqual(union)
     expect(new Set(union).size).toBe(union.length)
     expect(SETTINGS_TAB_GROUPS.map(g => g.id)).toEqual(['settings', 'features', 'tools'])
     expect(SETTINGS_TABS.filter(t => t.group === 'settings').map(t => t.id)).toEqual(['general', 'game', 'hotkeys', 'startup'])
-    expect(SETTINGS_TABS.filter(t => t.group === 'features').map(t => t.id)).toEqual(['price-check', 'stash', 'chat', 'recognition', 'timer'])
+    expect(SETTINGS_TABS.filter(t => t.group === 'features').map(t => t.id)).toEqual(['price-check', 'stash', 'chat', 'recognition', 'timer', 'guide'])
     expect(SETTINGS_TABS.filter(t => t.group === 'tools').map(t => t.id)).toEqual(['regex', 'dust', 'track', 'log', 'about'])
     // 每頁都有圖示與頁首說明
     for (const t of SETTINGS_TABS) {
@@ -148,7 +148,7 @@ describe('熱鍵總表', () => {
     const rows = hotkeyTable(fullConfig('poe2', { revealAutoEnabled: false, runeshapeEnabled: false }), { overlay: true }).find(g => g.id === 'scan')!.rows
     expect(rows.map(r => r.id)).toEqual(['ocr', 'region', 'runeshape', 'runeRegion'])
     expect(rows.filter(r => r.kind === 'edit' && r.needs).map(r => r.id)).toEqual(['ocr', 'runeshape'])
-    expect(hotkeyTable(fullConfig('poe1'), { overlay: true }).map(g => g.id)).toEqual(['price', 'menu', 'scan', 'stash', 'regex', 'tools', 'timer'])
+    expect(hotkeyTable(fullConfig('poe1'), { overlay: true }).map(g => g.id)).toEqual(['price', 'menu', 'scan', 'stash', 'regex', 'tools', 'timer', 'guide'])
     const p1 = hotkeyTable(fullConfig('poe1', { stashPricesEnabled: false }), { overlay: true }).find(g => g.id === 'scan')!.rows
     // 少列 / 欄位接錯 → 使用者在總表找不到倉庫價格熱鍵
     expect(p1.map(r => r.kind === 'edit' ? [r.id, r.field, r.needs ?? null, r.optional === true] : r.id)).toEqual([
@@ -232,7 +232,7 @@ describe('熱鍵總表', () => {
       expect(r.optional === true, r.field).toBe(def === '')
       expect(OPTIONAL_HOTKEY_FIELDS.includes(r.field), r.field).toBe(def === '')
     }
-    expect([...OPTIONAL_HOTKEY_FIELDS].sort()).toEqual(['hotkeyMapCheck', 'hotkeyOcrRegion', 'hotkeyPoedb', 'hotkeyRegexQuick', 'hotkeyRuneshapeRegion', 'hotkeyRuneshapeToggle', 'hotkeyStashRegion', 'hotkeyStashToggle', 'hotkeyTimerPause', 'hotkeyTimerReset', 'hotkeyTimerSkip', 'hotkeyTimerToggle', 'hotkeyTimerUndo', 'hotkeyWiki'])
+    expect([...OPTIONAL_HOTKEY_FIELDS].sort()).toEqual(['hotkeyGuideNext', 'hotkeyGuidePrev', 'hotkeyMapCheck', 'hotkeyOcrRegion', 'hotkeyPoedb', 'hotkeyRegexQuick', 'hotkeyRuneshapeRegion', 'hotkeyRuneshapeToggle', 'hotkeyStashRegion', 'hotkeyStashToggle', 'hotkeyTimerPause', 'hotkeyTimerReset', 'hotkeyTimerSkip', 'hotkeyTimerToggle', 'hotkeyTimerUndo', 'hotkeyWiki'])
     // PoE1 倉庫價格兩個熱鍵同樣預設空 = 選填
     const p1 = hotkeyTable(fullConfig('poe1'), { overlay: true }).flatMap(g => g.rows).flatMap(r => r.kind === 'edit' ? [r] : [])
     for (const r of p1) expect(r.optional === true, r.field).toBe((config as unknown as Record<string, unknown>)[r.field] === '')

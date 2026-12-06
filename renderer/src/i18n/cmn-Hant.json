@@ -1174,7 +1174,8 @@
       "regex_bookmark": "書籤",
       "tools": "工具",
       "timer": "計時器",
-      "stash_prices": "倉庫價格"
+      "stash_prices": "倉庫價格",
+      "guide": "章節助手"
     },
     "hk": {
       "menu_toggle": "叫出 / 收起",
@@ -1192,7 +1193,9 @@
       "timer_pause": "計時器 暫停 / 繼續",
       "timer_undo": "計時器 撤銷分段",
       "timer_skip": "計時器 跳過分段",
-      "goto_page": "{page} ›"
+      "goto_page": "{page} ›",
+      "guide_prev": "章節助手 上一區",
+      "guide_next": "章節助手 下一區"
     },
     "timer": {
       "section": "計時器",
@@ -1317,11 +1320,53 @@
       "dust": "哪些傳奇拆成精華粉最划算,價格來自 poe.ninja",
       "track": "poe.ninja 上的通貨與物品價格;釘選的會列在懸浮選單",
       "log": "只存在這台電腦,回報問題時自己複製貼上",
-      "about": "版本、資料來源、社群與致謝"
+      "about": "版本、資料來源、社群與致謝",
+      "guide": "在遊戲畫面上提示這一區要做什麼(只 PoE1)"
     },
     "page_hotkeys": {
       "label": "這頁的熱鍵",
       "edit": "在熱鍵總表修改 ›"
+    },
+    "tab_guide": "章節助手",
+    "guide": {
+      "section": "章節助手",
+      "lead": "進入區域時自動換成這一區的步驟:主線任務、要殺的頭目、要拿的天賦點與寶石。只在 PoE1、overlay 模式有作用。",
+      "enabled": "顯示章節助手",
+      "source": "步驟順序取自社群路線 exile-leveling(MIT),遊戲名詞與獎勵取自遊戲資料;找不到繁中的名稱照英文顯示。",
+      "route": "路線",
+      "league_start": "開季路線(多拿幾個傳送點)",
+      "library": "第 3 章去圖書館",
+      "bandit": "盜賊任務",
+      "bandit_kill": "全殺(多 1 點天賦)",
+      "bandit_alira": "幫助阿莉亞",
+      "bandit_kraityn": "幫助克雷頓",
+      "bandit_oak": "幫助歐克",
+      "show": "顯示",
+      "rewards": "任務獎勵",
+      "hints": "社群提示(英文)",
+      "class": "職業",
+      "class_auto": "從 Client.txt 升級訊息自動判斷",
+      "class_unset": "未知",
+      "progress": "目前進度",
+      "reset_progress": "從第 1 章開始",
+      "reset_pos": "還原位置",
+      "client_log": "Client.txt",
+      "client_log_hint": "自動換區域需要讀取遊戲的 Client.txt(與計時器自動分段共用,設定在計時器頁)。",
+      "act": "第 {n} 章",
+      "off_route": "{area} 不在路線附近(維持原進度)",
+      "skill_points": "天賦點 +{n}",
+      "respec_points": "洗點 +{n}",
+      "pick_one": "可選一個:",
+      "sep": "、",
+      "class_unknown": "還不知道職業 —— 升一級後自動判斷,或在設定選擇",
+      "class_none": "職業未知(升一級後自動判斷)",
+      "class_only": "職業:{cls}",
+      "class_char": "職業:{cls}({name})",
+      "prev": "上一區",
+      "next": "下一區",
+      "jump_act": "跳到章節",
+      "drag": "拖曳移動章節助手",
+      "menu_toggle": "章節助手"
     }
   }
 }

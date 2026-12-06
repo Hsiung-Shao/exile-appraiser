@@ -1087,7 +1087,9 @@ if (!skipStartup) app.whenReady().then(() => {
     // 第 33 步:書籤個別熱鍵 → renderer 算出搜尋字串後呼叫 `regex-paste`(遊戲本來就在前景,不搶焦點、不顯示 overlay)
     onRegexBookmark: (e) => { send('regex-bookmark-run', e) },
     // 2026-11-09:計時器熱鍵(遊戲本來就在前景,不搶焦點;overlay 閒置隱藏由 renderer 圖層回報喚醒)
-    onTimer: (action) => { send('timer-action', action) }
+    onTimer: (action) => { send('timer-action', action) },
+    // 2026-12-06 章節助手熱鍵
+    onGuide: (action) => { send('guide-action', action) }
   })
   // uiohook 掛鉤不在啟動時開:只在 WidgetAreaTracker 追蹤查價面板期間開(uiohook-gate.ts;送鍵不需要掛鉤)。
   // 例外(第 15 步):倉庫頁籤捲動開著時,遊戲在前景期間也持有一份(要收 wheel 事件);關著時維持上述行為。
@@ -1459,6 +1461,10 @@ if (!skipStartup) app.whenReady().then(() => {
       console.log(`[speedrun] 進入區域 ${e.area}(等級 ${e.level})`)
       send('game-area', e)
     },
+    onLevel: (e) => {
+      console.log(`[guide] 升級:${e.name}(${e.cls})等級 ${e.level}`)
+      send('game-level', e)
+    },
     log: (m) => { console.log(m) }
   })
   let clientLogStatus: ClientLogStatus = { path: null, reason: 'off' }
@@ -1486,7 +1492,9 @@ if (!skipStartup) app.whenReady().then(() => {
   const syncGameLog = (refreshExes = false): void => {
     gameLogQueue = gameLogQueue.then(async () => {
       const cfg = hostCfg
-      const want = windowMode === 'overlay' && cfg != null && cfg.timerDisplay !== 'off' && cfg.speedrunAutoLog === true
+      // 計時器自動開始 / 分段,或 2026-12-06 章節助手(只 PoE1)
+      const want = windowMode === 'overlay' && cfg != null &&
+        ((cfg.timerDisplay !== 'off' && cfg.speedrunAutoLog === true) || (cfg.campaignGuide === true && cfg.game === 'poe1'))
       if (!want || !cfg) {
         clientLogStatus = { path: null, reason: 'off' }
         await gameLog.setTarget(null)
