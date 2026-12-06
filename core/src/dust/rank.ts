@@ -18,6 +18,10 @@
  * - 固有勢力:本身帶 Shaper/Elder 勢力的傳奇(Starforge 等),APT 的 disenchantValue 不含勢力倍率(單件查價是從物品文字加),
  *   排行沒有物品文字 → 用 `inherentInfluencesFromPoeDust` 從 poe-dust 反推勢力數 n(只接受 1 / 2 且兩欄恰好吻合),
  *   `dustAt(dv, { ilvl, quality, influences: n })`。
+ * - 可拆範圍(2026-12-06 使用者裁定):只收 poe-dust 清單裡有的傳奇。APT 對珠寶 / 藥劑 / 地圖 / 碎片 / 聖物 / 萃取物
+ *   也給了 disenchantValue,但遊戲不能拆,poe-dust 一件都沒收 → 排除(數量記在 `stats.excluded`)。
+ *   名稱 + 基底對不上、但同名的列存在(APT 與 poe-dust 底材不同,Twyzel 等)→ 以名稱對接,
+ *   goldCost / slots 取該列,固有勢力不反推(基底不同,數值不可比);記在 `poeDustMatch: 'name'`。
  */
 import type { NinjaSnapshot, NinjaSnapshotEntry } from '../ninja/cache'
 import { currencyKey, uniqueKey } from '../ninja/keys'
@@ -105,8 +109,8 @@ export interface RankedDust {
   eff: DustEfficiency
   /** `eff[opts.metric]` */
   metricValue?: number
-  /** 在 poe-dust 資料裡找得到(goldCost / slots 的來源) */
-  inPoeDust: boolean
+  /** 怎麼對到 poe-dust 的列(goldCost / slots 的來源):名稱 + 基底,或只有名稱(底材不同) */
+  poeDustMatch: 'exact' | 'name'
   /** 固有勢力數(從 poe-dust 反推;0 = 無) */
   inherentInfluences: number
 }
@@ -117,8 +121,10 @@ export interface RankStats {
   noPrice: number
   lowConfidence: number
   catalystUsed: number
-  /** poe-dust 找不到(沒有 gold / 格數) */
-  notInPoeDust: number
+  /** poe-dust 清單沒有 = 遊戲不能拆,不列進排行 */
+  excluded: number
+  /** 只以名稱對到 poe-dust(底材不同) */
+  baseFallback: number
   /** metric 算不出來的 */
   noMetric: number
   /** 套用了固有勢力的 */
@@ -158,19 +164,27 @@ export function rankUniques (input: RankInput): { rows: RankedDust[], stats: Ran
   const dustIndex: ReadonlyMap<string, PoeDustRow> = input.dust instanceof Map
     ? input.dust
     : new Map((input.dust as readonly PoeDustRow[]).map(r => [dustKey(r.name, r.baseType), r]))
+  const byName = new Map<string, PoeDustRow>()
+  for (const r of dustIndex.values()) {
+    const cur = byName.get(r.name)
+    if (!cur || r.baseType < cur.baseType) byName.set(r.name, r)
+  }
   const cat = cheapestCatalyst(input.snapshot)
+  let excluded = 0
 
   const rows: RankedDust[] = []
   for (const item of input.items) {
     const key = dustKey(item.name, item.baseType)
-    const pd = dustIndex.get(key)
+    const exact = dustIndex.get(key)
+    const pd = exact ?? byName.get(item.name)
+    if (!pd) { excluded++; continue }
     const price = input.snapshot?.prices[uniqueKey(item.name, item.baseType, 0)]
     const chaos = price && price.c > 0 ? price.c : undefined
     const goldFee = pd?.goldCost
     const slots = pd?.slots
     const goldChaos = goldFee !== undefined ? goldFee / 1000 * goldValue : 0
     const jewellery = isJewellery(item)
-    const influences = inherentInfluencesFromPoeDust(item.disenchantValue, pd)
+    const influences = exact ? inherentInfluencesFromPoeDust(item.disenchantValue, exact) : 0
 
     let quality = jewellery ? 0 : baseQuality
     let catalyst: CatalystDecision
@@ -221,7 +235,7 @@ export function rankUniques (input: RankInput): { rows: RankedDust[], stats: Ran
       totalChaos,
       eff,
       metricValue: eff[metric],
-      inPoeDust: pd !== undefined,
+      poeDustMatch: exact ? 'exact' : 'name',
       inherentInfluences: influences
     })
   }
@@ -234,7 +248,8 @@ export function rankUniques (input: RankInput): { rows: RankedDust[], stats: Ran
     noPrice: rows.filter(r => r.noPrice).length,
     lowConfidence: rows.filter(r => r.lowConfidence).length,
     catalystUsed: rows.filter(r => r.catalyst.used).length,
-    notInPoeDust: rows.filter(r => !r.inPoeDust).length,
+    excluded,
+    baseFallback: rows.filter(r => r.poeDustMatch === 'name').length,
     noMetric: rows.filter(r => r.metricValue === undefined).length,
     inherentInfluenced: rows.filter(r => r.inherentInfluences > 0).length
   }

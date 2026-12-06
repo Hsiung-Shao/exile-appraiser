@@ -199,6 +199,7 @@ const DUST: PoeDustRow[] = [
   { name: 'A Boots', baseType: 'Boot Base', goldCost: 1000, slots: 4 },
   { name: 'B Helm', baseType: 'Helm Base', goldCost: 10000, slots: 4 },
   { name: 'C Ring', baseType: 'Ring Base', goldCost: 2000, slots: 1 },
+  { name: 'D NoPrice', baseType: 'Gloves Base' }, // poe-dust 有列、沒有 gold / 格數
   { name: 'E LowConf', baseType: 'Body Base', goldCost: 500, slots: 6 }
 ]
 const PRICES = {
@@ -220,9 +221,9 @@ describe('rankUniques', () => {
     const d = rows.find(r => r.item.name === 'D NoPrice')!
     expect(d.noPrice).toBe(true)
     expect(d.metricValue).toBeUndefined()
-    expect(d.inPoeDust).toBe(false)
+    expect(d.poeDustMatch).toBe('exact')
     expect(d.goldFee).toBeUndefined()
-    expect(stats).toEqual({ total: 5, priced: 4, noPrice: 1, lowConfidence: 1, catalystUsed: 0, notInPoeDust: 1, noMetric: 1, inherentInfluenced: 0 })
+    expect(stats).toEqual({ total: 5, priced: 4, noPrice: 1, lowConfidence: 1, catalystUsed: 0, excluded: 0, baseFallback: 0, noMetric: 1, inherentInfluenced: 0 })
     expect(rows.find(r => r.item.name === 'E LowConf')!.lowConfidence).toBe(true)
   })
 
@@ -275,12 +276,13 @@ describe('rankUniques', () => {
     expect(ten.map(r => r.item.name)).toEqual(['E LowConf', 'A Boots', 'C Ring', 'B Helm', 'D NoPrice'])
     expect(ten[0].goldChaos).toBe(5)
     expect(ten[0].totalChaos).toBe(7)
-    // 沒有 goldFee 的(poe-dust 沒收錄):gold 估值 > 0 時 dust/total 算不出來(排在後面),估值 0 時照算
-    const noGold = [...ITEMS, { name: 'F NoGold', baseType: 'Flask Base', disenchantValue: 100, category: 'Flask' }]
-    const p2 = { ...PRICES, 'unique|F NoGold|Flask Base': e(1) }
-    const withGold = rankUniques({ items: noGold, dust: DUST, snapshot: snap(p2), opts: { metric: 'dust/total', goldValueChaos: 10, catalyst: 'never' } }).rows
+    // 沒有 goldFee 的(poe-dust 有列但沒有 goldCost):gold 估值 > 0 時 dust/total 算不出來(排在後面),估值 0 時照算
+    const noGold = [...ITEMS, { name: 'F NoGold', baseType: 'Glove Base', disenchantValue: 100, category: 'Gloves' }]
+    const dustNoGold = [...DUST, { name: 'F NoGold', baseType: 'Glove Base' }]
+    const p2 = { ...PRICES, 'unique|F NoGold|Glove Base': e(1) }
+    const withGold = rankUniques({ items: noGold, dust: dustNoGold, snapshot: snap(p2), opts: { metric: 'dust/total', goldValueChaos: 10, catalyst: 'never' } }).rows
     expect(withGold.find(r => r.item.name === 'F NoGold')!.metricValue).toBeUndefined()
-    const noVal = rankUniques({ items: noGold, dust: DUST, snapshot: snap(p2), opts: { metric: 'dust/total', catalyst: 'never' } }).rows
+    const noVal = rankUniques({ items: noGold, dust: dustNoGold, snapshot: snap(p2), opts: { metric: 'dust/total', catalyst: 'never' } }).rows
     expect(noVal[0].item.name).toBe('F NoGold')
   })
 
@@ -292,6 +294,39 @@ describe('rankUniques', () => {
     const s = rankUniques({ items: ITEMS, dust: indexPoeDust(DUST), snapshot: snap(PRICES), opts: { metric: 'dust/chaos/slot', catalyst: 'never' } }).rows
     // A 25000/4=6250;C 10000/1;B 10000/4=2500;E 10000/6
     expect(s.map(r => r.item.name)).toEqual(['C Ring', 'A Boots', 'B Helm', 'E LowConf', 'D NoPrice'])
+  })
+
+  it('poe-dust 清單沒有的(遊戲不能拆)排除;同名不同底材以名稱對接', () => {
+    const items: DustUnique[] = [
+      ...ITEMS,
+      { name: 'F Jewel', baseType: 'Jewel Base', disenchantValue: 500, category: 'Jewel' },
+      { name: 'A Boots', baseType: 'Other Boot Base', disenchantValue: 12, category: 'Boots' }
+    ]
+    const { rows, stats } = rankUniques({ items, dust: DUST, snapshot: snap(PRICES), opts: { catalyst: 'never' } })
+    expect(rows.some(r => r.item.name === 'F Jewel')).toBe(false)
+    expect(stats.excluded).toBe(1)
+    expect(stats.baseFallback).toBe(1)
+    expect(stats.total).toBe(6)
+    const alt = rows.find(r => r.key === 'A Boots|Other Boot Base')!
+    expect(alt.poeDustMatch).toBe('name')
+    expect(alt.goldFee).toBe(1000)
+    expect(alt.slots).toBe(4)
+    expect(alt.inherentInfluences).toBe(0)
+    expect(alt.dust).toBe(dustAt(12))
+  })
+
+  it('真實資料:珠寶 / 藥劑 / 地圖 / 碎片 / 聖物 / 萃取物不進排行,底材不同的 21 件以名稱對接', () => {
+    const uniques = dustUniquesFromNdjson(read('data/poe1/en/items.ndjson'))
+    const dust = parsePoeDust(read('data/dust/poe-dust.json'))
+    const { rows, stats } = rankUniques({ items: uniques, dust, snapshot: null })
+    const banned = new Set(['Jewel', 'Abyss Jewel', 'Cluster Jewel', 'Flask', 'Tincture', 'Map', 'Unique Fragment', 'Sanctum Relic'])
+    expect(rows.filter(r => r.item.category !== undefined && banned.has(r.item.category)).map(r => r.key)).toEqual([])
+    // 資料同步後數字變了要看過再改(docs/dust-tool.md「可拆範圍」)
+    expect(uniques.length).toBe(1219)
+    expect(stats.excluded).toBe(218)
+    expect(stats.baseFallback).toBe(21)
+    expect(stats.total).toBe(1001)
+    expect(rows.find(r => r.item.name === 'Twyzel')!.goldFee).toBeDefined()
   })
 
   it('沒有快照:全部無價,依 dust 由大到小', () => {

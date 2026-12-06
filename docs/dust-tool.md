@@ -55,6 +55,12 @@ base(i) = 50 + 2×(clamp(i,46,68)−46) + floor(3×(clamp(i,46,68)−46)/11) + 2
 
 ## 排行(`core/src/dust/rank.ts` 的 `rankUniques`)
 
+- **可拆範圍**(2026-12-06 使用者裁定):只收 poe-dust 清單裡有的傳奇。APT 對珠寶(含深淵 / 星團)、藥劑、萃取物、傳奇地圖、
+  傳奇碎片、聖域聖物也給了 `disenchantValue`,但遊戲不能拆、poe-dust 一件都沒收 → 不列進排行(`stats.excluded`,目前 218 件)。
+  名稱 + 基底對不上但同名的列存在(APT 與 poe-dust 底材不同,Twyzel、Precursor's Emblem 等 21 件)→ 以名稱對接,goldCost / slots 取該列,
+  固有勢力不反推(`poeDustMatch: 'name'`、`stats.baseFallback`)。代價:poe-dust 沒跟上新賽季時,新的可拆傳奇暫時不出現在排行。
+  數字鎖在 `core/test/dust.test.ts`「真實資料」,資料同步後看過再改。
+
 - **品質**:非飾品 = 選項的品質(0 / 20;磨刀石等成本不計)。飾品(Ring / Amulet / Belt,依基底 `craftable.category`)只能靠催化劑:
   `自動` = 比較「品質 0 直接拆」與「買 20 顆最便宜的催化劑到 20%」的 粉塵 ÷ 總成本,取高者並在列上註記;`不用` = 品質 0。
   沒有物品價或催化劑價就不比較(品質 0)。催化劑清單寫死 11 種(poe.ninja PoE1 的催化劑在 exchange `Currency` 類)。
