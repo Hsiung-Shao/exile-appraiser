@@ -4,7 +4,7 @@
 // 規則只依實機樣本(GitHub issue 的剪貼簿)與資料本身的佐證;matcher 只加不刪,判不準的不改。
 // 另有與 PoE1 共用的 planGeneric(2026-11-25),本機有兩個 PoE2 GGPK 版本時才生效。
 
-import { planDeadIds, planFillIds, planStatText } from '../poe1-season/lib.mjs'
+import { cmpKey, planFillIds } from '../poe1-season/lib.mjs'
 
 /**
  * PoE2 資料檔的序列化格式 = Python `json.dumps(obj, ensure_ascii=False)`(ee2-patched 的產生器):
@@ -168,6 +168,82 @@ export function applyGenericReplace (fileText, lang, replace) {
       if (stat.matchers.some((/** @type {any} */ m) => m.string === r.to)) from.superseded = true
       else from.string = r.to
       changed = true
+    }
+    return changed ? pyDumps(stat) : line
+  }).join(eol)
+}
+
+/**
+ * 規則 P4(2026-12-06,為 1.0 開季準備):交易站 id 跟著國際服快照 `data/poe2/trade/intl/stats.json`。
+ * PoE2 交易站把選項型詞綴列成 `id|N`(「Allocates X」等),資料存的是不帶選項的 id → 只要有任何 `id|N` 也算還在
+ * (PoE1 的 planDeadIds 不認這種寫法,直接拿來用會把 12 個選項型 id 誤判成失效)。
+ * - 失效 id:同類型(explicit / rune …)有文字相同且唯一的現行 id → 替換;否則移除(同 PoE1 規則 3)。
+ * - 補 id:沒有任何交易站 id 的詞綴、交易站有同文字還沒被用的 id → 補上(重用 PoE1 planFillIds,已有 id 的只補 `effect_`)。
+ * @param {{ enStats: any[], tradeStats: Array<{id: string, text: string}> }} o
+ * @returns {{ replace: Record<string, string>, remove: string[], rejects: any[], fill: Record<string, Record<string, string[]>> }}
+ */
+export function planTradeIds ({ enStats, tradeStats }) {
+  const exact = new Set(tradeStats.map(e => e.id))
+  const withOptions = new Set(tradeStats.filter(e => e.id.includes('|')).map(e => e.id.slice(0, e.id.indexOf('|'))))
+  const live = (/** @type {string} */ id) => exact.has(id) || withOptions.has(id)
+  const typeOf = (/** @type {string} */ id) => id.slice(0, id.indexOf('.'))
+  /** @type {Map<string, string[]>} */
+  const byTypeText = new Map()
+  for (const e of tradeStats) {
+    if (e.id.includes('|')) continue
+    const k = `${typeOf(e.id)}\n${cmpKey(e.text.replace(/ \(Local\)$/, ''))}`
+    byTypeText.set(k, [...(byTypeText.get(k) ?? []), e.id])
+  }
+  /** @type {Record<string, string>} */
+  const replace = {}
+  const remove = new Set()
+  const rejects = []
+  for (const stat of enStats) {
+    const texts = new Set([cmpKey(stat.ref), ...(stat.matchers ?? []).map((/** @type {any} */ m) => cmpKey(m.string))])
+    for (const id of Object.values(stat.trade?.ids ?? {}).flat()) {
+      const bare = String(id)
+      if (live(bare) || bare in replace || remove.has(bare)) continue
+      const cands = [...new Set([...texts].flatMap(t => byTypeText.get(`${typeOf(bare)}\n${t}`) ?? []))]
+      if (cands.length === 1) replace[bare] = cands[0]
+      else {
+        remove.add(bare)
+        if (cands.length > 1) rejects.push({ id: bare, ref: stat.ref, reason: 'ambiguous', candidates: cands })
+      }
+    }
+  }
+  return { replace, remove: [...remove], rejects, fill: planFillIds({ enStats, tradeStats: tradeStats.filter(e => !e.id.includes('|')) }) }
+}
+
+/**
+ * 套用 planTradeIds 到一份 stats.ndjson 文字(兩語 trade.ids 相同,同一份計畫兩語各套一次)。只改有變動的列(PoE2 格式重新序列化),保留行尾。
+ * 替換後與同類型既有 id 重複的去重;某類型清空就拿掉那個鍵。
+ * @param {string} fileText
+ * @param {{ replace?: Record<string, string>, remove?: string[], fill?: Record<string, Record<string, string[]>> }} plan
+ */
+export function applyTradeIdPlan (fileText, { replace = {}, remove = [], fill = {} } = {}) {
+  const gone = new Set(remove)
+  const eol = fileText.includes('\r\n') ? '\r\n' : '\n'
+  return fileText.split(eol).map(line => {
+    if (!line.trim()) return line
+    const stat = JSON.parse(line)
+    const ids = stat.trade?.ids
+    let changed = false
+    if (ids) {
+      for (const [type, list] of Object.entries(ids)) {
+        const next = [...new Set(/** @type {string[]} */ (list).filter(id => !gone.has(id)).map(id => replace[id] ?? id))]
+        if (next.length !== /** @type {string[]} */ (list).length || next.some((id, i) => id !== /** @type {string[]} */ (list)[i])) {
+          changed = true
+          if (next.length) ids[type] = next
+          else delete ids[type]
+        }
+      }
+    }
+    for (const [type, add] of Object.entries(fill[stat.ref] ?? {})) {
+      stat.trade ??= { ids: {} }
+      stat.trade.ids ??= {}
+      const cur = stat.trade.ids[type] ?? []
+      const next = [...cur, ...add.filter(id => !cur.includes(id))]
+      if (next.length !== cur.length) { stat.trade.ids[type] = next; changed = true }
     }
     return changed ? pyDumps(stat) : line
   }).join(eol)

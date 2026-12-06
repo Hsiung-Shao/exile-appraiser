@@ -49,7 +49,10 @@ export const BETTER_OVERRIDES = {
   'Enemies Taunted by your Warcries have #% increased Action Speed': -1,
   // 2026-11-15:「減少」而數值越大越不利的(其餘「減少 …」預設 1,見 betterOf)
   '#% reduced Spark Duration': -1,
-  'Curses have #% reduced effect on Monsters': -1
+  'Curses have #% reduced effect on Monsters': -1,
+  // 2026-12-06 GitHub issue #91:3.30 稀有地圖的「稀有限定」後綴(翠綠荒林、召喚者)都是 0 = 預設勾選,
+  // 蜃景沿用 3.27 強化蜃景(ref 仍是舊英文)的 1 → 沒勾,查到的地圖不一定有蜃景。沒有數值,照其他兩條改 0
+  'Area contains an Empowered Mirage which covers the entire Map': 0
 }
 
 /**
@@ -327,6 +330,15 @@ export function planSupportGemNames ({ enStats, zhStats, ggpkNew, ggpkOld = /** 
     // 句型變了:舊句是舊句型組的(短名與全名兩種)
     const supersedes = oldZh && oldZh !== tpl.zh ? [fill(oldZh, shortName), fill(oldZh, zh[0])] : fill(tpl.zh, shortName)
     if (!has(zhByRef.get(stat.ref) ?? [], fill(tpl.zh, zh[0]))) adds.push({ lang: 'cmn-Hant', ref: stat.ref, matcher: { string: fill(tpl.zh, zh[0]) }, supersedes })
+    // 3.30.0e 句型改變後,禁忌軍帽仍印短名、進階複製帶「(...)」而且沒有「輔助」(GitHub issue #92:
+    // 「插槽中的寶石被等級 3(1-10) 的 燃燒(...)」)→ 新句型 + 短名多一個寫法,標 superseded(全名句仍是現行)。
+    // 這句已是別條詞綴的寫法就不加(短名撞到另一顆寶石的全名)
+    if (oldZh && oldZh !== tpl.zh && shortName !== zh[0]) {
+      const string = fill(tpl.zh, shortName)
+      if (!has(zhStats.length ? [...eachStat(zhStats)] : [], string)) {
+        adds.push({ lang: 'cmn-Hant', ref: stat.ref, matcher: { string, advanced: fill(tpl.zh, `${shortName}(...)`), superseded: true } })
+      }
+    }
   }
   return { adds, rejects }
 }

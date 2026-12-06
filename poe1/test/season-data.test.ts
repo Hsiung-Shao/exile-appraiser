@@ -555,6 +555,36 @@ describe('3.30 詞綴寫法(cmn-Hant)', () => {
     }
   })
 
+  it('D17wl GitHub issue #92 的實機文字:禁忌軍帽 3.30.0e「被等級 3(1-10) 的 燃燒(...)」(短名 + 標記、句型沒有「輔助」)解析得到、帶交易站 id 與數值', () => {
+    const item = parse(fs.readFileSync(path.join(HERE, 'docs/issue-92.cmn-Hant.txt'), 'utf8'))
+    expect(unknownOf(item)).toEqual([])
+    const roll = (name: string) => item.statsByType.find(s => s.stat.ref === `Socketed Gems are Supported by Level # ${name} (Random Support Gem)`)?.sources[0].stat.roll?.value
+    expect([roll('Combustion'), roll('Iron Will')]).toEqual([3, 32])
+  })
+
+  it('D17wm GitHub issue #91 的實機文字:稀有地圖「區域內含有一座蜃景」(稀有限定後綴)和翠綠荒林一樣預設勾選', () => {
+    const item = parse(fs.readFileSync(path.join(HERE, 'docs/issue-91.cmn-Hant.txt'), 'utf8'))
+    expect(unknownOf(item)).toEqual([])
+    const preset = createPresets(item, { league: 'Standard', currency: null, collapseListings: 'api', activateStockFilter: false, searchStatRange: 10, useEn: false, merchantOnly: false }).presets[0]
+    const on = preset.stats.flatMap(f => 'tradeId' in f ? [f] : []).filter(f => !f.disabled).map(f => f.tradeId[0])
+    expect(on).toEqual(expect.arrayContaining(['explicit.stat_2436559047', 'explicit.stat_1975119765', 'explicit.stat_260515856']))
+  })
+
+  it.each([
+    ['1', 'Obliteration', "Demon's Horn"],
+    ['2', 'Moonsorrow', 'Imbued Wand'],
+    ['3', 'Twyzel', 'Sage Wand']
+  ])('D17wn GitHub issue #93-%s 的實機文字(台服):舊版底材的傳奇 %s 照名稱認得、查詢送物品身上的底材 %s', (n, name, base) => {
+    const item = parse(fs.readFileSync(path.join(HERE, `docs/issue-93-${n}.cmn-Hant.txt`), 'utf8'))
+    expect(unknownOf(item)).toEqual([])
+    expect([item.info.refName, item.uniqueBase?.refName]).toEqual([name, base])
+  })
+
+  it('D17wo 名稱不是傳奇的物品照舊 item.unknown(舊底材退路只用在名稱對得到的傳奇)', () => {
+    const text = fs.readFileSync(path.join(HERE, 'docs/issue-93-1.cmn-Hant.txt'), 'utf8').replace('抹滅', '不存在的傳奇')
+    expect(parseClipboard(text).isErr()).toBe(true)
+  })
+
   it('D17wd GitHub issue #41 的實機文字:壟罩的胸甲(3.30 壟罩物品,交易站 enshrouded 群組)認得出底材', () => {
     for (const lang of ['cmn-Hant']) {
       const item = parse(fs.readFileSync(path.join(HERE, `docs/issue-41.${lang}.txt`), 'utf8'))

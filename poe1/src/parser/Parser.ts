@@ -321,10 +321,13 @@ function findInDatabase (item: ParserState) {
     const baseTypeRefs = new Set(baseTypes.map(base => base.refName))
     const matched = info.filter(candidate => baseTypeRefs.has(candidate.unique!.base))
     // 上游也沒有檢查這裡是否濾空。濾空時 `info[0]` 是 undefined,錯誤會延後到下面的
-    // `item.info.craftable` 才爆成看不懂的 TypeError。回報 item.unknown 才是
-    // 誠實的結果 —— 「查不到這件物品」,而不是「程式壞了」。
-    if (!matched.length) return err('item.unknown')
-    info = matched
+    // `item.info.craftable` 才爆成看不懂的 TypeError。
+    // exile-appraiser: 舊版底材的傳奇(GitHub issue #93:抹滅 3.21 前是魔角法杖、3.27 起是靈兆法杖,
+    // 標準聯盟還留著舊底材的那件)資料只有現行底材 → 照名稱認,底材換成物品身上那個;
+    // 查詢的 type 跟著送舊底材(pickCorrectVariant 依 unique.base 挑 uniqueBase)。名稱對不上照舊 item.unknown
+    info = matched.length
+      ? matched
+      : [{ ...info[0], unique: { ...info[0].unique!, base: baseTypes[0].refName } }]
     // 反過來也成立:**一個英文底材可以有兩個中文名**(`Greatwolf Talisman` = 狼王魔符 /
     // 巨狼魔符),而查詢要送的是物品身上那一個 —— 見 pickCorrectVariant 對 uniqueBase 的挑法。
   }
