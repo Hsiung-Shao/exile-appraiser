@@ -1,10 +1,12 @@
 // @ts-check
 // 章節助手(2026-12-06,使用者核准設計):PoE1 劇情路線 → data/poe1/campaign/guide.json(+ MANIFEST `data/poe1/campaign`)。
 //   node scripts/sync-campaign-guide.mjs --routes <exile-leveling common/data/routes 目錄> --commit <exile-leveling commit>
-//        --ggpk <pob-zh-engine/tools/ggpk_zh/db/ggpk_rows_<版本>.sqlite> [--out <檔>] [--report <檔>]
+//        --ggpk <pob-zh-engine/tools/ggpk_zh/db/ggpk_rows_<版本>.sqlite> --el-json <exile-leveling common/data/json 目錄> [--out <檔>] [--report <檔>]
 // 來源:
 //   - 步驟順序:HeartofPhos/exile-leveling(MIT)`common/data/routes/act-N.txt`。只取 token(區域 id、任務 id、名稱),
-//     步驟句型用下方 TEMPLATES(本專案自己的介面字串,中英各一);`#sub` 社群英文提示原樣保留(只有英文,不翻)。
+//     步驟句型用下方 TEMPLATES(本專案自己的介面字串,中英各一);`#sub` 社群提示句型在 HINT_TEMPLATES。
+//   - 寶石計畫:同一個 commit 的 `common/data/json/{gems,quests}.json`(寶石屬性 / 各任務完成後商人開賣的寶石與職業);
+//     寶石與商人的繁中名一律取 GGPK。
 //   - 名稱與獎勵:本機 GGPK row 資料庫(中英成對):worldareas / quest / queststaticrewards / questrewardoffers / questrewards /
 //     characters / ascendancy / baseitemtypes / monstervarieties / npcs / chests / mappins / clientstrings。
 //     遊戲名詞的繁中一律取 GGPK;找不到唯一繁中的保留英文並列在報告。
@@ -21,7 +23,7 @@ const flag = (/** @type {string} */ name) => {
   const i = args.indexOf(name)
   return i === -1 ? undefined : args[i + 1]
 }
-const USAGE = '用法:node scripts/sync-campaign-guide.mjs --routes <目錄> --commit <sha> --ggpk <sqlite> [--out <檔>] [--report <檔>]'
+const USAGE = '用法:node scripts/sync-campaign-guide.mjs --routes <目錄> --commit <sha> --ggpk <sqlite> --el-json <目錄> [--out <檔>] [--report <檔>]'
 const need = (/** @type {string} */ name) => {
   const v = flag(name)
   if (!v) { console.error(USAGE); process.exit(1) }
@@ -30,6 +32,7 @@ const need = (/** @type {string} */ name) => {
 const ROUTES = need('--routes')
 const COMMIT = need('--commit')
 const GGPK = need('--ggpk')
+const EL_JSON = need('--el-json')
 const OUT = flag('--out') ?? path.join(ROOT, 'data/poe1/campaign/guide.json')
 const REPORT = flag('--report')
 
@@ -327,7 +330,7 @@ const DIRS = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖']
 
 // ---------- 路線 ----------
 /** @typedef {{ en: string, zh: string | null, k?: string }} Text */
-/** @typedef {{ area: string, cond?: string[], t: string, p: Text[], q?: { id: string, offer?: string }, sub?: Text[] }} Step */
+/** @typedef {{ area: string, cond?: string[], t: string, p: Text[], q?: { id: string, offer?: string }, sub?: (Text & { dir?: true })[] }} Step */
 
 /** @param {string} line */
 function patternOf (line) {
@@ -519,7 +522,8 @@ for (let n = 1; n <= 10; n++) {
       usedHints.add(key)
       const en = body.replace(TOKEN_RE, (_, kind, p) => tokenText(kind, (p ?? '').split('|'), st, null).en)
       const zh = zhTpl.replace(/\{(\d+)\}/g, (_, i) => { const x = params[Number(i)]; if (!x) throw new Error(`act-${n}:提示句型 ${key} 沒有第 ${i} 個 token`); return x.zh ?? x.en })
-      ;(last.sub ??= []).push({ en, zh })
+      // 帶方向({dir})的提示依地圖佈局可能不同(使用者 2026-12-06):標 dir,小卡加「≈」、可整個隱藏
+      ;(last.sub ??= []).push(/\{dir\|/.test(body) ? { en, zh, dir: true } : { en, zh })
       continue
     }
     if (line.startsWith('#')) throw new Error(`act-${n}:不認得的指令 ${line}`)
@@ -562,6 +566,47 @@ const itemOut = {}
 for (const q of Object.values(questOut)) {
   for (const off of Object.values(q.offers ?? {})) for (const list of Object.values(off)) for (const k of /** @type {string[]} */ (list)) itemOut[k] = items[k]
 }
+// ---------- 寶石計畫(exile-leveling gems / quests json;名稱取 GGPK) ----------
+const elGems = JSON.parse(fs.readFileSync(path.join(EL_JSON, 'gems.json'), 'utf8'))
+const elQuests = JSON.parse(fs.readFileSync(path.join(EL_JSON, 'quests.json'), 'utf8'))
+const baseById = new Map(rows('baseitemtypes').map(r => [String(r.en.Id), r]))
+const ATTR = /** @type {Record<string, string>} */ ({ strength: 'str', dexterity: 'dex', intelligence: 'int' })
+/** @type {Record<string, { en: string, zh: string | null, attr?: string, support?: true, lv: number }>} */
+const gemOut = {}
+for (const [id, gm] of Object.entries(elGems)) {
+  const b = baseById.get(id)
+  if (!b) continue // GGPK 沒有這個底材(上游資料舊)
+  // 只收技能 / 輔助寶石(上游也列了移植物、傭兵命令);GGPK 標 [UNUSED] 的停用寶石不收
+  if (!id.startsWith('Metadata/Items/Gems/') || /^\[UNUSED\]/.test(String(b.en.Name)) || /^\.+$/.test(String(b.en.Name))) continue
+  const g = /** @type {any} */ (gm)
+  const rec = /** @type {{ en: string, zh: string | null, attr?: string, support?: true, lv: number }} */ ({ en: norm(b.en.Name), zh: hasCjk(b.zh.Name) ? norm(b.zh.Name) : null, lv: Number(g.required_level) || 1 })
+  if (ATTR[g.primary_attribute]) rec.attr = ATTR[g.primary_attribute]
+  if (g.is_support) rec.support = true
+  gemOut[id.replace(/^Metadata\/Items\//, '')] = rec
+}
+/** @type {Record<string, { en: string, zh: string | null }>} */
+const npcOut = {}
+function npcName (/** @type {string} */ en) {
+  if (npcOut[en]) return
+  npcOut[en] = { en, zh: lookupZh('generic', en) } // 「Petarus and Vanja」GGPK npcs 本身就是一列
+}
+for (const [qid, rec] of Object.entries(questOut)) {
+  const src = elQuests[qid]
+  if (!src) continue
+  /** @type {Record<string, Record<string, { npc: string, cls?: string[] }>>} */
+  const vend = {}
+  for (const [offer, o] of Object.entries(/** @type {Record<string, any>} */ (src.reward_offers))) {
+    for (const [id, v] of Object.entries(/** @type {Record<string, any>} */ (o.vendor ?? {}))) {
+      const key = id.replace(/^Metadata\/Items\//, '')
+      if (!gemOut[key]) continue
+      npcName(v.npc)
+      ;(vend[offer] ??= {})[key] = v.classes.length ? { npc: v.npc, cls: v.classes } : { npc: v.npc }
+    }
+  }
+  if (Object.keys(vend).length) rec.vendor = vend
+}
+const sortObj = (/** @type {Record<string, any>} */ o) => Object.fromEntries(Object.entries(o).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0))
+
 const areaOut = Object.fromEntries([...new Set(acts.flatMap(a => a.steps.map(s => s.area)))].sort().map(id => [id, areaName(id)]))
 
 const out = {
@@ -574,6 +619,8 @@ const out = {
   areas: areaOut,
   quests: Object.fromEntries(Object.entries(questOut).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)),
   items: Object.fromEntries(Object.entries(itemOut).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)),
+  gems: sortObj(gemOut),
+  npcs: sortObj(npcOut),
   acts
 }
 fs.mkdirSync(path.dirname(OUT), { recursive: true })

@@ -1369,7 +1369,24 @@
       "menu_toggle": "章節助手",
       "next_stop": "下一站:{area}",
       "show_next_stop": "下一站",
-      "colored": "名稱分色(要殺的紅、要拿的綠、傳送點藍)"
+      "colored": "名稱分色(要殺的紅、要拿的綠、傳送點藍)",
+      "font_size": "字級",
+      "dir_hints": "方向提示(箭頭)",
+      "dir_note": "地圖佈局隨機,方向只是常見情況",
+      "gems": "寶石計畫",
+      "gems_lead": "貼上 Path of Building 分享碼:依路線算出每顆寶石在哪個任務選、向哪個商人買。",
+      "gems_paste": "貼上 PoB 分享碼",
+      "gems_import": "匯入",
+      "gems_clear": "清除",
+      "gems_count": "{n} 顆寶石({cls})",
+      "gems_missing": "路線上拿不到:{list}",
+      "gems_bad_code": "看不懂這段分享碼(只支援分享碼本身,不支援 pobb.in 等網址)",
+      "gems_empty": "這個 PoB 沒有寶石",
+      "gems_need_class": "選擇職業後才能算出要選哪顆",
+      "gem_take": "選:{name}",
+      "gem_buy": "向 {npc} 買:{list}",
+      "gem_copy": "複製搜尋字串",
+      "gem_copied": "已複製"
     }
   }
 }

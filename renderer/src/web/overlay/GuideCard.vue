@@ -6,7 +6,7 @@
   - 不送任何輸入。
 -->
 <template>
-  <div v-if="visible" ref="el" class="gd" :class="{ movable: interactive, dragging, mono: !config.campaignGuide.colored }" :style="{ left: place.left + 'px', top: place.top + 'px' }"
+  <div v-if="visible" ref="el" class="gd" :class="{ movable: interactive, dragging, mono: !config.campaignGuide.colored }" :style="{ left: place.left + 'px', top: place.top + 'px', fontSize: config.campaignGuide.fontSize + 'px' }"
     data-guide="card" :title="interactive ? t('ppz.guide.drag') : undefined"
     @pointerdown="onDown" @pointermove="onMove" @pointerup="onUp" @pointercancel="onUp">
     <div class="gd-head">
@@ -21,14 +21,24 @@
           <span v-if="s.reward.skill" class="gd-pill gold">{{ t('ppz.guide.skill_points', { n: s.reward.skill }) }}</span>
           <span v-if="s.reward.respec" class="gd-pill">{{ t('ppz.guide.respec_points', { n: s.reward.respec }) }}</span>
           <span v-for="st in s.reward.stats" :key="st" class="gd-pill">{{ st }}</span>
-          <div v-if="s.reward.items === null && s.hasItems" class="gd-items muted">{{ t('ppz.guide.class_unknown') }}</div>
+          <div v-if="s.gems && s.gems.take.length" class="gd-items gd-take" data-guide="gem-take">{{ t('ppz.guide.gem_take', { name: s.gems.take.join(t('ppz.guide.sep')) }) }}</div>
+          <div v-else-if="s.reward.items === null && s.hasItems" class="gd-items muted">{{ t('ppz.guide.class_unknown') }}</div>
           <div v-else-if="s.reward.items && s.reward.items.length" class="gd-items" data-guide="items">
             {{ t('ppz.guide.pick_one') }}{{ s.reward.items.map(x => x.name).join(t('ppz.guide.sep')) }}
           </div>
         </div>
+        <!-- 寶石計畫:交完任務向商人買(懸浮選單開著時可複製商人搜尋框用的字串) -->
+        <div v-for="b in s.gems?.buy ?? []" :key="b.npc" class="gd-buy" data-guide="gem-buy">
+          <span>{{ t('ppz.guide.gem_buy', { npc: b.npc, list: b.names.join(t('ppz.guide.sep')) }) }}</span>
+          <template v-if="interactive">
+            <button v-for="(q, n) in b.search" :key="n" type="button" class="gd-copy" data-action="guide-gem-copy" :title="q"
+              @pointerdown.stop @click="copy(q)">{{ copied === q ? t('ppz.guide.gem_copied') : t('ppz.guide.gem_copy') }}{{ b.search.length > 1 ? ` ${n + 1}` : '' }}</button>
+          </template>
+        </div>
         <!-- 社群提示(exile-leveling #sub;繁中句型在 scripts/sync-campaign-guide.mjs HINT_TEMPLATES) -->
         <ul v-if="config.campaignGuide.hints && s.sub" class="gd-sub" data-guide="hints">
-          <li v-for="(h, k) in s.sub" :key="k">{{ pickText(h, lang) }}</li>
+          <li v-for="(h, k) in s.sub" :key="k" :class="{ dir: h.dir }" :title="h.dir ? t('ppz.guide.dir_note') : undefined"
+            :data-dir="h.dir ? '' : undefined"><span v-if="h.dir" class="gd-approx" aria-hidden="true">≈ </span>{{ pickText(h, lang) }}</li>
         </ul>
       </li>
     </ol>
@@ -56,8 +66,8 @@ import { AppConfig } from '../Config'
 import { overlayLayers } from './overlay-content'
 import { overlayPlace, overlayPosOf } from './float-menu-geom'
 import { Host } from '../background/IPC'
-import { areaLabel, pickText, questReward, stepParts } from '../../../../core/src/campaign/guide'
-import { guideAction, guideActive, guideBlock, guideData, guideJumpAct, guideLang, guideNextStop, guideOffRoute, loadGuideData } from './guide-state'
+import { areaLabel, gemLabel, gemSearchStrings, pickText, questReward, stepKey, stepParts } from '../../../../core/src/campaign/guide'
+import { guideAction, guideActive, guideBlock, guideData, guideGemPlan, guideJumpAct, guideLang, guideNextStop, guideOffRoute, loadGuideData } from './guide-state'
 
 const props = defineProps<{ interactive: boolean }>()
 const { t } = useI18n()
@@ -93,6 +103,14 @@ const rows = computed(() => {
   const c = config.campaignGuide
   return block.value.map(s => {
     const reward = c.rewards && s.step.q ? questReward(g, s.step.q, c.cls, lang.value) : null
+    const plan = guideGemPlan.value?.steps.get(stepKey(s))
+    const gems = plan && {
+      take: plan.take.map(k => gemLabel(g, k, lang.value)),
+      buy: plan.buy.map(b => {
+        const names = b.gems.map(k => gemLabel(g, k, lang.value))
+        return { npc: g.npcs[b.npc] ? pickText(g.npcs[b.npc], lang.value) : b.npc, names, search: gemSearchStrings(names) }
+      })
+    }
     return {
       act: s.act,
       i: s.i,
@@ -100,10 +118,23 @@ const rows = computed(() => {
       move: s.step.t.startsWith('➞') || s.step.t === '{waypoint}' || s.step.t === '{logout}',
       reward,
       hasItems: !!(s.step.q && g.quests[s.step.q.id]?.offers),
-      sub: s.step.sub
+      gems,
+      sub: c.dirHints ? s.step.sub : s.step.sub?.filter(h => !h.dir)
     }
   })
 })
+
+// 複製商人搜尋字串(只寫剪貼簿,不送任何按鍵)
+const copied = shallowRef<string | null>(null)
+let copiedTimer: ReturnType<typeof setTimeout> | undefined
+async function copy (q: string) {
+  try {
+    await navigator.clipboard.writeText(q)
+    copied.value = q
+    clearTimeout(copiedTimer)
+    copiedTimer = setTimeout(() => { copied.value = null }, 1500)
+  } catch (e) { console.warn('[guide] 複製失敗', e) }
+}
 
 const classLine = computed(() => {
   const g = guideData.value
@@ -199,7 +230,7 @@ onUnmounted(() => {
   color: #f2efe6;
   pointer-events: none;
   user-select: none;
-  font-size: var(--fs-sm, 13px);
+  /* 字級由設定 campaignGuide.fontSize 以 inline style 給 */
 }
 .gd.movable { pointer-events: auto; cursor: grab; outline: 1px dashed color-mix(in srgb, var(--gold, #c9a14a) 70%, transparent); }
 .gd.movable.dragging { cursor: grabbing; }
@@ -223,7 +254,14 @@ onUnmounted(() => {
 .gd-pill { padding: 0 0.4em; border-radius: 0.3em; background: rgb(255 255 255 / 0.1); }
 .gd-pill.gold { color: var(--gold, #d8aa4b); }
 .gd-items { flex-basis: 100%; opacity: 0.9; }
-.gd-sub { list-style: none; margin: 0.1em 0 0 0.6em; padding: 0; font-size: 0.82em; opacity: 0.65; }
+.gd-take { color: #9be39b; }
+.gd-buy { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3em; margin: 0.12em 0 0 0.6em; font-size: 0.88em; color: #b8e6b8; }
+.gd.mono .gd-take, .gd.mono .gd-buy { color: inherit; }
+.gd-copy { padding: 0 0.45em; border-radius: 0.3em; background: rgb(29 29 29 / 0.86); color: #fff; font-size: 0.9em; }
+.gd-copy:hover { background: rgb(60 60 60 / 0.9); }
+.gd-sub li.dir { font-style: italic; }
+.gd-approx { opacity: 0.7; }
+.gd-sub { list-style: none; margin: 0.1em 0 0 0.6em; padding: 0; font-size: 0.9em; opacity: 0.85; }
 .gd-foot { margin-top: 0.3em; font-size: 0.82em; opacity: 0.7; }
 .muted { color: #9aa0a6; }
 .gd-ctrl { display: flex; justify-content: flex-end; align-items: center; gap: 0.3em; margin-top: 0.35em; }

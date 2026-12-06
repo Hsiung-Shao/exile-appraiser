@@ -22,6 +22,14 @@ export interface CampaignGuideConfig {
   colored: boolean
   /** 顯示下一站 */
   nextStop: boolean
+  /** 帶方向(箭頭)的社群提示:地圖佈局隨機,方向只是常見情況(使用者 2026-12-06);關 = 不顯示 */
+  dirHints: boolean
+  /** 寶石計畫:PoB 匯入的寶石(`Gems/…` key,PoB 順序 = 獎勵優先序);空 = 沒有計畫 */
+  gems: string[]
+  /** 匯入的 PoB 職業 / 昇華(顯示用) */
+  pobClass: string | null
+  /** 小卡字級(px,10–40;2026-12-06 使用者回報字太小,預設 16) */
+  fontSize: number
   /** 小卡位置(overlay 比例;懸浮選單開著時拖曳)。null = 畫面右上 */
   pos: OverlayPos | null
   /** 目前進度(該章原始步驟序號;換設定不變) */
@@ -34,10 +42,15 @@ export interface CampaignGuideConfig {
   charName: string | null
 }
 
+export const GUIDE_FONT_MIN = 10
+export const GUIDE_FONT_MAX = 40
+export const GUIDE_FONT_DEFAULT = 16
+export const GUIDE_GEMS_MAX = 200
+
 export const GUIDE_BANDITS: readonly Bandit[] = ['kill', 'alira', 'kraityn', 'oak']
 
 export function defaultGuideConfig (): CampaignGuideConfig {
-  return { enabled: false, leagueStart: true, bandit: 'kill', library: false, hints: true, rewards: true, colored: true, nextStop: true, pos: null, step: null, cls: null, clsAuto: true, charName: null }
+  return { enabled: false, leagueStart: true, bandit: 'kill', library: false, hints: true, rewards: true, colored: true, nextStop: true, dirHints: true, gems: [], pobClass: null, fontSize: GUIDE_FONT_DEFAULT, pos: null, step: null, cls: null, clsAuto: true, charName: null }
 }
 
 function normStep (v: unknown): StepRef | null {
@@ -63,6 +76,10 @@ export function normGuideConfig (v: unknown): CampaignGuideConfig {
     rewards: bool('rewards', d.rewards),
     colored: bool('colored', d.colored),
     nextStop: bool('nextStop', d.nextStop),
+    dirHints: bool('dirHints', d.dirHints),
+    gems: Array.isArray(o.gems) ? [...new Set(o.gems.filter((x): x is string => typeof x === 'string' && /^Gems\/\w+$/.test(x)))].slice(0, GUIDE_GEMS_MAX) : [],
+    pobClass: str('pobClass'),
+    fontSize: typeof o.fontSize === 'number' && Number.isFinite(o.fontSize) ? Math.min(GUIDE_FONT_MAX, Math.max(GUIDE_FONT_MIN, Math.round(o.fontSize))) : d.fontSize,
     pos: normOverlayPos(o.pos),
     step: normStep(o.step),
     cls: str('cls'),

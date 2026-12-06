@@ -36,7 +36,13 @@
             <label class="chk"><input v-model="g.rewards" type="checkbox" data-setting="guide-rewards"><span>{{ t('ppz.guide.rewards') }}</span></label>
             <label class="chk"><input v-model="g.nextStop" type="checkbox" data-setting="guide-next-stop"><span>{{ t('ppz.guide.show_next_stop') }}</span></label>
             <label class="chk"><input v-model="g.colored" type="checkbox" data-setting="guide-colored"><span>{{ t('ppz.guide.colored') }}</span></label>
+            <label class="font-row">{{ t('ppz.guide.font_size') }}
+              <input v-model.number="g.fontSize" type="range" :min="FONT_MIN" :max="FONT_MAX" step="1" data-setting="guide-font-size">
+              <span>{{ g.fontSize }} px</span>
+            </label>
             <label class="chk"><input v-model="g.hints" type="checkbox" data-setting="guide-hints"><span>{{ t('ppz.guide.hints') }}</span></label>
+            <label v-if="g.hints" class="chk sub"><input v-model="g.dirHints" type="checkbox" data-setting="guide-dir-hints"><span>{{ t('ppz.guide.dir_hints') }}</span></label>
+            <span v-if="g.hints && g.dirHints" class="note sub">≈ {{ t('ppz.guide.dir_note') }}</span>
           </div>
         </div>
         <div class="srow">
@@ -47,6 +53,21 @@
               <option v-for="c in classes" :key="c.id" :value="c.id">{{ c.name }}</option>
             </select>
             <label class="chk"><input v-model="g.clsAuto" type="checkbox" data-setting="guide-class-auto"><span>{{ t('ppz.guide.class_auto') }}</span></label>
+          </div>
+        </div>
+        <div class="srow" data-setting="guide-gems">
+          <span class="k">{{ t('ppz.guide.gems') }}</span>
+          <div class="ctl col grow">
+            <span class="note">{{ t('ppz.guide.gems_lead') }}</span>
+            <textarea v-model="pobCode" class="input pob" rows="2" spellcheck="false" :placeholder="t('ppz.guide.gems_paste')" data-setting="guide-pob"></textarea>
+            <div class="btns">
+              <button class="btn sm" data-action="guide-pob-import" :disabled="!pobCode.trim()" @click="onImport">{{ t('ppz.guide.gems_import') }}</button>
+              <button v-if="g.gems.length" class="btn sm" data-action="guide-pob-clear" @click="onClearGems">{{ t('ppz.guide.gems_clear') }}</button>
+            </div>
+            <span v-if="pobError" class="warn" data-guide="pob-error">{{ pobError }}</span>
+            <span v-if="g.gems.length" data-guide="gem-count">{{ t('ppz.guide.gems_count', { n: g.gems.length, cls: g.pobClass ?? '?' }) }}</span>
+            <span v-if="g.gems.length && !g.cls" class="warn">{{ t('ppz.guide.gems_need_class') }}</span>
+            <span v-else-if="missing" class="note" data-guide="gem-missing">{{ missing }}</span>
           </div>
         </div>
         <div class="srow">
@@ -67,15 +88,15 @@
 </template>
 
 <script lang="ts">
-import { computed, defineComponent, watch } from 'vue'
+import { computed, defineComponent, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { AppConfig } from '@/web/Config'
 import OverlayGate from '../OverlayGate.vue'
 import PageHotkeys from '../PageHotkeys.vue'
 import { jumpToTab } from '../tabState'
-import { GUIDE_BANDITS } from '@/web/overlay/guide-config'
-import { guideBlock, guideData, guideLang, loadGuideData } from '@/web/overlay/guide-state'
-import { areaLabel, pickText } from '../../../../../core/src/campaign/guide'
+import { GUIDE_BANDITS, GUIDE_FONT_MAX, GUIDE_FONT_MIN } from '@/web/overlay/guide-config'
+import { guideBlock, guideData, guideGemPlan, guideLang, importPobCode, loadGuideData } from '@/web/overlay/guide-state'
+import { areaLabel, gemLabel, pickText } from '../../../../../core/src/campaign/guide'
 
 export default defineComponent({
   components: { OverlayGate, PageHotkeys },
@@ -96,12 +117,31 @@ export default defineComponent({
     function onClass (v: string) {
       g.value.cls = v || null
     }
-    return { t, config, g, bandits: GUIDE_BANDITS, classes, progress, onClass, jumpToTab }
+    const pobCode = shallowRef('')
+    const pobError = shallowRef('')
+    async function onImport () {
+      await loadGuideData()
+      const r = await importPobCode(pobCode.value)
+      if (r.ok) { pobCode.value = ''; pobError.value = '' } else pobError.value = t(r.reason === 'empty' ? 'ppz.guide.gems_empty' : 'ppz.guide.gems_bad_code')
+    }
+    function onClearGems () { g.value.gems = []; g.value.pobClass = null }
+    const missing = computed(() => {
+      const d = guideData.value
+      const m = guideGemPlan.value?.missing ?? []
+      return d && m.length ? t('ppz.guide.gems_missing', { list: m.map(k => gemLabel(d, k, guideLang())).join(t('ppz.guide.sep')) }) : ''
+    })
+    return { t, config, g, bandits: GUIDE_BANDITS, classes, progress, onClass, jumpToTab, pobCode, pobError, onImport, onClearGems, missing, FONT_MIN: GUIDE_FONT_MIN, FONT_MAX: GUIDE_FONT_MAX }
   }
 })
 </script>
 
 <style scoped>
 .ctl.col { flex-direction: column; align-items: flex-start; gap: 0.3em; }
+.chk.sub, .note.sub { margin-left: 1.4em; }
+.ctl.grow { flex: 1; min-width: 0; }
+.pob { width: 100%; font-family: monospace; font-size: 0.85em; resize: vertical; }
+.btns { display: flex; gap: 0.4em; }
+.warn { color: var(--warn, #e8b04a); }
+.font-row { display: flex; align-items: center; gap: 0.5em; }
 .linkish { color: var(--gold); text-decoration: underline; background: none; padding: 0; }
 </style>

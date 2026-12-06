@@ -1381,7 +1381,24 @@
       "menu_toggle": "Campaign guide",
       "next_stop": "Next: {area}",
       "show_next_stop": "Next stop",
-      "colored": "Color names (kill red, items green, waypoints blue)"
+      "colored": "Color names (kill red, items green, waypoints blue)",
+      "font_size": "Font size",
+      "dir_hints": "Direction hints (arrows)",
+      "dir_note": "Layouts are random; the direction is only the usual case",
+      "gems": "Gem plan",
+      "gems_lead": "Paste a Path of Building code: shows which quest reward to pick and which vendor to buy each gem from along the route.",
+      "gems_paste": "Paste PoB code",
+      "gems_import": "Import",
+      "gems_clear": "Clear",
+      "gems_count": "{n} gems ({cls})",
+      "gems_missing": "Not available on the route: {list}",
+      "gems_bad_code": "Can't read this code (paste the code itself, not a pobb.in link)",
+      "gems_empty": "This build has no gems",
+      "gems_need_class": "Choose a class to see which reward to pick",
+      "gem_take": "Take: {name}",
+      "gem_buy": "Buy from {npc}: {list}",
+      "gem_copy": "Copy search string",
+      "gem_copied": "Copied"
     }
   }
 }

@@ -8,6 +8,8 @@ import {
   type GuideData, type GuideOptions
 } from '../src/campaign/guide'
 import { parseLevelLine } from '../src/speedrun/client-log'
+import { gemLabel, gemPlan, gemSearchStrings, parsePobXml, pobCodeBytes, stepKey } from '../src/campaign/guide'
+import zlib from 'node:zlib'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const g = JSON.parse(fs.readFileSync(path.join(root, 'data/poe1/campaign/guide.json'), 'utf8')) as GuideData
@@ -188,5 +190,61 @@ describe('Client.txt 升級訊息 → 職業', () => {
     expect(classOf(g, '死靈師')).toBe('Witch')
     expect(classOf(g, 'Juggernaut')).toBe('Marauder')
     expect(classOf(g, 'Nobody')).toBeNull()
+  })
+})
+
+describe('寶石計畫', () => {
+  const steps = flattenGuide(g, DEF)
+  const xml = `<?xml version="1.0"?><PathOfBuilding><Build level="90" className="Witch" ascendClassName="Necromancer">
+    </Build><Skills><SkillSet id="1"><Skill><Gem nameSpec="Raise Zombie" gemId="Metadata/Items/Gems/SkillGemRaiseZombie" level="20"/>
+    <Gem nameSpec="Arcane Surge" gemId="Metadata/Items/Gems/SupportGemArcaneSurge"/><Gem gemId="Metadata/Items/Gems/SkillGemRaiseZombie"/>
+    <Gem nameSpec="Fireball" gemId="Metadata/Items/Gems/SkillGemFireball"/><Gem nameSpec="Nope" gemId="Metadata/Items/Gems/SkillGemDoesNotExist"/></Skill></SkillSet></Skills></PathOfBuilding>`
+
+  it('P1 PoB 分享碼:base64url + zlib → 職業 / 昇華 / 寶石(去重、去前綴)', () => {
+    const code = zlib.deflateSync(Buffer.from(xml)).toString('base64').replace(/\+/g, '-').replace(/\//g, '_')
+    const bytes = pobCodeBytes(` ${code}\n`)!
+    const back = zlib.inflateSync(Buffer.from(bytes)).toString('utf8')
+    expect(parsePobXml(back)).toEqual({
+      cls: 'Witch', ascendancy: 'Necromancer',
+      gems: ['Gems/SkillGemRaiseZombie', 'Gems/SupportGemArcaneSurge', 'Gems/SkillGemFireball', 'Gems/SkillGemDoesNotExist']
+    })
+    expect(pobCodeBytes('不是 base64!')).toBeNull()
+    expect(parsePobXml('<html/>')).toBeNull()
+  })
+  it('P2 每個獎勵選項選一顆(依 PoB 順序),其餘最早能買的那步買;資料沒有的列 missing', () => {
+    const want = ['Gems/SkillGemRaiseZombie', 'Gems/SupportGemArcaneSurge', 'Gems/SkillGemFireball', 'Gems/SkillGemDoesNotExist']
+    const plan = gemPlan(g, steps, 'Witch', want)
+    const first = steps.find(s => s.step.q?.id === 'a1q1')!
+    const r = plan.steps.get(stepKey(first))!
+    expect(r.take).toEqual(['Gems/SkillGemRaiseZombie'])
+    expect(r.buy).toEqual([{ npc: 'Nessa', gems: ['Gems/SupportGemArcaneSurge', 'Gems/SkillGemFireball'] }])
+    // 每顆只出現一次
+    const all = [...plan.steps.values()].flatMap(v => [...v.take, ...v.buy.flatMap(b => b.gems)])
+    expect(all.filter(k => k === 'Gems/SkillGemFireball')).toHaveLength(1)
+    expect(new Set(all).size).toBe(all.length)
+    expect(plan.missing).toEqual(['Gems/SkillGemDoesNotExist'])
+    expect(gemPlan(g, steps, null, want).missing).toEqual(want)
+  })
+  it('P3 每個寶石都有繁中名;商人都有繁中名;選項商人的寶石都在 gems', () => {
+    for (const [k, v] of Object.entries(g.gems)) expect(v.zh, k).toBeTruthy()
+    for (const [k, v] of Object.entries(g.npcs)) expect(v.zh, k).toBeTruthy()
+    for (const q of Object.values(g.quests)) for (const o of Object.values(q.vendor ?? {})) for (const [k, v] of Object.entries(o)) {
+      expect(g.gems[k], k).toBeTruthy()
+      expect(g.npcs[v.npc], v.npc).toBeTruthy()
+    }
+    expect(gemLabel(g, 'Gems/SkillGemRaiseZombie', 'cmn-Hant')).toBe(g.gems['Gems/SkillGemRaiseZombie'].zh)
+  })
+  it('P4 搜尋字串:每段 ≤ 50 字、加引號、以 | 串接', () => {
+    const names = Array.from({ length: 12 }, (_, i) => `寶石名稱${i}號`)
+    const out = gemSearchStrings(names)
+    expect(out.length).toBeGreaterThan(1)
+    for (const s of out) { expect(s.length).toBeLessThanOrEqual(50); expect(s).toMatch(/^".+"$/) }
+    expect(out.join('').replace(/"/g, '').split('|').join('').length).toBe(names.join('').length)
+    expect(gemSearchStrings(['a', 'b'])).toEqual(['"a|b"'])
+  })
+  it('P5 帶方向的社群提示標 dir', () => {
+    const subs = g.acts.flatMap(a => a.steps.flatMap(s => s.sub ?? []))
+    expect(subs.filter(h => h.dir).length).toBeGreaterThan(50)
+    for (const h of subs) expect(!!h.dir, h.en).toBe(/[←→↑↓↖↗↘↙]/.test(h.en))
   })
 })

@@ -8,7 +8,7 @@ export interface GuideText { en: string, zh: string | null }
 /** 步驟參數的名稱種類(小卡分色;沒有 = 一般字色) */
 export type ParamKind = 'kill' | 'area' | 'waypoint' | 'item' | 'quest' | 'trial'
 export interface GuideParam extends GuideText { k?: ParamKind }
-export interface GuideStep { area: string, cond?: string[], t: string, p: GuideParam[], q?: { id: string, offer?: string }, sub?: GuideText[] }
+export interface GuideStep { area: string, cond?: string[], t: string, p: GuideParam[], q?: { id: string, offer?: string }, sub?: (GuideText & { dir?: true })[] }
 export interface GuideQuest extends GuideText {
   act: number
   skill?: number
@@ -16,7 +16,10 @@ export interface GuideQuest extends GuideText {
   stats?: Array<{ en: string, zh: string }>
   /** 獎勵選項 id → 職業(英文基礎職業名)→ 物品 key */
   offers?: Record<string, Record<string, string[]>>
+  /** 寶石計畫:獎勵選項 id → 交付後可向商人買的寶石 key → NPC(英文,`npcs` 的鍵)與限定職業(沒有 = 所有職業) */
+  vendor?: Record<string, Record<string, { npc: string, cls?: string[] }>>
 }
+export interface GuideGem extends GuideText { lv: number, attr?: 'str' | 'dex' | 'int', support?: true }
 export interface GuideData {
   schema: number
   source: { route: string, ggpk: string }
@@ -28,6 +31,9 @@ export interface GuideData {
   areas: Record<string, GuideText>
   quests: Record<string, GuideQuest>
   items: Record<string, GuideText & { gem: boolean }>
+  /** 寶石計畫:寶石 key(`Gems/…` = PoB gemId 去掉 `Metadata/Items/`)→ 名稱 / 需求等級 */
+  gems: Record<string, GuideGem>
+  npcs: Record<string, GuideText>
   acts: Array<{ act: number, steps: GuideStep[] }>
 }
 
@@ -193,4 +199,109 @@ export function questReward (g: GuideData, q: { id: string, offer?: string }, cl
 /** Client.txt 升級行的職業名(昇華名也行)→ 英文基礎職業名 */
 export function classOf (g: GuideData, name: string): string | null {
   return g.classByName[name.trim()] ?? null
+}
+
+// ---- 寶石計畫(2026-12-06,參考 PoeAreaHint 的做法:匯入 PoB,算出每顆寶石在路線哪一步拿) ----
+
+/** PoB 分享碼解壓後的 XML → 職業 + 寶石 key(依出現順序去重;PoB 的 gemId 去掉 `Metadata/Items/`) */
+export function parsePobXml (xml: string): { cls: string | null, ascendancy: string | null, gems: string[] } | null {
+  const build = /<Build\b[^>]*>/.exec(xml)
+  if (!build) return null
+  const attr = (tag: string, name: string) => new RegExp(`\\b${name}="([^"]*)"`).exec(tag)?.[1] || null
+  const gems: string[] = []
+  for (const m of xml.matchAll(/<Gem\b[^>]*>/g)) {
+    const id = attr(m[0], 'gemId')
+    if (!id) continue
+    const key = id.replace(/^Metadata\/Items\//, '')
+    if (!gems.includes(key)) gems.push(key)
+  }
+  const asc = attr(build[0], 'ascendClassName')
+  return { cls: attr(build[0], 'className'), ascendancy: asc && asc !== 'None' ? asc : null, gems }
+}
+
+/** PoB 分享碼 → base64 解出的位元組(base64url,容許前後空白與換行);不是 base64 → null */
+export function pobCodeBytes (code: string): Uint8Array | null {
+  const s = code.trim().replace(/\s+/g, '').replace(/-/g, '+').replace(/_/g, '/')
+  if (!s || /[^A-Za-z0-9+/=]/.test(s)) return null
+  try {
+    const bin = atob(s + '='.repeat((4 - s.length % 4) % 4))
+    const out = new Uint8Array(bin.length)
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i)
+    return out
+  } catch { return null }
+}
+
+export interface GemPlanStep {
+  /** 這步交任務時選的獎勵寶石(每個獎勵選項最多一顆) */
+  take: string[]
+  /** 交完任務向商人買的寶石,依 NPC 分組 */
+  buy: Array<{ npc: string, gems: string[] }>
+}
+export interface GemPlan {
+  /** 鍵 = `${act}:${i}`(同 StepRef) */
+  steps: Map<string, GemPlanStep>
+  /** 路線上拿不到(這個職業沒得選也買不到、或資料沒有)的寶石 key */
+  missing: string[]
+}
+
+export const stepKey = (r: StepRef) => `${r.act}:${r.i}`
+
+/**
+ * 依路線順序走交任務的步驟:每個獎勵選項從還沒拿到的寶石裡挑 PoB 順序最前面的一顆當獎勵,
+ * 其餘在最早能買的那一步買(同一步先選獎勵再買)。同一個任務選項只算第一次出現。
+ */
+export function gemPlan (g: GuideData, steps: FlatStep[], cls: string | null, gems: string[]): GemPlan {
+  const left = gems.filter(k => g.gems[k])
+  const out: GemPlan = { steps: new Map(), missing: [] }
+  if (!cls) { out.missing = [...gems]; return out }
+  const seen = new Set<string>()
+  for (const fs of steps) {
+    const q = fs.step.q
+    const quest = q && g.quests[q.id]
+    if (!q || !quest) continue
+    const offers = [...new Set([...Object.keys(quest.offers ?? {}), ...Object.keys(quest.vendor ?? {})])]
+      .filter(o => !q.offer || o === q.offer)
+      .filter(o => !seen.has(`${q.id}/${o}`))
+    if (!offers.length) continue
+    const rec: GemPlanStep = { take: [], buy: [] }
+    for (const o of offers) {
+      seen.add(`${q.id}/${o}`)
+      const choices = quest.offers?.[o]?.[cls] ?? []
+      const pick = left.find(k => choices.includes(k))
+      if (pick) { rec.take.push(pick); left.splice(left.indexOf(pick), 1) }
+    }
+    for (const o of offers) {
+      for (const [k, v] of Object.entries(quest.vendor?.[o] ?? {})) {
+        if (!left.includes(k) || (v.cls && !v.cls.includes(cls))) continue
+        left.splice(left.indexOf(k), 1)
+        let grp = rec.buy.find(b => b.npc === v.npc)
+        if (!grp) rec.buy.push(grp = { npc: v.npc, gems: [] })
+        grp.gems.push(k)
+      }
+    }
+    for (const b of rec.buy) b.gems.sort((a, c) => gems.indexOf(a) - gems.indexOf(c))
+    if (rec.take.length || rec.buy.length) out.steps.set(stepKey(fs), rec)
+  }
+  out.missing = [...left, ...gems.filter(k => !g.gems[k])]
+  return out
+}
+
+/** 商人搜尋框用的字串:名稱以 `|` 串成正則、整段加引號,每段不超過 max 字(預設 50,遊戲搜尋框上限) */
+export function gemSearchStrings (names: string[], max = 50): string[] {
+  const out: string[] = []
+  let cur: string[] = []
+  const wrap = (xs: string[]) => `"${xs.join('|')}"`
+  for (const raw of names) {
+    const n = raw.replace(/"/g, '').trim()
+    if (!n) continue
+    if (cur.length && wrap([...cur, n]).length > max) { out.push(wrap(cur)); cur = [] }
+    cur.push(n)
+  }
+  if (cur.length) out.push(wrap(cur))
+  return out
+}
+
+export function gemLabel (g: GuideData, key: string, lang: GuideLang): string {
+  const gem = g.gems[key]
+  return gem ? pickText(gem, lang) : key.replace(/^Gems\/(SkillGem|SupportGem)?/, '')
 }

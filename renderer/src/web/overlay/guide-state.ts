@@ -9,7 +9,7 @@
 import { computed, shallowRef } from 'vue'
 import { AppConfig } from '../Config'
 import {
-  blockEnd, blockStart, classOf, flattenGuide, indexOfRef, locate, nextBlock, nextStop, prevBlock, NEW_CHARACTER_AREA,
+  blockEnd, blockStart, classOf, flattenGuide, gemPlan, indexOfRef, locate, nextBlock, nextStop, parsePobXml, pobCodeBytes, prevBlock, NEW_CHARACTER_AREA,
   type FlatStep, type GuideData, type GuideLang
 } from '../../../../core/src/campaign/guide'
 
@@ -55,6 +55,35 @@ export const guideSteps = computed<FlatStep[]>(() => {
   const c = AppConfig().campaignGuide
   return g ? flattenGuide(g, { leagueStart: c.leagueStart, bandit: c.bandit, library: c.library }) : []
 })
+
+/** 寶石計畫(PoB 匯入的寶石 × 路線 × 職業;沒匯入 = null) */
+export const guideGemPlan = computed(() => {
+  const g = guideData.value
+  const c = AppConfig().campaignGuide
+  return g && c.gems.length ? gemPlan(g, guideSteps.value, c.cls, c.gems) : null
+})
+
+/** PoB 分享碼 → 寶石計畫(只讀分享碼本身,不上網;pobb.in 等網址不支援) */
+export async function importPobCode (code: string): Promise<{ ok: true, count: number } | { ok: false, reason: 'format' | 'empty' }> {
+  const bytes = pobCodeBytes(code)
+  if (!bytes) return { ok: false, reason: 'format' }
+  let xml: string
+  try {
+    const stream = new Blob([bytes as BlobPart]).stream().pipeThrough(new DecompressionStream('deflate'))
+    xml = await new Response(stream).text()
+  } catch { return { ok: false, reason: 'format' } }
+  const pob = parsePobXml(xml)
+  if (!pob) return { ok: false, reason: 'format' }
+  if (!pob.gems.length) return { ok: false, reason: 'empty' }
+  const c = AppConfig().campaignGuide
+  c.gems = pob.gems.slice(0, 200)
+  c.pobClass = pob.ascendancy ?? pob.cls
+  // 還不知道職業 → 用 PoB 的(升級訊息之後會照 clsAuto 更新)
+  const g = guideData.value
+  if (!c.cls && pob.cls && (!g || g.classes[pob.cls])) c.cls = pob.cls
+  console.log(`[guide] 匯入 PoB:${pob.cls ?? '?'} / ${pob.ascendancy ?? '-'},${pob.gems.length} 顆寶石`)
+  return { ok: true, count: pob.gems.length }
+}
 
 /** 目前區域塊的起點(依設定裡的進度) */
 export const guidePointer = computed(() => indexOfRef(guideSteps.value, AppConfig().campaignGuide.step))
