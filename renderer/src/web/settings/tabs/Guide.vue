@@ -34,7 +34,7 @@
           <span class="k">{{ t('ppz.guide.show') }}</span>
           <div class="ctl col">
             <label class="chk"><input v-model="g.rewards" type="checkbox" data-setting="guide-rewards"><span>{{ t('ppz.guide.rewards') }}</span></label>
-            <label class="chk"><input v-model="g.hints" type="checkbox" data-setting="guide-hints"><span>{{ t('ppz.guide.hints') }}</span></label>
+            <label v-if="isEn" class="chk"><input v-model="g.hints" type="checkbox" data-setting="guide-hints"><span>{{ t('ppz.guide.hints') }}</span></label>
           </div>
         </div>
         <div class="srow">
@@ -94,7 +94,9 @@ export default defineComponent({
     function onClass (v: string) {
       g.value.cls = v || null
     }
-    return { t, config, g, bandits: GUIDE_BANDITS, classes, progress, onClass, jumpToTab }
+    // 社群提示只有英文 → 只在英文客戶端提供這個選項
+    const isEn = computed(() => guideLang() === 'en')
+    return { t, config, g, bandits: GUIDE_BANDITS, classes, progress, onClass, jumpToTab, isEn }
   }
 })
 </script>

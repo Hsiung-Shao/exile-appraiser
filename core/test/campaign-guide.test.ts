@@ -45,10 +45,13 @@ describe('步驟文字與獎勵', () => {
     expect(stepText(g, s, 'en')).toBe('Find and kill Hillock')
     expect(stepText(g, s, 'cmn-Hant')).toBe('找到並擊殺 西拉克')
   })
-  it('T2 找不到繁中的名稱照英文顯示(不自己翻)', () => {
-    const s = g.acts.flatMap(a => a.steps).find(x => x.p.some(p => p.zh === null))!
-    const p = s.p.find(x => x.zh === null)!
-    expect(stepText(g, s, 'cmn-Hant')).toContain(p.en)
+  it('T2 繁中每一步都沒有英文(2026-12-06 使用者回報);路線泛稱取 GGPK 同組物品的共同字', () => {
+    const steps = g.acts.flatMap(a => a.steps)
+    const latin = steps.map(s => stepText(g, s, 'cmn-Hant')).filter(x => /[A-Za-z]{2,}/.test(x))
+    expect(latin).toEqual([])
+    expect(steps.map(s => stepText(g, s, 'cmn-Hant'))).toEqual(expect.arrayContaining(['找到 3 個 雕紋', '找到 1 個 半身像', '選擇 眾神殿']))
+    const pantheon = steps.find(s => s.p.some(p => p.en === 'Pantheons'))!
+    expect(stepText(g, pantheon, 'en')).toBe('Select Pantheons')
   })
   it('T3 交付任務的獎勵:天賦點、盜賊屬性(取自 stats 資料)、依職業的寶石', () => {
     const dweller = questReward(g, { id: 'a1q7' }, null, 'cmn-Hant')!
@@ -137,6 +140,8 @@ describe('Client.txt 升級訊息 → 職業', () => {
   it('L1 英文 / 繁中 / 全形括號;聊天不中', () => {
     expect(parseLevelLine('2026/12/06 12:00:00 123 abc [INFO Client 1234] : MyWitch (Witch) is now level 2')).toEqual({ name: 'MyWitch', cls: 'Witch', level: 2 })
     expect(parseLevelLine('2026/12/06 12:00:00 123 abc [INFO Client 1234] : 小女巫 (死靈師) 現在等級 70')).toEqual({ name: '小女巫', cls: '死靈師', level: 70 })
+    // 繁中客戶端實機(2026-12-06 使用者 Client.txt)
+    expect(parseLevelLine('2026/12/06 14:17:22 685190937 cffb06be [INFO Client 59788] : testsssssasda（女巫）目前等級： 2')).toEqual({ name: 'testsssssasda', cls: '女巫', level: 2 })
     expect(parseLevelLine('[INFO Client 1] : 某人（女巫） 現在等級 3')).toEqual({ name: '某人', cls: '女巫', level: 3 })
     expect(parseLevelLine('[INFO Client 1] #Someone: MyWitch (Witch) is now level 2')).toBeNull()
     expect(parseLevelLine('[INFO Client 1] : You have entered The Coast.')).toBeNull()

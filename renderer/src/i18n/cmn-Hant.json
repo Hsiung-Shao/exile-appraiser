@@ -1343,7 +1343,7 @@
       "bandit_oak": "幫助歐克",
       "show": "顯示",
       "rewards": "任務獎勵",
-      "hints": "社群提示(英文)",
+      "hints": "社群提示",
       "class": "職業",
       "class_auto": "從 Client.txt 升級訊息自動判斷",
       "class_unset": "未知",

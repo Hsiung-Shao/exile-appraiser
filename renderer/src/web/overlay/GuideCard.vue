@@ -26,7 +26,8 @@
             {{ t('ppz.guide.pick_one') }}{{ s.reward.items.map(x => x.name).join(t('ppz.guide.sep')) }}
           </div>
         </div>
-        <ul v-if="config.campaignGuide.hints && s.sub" class="gd-sub">
+        <!-- 社群提示只有英文(exile-leveling #sub)→ 只在英文客戶端顯示 -->
+        <ul v-if="config.campaignGuide.hints && s.sub && lang === 'en'" class="gd-sub">
           <li v-for="(h, k) in s.sub" :key="k">{{ h }}</li>
         </ul>
       </li>

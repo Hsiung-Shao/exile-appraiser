@@ -46,10 +46,11 @@ const hasCjk = (/** @type {unknown} */ s) => typeof s === 'string' && /[㐀-鿿]
 const norm = s => s.trim().replace(/\s+/g, ' ')
 
 /** 英文名 → 繁中 → 出現次數(各表各自一份) */
-function nameMap (/** @type {string} */ tbl, /** @type {string[]} */ fields) {
+function nameMap (/** @type {string} */ tbl, /** @type {string[]} */ fields, /** @type {(id: string) => boolean} */ skip = () => false) {
   /** @type {Map<string, Map<string, number>>} */
   const m = new Map()
   for (const r of rows(tbl)) {
+    if (typeof r.en.Id === 'string' && skip(r.en.Id)) continue
     for (const f of fields) {
       const en = r.en[f]; const zh = r.zh[f]
       if (typeof en !== 'string' || !en.trim() || !hasCjk(zh)) continue
@@ -62,28 +63,65 @@ function nameMap (/** @type {string} */ tbl, /** @type {string[]} */ fields) {
   return m
 }
 const MAPS = {
-  monster: nameMap('monstervarieties', ['Name']),
+  // 劇情路線不會提到輿圖 / 收藏館 / 強化版的怪物(The Weaver:劇情「巨蛛之母」、獸獵收藏館「織網者」)
+  monster: nameMap('monstervarieties', ['Name'], id => /Menagerie|Atlas|Uber|\/Map[A-Z_]|Synthesis|Delirium|Harvest/i.test(id)),
   npc: nameMap('npcs', ['Name', 'ShortName']),
   item: nameMap('baseitemtypes', ['Name']),
   chest: nameMap('chests', ['Name']),
   pin: nameMap('mappins', ['Name']),
   area: nameMap('worldareas', ['Name']),
-  cs: nameMap('clientstrings', ['Text'])
+  cs: nameMap('clientstrings', ['Text']),
+  /** NPC 對話選項(Wraeclast、Gemling Legionnaires、Deshret 等只出現在這裡) */
+  talk: nameMap('npctalk', ['DialogueOption']),
+  /** 成就項目名稱(Kitava's Torments 等) */
+  ach: nameMap('achievementitems', ['Name'])
 }
 /** 依種類決定查表順序 */
 const LOOKUP_ORDER = {
-  kill: ['monster', 'npc'],
+  kill: ['monster', 'npc', 'talk', 'ach'],
   arena: ['area', 'pin', 'cs'],
-  quest_text: ['item', 'chest', 'pin', 'cs', 'npc', 'monster'],
-  generic: ['npc', 'chest', 'item', 'pin', 'cs', 'area'],
-  word: ['area', 'npc', 'cs']
+  quest_text: ['item', 'chest', 'pin', 'cs', 'npc', 'monster', 'talk', 'ach'],
+  generic: ['npc', 'chest', 'item', 'pin', 'cs', 'area', 'talk'],
+  word: ['area', 'npc', 'cs', 'talk']
+}
+/** 同一組任務物品繁中名的共同前綴 / 後綴(路線寫泛稱:Glyph = 三個「雕紋：…」、Platinum Bust = 三個「…的半身像」) */
+function commonZh (/** @type {string} */ idPrefix, /** @type {'prefix'|'suffix'} */ side) {
+  const names = rows('baseitemtypes').filter(r => typeof r.en.Id === 'string' && r.en.Id.startsWith(idPrefix) && hasCjk(r.zh.Name)).map(r => norm(r.zh.Name))
+  if (names.length < 2) throw new Error(`baseitemtypes ${idPrefix} 少於兩個繁中名`)
+  const rev = (/** @type {string} */ x) => [...x].reverse().join('')
+  const list = side === 'prefix' ? names : names.map(rev)
+  let out = list[0]
+  for (const n of list) while (!n.startsWith(out)) out = out.slice(0, -1)
+  out = side === 'prefix' ? out : rev(out)
+  out = out.replace(/^[的：:\s]+|[的：:\s]+$/g, '')
+  if (!hasCjk(out)) throw new Error(`baseitemtypes ${idPrefix} 沒有共同的繁中${side}`)
+  return out
+}
+/**
+ * 路線名稱的特例(逐條列依據):
+ * - `en`:上游拼錯 → 改查正確英文;
+ * - `zh` 來自 GGPK 同一組物品的共同字;
+ * - `ui: true`:路線的口語描述,不是遊戲名詞 → 本專案的介面字串。
+ * @type {Record<string, { en: string } | { zh: string, ui?: true }>}
+ */
+const ROUTE_ALIASES = {
+  "The Bring King's Throne": { en: "The Brine King's Throne" }, // exile-leveling act-6 拼錯
+  Glyph: { zh: commonZh('Metadata/Items/QuestItems/Glyphs/', 'prefix') },
+  'Platinum Bust': { zh: commonZh('Metadata/Items/QuestItems/Busts/', 'suffix') },
+  Boat: { zh: '船', ui: true },
+  Everything: { zh: '所有怪物', ui: true },
+  'Pillar Push': { zh: '烽塔的機關', ui: true }
 }
 /** @type {Map<string, string>} */
 const unresolved = new Map()
 /** @param {keyof typeof LOOKUP_ORDER} kind @param {string} en */
 function lookupZh (kind, en) {
-  const k = norm(en).toLowerCase()
-  const tries = [k, k.replace(/^the /, ''), `the ${k}`]
+  const alias = ROUTE_ALIASES[en]
+  if (alias && 'zh' in alias) return alias.zh
+  const k = norm(alias?.en ?? en).toLowerCase()
+  // 路線寫的是複數 / 單數(Gemling Legionnaires、Kitava's Torment)→ 兩種都試
+  const bases = [k, k.replace(/s$/, ''), `${k}s`]
+  const tries = bases.flatMap(b => [b, b.replace(/^the /, ''), `the ${b}`])
   for (const src of LOOKUP_ORDER[kind]) {
     const m = MAPS[/** @type {keyof typeof MAPS} */ (src)]
     for (const t of tries) {
