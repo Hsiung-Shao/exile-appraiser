@@ -821,7 +821,7 @@ export function hostConfigOf (c: Config, regexHotkeys: readonly RegexBookmarkHot
     hotkeyTimerSkip: c.hotkeyTimerSkip,
     speedrunAutoLog: c.timerMode === 'speedrun' && (c.speedrun[c.game].autoStart || c.speedrun[c.game].autoSplit),
     clientLogPath: c.clientLogPath,
-    campaignGuide: c.campaignGuide.enabled && c.game === 'poe1',
+    campaignGuide: c.campaignGuide.enabled,
     hotkeyGuidePrev: c.hotkeyGuidePrev,
     hotkeyGuideNext: c.hotkeyGuideNext,
     // 第 33 步:書籤個別熱鍵存在 regex_state.json(regex/store.ts 讀檔後寫入這個 ref);main 只註冊目前遊戲的

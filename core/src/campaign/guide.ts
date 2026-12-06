@@ -8,7 +8,8 @@ export interface GuideText { en: string, zh: string | null }
 /** 步驟參數的名稱種類(小卡分色;沒有 = 一般字色) */
 export type ParamKind = 'kill' | 'area' | 'waypoint' | 'item' | 'quest' | 'trial'
 export interface GuideParam extends GuideText { k?: ParamKind }
-export interface GuideStep { area: string, cond?: string[], t: string, p: GuideParam[], q?: { id: string, offer?: string }, sub?: (GuideText & { dir?: true })[] }
+/** `warn` = 警告(PoE2 攻略的「別選錯」這類,小卡以警告色顯示) */
+export interface GuideStep { area: string, cond?: string[], t: string, p: GuideParam[], q?: { id: string, offer?: string }, sub?: (GuideText & { dir?: true })[], warn?: true }
 export interface GuideQuest extends GuideText {
   act: number
   skill?: number
@@ -38,6 +39,16 @@ export interface GuideData {
   gemLabels?: { transfigured: GuideText, divineFont: GuideText }
   npcs: Record<string, GuideText>
   acts: Array<{ act: number, steps: GuideStep[] }>
+  /** 2026-12-06 PoE2(data/poe2/campaign/guide.json,scripts/sync-campaign-guide-poe2.mjs):沒有 = PoE1 */
+  game?: 'poe1' | 'poe2'
+  /** 新角色起點(進入這一區 = 從頭開始);沒有 = PoE1 的 NEW_CHARACTER_AREA */
+  startArea?: string
+  /** 城鎮:不在路線附近時也不標「不在路線上」(PoE2 路線不列回城鎮的步驟) */
+  towns?: string[]
+  /** 同名區域的劇情前後版本 → 路線用的 id(GGPK 同英文名) */
+  areaAlias?: Record<string, string>
+  /** 章名(GGPK);沒有 = 介面字串「第 N 章」 */
+  actNames?: Record<string, GuideText>
 }
 
 export type GuideLang = 'en' | 'cmn-Hant'
@@ -138,6 +149,17 @@ export function prevBlock (steps: FlatStep[], pointer: number): number {
 
 export function pickText (t: GuideText, lang: GuideLang): string {
   return lang === 'cmn-Hant' ? (t.zh ?? t.en) : t.en
+}
+
+/** 章名(資料有 GGPK 章名就用;沒有 = null,畫面用介面字串「第 N 章」) */
+export function actName (g: GuideData | null | undefined, act: number, lang: GuideLang): string | null {
+  const a = g?.actNames?.[act]
+  return a ? pickText(a, lang) : null
+}
+
+/** Client.txt 的區域 id → 路線用的 id(同名區域的劇情前後版本併成一個) */
+export function routeArea (g: GuideData, area: string): string {
+  return g.areaAlias?.[area] ?? area
 }
 
 export function areaLabel (g: GuideData, area: string, lang: GuideLang): string {

@@ -153,8 +153,8 @@ export function buildShortcutActions (cfg: ActionCfg, mode: WindowMode): Shortcu
       if (cfg.hotkeyTimerUndo) actions.push({ shortcut: normalizeHotkey(cfg.hotkeyTimerUndo), keepModKeys: false, action: { type: 'timer-undo' } })
       if (cfg.hotkeyTimerSkip) actions.push({ shortcut: normalizeHotkey(cfg.hotkeyTimerSkip), keepModKeys: false, action: { type: 'timer-skip' } })
     }
-    // 2026-12-06 章節助手(只 PoE1)
-    if (cfg.campaignGuide === true && cfg.game === 'poe1') {
+    // 2026-12-06 章節助手(PoE1 / PoE2)
+    if (cfg.campaignGuide === true) {
       if (cfg.hotkeyGuidePrev) actions.push({ shortcut: normalizeHotkey(cfg.hotkeyGuidePrev), keepModKeys: false, action: { type: 'guide-prev' } })
       if (cfg.hotkeyGuideNext) actions.push({ shortcut: normalizeHotkey(cfg.hotkeyGuideNext), keepModKeys: false, action: { type: 'guide-next' } })
     }

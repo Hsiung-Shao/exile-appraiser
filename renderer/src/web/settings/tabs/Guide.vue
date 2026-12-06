@@ -1,5 +1,5 @@
 <!--
-  設定 › 章節助手(2026-12-06,只 PoE1;overlay 模式才有作用)。
+  設定 › 章節助手(2026-12-06;overlay 模式才有作用)。PoE2(2026-12-06):只有路線 + 小卡外觀(沒有盜賊 / 職業獎勵 / 流派計畫 / 寶石,子分頁列藏起來)。
   2026-12-06 重新設計(使用者要求):
   - 頂端狀態卡:標題 + 開關,開著時一列四格狀態(目前進度 / 職業與等級 / 流派計畫 / 寶石計畫)+ 從頭開始、還原位置。
   - 下面四個子分頁(`tabState.ts` `guideView`):路線與職業 / 小卡外觀(含即時預覽)/ 流派計畫(GuidePlanEditor)/ 寶石(依流派計畫列出寶石在哪拿)。
@@ -15,7 +15,7 @@
     <section class="card gd-status" data-setting="guide">
       <div class="card-head">
         <span class="label">{{ t('ppz.guide.enabled') }}</span>
-        <help-tip id="guide-about" :text="t('ppz.guide.source')" />
+        <help-tip id="guide-about" :text="poe2 ? t('ppz.guide.source_poe2') : t('ppz.guide.source')" />
         <span class="grow" />
         <label class="scan-switch" :title="t('ppz.guide.enabled')"><input v-model="g.enabled" type="checkbox" role="switch" :aria-checked="g.enabled" :aria-label="t('ppz.guide.enabled')" data-setting="guide-enabled"><span class="scan-switch-track" aria-hidden="true"><span class="scan-switch-knob" /></span></label>
       </div>
@@ -26,15 +26,15 @@
             <span class="k">{{ t('ppz.guide.progress') }}</span>
             <span class="v">{{ progress || '—' }}</span>
           </div>
-          <div class="gd-stat" data-guide="status-class">
+          <div v-if="!poe2" class="gd-stat" data-guide="status-class">
             <span class="k">{{ t('ppz.guide.class') }}</span>
             <span class="v">{{ classStatus }}</span>
           </div>
-          <button type="button" class="gd-stat link" data-guide="status-plan" @click="guideView = 'plan'">
+          <button v-if="!poe2" type="button" class="gd-stat link" data-guide="status-plan" @click="guideView = 'plan'">
             <span class="k">{{ t('ppz.guide.plan.section') }}</span>
             <span class="v">{{ planStatus }}</span>
           </button>
-          <button type="button" class="gd-stat link" data-guide="status-gems" @click="guideView = 'gems'">
+          <button v-if="!poe2" type="button" class="gd-stat link" data-guide="status-gems" @click="guideView = 'gems'">
             <span class="k">{{ t('ppz.guide.gems') }}</span>
             <span class="v">{{ gemStatus }}</span>
           </button>
@@ -44,13 +44,13 @@
           <span class="jk">{{ t('ppz.guide.jump') }}</span>
           <button class="icon" data-action="guide-prev" :disabled="pointer <= 0" :aria-label="t('ppz.guide.prev')" :title="t('ppz.guide.prev')" @click="guideAction('prev')"><i class="fas fa-chevron-left" aria-hidden="true"></i></button>
           <select class="select sm" :value="curAct" data-setting="guide-jump-act" @change="jumpAct(Number(($event.target as HTMLSelectElement).value))">
-            <option v-for="n in acts" :key="n" :value="n">{{ t('ppz.guide.act', { n }) }}</option>
+            <option v-for="n in acts" :key="n" :value="n">{{ actText(n) }}</option>
           </select>
           <select class="select sm area" :value="curBlock" data-setting="guide-jump-area" @change="guideJumpStep(Number(($event.target as HTMLSelectElement).value))">
             <option v-for="b in actBlocks" :key="b.start" :value="b.start">{{ b.label }}</option>
           </select>
           <button class="icon" data-action="guide-next" :disabled="isLast" :aria-label="t('ppz.guide.next')" :title="t('ppz.guide.next')" @click="guideAction('next')"><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
-          <button class="btn sm reset" data-action="guide-reset-progress" @click="g.step = null">{{ t('ppz.guide.reset_progress') }}</button>
+          <button class="btn sm reset" data-action="guide-reset-progress" @click="setGuideProgress(null)">{{ t('ppz.guide.reset_progress') }}</button>
         </div>
         <div class="gd-actions">
           <button v-if="g.pos" class="btn sm" data-action="guide-reset-pos" @click="g.pos = null">{{ t('ppz.guide.reset_pos') }}</button>
@@ -62,13 +62,13 @@
     </section>
 
     <template v-if="g.enabled">
-      <div class="tabs sub-tabs" role="tablist" data-setting="guide-view">
+      <div v-if="!poe2" class="tabs sub-tabs" role="tablist" data-setting="guide-view">
         <button v-for="v in views" :key="v.id" type="button" role="tab" class="tab" :class="{ on: guideView === v.id }" :aria-selected="guideView === v.id"
           :data-value="v.id" @click="guideView = v.id">{{ v.label }}</button>
       </div>
 
       <!-- 路線與職業(2026-12-06 使用者回報原本的 srow 版面控制項置中、很醜:改成靠左的分組) -->
-      <section v-if="guideView === 'route'" class="card gd-form" data-view="route">
+      <section v-if="view === 'route'" class="card gd-form" data-view="route">
         <div class="gd-group">
           <span class="gk">{{ t('ppz.guide.route') }}</span>
           <div class="gv">
@@ -97,18 +97,18 @@
       </section>
 
       <!-- 小卡外觀:左邊選項、右邊即時預覽 -->
-      <section v-else-if="guideView === 'card'" class="card" data-view="card">
+      <section v-else-if="view === 'card'" class="card" data-view="card">
         <div class="gd-look">
           <div class="gd-opts">
             <span class="sub-label">{{ t('ppz.guide.show_content') }}</span>
-            <label class="chk"><input v-model="g.rewards" type="checkbox" data-setting="guide-rewards"><span>{{ t('ppz.guide.rewards') }}</span></label>
+            <label v-if="!poe2" class="chk"><input v-model="g.rewards" type="checkbox" data-setting="guide-rewards"><span>{{ t('ppz.guide.rewards') }}</span></label>
             <label class="chk"><input v-model="g.nextStop" type="checkbox" data-setting="guide-next-stop"><span>{{ t('ppz.guide.show_next_stop') }}</span></label>
-            <label class="chk"><input v-model="g.planShowCurrent" type="checkbox" data-setting="guide-plan-current"><span>{{ t('ppz.guide.plan.show_current') }}</span></label>
+            <label v-if="!poe2" class="chk"><input v-model="g.planShowCurrent" type="checkbox" data-setting="guide-plan-current"><span>{{ t('ppz.guide.plan.show_current') }}</span></label>
             <label class="chk"><input v-model="g.hints" type="checkbox" data-setting="guide-hints"><span>{{ t('ppz.guide.hints') }}</span></label>
-            <label class="chk nested" :class="{ off: !g.hints }"><input v-model="g.dirHints" :disabled="!g.hints" type="checkbox" data-setting="guide-dir-hints"><span>{{ t('ppz.guide.dir_hints') }}</span></label>
-            <span v-if="g.hints && g.dirHints" class="note nested">≈ {{ t('ppz.guide.dir_note') }}</span>
+            <label v-if="!poe2" class="chk nested" :class="{ off: !g.hints }"><input v-model="g.dirHints" :disabled="!g.hints" type="checkbox" data-setting="guide-dir-hints"><span>{{ t('ppz.guide.dir_hints') }}</span></label>
+            <span v-if="!poe2 && g.hints && g.dirHints" class="note nested">≈ {{ t('ppz.guide.dir_note') }}</span>
             <span class="sub-label">{{ t('ppz.guide.style') }}</span>
-            <label class="chk"><input v-model="g.colored" type="checkbox" data-setting="guide-colored"><span>{{ t('ppz.guide.colored') }}</span></label>
+            <label v-if="!poe2" class="chk"><input v-model="g.colored" type="checkbox" data-setting="guide-colored"><span>{{ t('ppz.guide.colored') }}</span></label>
             <label class="font-row">{{ t('ppz.guide.font_size') }}
               <input v-model.number="g.fontSize" type="range" :min="FONT_MIN" :max="FONT_MAX" step="1" data-setting="guide-font-size">
               <span class="num">{{ g.fontSize }} px</span>
@@ -117,8 +117,15 @@
           <div class="gd-preview-wrap">
             <span class="sub-label">{{ t('ppz.guide.preview') }}</span>
             <!-- 預覽:真實路線第 1 章交付任務那一塊的名稱;字級照設定(上限縮到 22px,避免撐爆設定視窗) -->
-            <div v-if="sample" class="gd-preview" :class="{ mono: !g.colored }" :style="{ fontSize: Math.min(g.fontSize, 22) + 'px' }" data-guide="preview">
-              <div class="pv-head"><span class="pv-act">{{ t('ppz.guide.act', { n: 1 }) }}</span> <b>{{ sample.town }}</b></div>
+            <!-- PoE2:路線上第一個同時有警告與補充的區域(攻略原文;沒有就取第一個有警告的) -->
+            <div v-if="poe2 && sample2" class="gd-preview" :class="{ mono: !g.colored }" :style="{ fontSize: Math.min(g.fontSize, 22) + 'px' }" data-guide="preview">
+              <div class="pv-head"><span class="pv-act">{{ actText(sample2.act) }}</span> <b>{{ sample2.area }}</b></div>
+              <div v-for="(x, n) in sample2.steps" :key="n" class="pv-step" :class="{ 'pv-warn': x.warn }">{{ x.warn ? '⚠ ' : '' }}{{ x.text }}</div>
+              <ul v-if="g.hints && sample2.hint" class="pv-sub"><li>{{ sample2.hint }}</li></ul>
+              <div v-if="g.nextStop && sample2.next" class="pv-next">{{ t('ppz.guide.next_stop', { area: sample2.next }) }}</div>
+            </div>
+            <div v-else-if="sample" class="gd-preview" :class="{ mono: !g.colored }" :style="{ fontSize: Math.min(g.fontSize, 22) + 'px' }" data-guide="preview">
+              <div class="pv-head"><span class="pv-act">{{ actText(1) }}</span> <b>{{ sample.town }}</b></div>
               <div class="pv-step">{{ sample.handIn }} <span class="k-quest">{{ sample.quest }}</span></div>
               <div v-if="g.rewards" class="pv-reward">{{ t('ppz.guide.skill_points', { n: 1 }) }}</div>
               <ul v-if="g.hints" class="pv-sub">
@@ -133,7 +140,7 @@
         </div>
       </section>
 
-      <guide-plan-editor v-else-if="guideView === 'plan'" />
+      <guide-plan-editor v-else-if="view === 'plan'" />
 
       <!-- 寶石:依使用中流派計畫,列出每顆寶石在哪個任務選、向誰買(2026-12-06 使用者裁定拿掉另外的寶石匯入) -->
       <section v-else class="card" data-view="gems" data-setting="guide-gems">
@@ -171,8 +178,8 @@ import HelpTip from '../HelpTip.vue'
 import GuidePlanEditor from '../GuidePlanEditor.vue'
 import { guideView, jumpToTab } from '../tabState'
 import { GUIDE_BANDITS, GUIDE_FONT_MAX, GUIDE_FONT_MIN } from '@/web/overlay/guide-config'
-import { guideAction, guideBlock, guideData, guideGemPlan, guideJumpStep, guideLang, guidePlan, guidePointer, guideSteps, loadGuideData } from '@/web/overlay/guide-state'
-import { areaLabel, blockEnd, gemLabel, pickText, routeBlocks, stepKey } from '../../../../../core/src/campaign/guide'
+import { guideAction, guideBlock, guideData, guideGemPlan, guideJumpStep, guideLang, guidePlan, guidePointer, guideSteps, isPoe2Guide, loadGuideData, setGuideProgress } from '@/web/overlay/guide-state'
+import { actName, areaLabel, blockEnd, gemLabel, nextStop, pickText, routeBlocks, stepKey, stepText } from '../../../../../core/src/campaign/guide'
 import { allPlanGems } from '../../../../../core/src/campaign/plan'
 
 export default defineComponent({
@@ -183,6 +190,11 @@ export default defineComponent({
     const g = computed(() => config.campaignGuide)
     watch(() => g.value.enabled, (on) => { if (on) void loadGuideData() }, { immediate: true })
     const lang = () => guideLang()
+    // PoE2 路線(資料已載入且是 PoE2;還沒載入時看設定的遊戲)
+    const poe2 = computed(() => guideData.value ? isPoe2Guide() : config.game === 'poe2')
+    /** PoE2 只有小卡外觀一頁(路線沒有可選的分支、沒有職業獎勵 / 寶石) */
+    const view = computed(() => poe2.value ? 'card' : guideView.value)
+    const actText = (n: number) => actName(guideData.value, n, lang()) ?? t('ppz.guide.act', { n })
 
     const views = computed(() => (['route', 'card', 'plan', 'gems'] as const).map(id => ({ id, label: t(`ppz.guide.view_${id}`) })))
     const classes = computed(() => {
@@ -194,7 +206,7 @@ export default defineComponent({
     const progress = computed(() => {
       const d = guideData.value
       const s = guideBlock.value[0]
-      return d && s ? `${t('ppz.guide.act', { n: s.act })} · ${areaLabel(d, s.step.area, lang())}` : ''
+      return d && s ? `${actText(s.act)} · ${areaLabel(d, s.step.area, lang())}` : ''
     })
     const classStatus = computed(() => {
       const d = guideData.value
@@ -255,6 +267,26 @@ export default defineComponent({
       }
     })
 
+    const sample2 = computed(() => {
+      const d = guideData.value
+      if (!d || !poe2.value) return null
+      const steps = guideSteps.value
+      const L = lang()
+      const blocks = routeBlocks(steps).map(b => steps.slice(b.start, blockEnd(steps, b.start) + 1))
+      const block = blocks.find(b => b.some(s => s.step.warn) && b.some(s => s.step.sub)) ?? blocks.find(b => b.some(s => s.step.warn))
+      if (!block) return null
+      const hint = block.flatMap(s => s.step.sub ?? [])[0]
+      const nx = nextStop(steps, steps.indexOf(block[0]))
+      const start = steps.indexOf(block[0])
+      return {
+        act: block[0].act,
+        area: areaLabel(d, steps[start].step.area, L),
+        steps: block.map(s => ({ text: stepText(d, s.step, L), warn: s.step.warn === true })),
+        hint: hint ? pickText(hint, L) : '',
+        next: nx ? areaLabel(d, nx.area, L) : ''
+      }
+    })
+
     // ---- 寶石 ----
     const gemRows = computed(() => {
       const d = guideData.value
@@ -267,7 +299,7 @@ export default defineComponent({
         const quest = s.step.q && d.quests[s.step.q.id]
         return {
           key: stepKey(s),
-          where: `${t('ppz.guide.act', { n: s.act })} ${areaLabel(d, s.step.area, lang())}${quest ? ` · ${pickText(quest, lang())}` : ''}`,
+          where: `${actText(s.act)} ${areaLabel(d, s.step.area, lang())}${quest ? ` · ${pickText(quest, lang())}` : ''}`,
           take: r.take.map(name).join(t('ppz.guide.sep')),
           buy: r.buy.map(b => t('ppz.guide.gem_buy', { npc: npc(b.npc), list: b.gems.map(name).join(t('ppz.guide.sep')) }))
         }
@@ -289,7 +321,7 @@ export default defineComponent({
     })
 
     return {
-      t, config, g, views, guideView, bandits: GUIDE_BANDITS, classes, progress, classStatus, planStatus, gemStatus, sample,
+      t, config, g, views, guideView, view, poe2, actText, sample2, setGuideProgress, bandits: GUIDE_BANDITS, classes, progress, classStatus, planStatus, gemStatus, sample,
       gemRows, missing, transfig, transfigHead, jumpToTab, guideAction, guideJumpStep, pointer, acts, curAct, curBlock, actBlocks, isLast, jumpAct, FONT_MIN: GUIDE_FONT_MIN, FONT_MAX: GUIDE_FONT_MAX
     }
   }
@@ -337,6 +369,7 @@ p.note { margin: 0.3em 0 0; }
 .gd-preview { width: 100%; max-width: 21em; padding: 0.45em 0.6em 0.5em; border-radius: 0.45em; background: #0b0d10; color: #f2efe6; line-height: 1.45; }
 .pv-head { padding-bottom: 0.25em; border-bottom: 1px solid rgb(255 255 255 / 0.12); }
 .pv-act { color: #d8aa4b; font-weight: 600; }
+.pv-warn { color: #ffb35c; }
 .pv-step { padding: 0.12em 0; }
 .pv-reward { margin-left: 0.6em; font-size: 0.88em; color: #d8aa4b; }
 .pv-sub { list-style: none; margin: 0 0 0 0.6em; padding: 0; font-size: 0.9em; opacity: 0.85; }
@@ -347,7 +380,7 @@ p.note { margin: 0.3em 0 0; }
 .pv-plan { margin-top: 0.25em; padding: 0.2em 0.4em; border-radius: 0.3em; background: rgb(255 255 255 / 0.06); font-size: 0.92em; color: #d8aa4b; }
 .pv-gem { margin-left: 0.4em; padding: 0 0.35em; border-radius: 0.25em; background: rgb(255 255 255 / 0.1); color: #f2efe6; }
 .pv-next { margin-top: 0.3em; color: #ffb36b; font-size: 0.95em; }
-.gd-preview.mono .k-quest, .gd-preview.mono .k-kill, .gd-preview.mono .k-wp, .gd-preview.mono .pv-next, .gd-preview.mono .pv-reward, .gd-preview.mono .pv-act, .gd-preview.mono .pv-plan { color: inherit; }
+.gd-preview.mono .k-quest, .gd-preview.mono .k-kill, .gd-preview.mono .k-wp, .gd-preview.mono .pv-next, .gd-preview.mono .pv-reward, .gd-preview.mono .pv-act, .gd-preview.mono .pv-plan, .gd-preview.mono .pv-warn { color: inherit; }
 .warn { color: var(--warn, #e8b04a); font-size: var(--fs-xs); }
 .gd-gemlist { list-style: none; margin: 0.4em 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.3em; }
 .gd-gemlist li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2em 0.7em; padding: 0.35em 0.5em; border-radius: 0.35em; background: var(--surface-2, rgb(128 128 128 / 0.12)); font-size: var(--fs-sm); }

@@ -1,14 +1,15 @@
-// 2026-12-06 章節助手(只 PoE1):設定正規化、host-config、分頁 / 熱鍵、進度狀態、接線與兩語字串。
+// 2026-12-06 章節助手(PoE1;PoE2 同日加入,見「PoE2 路線」):設定正規化、host-config、分頁 / 熱鍵、進度狀態、接線與兩語字串。
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { AppConfig, _roundTripForTest, hostConfigOf } from '../src/web/Config'
 import { defaultGuideConfig, normGuideConfig } from '../src/web/overlay/guide-config'
-import { guidePlanStage, guideStageBanner } from '../src/web/overlay/guide-state'
+import { guidePlan, guidePlanStage, guideProgress, guideStageBanner, isPoe2Guide, setGuideProgress } from '../src/web/overlay/guide-state'
 import { guideAction, guideArea, guideBlock, guideData, guideGemPlan, guideJumpAct, guideJumpStep, guideLevel, guideNextStop, guideOffRoute, guidePointer, guideSteps } from '../src/web/overlay/guide-state'
 import { isTabVisible, resolveSettingsTab } from '../src/web/settings/settings-tabs'
-import type { GuideData } from '../../core/src/campaign/guide'
+import { actName, routeArea, stepText, type GuideData } from '../../core/src/campaign/guide'
+import { hotkeyTable } from '../src/web/settings/hotkey-table'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const read = (p: string) => fs.readFileSync(path.join(root, p), 'utf8')
@@ -30,7 +31,7 @@ describe('設定', () => {
     expect(defaultGuideConfig()).not.toHaveProperty('gems')
     expect(normGuideConfig({ dirHints: false })).toMatchObject({ dirHints: false })
   })
-  it('G2 設定檔往返;host-config 只在 PoE1 開著時 campaignGuide = true', () => {
+  it('G2 設定檔往返;host-config 開著時 campaignGuide = true(2026-12-06 起兩代都是)', () => {
     const raw = JSON.stringify({ campaignGuide: { enabled: true, bandit: 'alira', step: { act: 2, i: 5 } }, hotkeyGuideNext: 'Ctrl + ]' })
     const { config, serialized } = _roundTripForTest(raw)
     expect(config.campaignGuide).toMatchObject({ enabled: true, bandit: 'alira', step: { act: 2, i: 5 } })
@@ -38,14 +39,21 @@ describe('設定', () => {
     const c = { ...config, game: 'poe1' as const }
     expect(hostConfigOf(c).campaignGuide).toBe(true)
     expect(hostConfigOf(c).hotkeyGuideNext).toBe('Ctrl + ]')
-    expect(hostConfigOf({ ...c, game: 'poe2' }).campaignGuide).toBe(false)
+    expect(hostConfigOf({ ...c, game: 'poe2' }).campaignGuide).toBe(true)
     expect(hostConfigOf({ ...c, campaignGuide: { ...c.campaignGuide, enabled: false } }).campaignGuide).toBe(false)
   })
-  it('G3 分頁只在 PoE1;PoE2 指定 guide → 計時器頁', () => {
+  it('G3 分頁與熱鍵兩代都有(2026-12-06 PoE2 加入)', () => {
     expect(isTabVisible('guide', 'poe1')).toBe(true)
-    expect(isTabVisible('guide', 'poe2')).toBe(false)
-    expect(resolveSettingsTab('guide', 'poe1')).toBe('guide')
-    expect(resolveSettingsTab('guide', 'poe2')).toBe('timer')
+    expect(isTabVisible('guide', 'poe2')).toBe(true)
+    expect(resolveSettingsTab('guide', 'poe2')).toBe('guide')
+    for (const game of ['poe1', 'poe2'] as const) {
+      expect(hotkeyTable({ ...AppConfig(), game }, { overlay: true }).some(x => x.id === 'guide'), game).toBe(true)
+    }
+  })
+  it('G4 進度兩代分開存:poe2Step 往返、壞值回 null', () => {
+    expect(normGuideConfig({ step: { act: 2, i: 1 }, poe2Step: { act: 5, i: 3 } })).toMatchObject({ step: { act: 2, i: 1 }, poe2Step: { act: 5, i: 3 } })
+    expect(normGuideConfig({ poe2Step: { act: 0, i: 1 } }).poe2Step).toBeNull()
+    expect(defaultGuideConfig().poe2Step).toBeNull()
   })
 })
 
@@ -133,12 +141,14 @@ describe('進度狀態(真資料)', () => {
     expect(_roundTripForTest(JSON.stringify({ campaignGuide: c.campaignGuide })).config.campaignGuide.plans[0].stages[1].notes[0].text).toBe('買秘能')
     c.campaignGuide = defaultGuideConfig()
   })
-  it('S2 PoE2 / 關閉時不動', () => {
+  it('S2 關閉時不動;載入的是另一代的資料時沒有步驟', () => {
     const c = AppConfig()
     c.campaignGuide.step = null
     c.game = 'poe2'
+    expect(guideSteps.value).toEqual([]) // guideData 還是 PoE1 的
     guideAction('next')
     expect(c.campaignGuide.step).toBeNull()
+    expect(c.campaignGuide.poe2Step).toBeNull()
     c.game = 'poe1'
     c.campaignGuide.enabled = false
     guideAction('next')
@@ -208,5 +218,88 @@ describe('接線與字串', () => {
   it('W3 資料來源授權:exile-leveling MIT 檔在 LICENSES/、NOTICE 有列', () => {
     expect(read('LICENSES/exile-leveling.MIT')).toContain('MIT')
     expect(read('NOTICE.md')).toContain('exile-leveling')
+  })
+})
+
+describe('PoE2 路線(真資料 data/poe2/campaign/guide.json)', () => {
+  const d2 = JSON.parse(read('data/poe2/campaign/guide.json')) as GuideData
+  const d1 = JSON.parse(read('data/poe1/campaign/guide.json')) as GuideData
+
+  it('P1 資料:四章 + 三個間章,區域 / 章名取自 GGPK(繁中都有),每步有文字、步驟區域都查得到', () => {
+    expect(d2.game).toBe('poe2')
+    expect(d2.acts.map(a => a.act)).toEqual([1, 2, 3, 4, 5, 6, 7])
+    expect(actName(d2, 1, 'cmn-Hant')).toBe('第一章')
+    expect(actName(d2, 5, 'cmn-Hant')).toBe('幕間章(卡里市集)')
+    expect(actName(d2, 6, 'en')).toBe('Interlude (The Refuge)')
+    expect(actName(d1, 1, 'cmn-Hant')).toBeNull() // PoE1 用介面字串「第 N 章」
+    for (const a of d2.acts) {
+      for (const s of a.steps) {
+        expect(d2.areas[s.area]?.zh, s.area).toBeTruthy()
+        expect(stepText(d2, s, 'cmn-Hant').length).toBeGreaterThan(1)
+        expect(stepText(d2, s, 'en')).toBe(stepText(d2, s, 'cmn-Hant'))
+      }
+    }
+    expect(d2.areas.G2_1.zh).toBe('瓦斯提里郊區')
+    expect(d2.areas.G4_3_2.zh).toBe('吟謠洞窟')
+    expect(d2.startArea).toBe('G1_1')
+    expect(d2.towns).toContain('G1_town')
+    expect(routeArea(d2, 'G2_3a')).toBe('G2_3')
+    expect(routeArea(d2, 'G4_11_1b')).toBe('G4_11_1a')
+    expect(routeArea(d2, 'G1_2')).toBe('G1_2')
+    // 攻略原文的區域寫法不同的,來源檔已改成 GGPK 寫法
+    const all = d2.acts.flatMap(a => a.steps.flatMap(s => [s.t, ...(s.sub ?? []).map(x => x.zh ?? '')])).join('\n')
+    for (const old of ['瓦西提里', '哈拉尼', '泰坦山谷', '吟遊洞窟', '悉妮寇拉', '庫來亞', '庫阿西亞', '叛逃之路', '斯克瑪']) expect(all).not.toContain(old)
+    expect(d2.acts.some(a => a.steps.some(s => s.warn))).toBe(true)
+  })
+
+  it('P2 進度:跟著區域走、同名區域併成一個、回城鎮不標「不在路線上」、起點 = 新角色;進度與 PoE1 分開', () => {
+    const c = AppConfig()
+    c.game = 'poe2'
+    c.overlayMode = true
+    c.campaignGuide = { ...defaultGuideConfig(), enabled: true, step: { act: 3, i: 4 } }
+    guideData.value = d2
+    expect(isPoe2Guide()).toBe(true)
+    expect(guidePlan.value).toBeNull() // 流派計畫只有 PoE1
+    expect(guidePointer.value).toBe(0)
+    guideArea('G1_2')
+    expect(guideBlock.value[0].step.area).toBe('G1_2')
+    expect(c.campaignGuide.poe2Step).toEqual(guideProgress())
+    expect(c.campaignGuide.step).toEqual({ act: 3, i: 4 }) // PoE1 進度不動
+    guideArea('G1_town')
+    expect(guideOffRoute.value).toBeNull()
+    expect(guideBlock.value[0].step.area).toBe('G1_2')
+    guideArea('G1_3'); guideArea('G1_4'); guideArea('G1_5')
+    guideArea('G1_4') // 回葛瑞爾林(路線第二次經過)
+    const back = guideBlock.value[0]
+    expect(back.step.area).toBe('G1_4')
+    expect(stepText(d2, back.step, 'cmn-Hant')).toContain('黑衣幽魂')
+    guideJumpAct(2)
+    guideArea('G2_3a')
+    expect(guideBlock.value[0].step.area).toBe('G2_3')
+    guideArea('G1_1')
+    expect(c.campaignGuide.poe2Step).toBeNull()
+    expect(guidePointer.value).toBe(0)
+    setGuideProgress({ act: 5, i: 0 })
+    expect(guideBlock.value[0].step.area).toBe('P2_1')
+    c.game = 'poe1'
+    expect(guideProgress()).toEqual({ act: 3, i: 4 })
+    c.campaignGuide = defaultGuideConfig()
+    guideData.value = d1
+  })
+
+  it('P3 接線:小卡章名 / 警告 / PoE2 藏職業列;設定頁 PoE2 藏 PoE1 才有的項目;Client.txt 與熱鍵不再限 PoE1', () => {
+    const card = read('renderer/src/web/overlay/GuideCard.vue')
+    expect(card).toContain('actText(act)')
+    expect(card).toContain('data-warn')
+    expect(card).toContain('v-if="!poe2" class="gd-foot"')
+    const tab = read('renderer/src/web/settings/tabs/Guide.vue')
+    expect(tab).toContain('setGuideProgress(null)')
+    expect(tab).toContain("source_poe2")
+    expect(tab).toMatch(/v-if="!poe2" class="tabs sub-tabs"/)
+    const state = read('renderer/src/web/overlay/guide-state.ts')
+    expect(state).toContain('./data/${game}/campaign/guide.json')
+    expect(read('main/src/main.ts')).not.toMatch(/campaignGuide === true && cfg\.game === 'poe1'/)
+    expect(read('main/src/shortcut-actions.ts')).not.toMatch(/campaignGuide === true && cfg\.game === 'poe1'/)
+    for (const f of ['cmn-Hant', 'en']) expect(JSON.parse(read(`renderer/src/i18n/${f}.json`)).ppz.guide.source_poe2, f).toBeTruthy()
   })
 })

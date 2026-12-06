@@ -128,18 +128,16 @@ export function hotkeyTable (c: HotkeyConfigLike, opts: HotkeyTableOpts): Hotkey
       { kind: 'edit', id: 'timerSkip', label: 'ppz.hk.timer_skip', field: 'hotkeyTimerSkip', needs: 'timerDisplay', optional: true }
     ]
   })
-  // 2026-12-06 章節助手(只 PoE1;main 在章節助手開著時才註冊)
-  if (c.game === 'poe1') {
-    groups.push({
-      id: 'guide',
-      title: 'ppz.hk_group.guide',
-      tab: 'guide',
-      rows: [
-        { kind: 'edit', id: 'guidePrev', label: 'ppz.hk.guide_prev', field: 'hotkeyGuidePrev', needs: 'campaignGuide', optional: true },
-        { kind: 'edit', id: 'guideNext', label: 'ppz.hk.guide_next', field: 'hotkeyGuideNext', needs: 'campaignGuide', optional: true }
-      ]
-    })
-  }
+  // 2026-12-06 章節助手(PoE1 / PoE2;main 在章節助手開著時才註冊)
+  groups.push({
+    id: 'guide',
+    title: 'ppz.hk_group.guide',
+    tab: 'guide',
+    rows: [
+      { kind: 'edit', id: 'guidePrev', label: 'ppz.hk.guide_prev', field: 'hotkeyGuidePrev', needs: 'campaignGuide', optional: true },
+      { kind: 'edit', id: 'guideNext', label: 'ppz.hk.guide_next', field: 'hotkeyGuideNext', needs: 'campaignGuide', optional: true }
+    ]
+  })
   return groups
 }
 

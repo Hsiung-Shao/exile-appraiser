@@ -1,5 +1,5 @@
 /**
- * 章節助手設定(2026-12-06,只 PoE1):`config.campaignGuide`。
+ * 章節助手設定(2026-12-06):`config.campaignGuide`。PoE1 / PoE2 共用一份,只有進度分開(`step` = PoE1、`poe2Step` = PoE2)。
  * 相對路徑匯入(renderer vitest 不載別名)。
  */
 import type { Bandit, StepRef } from '../../../../core/src/campaign/guide'
@@ -39,8 +39,10 @@ export interface CampaignGuideConfig {
   fontSize: number
   /** 小卡位置(overlay 比例;懸浮選單開著時拖曳)。null = 畫面右上 */
   pos: OverlayPos | null
-  /** 目前進度(該章原始步驟序號;換設定不變) */
+  /** 目前進度(該章原始步驟序號;換設定不變)—— PoE1 */
   step: StepRef | null
+  /** PoE2 的進度(2026-12-06;與 PoE1 分開存,切遊戲不互相覆蓋) */
+  poe2Step: StepRef | null
   /** 職業(英文基礎職業名;null = 還不知道) */
   cls: string | null
   /** 從 Client.txt 升級訊息自動判斷職業(關掉 = 只用手動選的) */
@@ -56,7 +58,7 @@ export const GUIDE_FONT_DEFAULT = 16
 export const GUIDE_BANDITS: readonly Bandit[] = ['kill', 'alira', 'kraityn', 'oak']
 
 export function defaultGuideConfig (): CampaignGuideConfig {
-  return { enabled: false, leagueStart: true, bandit: 'kill', library: false, hints: true, rewards: true, colored: true, nextStop: true, dirHints: true, plans: [], activePlan: -1, planShowCurrent: true, charLevel: null, planSeen: null, fontSize: GUIDE_FONT_DEFAULT, pos: null, step: null, cls: null, clsAuto: true, charName: null }
+  return { enabled: false, leagueStart: true, bandit: 'kill', library: false, hints: true, rewards: true, colored: true, nextStop: true, dirHints: true, plans: [], activePlan: -1, planShowCurrent: true, charLevel: null, planSeen: null, fontSize: GUIDE_FONT_DEFAULT, pos: null, step: null, poe2Step: null, cls: null, clsAuto: true, charName: null }
 }
 
 function normStep (v: unknown): StepRef | null {
@@ -91,6 +93,7 @@ export function normGuideConfig (v: unknown): CampaignGuideConfig {
     fontSize: typeof o.fontSize === 'number' && Number.isFinite(o.fontSize) ? Math.min(GUIDE_FONT_MAX, Math.max(GUIDE_FONT_MIN, Math.round(o.fontSize))) : d.fontSize,
     pos: normOverlayPos(o.pos),
     step: normStep(o.step),
+    poe2Step: normStep(o.poe2Step),
     cls: str('cls'),
     clsAuto: bool('clsAuto', d.clsAuto),
     charName: str('charName')

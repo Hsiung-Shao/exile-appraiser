@@ -155,7 +155,7 @@ describe('熱鍵總表', () => {
       ['stashToggle', 'hotkeyStashToggle', null, true],
       ['stashRegion', 'hotkeyStashRegion', null, true]
     ])
-    expect(hotkeyTable(fullConfig('poe2'), { overlay: true }).map(g => g.id)).toEqual(['price', 'menu', 'scan', 'stash', 'regex', 'tools', 'timer'])
+    expect(hotkeyTable(fullConfig('poe2'), { overlay: true }).map(g => g.id)).toEqual(['price', 'menu', 'scan', 'stash', 'regex', 'tools', 'timer', 'guide'])
     // 組旁「到 … ›」:自動辨識組依遊戲連到該功能頁、計時器組連到計時器頁
     expect(hotkeyTable(fullConfig('poe2'), { overlay: true }).find(g => g.id === 'scan')!.tab).toBe('recognition')
     expect(hotkeyTable(fullConfig('poe1'), { overlay: true }).find(g => g.id === 'scan')!.tab).toBe('stash')
@@ -185,7 +185,7 @@ describe('熱鍵總表', () => {
     expect(groups.find(g => g.id === 'stash')!.tab).toBe('stash')
     const fields = rows.flatMap(r => r.kind === 'edit' ? [r.field] : [])
     expect(new Set(fields).size).toBe(fields.length)
-    expect(fields.sort()).toEqual(['hotkey', 'hotkeyLocked', 'hotkeyOcrRegion', 'hotkeyOcrReveal', 'hotkeyPoedb', 'hotkeyRegexQuick', 'hotkeyRuneshapeRegion', 'hotkeyRuneshapeToggle', 'hotkeyTimerPause', 'hotkeyTimerReset', 'hotkeyTimerSkip', 'hotkeyTimerToggle', 'hotkeyTimerUndo', 'hotkeyWiki', 'overlayKey'])
+    expect(fields.sort()).toEqual(['hotkey', 'hotkeyGuideNext', 'hotkeyGuidePrev', 'hotkeyLocked', 'hotkeyOcrRegion', 'hotkeyOcrReveal', 'hotkeyPoedb', 'hotkeyRegexQuick', 'hotkeyRuneshapeRegion', 'hotkeyRuneshapeToggle', 'hotkeyTimerPause', 'hotkeyTimerReset', 'hotkeyTimerSkip', 'hotkeyTimerToggle', 'hotkeyTimerUndo', 'hotkeyWiki', 'overlayKey'])
     // 只列目前遊戲、熱鍵非空的書籤
     expect(rows.filter(r => r.id.startsWith('rxbm:')).map(r => r.id)).toEqual(['rxbm:1'])
   })
@@ -225,7 +225,7 @@ describe('熱鍵總表', () => {
     const { config } = _roundTripForTest(null)
     const rows = hotkeyTable(fullConfig('poe2'), { overlay: true }).flatMap(g => g.rows)
     const edits = rows.flatMap(r => r.kind === 'edit' ? [r] : [])
-    expect(edits.length).toBe(15)
+    expect(edits.length).toBe(17)
     for (const r of edits) {
       const def = (config as unknown as Record<string, unknown>)[r.field]
       expect(typeof def, r.field).toBe('string')

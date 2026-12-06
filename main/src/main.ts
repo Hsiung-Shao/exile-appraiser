@@ -1492,9 +1492,9 @@ if (!skipStartup) app.whenReady().then(() => {
   const syncGameLog = (refreshExes = false): void => {
     gameLogQueue = gameLogQueue.then(async () => {
       const cfg = hostCfg
-      // 計時器自動開始 / 分段,或 2026-12-06 章節助手(只 PoE1)
+      // 計時器自動開始 / 分段,或 2026-12-06 章節助手(PoE1 / PoE2)
       const want = windowMode === 'overlay' && cfg != null &&
-        ((cfg.timerDisplay !== 'off' && cfg.speedrunAutoLog === true) || (cfg.campaignGuide === true && cfg.game === 'poe1'))
+        ((cfg.timerDisplay !== 'off' && cfg.speedrunAutoLog === true) || cfg.campaignGuide === true)
       if (!want || !cfg) {
         clientLogStatus = { path: null, reason: 'off' }
         await gameLog.setTarget(null)

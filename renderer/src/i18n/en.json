@@ -1333,7 +1333,7 @@
       "track": "Currency and item prices from poe.ninja; pinned ones show in the float menu",
       "log": "Kept on this PC only; copy and paste it yourself when reporting a problem",
       "about": "Version, data sources, community and credits",
-      "guide": "Shows what to do in the current zone (PoE1 only)"
+      "guide": "Shows what to do in the current zone"
     },
     "page_hotkeys": {
       "label": "Hotkeys on this page",
@@ -1343,9 +1343,10 @@
     "guide": {
       "transfig_head": "Transfigured gems: get the original gem, then transfigure it at the {font} in the Labyrinth",
       "section": "Campaign guide",
-      "lead": "Switches to the steps for each zone as you enter it: main quests, bosses to kill, passive points and gems to collect. PoE1 in overlay mode only.",
+      "lead": "Switches to the steps for each zone as you enter it: main quests, bosses to kill, passive points and gems to collect. Works in PoE1 and PoE2, overlay mode only.",
       "enabled": "Show campaign guide",
       "source": "Step order comes from the community route exile-leveling (MIT); game names and rewards come from the game data.",
+      "source_poe2": "PoE2 steps come from a player-written Traditional Chinese guide (Chinese only; shown as written in the English UI). Zone and act names come from the game data. No quest rewards, leveling plans or gems.",
       "route": "Route",
       "league_start": "League start route (extra waypoints)",
       "library": "Visit the Library in Act 3",

@@ -38,14 +38,14 @@ describe('buildShortcutActions', () => {
     expect(a.filter(x => x.shortcut === 'Ctrl + Shift + R').map(x => x.action.type)).toEqual(['ocr-reveal'])
   })
   // 2026-12-06 章節助手
-  it('章節助手上一區 / 下一區:只在 PoE1 + overlay + campaignGuide 開著才註冊', () => {
+  it('章節助手上一區 / 下一區:overlay + campaignGuide 開著才註冊(2026-12-06 起兩代都有)', () => {
     const cfg = { ...base, game: 'poe1' as const, campaignGuide: true, hotkeyGuidePrev: 'ctrl+[', hotkeyGuideNext: 'Ctrl + ]' }
     const on = buildShortcutActions(cfg, 'overlay')
     expect(types(on)).toEqual(expect.arrayContaining(['Ctrl + [=guide-prev', 'Ctrl + ]=guide-next']))
     expect(on.find(x => x.action.type === 'guide-next')?.keepModKeys).toBe(false)
+    expect(types(buildShortcutActions({ ...cfg, game: 'poe2' }, 'overlay'))).toEqual(expect.arrayContaining(['Ctrl + [=guide-prev', 'Ctrl + ]=guide-next']))
     for (const a of [
       buildShortcutActions({ ...cfg, campaignGuide: false }, 'overlay'),
-      buildShortcutActions({ ...cfg, game: 'poe2' }, 'overlay'),
       buildShortcutActions(cfg, 'window'),
       buildShortcutActions({ ...cfg, hotkeyGuidePrev: '', hotkeyGuideNext: '' }, 'overlay')
     ]) expect(a.some(x => x.action.type === 'guide-prev' || x.action.type === 'guide-next')).toBe(false)

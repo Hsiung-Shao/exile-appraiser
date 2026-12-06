@@ -40,7 +40,7 @@ export const SETTINGS_TABS: readonly SettingsTabDef[] = [
   { id: 'chat', key: 'ppz.tab_chat', lead: 'ppz.tab_lead.chat', group: 'features', icon: 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z' },
   { id: 'recognition', key: 'ppz.tab_recognition', lead: 'ppz.tab_lead.recognition', group: 'features', poe2Only: true, fallback: 'stash', icon: 'M3 7V5a2 2 0 0 1 2-2h2 M17 3h2a2 2 0 0 1 2 2v2 M21 17v2a2 2 0 0 1-2 2h-2 M7 21H5a2 2 0 0 1-2-2v-2 M7 12h10' },
   { id: 'timer', key: 'ppz.tab_timer', lead: 'ppz.tab_lead.timer', group: 'features', icon: 'M4 14a8 8 0 1 0 16 0a8 8 0 1 0-16 0 M10 2h4 M12 14l3-3' },
-  { id: 'guide', key: 'ppz.tab_guide', lead: 'ppz.tab_lead.guide', group: 'features', poe1Only: true, fallback: 'timer', icon: 'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15 M15 6v15' },
+  { id: 'guide', key: 'ppz.tab_guide', lead: 'ppz.tab_lead.guide', group: 'features', icon: 'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15 M15 6v15' },
   { id: 'regex', key: 'ppz.tab_regex', lead: 'ppz.tab_lead.regex', group: 'tools', icon: 'M17 3v10 M12.67 5.5l8.66 5 M12.67 10.5l8.66-5 M9 17a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v2a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2v-2z' },
   { id: 'dust', key: 'ppz.tab_dust', lead: 'ppz.tab_lead.dust', group: 'tools', fill: true, icon: 'M6 3h12l4 6-10 13L2 9Z M11 3 8 9l4 13 4-13-3-6 M2 9h20' },
   { id: 'track', key: 'ppz.tab_track', lead: 'ppz.tab_lead.track', group: 'tools', fill: true, icon: 'M3 3v18h18 M7 15l4-4 3 3 6-6' },

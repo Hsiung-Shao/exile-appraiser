@@ -1,5 +1,6 @@
 <!--
-  章節助手小卡(2026-12-06,只 PoE1;資料 data/poe1/campaign/guide.json,步驟順序來自 exile-leveling(MIT)、名稱與獎勵來自 GGPK)。
+  章節助手小卡(2026-12-06;資料 data/<遊戲>/campaign/guide.json。PoE1:步驟順序來自 exile-leveling(MIT)、名稱與獎勵來自 GGPK;
+  PoE2:使用者提供的繁中攻略(scripts/poe2-campaign/route.txt)、區域名 / 章名來自 GGPK,沒有任務獎勵 / 流派計畫 / 職業列)。
   - 顯示目前區域塊的步驟(Client.txt 進入區域自動換;guide-state.ts),交付任務的步驟下方列獎勵(天賦點 / 洗點 / 屬性 / 依職業的寶石)。
   - 平常點擊穿透;懸浮選單開著(prop `interactive`)時可拖曳、出現 上一區 / 下一區 / 章節選單。做法同 TimerWidget.vue。
   - 位置 `campaignGuide.pos`(overlay 比例;放開才寫);null = 畫面右上。顯示中寫 `overlayLayers.guide`(30.4 閒置隱藏)、回報 OCR 遮罩(來源 guide)。
@@ -10,13 +11,13 @@
     data-guide="card" :title="interactive ? t('ppz.guide.drag') : undefined"
     @pointerdown="onDown" @pointermove="onMove" @pointerup="onUp" @pointercancel="onUp">
     <div class="gd-head">
-      <span class="gd-act">{{ t('ppz.guide.act', { n: act }) }}</span>
+      <span class="gd-act">{{ actText(act) }}</span>
       <span class="gd-area" data-guide="area">{{ areaName }}</span>
     </div>
     <div v-if="offRoute" class="gd-off" data-guide="off-route">{{ t('ppz.guide.off_route', { area: offRoute }) }}</div>
     <ol class="gd-steps">
       <li v-for="s in rows" :key="`${s.act}-${s.i}`" class="gd-step" :data-step="`${s.act}-${s.i}`">
-        <div class="gd-text" :class="{ move: s.move }"><span v-for="(x, n) in s.parts" :key="n" :class="x.k ? `k-${x.k}` : undefined" :data-kind="x.k">{{ x.k === 'waypoint' ? `【${x.text}】` : x.text }}</span></div>
+        <div class="gd-text" :class="{ move: s.move, warn: s.warn }" :data-warn="s.warn ? '' : undefined"><span v-if="s.warn" class="gd-warn-icon" aria-hidden="true">⚠ </span><span v-for="(x, n) in s.parts" :key="n" :class="x.k ? `k-${x.k}` : undefined" :data-kind="x.k">{{ x.k === 'waypoint' ? `【${x.text}】` : x.text }}</span></div>
         <div v-if="s.reward" class="gd-reward" data-guide="reward">
           <span v-if="s.reward.skill" class="gd-pill gold">{{ t('ppz.guide.skill_points', { n: s.reward.skill }) }}</span>
           <span v-if="s.reward.respec" class="gd-pill">{{ t('ppz.guide.respec_points', { n: s.reward.respec }) }}</span>
@@ -63,7 +64,7 @@
     </div>
     <div v-if="nextChange" class="gd-next-change" data-guide="plan-next">{{ t('ppz.guide.plan.next_change', { where: nextChange }) }}</div>
     <div v-if="nextName" class="gd-next" data-guide="next-stop">{{ t('ppz.guide.next_stop', { area: nextName }) }}</div>
-    <div class="gd-foot">
+    <div v-if="!poe2" class="gd-foot">
       <span data-guide="class">{{ classLine }}</span>
     </div>
     <div v-if="interactive" class="gd-ctrl">
@@ -71,7 +72,7 @@
         @pointerdown.stop @click="guideAction('prev')"><i class="fas fa-chevron-left" aria-hidden="true"></i></button>
       <select class="gd-sel" data-action="guide-act" :aria-label="t('ppz.guide.jump_act')" :value="act" @pointerdown.stop
         @change="guideJumpAct(Number(($event.target as HTMLSelectElement).value))">
-        <option v-for="n in 10" :key="n" :value="n">{{ t('ppz.guide.act', { n }) }}</option>
+        <option v-for="n in actList" :key="n" :value="n">{{ actText(n) }}</option>
       </select>
       <button type="button" class="gd-btn" data-action="guide-next" :aria-label="t('ppz.guide.next')" :title="t('ppz.guide.next')"
         @pointerdown.stop @click="guideAction('next')"><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
@@ -86,8 +87,8 @@ import { AppConfig } from '../Config'
 import { overlayLayers } from './overlay-content'
 import { overlayPlace, overlayPosOf } from './float-menu-geom'
 import { Host } from '../background/IPC'
-import { areaLabel, gemLabel, gemSearchStrings, pickText, questReward, stepKey, stepParts } from '../../../../core/src/campaign/guide'
-import { guideAction, guideActive, guideBlock, guideData, guideGemPlan, guideJumpAct, guideLang, guideNextStop, guideOffRoute, guidePlan, guidePlanStage, guideStageBanner, loadGuideData } from './guide-state'
+import { actName, areaLabel, gemLabel, gemSearchStrings, pickText, questReward, stepKey, stepParts } from '../../../../core/src/campaign/guide'
+import { isPoe2Guide, guideAction, guideActive, guideBlock, guideData, guideGemPlan, guideJumpAct, guideLang, guideNextStop, guideOffRoute, guidePlan, guidePlanStage, guideStageBanner, loadGuideData } from './guide-state'
 import { stageDiff } from '../../../../core/src/campaign/plan'
 
 const props = defineProps<{ interactive: boolean }>()
@@ -100,6 +101,10 @@ watch(active, (on) => { if (on) void loadGuideData() }, { immediate: true })
 const lang = computed(() => guideLang())
 const block = computed(() => guideBlock.value)
 const act = computed(() => block.value[0]?.act ?? 1)
+const poe2 = computed(() => guideData.value != null && isPoe2Guide())
+/** 章名:資料有 GGPK 章名(PoE2)就用,否則「第 N 章」 */
+const actText = (n: number) => actName(guideData.value, n, lang.value) ?? t('ppz.guide.act', { n })
+const actList = computed(() => guideData.value?.acts.map(a => a.act) ?? [])
 const areaName = computed(() => {
   const g = guideData.value
   const a = block.value[0]?.step.area
@@ -110,7 +115,7 @@ const nextName = computed(() => {
   const n = guideNextStop.value
   if (!g || !n || !config.campaignGuide.nextStop) return ''
   const name = areaLabel(g, n.area, lang.value)
-  return n.act !== act.value ? `${t('ppz.guide.act', { n: n.act })} ${name}` : name
+  return n.act !== act.value ? `${actText(n.act)} ${name}` : name
 })
 const offRoute = computed(() => {
   const g = guideData.value
@@ -137,6 +142,7 @@ const rows = computed(() => {
       i: s.i,
       parts: stepParts(g, s.step, lang.value),
       move: s.step.t.startsWith('➞') || s.step.t === '{waypoint}' || s.step.t === '{logout}',
+      warn: s.step.warn === true,
       reward,
       hasItems: !!(s.step.q && g.quests[s.step.q.id]?.offers),
       gems,
@@ -190,7 +196,7 @@ const nextChange = computed(() => {
   const parts: string[] = []
   if (s.at.area) {
     const a = g.acts.find(x => x.steps.some(y => y.area === s.at.area))
-    parts.push(`${a ? t('ppz.guide.act', { n: a.act }) + ' ' : ''}${areaLabel(g, s.at.area, lang.value)}`)
+    parts.push(`${a ? actText(a.act) + ' ' : ''}${areaLabel(g, s.at.area, lang.value)}`)
   }
   if (s.at.level != null) parts.push(t('ppz.guide.plan.lv', { n: s.at.level }))
   return [parts.join(' · '), s.title].filter(Boolean).join(t('ppz.guide.sep'))
@@ -314,6 +320,7 @@ onUnmounted(() => {
 .gd-step { padding: 0.16em 0; }
 .gd-step + .gd-step { border-top: 1px solid rgb(255 255 255 / 0.06); }
 .gd-text.move { color: #c9d6e8; }
+.gd-text.warn { color: #ffb35c; }
 /* 2026-12-06 分色(參考 PoeAreaHint 的分層):要殺的紅、要拿的綠、傳送點藍(加【】)、任務金、區域淡紫、下一站橘;.mono = 單色 */
 .gd-text .k-kill { color: #ff8f80; }
 .gd-text .k-item { color: #9be39b; }
