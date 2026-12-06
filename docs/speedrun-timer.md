@@ -53,6 +53,8 @@
 - **章節自動分段預設開啟**(使用者 2026-11-18 裁定,推翻 11-10 的預設關;起因是使用者跑 3.30 劇情時開關沒開、過章節不分段)。只在跑著時才分段,不會自己開始計時;開著就會監看 Client.txt(仍需 overlay + 計時器不是關閉 + 遊戲附著)。
   舊設定檔(`configVersion` < 2)存的 `autoSplit: false` 是舊預設 → 載入時兩代各打開一次,`configVersion` 寫成 2,之後使用者關掉的照記住(`Config.ts` `applyLoaded`,測試 `renderer/test/speedrun-config.test.ts`)。
 - 設定頁可改名(直接改,不重設進行中的計時)、改觸發區域(內建城鎮 / 只能手動 / 自訂 id)、增刪、排序、還原內建。段數或任一段區域改了 → PB 與金段清空並提示(`replaceSplits`);**調順序一律清空**(兩段區域相同時互換也會錯位)。計時中改結構會重設進行中的計時,設定頁顯示提示。
+- **觸發區域選單與「目前」(2026-12-06 使用者選定)**:下拉選單列出兩代全部劇情區域,依章節分組(`core/src/speedrun/areas.ts`,由 `node scripts/sync-speedrun-areas.mjs --poe1-en … --poe1-zh … --poe2-en … [--poe2-zh …]` 從 RePoE 的 `world_areas.json` 產生,不手改;PoE1 3.30.0.6 中英、PoE2 只有英文 + 8 個城鎮的繁中,其他 PoE2 區域在繁中介面顯示英文);不在清單的 id 仍走「自訂區域 id…」。
+  每段右側「目前」= 把觸發區域設成最後一次從 Client.txt 讀到的進入區域(`timer-state.ts` `lastAreas`,每個遊戲一個,只在記憶體;基塔弗訊息轉成的城鎮事件不算)。只有監看 Client.txt 時才讀得到(開了自動開始或自動分段 + overlay + 遊戲附著),沒有時按鈕停用、清單上方一句說明;瀏覽器預覽開的設定頁讀不到遊戲裡的區域。改區域照舊走 `replaceSplits`(PB / 金段作廢)。
 - 設定檔壞值由 `normRoute` 收斂:路線壞 → 內建;pb / golds 長度或值不對 → 清空。
 
 ## Client.txt(`main/src/game-log.ts`,移植 APT GameLogWatcher,MIT)

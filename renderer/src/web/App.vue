@@ -566,7 +566,7 @@ export default defineComponent({
         // 2026-11-09:計時器熱鍵(不搶焦點)
         unsubscribers.push(Host.onTimerAction(timerAction))
         // 2026-11-10 speedrun:Client.txt 進入區域 → 自動開始 / 分段
-        unsubscribers.push(Host.onGameArea((e) => { timerArea(e.area) }))
+        unsubscribers.push(Host.onGameArea((e) => { timerArea(e.area, e.level) }))
         // 第 33 步:快速面板熱鍵(main 已讓 overlay 取得焦點)→ 收起查價面板 / 設定,開面板
         unsubscribers.push(Host.onRegexQuickOpen(() => {
           floatMenuOpen.value = false

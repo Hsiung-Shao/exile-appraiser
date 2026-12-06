@@ -118,8 +118,15 @@ export function timerAction (a: TimerAction): void {
   }
 }
 
+/**
+ * 2026-12-06 設定 > 計時器「用目前區域」:每個遊戲最後一次從 Client.txt 讀到的進入區域(只在記憶體;
+ * 有監看 Client.txt 時才有 = 開了自動開始 / 自動分段)。基塔弗訊息轉成的城鎮事件(level 0)不是真的進入,不記。
+ */
+export const lastAreas = reactive<Record<string, string>>({})
+
 /** Client.txt 進入區域 → 自動開始 / 自動分段 */
-export function timerArea (area: string): void {
+export function timerArea (area: string, level?: number): void {
+  if (level !== 0) lastAreas[AppConfig().game] = area
   if (AppConfig().timerMode !== 'speedrun') return
   const run = appRun.value
   // 切窗暫停中(常在讀圖時切出去)進了目標區:照樣分段,分完仍暫停

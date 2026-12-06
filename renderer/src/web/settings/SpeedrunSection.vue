@@ -41,18 +41,23 @@
         {{ t('ppz.timer.attempts') }} <b class="num">{{ route.attempts }}</b>
       </span>
     </div>
+    <p class="note sr-here" data-setting="speedrun-current-area">{{ hereText }}</p>
     <ol class="sr-list" data-setting="speedrun-splits">
       <li v-for="(s, i) in route.splits" :key="i" class="sr-item">
         <input v-model="s.name" class="input sm sr-name" maxlength="40" :aria-label="t('ppz.timer.split_name')" :data-setting="`split-name-${i}`" spellcheck="false">
         <select class="select sm sr-area" :value="areaChoice(s.area)" :aria-label="t('ppz.timer.split_area')" :data-setting="`split-area-${i}`"
           @change="onAreaChoice(i, ($event.target as HTMLSelectElement).value)">
-          <option v-for="a in towns" :key="a.area" :value="a.area">{{ townLabel(a) }}</option>
+          <optgroup v-for="g in areaGroups" :key="g.group" :label="groupLabel(g.group)">
+            <option v-for="a in g.areas" :key="a.area" :value="a.area">{{ areaLabel(a) }}</option>
+          </optgroup>
           <option value="__manual">{{ t('ppz.timer.manual_only') }}</option>
           <option value="__custom">{{ t('ppz.timer.custom_area') }}</option>
         </select>
         <input v-if="areaChoice(s.area) === '__custom' || customOpen === i" class="input sm num sr-custom" :value="s.area ?? ''" spellcheck="false"
           :data-setting="`split-custom-${i}`" @change="setArea(i, ($event.target as HTMLInputElement).value.trim() || null)">
         <span class="sr-btns">
+          <button class="btn ghost sm" :disabled="!lastArea || lastArea === s.area" :title="useHereTitle" :aria-label="t('ppz.timer.use_current_area')"
+            :data-action="`split-use-current-${i}`" @click="useCurrent(i)">{{ t('ppz.timer.use_current_short') }}</button>
           <button class="btn ghost sm" :disabled="i === 0" :aria-label="t('ppz.timer.move_up')" :title="t('ppz.timer.move_up')" @click="move(i, -1)">↑</button>
           <button class="btn ghost sm" :disabled="i === route.splits.length - 1" :aria-label="t('ppz.timer.move_down')" :title="t('ppz.timer.move_down')" @click="move(i, 1)">↓</button>
           <button class="btn ghost sm" :disabled="route.splits.length <= 1" :aria-label="t('ppz.timer.remove')" :title="t('ppz.timer.remove')" @click="remove(i)">✕</button>
@@ -82,17 +87,51 @@ import { useI18n } from 'vue-i18n'
 import type { ClientLogStatus } from '@ipc/types'
 import { AppConfig, hostConfigSettled } from '@/web/Config'
 import { Host } from '@/web/background/IPC'
-import { PRESET_TOWN_AREAS, presetRoute, replaceSplits, type SplitDef } from '../../../../core/src/speedrun/routes'
+import { presetRoute, replaceSplits, type SplitDef } from '../../../../core/src/speedrun/routes'
+import { CAMPAIGN_AREAS, type CampaignArea, type CampaignAreaGroup } from '../../../../core/src/speedrun/areas'
 import { formatRunTime, sumOfBest } from '../../../../core/src/speedrun/run'
-import { appRun } from '@/web/overlay/timer-state'
+import { appRun, lastAreas } from '@/web/overlay/timer-state'
 import SpeedrunHistory from './SpeedrunHistory.vue'
 
 const { t, locale } = useI18n()
 const config = AppConfig()
 const route = computed(() => config.speedrun[config.game])
-const towns = computed(() => PRESET_TOWN_AREAS[config.game])
+// 2026-12-06 觸發區域選單 = 全部劇情區域(core/src/speedrun/areas.ts,依章節分組);PoE2 沒有繁中名的區域顯示英文
+const areas = computed(() => CAMPAIGN_AREAS[config.game])
+const areaById = computed(() => new Map(areas.value.map(a => [a.area, a])))
+const areaGroups = computed(() => {
+  const out: Array<{ group: CampaignAreaGroup, areas: CampaignArea[] }> = []
+  for (const a of areas.value) {
+    const last = out[out.length - 1]
+    if (last?.group === a.group) last.areas.push(a)
+    else out.push({ group: a.group, areas: [a] })
+  }
+  return out
+})
 const isEn = computed(() => String(locale.value) === 'en')
-const townLabel = (a: { area: string, zh: string, en: string }) => `${isEn.value ? a.en : a.zh}(${a.area})`
+const areaName = (a: CampaignArea) => isEn.value ? a.en : (a.zh ?? a.en)
+const areaLabel = (a: CampaignArea) => `${areaName(a)}${a.town ? ` · ${t('ppz.timer.area_town')}` : ''}(${a.area})`
+function groupLabel (g: CampaignAreaGroup): string {
+  if (g === 'end') return t('ppz.timer.area_group_end')
+  const n = Number(g.slice(1))
+  return t(g[0] === 'i' ? 'ppz.timer.area_group_interlude' : 'ppz.timer.area_group_act', { n })
+}
+/** 最後一次從 Client.txt 讀到的進入區域(目前遊戲) */
+const lastArea = computed(() => lastAreas[config.game] ?? null)
+const lastAreaText = computed(() => {
+  const id = lastArea.value
+  if (!id) return ''
+  const a = areaById.value.get(id)
+  return a ? `${areaName(a)}(${id})` : id
+})
+const hereText = computed(() => lastArea.value ? t('ppz.timer.current_area', { area: lastAreaText.value }) : t('ppz.timer.current_area_none'))
+const useHereTitle = computed(() => lastArea.value ? t('ppz.timer.use_current_area_to', { area: lastAreaText.value }) : t('ppz.timer.current_area_none'))
+function useCurrent (i: number) {
+  const id = lastArea.value
+  if (!id) return
+  customOpen.value = null
+  setArea(i, id)
+}
 const rowChoices = Array.from({ length: 20 }, (_, i) => i + 1)
 
 const pbText = computed(() => { const pb = route.value.pb; const v = pb?.[pb.length - 1]; return v == null ? '—' : formatRunTime(v) })
@@ -117,7 +156,7 @@ function setSplits (splits: SplitDef[], keepRecords = true) {
 const copy = () => route.value.splits.map(s => ({ ...s }))
 function areaChoice (area: string | null): string {
   if (area == null) return '__manual'
-  return towns.value.some(a => a.area === area) ? area : '__custom'
+  return areaById.value.has(area) ? area : '__custom'
 }
 function setArea (i: number, area: string | null) {
   const s = copy()
@@ -203,5 +242,6 @@ watch(() => [config.clientLogPath, route.value.autoStart, route.value.autoSplit,
 .sr-area { flex: 1 1 12em; min-width: 8em; }
 .sr-custom { flex: 1 1 8em; min-width: 6em; }
 .sr-btns { display: flex; gap: 0.2em; }
+.sr-here { margin: 0; font-size: var(--fs-xs); color: var(--ink-2); }
 .num { font-family: ui-monospace, Consolas, monospace; font-variant-numeric: tabular-nums; }
 </style>
