@@ -1,0 +1,293 @@
+<!--
+  設定 › 章節助手 › 拓荒流派計畫(2026-12-06,使用者要求:實況主自己在設定(Electron 或瀏覽器預覽)編「哪裡換哪些技能 + 備註」,
+  再用分享碼 / 匯出檔給觀眾)。不依賴 PoB:技能從遊戲資料的寶石清單挑。
+  資料模型與分享碼:core/src/campaign/plan.ts;存在 config.campaignGuide.plans / activePlan。
+-->
+<template>
+  <section class="card plan" data-setting="guide-plan">
+    <span class="label">{{ t('ppz.guide.plan.section') }}</span>
+    <p class="lead">{{ t('ppz.guide.plan.lead') }}</p>
+
+    <div class="row">
+      <select class="select sm" data-setting="guide-plan-active" :value="g.activePlan" @change="g.activePlan = Number(($event.target as HTMLSelectElement).value)">
+        <option :value="-1">{{ t('ppz.guide.plan.none') }}</option>
+        <option v-for="(p, i) in g.plans" :key="i" :value="i">{{ p.name }}{{ p.author ? ` — ${p.author}` : '' }}</option>
+      </select>
+      <button class="btn sm" data-action="plan-new" :disabled="g.plans.length >= LIMITS.plans" @click="addPlan()">{{ t('ppz.guide.plan.new') }}</button>
+      <template v-if="plan">
+        <button class="btn sm" data-action="plan-dup" :disabled="g.plans.length >= LIMITS.plans" @click="dupPlan">{{ t('ppz.guide.plan.duplicate') }}</button>
+        <button class="btn sm" data-action="plan-delete" @click="delPlan">{{ confirmDel ? t('ppz.guide.plan.delete_confirm', { name: plan.name }) : t('ppz.guide.plan.delete') }}</button>
+      </template>
+    </div>
+
+    <!-- 匯入 / 匯出 -->
+    <div class="io">
+      <textarea v-model="code" class="input code" rows="2" spellcheck="false" :placeholder="t('ppz.guide.plan.paste')" data-setting="guide-plan-code"></textarea>
+      <div class="row">
+        <button class="btn sm" data-action="plan-import" :disabled="!code.trim() || g.plans.length >= LIMITS.plans" @click="importText(code)">{{ t('ppz.guide.plan.import') }}</button>
+        <label class="btn sm file">{{ t('ppz.guide.plan.import_file') }}
+          <input type="file" accept=".json,.txt,application/json,text/plain" data-action="plan-import-file" @change="onFile">
+        </label>
+        <template v-if="plan">
+          <button class="btn sm" data-action="plan-copy-code" @click="copyCode">{{ copied ? t('ppz.guide.gem_copied') : t('ppz.guide.plan.copy_code') }}</button>
+          <button class="btn sm" data-action="plan-save-file" @click="saveFile">{{ t('ppz.guide.plan.save_file') }}</button>
+        </template>
+      </div>
+      <span v-if="msg" :class="msgWarn ? 'warn' : 'note'" data-guide="plan-msg">{{ msg }}</span>
+    </div>
+
+    <template v-if="plan">
+      <div class="row meta">
+        <input v-model="plan.name" class="input sm" :maxlength="LIMITS.name" :placeholder="t('ppz.guide.plan.name')" data-setting="plan-name">
+        <input v-model="plan.author" class="input sm" :maxlength="LIMITS.author" :placeholder="t('ppz.guide.plan.author')" data-setting="plan-author">
+        <select class="select sm" :value="plan.cls ?? ''" data-setting="plan-class" @change="plan.cls = ($event.target as HTMLSelectElement).value || null">
+          <option value="">{{ t('ppz.guide.plan.any_class') }}</option>
+          <option v-for="c in classes" :key="c.id" :value="c.id">{{ c.name }}</option>
+        </select>
+      </div>
+
+      <datalist :id="listId">
+        <option v-for="o in gemOptions" :key="o.key" :value="o.label" />
+      </datalist>
+
+      <ol class="stages">
+        <li v-for="(s, si) in plan.stages" :key="s.id" class="stage" :data-stage="s.id">
+          <div class="st-head">
+            <span class="st-no">{{ si + 1 }}</span>
+            <input v-model="s.title" class="input sm grow" :maxlength="LIMITS.title" :placeholder="t('ppz.guide.plan.stage_title')" data-setting="stage-title">
+            <button class="icon" :disabled="si === 0" :aria-label="t('ppz.guide.plan.up')" @click="move(si, -1)"><i class="fas fa-arrow-up" aria-hidden="true"></i></button>
+            <button class="icon" :disabled="si === plan.stages.length - 1" :aria-label="t('ppz.guide.plan.down')" @click="move(si, 1)"><i class="fas fa-arrow-down" aria-hidden="true"></i></button>
+            <button class="icon" data-action="stage-delete" :aria-label="t('ppz.guide.plan.delete_stage')" @click="plan.stages.splice(si, 1)"><i class="fas fa-times" aria-hidden="true"></i></button>
+          </div>
+          <!-- 觸發點:區域(章 → 區域)+ 等級;兩者都設 = 都達到才換 -->
+          <div class="row trig">
+            <span class="k">{{ t('ppz.guide.plan.when') }}</span>
+            <select class="select sm" :value="actOf(s.at.area)" data-setting="stage-act" @change="setAct(s, Number(($event.target as HTMLSelectElement).value))">
+              <option :value="0">{{ t('ppz.guide.plan.any_area') }}</option>
+              <option v-for="n in 10" :key="n" :value="n">{{ t('ppz.guide.act', { n }) }}</option>
+            </select>
+            <select v-if="s.at.area" class="select sm" :value="s.at.area" data-setting="stage-area" @change="s.at.area = ($event.target as HTMLSelectElement).value">
+              <option v-for="a in areasOf(actOf(s.at.area))" :key="a.id" :value="a.id">{{ a.name }}</option>
+            </select>
+            <label class="lv">{{ t('ppz.guide.plan.level') }}
+              <input class="input sm num" type="number" min="1" max="100" :value="s.at.level ?? ''" :placeholder="t('ppz.guide.plan.any')" data-setting="stage-level"
+                @change="setLevel(s, ($event.target as HTMLInputElement).value)">
+            </label>
+          </div>
+          <!-- 技能連結 -->
+          <div v-for="(l, li) in s.links" :key="li" class="link" data-plan="link">
+            <input v-model="l.label" class="input sm lbl" :maxlength="LIMITS.label" :placeholder="t('ppz.guide.plan.link_label')">
+            <span v-for="(k, gi) in l.gems" :key="k" class="gp-chip" :class="{ main: gi === 0 }">{{ gemName(k) }}
+              <button :aria-label="t('ppz.guide.plan.remove_gem')" @click="l.gems.splice(gi, 1)">×</button></span>
+            <input v-if="l.gems.length < LIMITS.gems" class="input sm add" :list="listId" :placeholder="t('ppz.guide.plan.add_gem')" data-setting="link-add-gem"
+              @change="addGem(l, $event)">
+            <button class="icon" :aria-label="t('ppz.guide.plan.delete_link')" @click="s.links.splice(li, 1)"><i class="fas fa-times" aria-hidden="true"></i></button>
+          </div>
+          <!-- 備註 -->
+          <div v-for="(n, ni) in s.notes" :key="'n' + ni" class="note-row">
+            <input v-model="n.text" class="input sm grow" :maxlength="LIMITS.note" :placeholder="t('ppz.guide.plan.note')" data-setting="stage-note">
+            <label class="chk"><input v-model="n.warn" type="checkbox"><span>{{ t('ppz.guide.plan.warn') }}</span></label>
+            <button class="icon" :aria-label="t('ppz.guide.plan.delete_note')" @click="s.notes.splice(ni, 1)"><i class="fas fa-times" aria-hidden="true"></i></button>
+          </div>
+          <div class="row adds">
+            <button class="btn sm" data-action="link-add" :disabled="s.links.length >= LIMITS.links" @click="s.links.push({ gems: [], label: '' })">+ {{ t('ppz.guide.plan.link') }}</button>
+            <button class="btn sm" data-action="note-add" :disabled="s.notes.length >= LIMITS.notes" @click="s.notes.push({ text: '', warn: false })">+ {{ t('ppz.guide.plan.note') }}</button>
+          </div>
+        </li>
+      </ol>
+      <div class="row">
+        <button class="btn sm" data-action="stage-add" :disabled="plan.stages.length >= LIMITS.stages" @click="addStage">+ {{ t('ppz.guide.plan.stage') }}</button>
+        <button v-if="plan.stages.length > 1" class="btn sm" data-action="stage-sort" @click="sortByTrigger">{{ t('ppz.guide.plan.sort') }}</button>
+      </div>
+      <p class="note">{{ t('ppz.guide.plan.order_note') }}</p>
+    </template>
+  </section>
+</template>
+
+<script setup lang="ts">
+import { computed, shallowRef } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { AppConfig } from '@/web/Config'
+import { guideData, guideLang, guideSteps } from '@/web/overlay/guide-state'
+import { areaLabel, gemLabel, pickText } from '../../../../core/src/campaign/guide'
+import {
+  decodePlan, emptyPlan, encodePlan, normPlan, planFileText, sortStages, PLAN_LIMITS, type LevelingPlan, type PlanLink, type PlanStage
+} from '../../../../core/src/campaign/plan'
+
+const { t } = useI18n()
+const config = AppConfig()
+const g = computed(() => config.campaignGuide)
+const plan = computed<LevelingPlan | null>(() => g.value.plans[g.value.activePlan] ?? null)
+const LIMITS = PLAN_LIMITS
+const listId = 'guide-plan-gems'
+
+const classes = computed(() => {
+  const d = guideData.value
+  return d ? Object.keys(d.classes).map(id => ({ id, name: pickText(d.classes[id], guideLang()) })) : []
+})
+
+// 寶石選單:「繁中 / 英文」一起列,打哪一種都找得到
+const gemOptions = computed(() => {
+  const d = guideData.value
+  if (!d) return []
+  return Object.entries(d.gems).map(([key, v]) => ({ key, label: v.zh && v.zh !== v.en ? `${v.zh} / ${v.en}` : v.en }))
+    .sort((a, b) => a.label.localeCompare(b.label))
+})
+const gemByText = computed(() => {
+  const d = guideData.value
+  const m = new Map<string, string>()
+  if (!d) return m
+  for (const o of gemOptions.value) m.set(o.label.toLowerCase(), o.key)
+  for (const [key, v] of Object.entries(d.gems)) {
+    if (v.zh && !m.has(v.zh.toLowerCase())) m.set(v.zh.toLowerCase(), key)
+    if (!m.has(v.en.toLowerCase())) m.set(v.en.toLowerCase(), key)
+  }
+  return m
+})
+const gemName = (k: string) => guideData.value ? gemLabel(guideData.value, k, guideLang()) : k
+function addGem (l: PlanLink, e: Event) {
+  const input = e.target as HTMLInputElement
+  const key = gemByText.value.get(input.value.trim().toLowerCase())
+  if (!key) return
+  if (!l.gems.includes(key) && l.gems.length < LIMITS.gems) l.gems.push(key)
+  input.value = ''
+}
+
+// 區域:每章依路線順序列出(不重複)
+const actAreas = computed(() => {
+  const d = guideData.value
+  const out = new Map<number, Array<{ id: string, name: string }>>()
+  if (!d) return out
+  for (const a of d.acts) {
+    const seen = new Set<string>()
+    out.set(a.act, a.steps.filter(s => !seen.has(s.area) && seen.add(s.area)).map(s => ({ id: s.area, name: areaLabel(d, s.area, guideLang()) })))
+  }
+  return out
+})
+const areasOf = (act: number) => actAreas.value.get(act) ?? []
+function actOf (area: string | null): number {
+  if (!area) return 0
+  for (const [act, list] of actAreas.value) if (list.some(a => a.id === area)) return act
+  return 0
+}
+function setAct (s: PlanStage, act: number) {
+  s.at.area = act ? areasOf(act)[0]?.id ?? null : null
+}
+function setLevel (s: PlanStage, v: string) {
+  const n = Number(v)
+  s.at.level = v.trim() && Number.isInteger(n) && n >= 1 && n <= 100 ? n : null
+}
+
+const newId = () => Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 6)
+function addPlan (p?: LevelingPlan) {
+  if (g.value.plans.length >= LIMITS.plans) return
+  g.value.plans.push(p ?? emptyPlan(t('ppz.guide.plan.default_name', { n: g.value.plans.length + 1 })))
+  g.value.activePlan = g.value.plans.length - 1
+}
+function dupPlan () {
+  if (!plan.value) return
+  const copy = normPlan(JSON.parse(JSON.stringify(plan.value)))!
+  copy.name = `${copy.name} (2)`.slice(0, LIMITS.name)
+  addPlan(copy)
+}
+// 刪除按兩次(第一次按鈕變「確定刪除?」,3 秒內再按才刪;overlay 裡不用 window.confirm)
+const confirmDel = shallowRef(false)
+let delTimer: ReturnType<typeof setTimeout> | undefined
+function delPlan () {
+  if (!plan.value) return
+  if (!confirmDel.value) {
+    confirmDel.value = true
+    clearTimeout(delTimer)
+    delTimer = setTimeout(() => { confirmDel.value = false }, 3000)
+    return
+  }
+  confirmDel.value = false
+  g.value.plans.splice(g.value.activePlan, 1)
+  g.value.activePlan = -1
+}
+function addStage () {
+  const p = plan.value
+  if (!p) return
+  // 新階段先複製上一階段的連結(通常只換一兩顆)
+  const prev = p.stages[p.stages.length - 1]
+  p.stages.push({ id: newId(), title: '', at: { area: null, level: null }, links: prev ? prev.links.map(l => ({ gems: [...l.gems], label: l.label })) : [{ gems: [], label: '' }], notes: [] })
+}
+function move (i: number, d: number) {
+  const st = plan.value?.stages
+  if (!st) return
+  const [x] = st.splice(i, 1)
+  st.splice(i + d, 0, x)
+}
+function sortByTrigger () {
+  const p = plan.value
+  if (p) p.stages = sortStages(p, guideSteps.value)
+}
+
+// ---- 匯入 / 匯出 ----
+const code = shallowRef('')
+const msg = shallowRef('')
+const msgWarn = shallowRef(false)
+const copied = shallowRef(false)
+function say (text: string, warn = false) { msg.value = text; msgWarn.value = warn }
+async function importText (text: string) {
+  const p = await decodePlan(text)
+  if (!p) { say(t('ppz.guide.plan.bad_code'), true); return }
+  addPlan(p)
+  code.value = ''
+  say(t('ppz.guide.plan.imported', { name: p.name, n: p.stages.length }))
+  console.log(`[guide] 匯入流派計畫「${p.name}」${p.stages.length} 階段`)
+}
+async function onFile (e: Event) {
+  const input = e.target as HTMLInputElement
+  const f = input.files?.[0]
+  input.value = ''
+  if (!f) return
+  if (f.size > 256 * 1024) { say(t('ppz.guide.plan.bad_code'), true); return }
+  await importText(await f.text())
+}
+async function copyCode () {
+  if (!plan.value) return
+  try {
+    await navigator.clipboard.writeText(await encodePlan(plan.value))
+    copied.value = true
+    setTimeout(() => { copied.value = false }, 1500)
+  } catch (err) { console.warn('[guide] 複製分享碼失敗', err) }
+}
+function saveFile () {
+  if (!plan.value) return
+  const url = URL.createObjectURL(new Blob([planFileText(plan.value)], { type: 'application/json' }))
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `${plan.value.name.replace(/[\\/:*?"<>|]+/g, '_') || 'plan'}.eaplan.json`
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(url), 5000)
+}
+</script>
+
+<style scoped>
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4em; margin: 0.3em 0; }
+.io { margin: 0.4em 0; }
+.code { width: 100%; font-family: monospace; font-size: 0.85em; resize: vertical; }
+.file { position: relative; overflow: hidden; cursor: pointer; }
+.file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.meta .input { width: 12em; }
+.stages { list-style: none; margin: 0.5em 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.5em; }
+.stage { border: 1px solid var(--line, rgb(128 128 128 / 0.3)); border-radius: 0.4em; padding: 0.4em 0.5em; }
+.st-head { display: flex; align-items: center; gap: 0.35em; }
+.st-no { min-width: 1.6em; text-align: center; color: var(--gold); font-weight: 600; }
+.grow { flex: 1; min-width: 6em; }
+.k { opacity: 0.75; }
+.lv { display: flex; align-items: center; gap: 0.3em; }
+.num { width: 4.5em; }
+.link, .note-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3em; margin: 0.25em 0 0 2em; }
+.lbl { width: 7em; }
+.add { width: 12em; }
+.gp-chip { display: inline-flex; align-items: center; gap: 0.2em; padding: 0 0.2em 0 0.45em; border-radius: 0.3em; background: var(--surface-3, rgb(128 128 128 / 0.2)); }
+.gp-chip.main { outline: 1px solid var(--gold); }
+.gp-chip button { padding: 0 0.25em; opacity: 0.7; }
+.icon { width: 1.8em; height: 1.8em; border-radius: 0.3em; opacity: 0.75; }
+.icon:hover:not(:disabled) { opacity: 1; background: rgb(128 128 128 / 0.2); }
+.icon:disabled { opacity: 0.25; }
+.adds { margin-left: 2em; }
+.warn { color: var(--warn, #e8b04a); }
+</style>

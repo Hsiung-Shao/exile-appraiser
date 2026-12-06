@@ -35,6 +35,7 @@
           <div class="ctl col">
             <label class="chk"><input v-model="g.rewards" type="checkbox" data-setting="guide-rewards"><span>{{ t('ppz.guide.rewards') }}</span></label>
             <label class="chk"><input v-model="g.nextStop" type="checkbox" data-setting="guide-next-stop"><span>{{ t('ppz.guide.show_next_stop') }}</span></label>
+            <label class="chk"><input v-model="g.planShowCurrent" type="checkbox" data-setting="guide-plan-current"><span>{{ t('ppz.guide.plan.show_current') }}</span></label>
             <label class="chk"><input v-model="g.colored" type="checkbox" data-setting="guide-colored"><span>{{ t('ppz.guide.colored') }}</span></label>
             <label class="font-row">{{ t('ppz.guide.font_size') }}
               <input v-model.number="g.fontSize" type="range" :min="FONT_MIN" :max="FONT_MAX" step="1" data-setting="guide-font-size">
@@ -84,6 +85,7 @@
         </p>
       </template>
     </section>
+    <guide-plan-editor v-if="g.enabled" />
   </template>
 </template>
 
@@ -93,13 +95,14 @@ import { useI18n } from 'vue-i18n'
 import { AppConfig } from '@/web/Config'
 import OverlayGate from '../OverlayGate.vue'
 import PageHotkeys from '../PageHotkeys.vue'
+import GuidePlanEditor from '../GuidePlanEditor.vue'
 import { jumpToTab } from '../tabState'
 import { GUIDE_BANDITS, GUIDE_FONT_MAX, GUIDE_FONT_MIN } from '@/web/overlay/guide-config'
 import { guideBlock, guideData, guideGemPlan, guideLang, importPobCode, loadGuideData } from '@/web/overlay/guide-state'
 import { areaLabel, gemLabel, pickText } from '../../../../../core/src/campaign/guide'
 
 export default defineComponent({
-  components: { OverlayGate, PageHotkeys },
+  components: { OverlayGate, PageHotkeys, GuidePlanEditor },
   setup () {
     const { t } = useI18n()
     const config = AppConfig()

@@ -6,12 +6,13 @@
  * - 進入「絕望岩灘」(`1_1_1`)= 新角色 → 進度回第 1 步、自動判斷的職業清掉(等第一次升級再判斷)。
  * 資料第一次開啟才載入,之後常駐。不送任何輸入。
  */
-import { computed, shallowRef } from 'vue'
+import { computed, shallowRef, watch } from 'vue'
 import { AppConfig } from '../Config'
 import {
   blockEnd, blockStart, classOf, flattenGuide, gemPlan, indexOfRef, locate, nextBlock, nextStop, parsePobXml, pobCodeBytes, prevBlock, NEW_CHARACTER_AREA,
   type FlatStep, type GuideData, type GuideLang
 } from '../../../../core/src/campaign/guide'
+import { allPlanGems, currentStage, nextStage, type LevelingPlan } from '../../../../core/src/campaign/plan'
 
 export const guideData = shallowRef<GuideData | null>(null)
 /** 最近一次進入的區域不在路線附近(區域 id;null = 在路線上 / 還沒進過) */
@@ -60,8 +61,27 @@ export const guideSteps = computed<FlatStep[]>(() => {
 export const guideGemPlan = computed(() => {
   const g = guideData.value
   const c = AppConfig().campaignGuide
-  return g && c.gems.length ? gemPlan(g, guideSteps.value, c.cls, c.gems) : null
+  // 寶石來源 = 使用中流派計畫用到的寶石(階段順序)+ PoB 匯入的
+  const plan = guidePlan.value
+  const gems = [...new Set([...(plan ? allPlanGems(plan) : []), ...c.gems])]
+  return g && gems.length ? gemPlan(g, guideSteps.value, c.cls, gems) : null
 })
+
+/** 使用中的拓荒流派計畫 */
+export const guidePlan = computed<LevelingPlan | null>(() => {
+  const c = AppConfig().campaignGuide
+  return c.plans[c.activePlan] ?? null
+})
+
+/** 目前 / 下一個階段(索引;-1 = 沒有) */
+export const guidePlanStage = computed(() => {
+  const plan = guidePlan.value
+  if (!plan) return null
+  const steps = guideSteps.value
+  const level = AppConfig().campaignGuide.charLevel
+  return { cur: currentStage(plan, steps, guidePointer.value, level), next: nextStage(plan, steps, guidePointer.value, level) }
+})
+
 
 /** PoB 分享碼 → 寶石計畫(只讀分享碼本身,不上網;pobb.in 等網址不支援) */
 export async function importPobCode (code: string): Promise<{ ok: true, count: number } | { ok: false, reason: 'format' | 'empty' }> {
@@ -116,6 +136,8 @@ export function guideArea (area: string): void {
     guideOffRoute.value = null
     if (guidePointer.value !== 0 || c.step != null) console.log('[guide] 進入絕望岩灘 = 新角色,從第 1 步開始')
     c.step = null
+    c.charLevel = 1
+    c.planSeen = null
     if (c.clsAuto) { c.cls = null; c.charName = null }
     return
   }
@@ -135,6 +157,7 @@ export function guideLevel (e: { name: string, cls: string, level: number }): vo
   const c = AppConfig().campaignGuide
   if (!g || !guideActive()) return
   if (c.charName !== e.name) c.charName = e.name
+  if (c.charLevel !== e.level) c.charLevel = e.level
   if (!c.clsAuto) return
   const base = classOf(g, e.cls)
   if (base && base !== c.cls) {
@@ -159,3 +182,23 @@ export function guideJumpAct (act: number): void {
   guideOffRoute.value = null
   setPointer(i)
 }
+
+// (放在檔尾:watch 一建立就會讀 guidePointer 等上面定義的 computed)
+/** 換技能提示:目前階段換成沒提示過的 → 記下這時的區域塊,在這一塊裡一直顯示,離開這一塊就收起 */
+export const guideStageBanner = shallowRef<{ key: string, pointer: number } | null>(null)
+const stageKey = () => {
+  const plan = guidePlan.value
+  const st = guidePlanStage.value
+  return plan && st && st.cur >= 0 ? `${plan.name}|${plan.stages[st.cur].id}` : null
+}
+// planSeen 也要看:新角色清掉它時 key / 區域塊可能都沒變
+watch([stageKey, () => guidePointer.value, () => AppConfig().campaignGuide.planSeen], ([key, pointer]) => {
+  const c = AppConfig().campaignGuide
+  const b = guideStageBanner.value
+  if (b && (b.key !== key || b.pointer !== pointer)) guideStageBanner.value = null
+  if (key && key !== c.planSeen && guideActive()) {
+    c.planSeen = key
+    guideStageBanner.value = { key, pointer }
+    console.log(`[guide] 換技能:${key}`)
+  }
+})

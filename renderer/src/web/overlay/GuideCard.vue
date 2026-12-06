@@ -42,6 +42,17 @@
         </ul>
       </li>
     </ol>
+    <!-- 拓荒流派計畫:換技能提示(進到階段的那一區塊顯示)/ 目前技能 / 下次換技能 -->
+    <div v-if="planView" class="gd-plan" :class="{ change: planView.change }" data-guide="plan">
+      <div class="gd-plan-head">{{ planView.change ? t('ppz.guide.plan.change') : t('ppz.guide.plan.current') }}<span v-if="planView.title">:{{ planView.title }}</span></div>
+      <div v-for="(l, n) in planView.links" :key="n" class="gd-link" data-guide="plan-link">
+        <span v-if="l.label" class="gd-link-lbl">{{ l.label }}</span>
+        <span v-for="(x, m) in l.gems" :key="m" class="gd-gem" :class="{ added: x.added, main: m === 0 }">{{ x.name }}</span>
+      </div>
+      <div v-if="planView.removed.length" class="gd-removed" data-guide="plan-removed">{{ t('ppz.guide.plan.remove') }}:{{ planView.removed.join(t('ppz.guide.sep')) }}</div>
+      <div v-for="(nt, n) in planView.notes" :key="'n' + n" class="gd-note" :class="{ warn: nt.warn }" data-guide="plan-note">{{ nt.warn ? '⚠ ' : '' }}{{ nt.text }}</div>
+    </div>
+    <div v-if="nextChange" class="gd-next-change" data-guide="plan-next">{{ t('ppz.guide.plan.next_change', { where: nextChange }) }}</div>
     <div v-if="nextName" class="gd-next" data-guide="next-stop">{{ t('ppz.guide.next_stop', { area: nextName }) }}</div>
     <div class="gd-foot">
       <span data-guide="class">{{ classLine }}</span>
@@ -67,7 +78,8 @@ import { overlayLayers } from './overlay-content'
 import { overlayPlace, overlayPosOf } from './float-menu-geom'
 import { Host } from '../background/IPC'
 import { areaLabel, gemLabel, gemSearchStrings, pickText, questReward, stepKey, stepParts } from '../../../../core/src/campaign/guide'
-import { guideAction, guideActive, guideBlock, guideData, guideGemPlan, guideJumpAct, guideLang, guideNextStop, guideOffRoute, loadGuideData } from './guide-state'
+import { guideAction, guideActive, guideBlock, guideData, guideGemPlan, guideJumpAct, guideLang, guideNextStop, guideOffRoute, guidePlan, guidePlanStage, guideStageBanner, loadGuideData } from './guide-state'
+import { stageDiff } from '../../../../core/src/campaign/plan'
 
 const props = defineProps<{ interactive: boolean }>()
 const { t } = useI18n()
@@ -122,6 +134,39 @@ const rows = computed(() => {
       sub: c.dirHints ? s.step.sub : s.step.sub?.filter(h => !h.dir)
     }
   })
+})
+
+const planView = computed(() => {
+  const g = guideData.value
+  const plan = guidePlan.value
+  const st = guidePlanStage.value
+  if (!g || !plan || !st || st.cur < 0) return null
+  const stage = plan.stages[st.cur]
+  const change = guideStageBanner.value != null
+  if (!change && !config.campaignGuide.planShowCurrent) return null
+  const diff = stageDiff(plan, st.cur)
+  const name = (k: string) => gemLabel(g, k, lang.value)
+  return {
+    change,
+    title: stage.title,
+    links: stage.links.map(l => ({ label: l.label, gems: l.gems.map(k => ({ name: name(k), added: change && diff.add.includes(k) })) })),
+    removed: change ? diff.remove.map(name) : [],
+    notes: change ? stage.notes : []
+  }
+})
+const nextChange = computed(() => {
+  const g = guideData.value
+  const plan = guidePlan.value
+  const st = guidePlanStage.value
+  if (!g || !plan || !st || st.next < 0) return ''
+  const s = plan.stages[st.next]
+  const parts: string[] = []
+  if (s.at.area) {
+    const a = g.acts.find(x => x.steps.some(y => y.area === s.at.area))
+    parts.push(`${a ? t('ppz.guide.act', { n: a.act }) + ' ' : ''}${areaLabel(g, s.at.area, lang.value)}`)
+  }
+  if (s.at.level != null) parts.push(t('ppz.guide.plan.lv', { n: s.at.level }))
+  return [parts.join(' · '), s.title].filter(Boolean).join(t('ppz.guide.sep'))
 })
 
 // 複製商人搜尋字串(只寫剪貼簿,不送任何按鍵)
@@ -261,6 +306,19 @@ onUnmounted(() => {
 .gd-copy:hover { background: rgb(60 60 60 / 0.9); }
 .gd-sub li.dir { font-style: italic; }
 .gd-approx { opacity: 0.7; }
+.gd-plan { margin-top: 0.3em; padding: 0.25em 0.4em; border-radius: 0.3em; background: rgb(255 255 255 / 0.06); font-size: 0.92em; }
+.gd-plan.change { background: color-mix(in srgb, var(--gold, #d8aa4b) 22%, transparent); outline: 1px solid color-mix(in srgb, var(--gold, #d8aa4b) 60%, transparent); }
+.gd-plan-head { color: var(--gold, #d8aa4b); font-weight: 600; }
+.gd-link { display: flex; flex-wrap: wrap; gap: 0.25em; align-items: center; margin-top: 0.15em; }
+.gd-link-lbl { opacity: 0.7; font-size: 0.9em; }
+.gd-gem { padding: 0 0.35em; border-radius: 0.25em; background: rgb(255 255 255 / 0.1); }
+.gd-gem.main { font-weight: 600; }
+.gd-gem.added { background: color-mix(in srgb, #4caf50 45%, transparent); }
+.gd-removed { margin-top: 0.15em; color: #ff8f80; font-size: 0.92em; }
+.gd-note { margin-top: 0.15em; }
+.gd-note.warn { color: #ffb36b; font-weight: 600; }
+.gd-next-change { margin-top: 0.25em; font-size: 0.88em; color: #c8b8ff; }
+.gd.mono .gd-plan-head, .gd.mono .gd-removed, .gd.mono .gd-note.warn, .gd.mono .gd-next-change { color: inherit; }
 .gd-sub { list-style: none; margin: 0.1em 0 0 0.6em; padding: 0; font-size: 0.9em; opacity: 0.85; }
 .gd-foot { margin-top: 0.3em; font-size: 0.82em; opacity: 0.7; }
 .muted { color: #9aa0a6; }

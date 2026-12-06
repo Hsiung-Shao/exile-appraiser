@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { AppConfig, _roundTripForTest, hostConfigOf } from '../src/web/Config'
 import { defaultGuideConfig, normGuideConfig } from '../src/web/overlay/guide-config'
+import { guidePlanStage, guideStageBanner } from '../src/web/overlay/guide-state'
 import { guideAction, guideArea, guideBlock, guideData, guideGemPlan, guideJumpAct, guideLevel, guideNextStop, guideOffRoute, guidePointer, guideSteps, importPobCode } from '../src/web/overlay/guide-state'
 import zlib from 'node:zlib'
 import { isTabVisible, resolveSettingsTab } from '../src/web/settings/settings-tabs'
@@ -110,6 +111,36 @@ describe('進度狀態(真資料)', () => {
     c.campaignGuide = defaultGuideConfig()
     expect(guideGemPlan.value).toBeNull()
   })
+  it('S6 流派計畫:等級 / 區域到了換階段、只提示一次、離開區域塊收起;寶石計畫含計畫的寶石', async () => {
+    const { nextTick } = await import('vue')
+    const c = AppConfig()
+    c.game = 'poe1'
+    c.campaignGuide = { ...defaultGuideConfig(), enabled: true, cls: 'Witch' }
+    c.campaignGuide.plans = normGuideConfig({ plans: [{ name: 'P', stages: [
+      { id: 'a', links: [{ gems: ['Gems/SkillGemFireball'] }] },
+      { id: 'b', at: { level: 4 }, links: [{ gems: ['Gems/SkillGemFireball', 'Gems/SupportGemArcaneSurge'] }], notes: [{ text: '買秘能', warn: true }] }
+    ] }], activePlan: 0 }).plans
+    c.campaignGuide.activePlan = 0
+    await nextTick()
+    expect(guidePlanStage.value).toEqual({ cur: 0, next: 1 })
+    expect(guideGemPlan.value).not.toBeNull()
+    guideArea('1_1_1') // 新角色:等級回 1、提示記錄清掉
+    await nextTick()
+    expect(c.campaignGuide.charLevel).toBe(1)
+    guideLevel({ name: 'Me', cls: 'Witch', level: 4 })
+    await nextTick()
+    expect(guidePlanStage.value?.cur).toBe(1)
+    expect(guideStageBanner.value?.key).toBe('P|b')
+    expect(c.campaignGuide.planSeen).toBe('P|b')
+    guideAction('next')
+    await nextTick()
+    expect(guideStageBanner.value).toBeNull()
+    guideAction('prev')
+    await nextTick()
+    expect(guideStageBanner.value).toBeNull() // 已提示過不再跳
+    expect(_roundTripForTest(JSON.stringify({ campaignGuide: c.campaignGuide })).config.campaignGuide.plans[0].stages[1].notes[0].text).toBe('買秘能')
+    c.campaignGuide = defaultGuideConfig()
+  })
   it('S2 PoE2 / 關閉時不動', () => {
     const c = AppConfig()
     c.campaignGuide.step = null
@@ -149,7 +180,10 @@ describe('接線與字串', () => {
     expect(card).toContain('guideGemPlan')
     expect(card).toContain('navigator.clipboard.writeText')
     expect(card).toMatch(/c\.dirHints \?/)
+    expect(card).toContain('guideStageBanner')
+    expect(read('renderer/src/web/settings/GuidePlanEditor.vue')).toMatch(/encodePlan[\s\S]*decodePlan|decodePlan[\s\S]*encodePlan/)
     const tab = read('renderer/src/web/settings/tabs/Guide.vue')
+    expect(tab).toContain('<guide-plan-editor')
     expect(tab).toContain('importPobCode')
     expect(tab).toContain('data-setting="guide-dir-hints"')
   })
@@ -157,6 +191,7 @@ describe('接線與字串', () => {
     const zh = JSON.parse(read('renderer/src/i18n/cmn-Hant.json')).ppz
     const en = JSON.parse(read('renderer/src/i18n/en.json')).ppz
     expect(Object.keys(zh.guide).sort()).toEqual(Object.keys(en.guide).sort())
+    expect(Object.keys(zh.guide.plan).sort()).toEqual(Object.keys(en.guide.plan).sort())
     for (const v of [zh, en]) {
       expect(v.tab_guide).toBeTruthy()
       expect(v.tab_lead.guide).toBeTruthy()

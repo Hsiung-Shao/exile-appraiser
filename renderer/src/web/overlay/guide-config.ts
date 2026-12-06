@@ -3,6 +3,7 @@
  * 相對路徑匯入(renderer vitest 不載別名)。
  */
 import type { Bandit, StepRef } from '../../../../core/src/campaign/guide'
+import { normPlan, PLAN_LIMITS, type LevelingPlan } from '../../../../core/src/campaign/plan'
 import { normOverlayPos, type OverlayPos } from './float-menu-geom'
 
 export interface CampaignGuideConfig {
@@ -28,6 +29,16 @@ export interface CampaignGuideConfig {
   gems: string[]
   /** 匯入的 PoB 職業 / 昇華(顯示用) */
   pobClass: string | null
+  /** 拓荒流派計畫(2026-12-06,實況主自己編、分享碼 / 匯出檔交換);最多 20 份 */
+  plans: LevelingPlan[]
+  /** 使用中的計畫索引;-1 = 不用 */
+  activePlan: number
+  /** 小卡顯示目前階段的技能配置(關 = 只在換技能時顯示) */
+  planShowCurrent: boolean
+  /** 角色等級(Client.txt 升級訊息;新角色回 1) */
+  charLevel: number | null
+  /** 已經提示過的階段(`計畫名|階段 id`;同一個不重複跳換技能提示) */
+  planSeen: string | null
   /** 小卡字級(px,10–40;2026-12-06 使用者回報字太小,預設 16) */
   fontSize: number
   /** 小卡位置(overlay 比例;懸浮選單開著時拖曳)。null = 畫面右上 */
@@ -50,7 +61,7 @@ export const GUIDE_GEMS_MAX = 200
 export const GUIDE_BANDITS: readonly Bandit[] = ['kill', 'alira', 'kraityn', 'oak']
 
 export function defaultGuideConfig (): CampaignGuideConfig {
-  return { enabled: false, leagueStart: true, bandit: 'kill', library: false, hints: true, rewards: true, colored: true, nextStop: true, dirHints: true, gems: [], pobClass: null, fontSize: GUIDE_FONT_DEFAULT, pos: null, step: null, cls: null, clsAuto: true, charName: null }
+  return { enabled: false, leagueStart: true, bandit: 'kill', library: false, hints: true, rewards: true, colored: true, nextStop: true, dirHints: true, gems: [], pobClass: null, plans: [], activePlan: -1, planShowCurrent: true, charLevel: null, planSeen: null, fontSize: GUIDE_FONT_DEFAULT, pos: null, step: null, cls: null, clsAuto: true, charName: null }
 }
 
 function normStep (v: unknown): StepRef | null {
@@ -67,7 +78,7 @@ export function normGuideConfig (v: unknown): CampaignGuideConfig {
   const o = v as Record<string, unknown>
   const bool = (k: keyof CampaignGuideConfig, def: boolean) => typeof o[k] === 'boolean' ? o[k] as boolean : def
   const str = (k: keyof CampaignGuideConfig) => typeof o[k] === 'string' && (o[k] as string).trim() ? (o[k] as string).trim().slice(0, 64) : null
-  return {
+  const out: CampaignGuideConfig = {
     enabled: bool('enabled', d.enabled),
     leagueStart: bool('leagueStart', d.leagueStart),
     bandit: GUIDE_BANDITS.includes(o.bandit as Bandit) ? o.bandit as Bandit : d.bandit,
@@ -79,6 +90,11 @@ export function normGuideConfig (v: unknown): CampaignGuideConfig {
     dirHints: bool('dirHints', d.dirHints),
     gems: Array.isArray(o.gems) ? [...new Set(o.gems.filter((x): x is string => typeof x === 'string' && /^Gems\/\w+$/.test(x)))].slice(0, GUIDE_GEMS_MAX) : [],
     pobClass: str('pobClass'),
+    plans: (Array.isArray(o.plans) ? o.plans : []).slice(0, PLAN_LIMITS.plans).map(normPlan).filter((x): x is LevelingPlan => x != null),
+    activePlan: -1,
+    planShowCurrent: bool('planShowCurrent', d.planShowCurrent),
+    charLevel: Number.isInteger(o.charLevel) && (o.charLevel as number) >= 1 && (o.charLevel as number) <= 100 ? o.charLevel as number : null,
+    planSeen: typeof o.planSeen === 'string' ? o.planSeen.slice(0, 120) : null,
     fontSize: typeof o.fontSize === 'number' && Number.isFinite(o.fontSize) ? Math.min(GUIDE_FONT_MAX, Math.max(GUIDE_FONT_MIN, Math.round(o.fontSize))) : d.fontSize,
     pos: normOverlayPos(o.pos),
     step: normStep(o.step),
@@ -86,4 +102,6 @@ export function normGuideConfig (v: unknown): CampaignGuideConfig {
     clsAuto: bool('clsAuto', d.clsAuto),
     charName: str('charName')
   }
+  out.activePlan = Number.isInteger(o.activePlan) && (o.activePlan as number) >= 0 && (o.activePlan as number) < out.plans.length ? o.activePlan as number : -1
+  return out
 }
