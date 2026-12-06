@@ -39,8 +39,20 @@
             <span class="v">{{ gemStatus }}</span>
           </button>
         </div>
+        <!-- 進度可直接調(2026-12-06 使用者要求調整設定頁操作):上一區 / 下一區、選章節與區域跳過去,不必開懸浮選單 -->
+        <div class="gd-jump" data-setting="guide-jump">
+          <span class="jk">{{ t('ppz.guide.jump') }}</span>
+          <button class="icon" data-action="guide-prev" :disabled="pointer <= 0" :aria-label="t('ppz.guide.prev')" :title="t('ppz.guide.prev')" @click="guideAction('prev')"><i class="fas fa-chevron-left" aria-hidden="true"></i></button>
+          <select class="select sm" :value="curAct" data-setting="guide-jump-act" @change="jumpAct(Number(($event.target as HTMLSelectElement).value))">
+            <option v-for="n in acts" :key="n" :value="n">{{ t('ppz.guide.act', { n }) }}</option>
+          </select>
+          <select class="select sm area" :value="curBlock" data-setting="guide-jump-area" @change="guideJumpStep(Number(($event.target as HTMLSelectElement).value))">
+            <option v-for="b in actBlocks" :key="b.start" :value="b.start">{{ b.label }}</option>
+          </select>
+          <button class="icon" data-action="guide-next" :disabled="isLast" :aria-label="t('ppz.guide.next')" :title="t('ppz.guide.next')" @click="guideAction('next')"><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
+          <button class="btn sm reset" data-action="guide-reset-progress" @click="g.step = null">{{ t('ppz.guide.reset_progress') }}</button>
+        </div>
         <div class="gd-actions">
-          <button class="btn sm" data-action="guide-reset-progress" @click="g.step = null">{{ t('ppz.guide.reset_progress') }}</button>
           <button v-if="g.pos" class="btn sm" data-action="guide-reset-pos" @click="g.pos = null">{{ t('ppz.guide.reset_pos') }}</button>
           <span class="grow" />
           <span class="note">{{ t('ppz.guide.client_log_hint') }}
@@ -152,8 +164,8 @@ import HelpTip from '../HelpTip.vue'
 import GuidePlanEditor from '../GuidePlanEditor.vue'
 import { guideView, jumpToTab } from '../tabState'
 import { GUIDE_BANDITS, GUIDE_FONT_MAX, GUIDE_FONT_MIN } from '@/web/overlay/guide-config'
-import { guideBlock, guideData, guideGemPlan, guideLang, guidePlan, guideSteps, loadGuideData } from '@/web/overlay/guide-state'
-import { areaLabel, gemLabel, pickText, stepKey } from '../../../../../core/src/campaign/guide'
+import { guideAction, guideBlock, guideData, guideGemPlan, guideJumpStep, guideLang, guidePlan, guidePointer, guideSteps, loadGuideData } from '@/web/overlay/guide-state'
+import { areaLabel, blockEnd, gemLabel, pickText, routeBlocks, stepKey } from '../../../../../core/src/campaign/guide'
 import { allPlanGems } from '../../../../../core/src/campaign/plan'
 
 export default defineComponent({
@@ -191,6 +203,29 @@ export default defineComponent({
       const n = guidePlan.value ? allPlanGems(guidePlan.value).length : 0
       return n ? t('ppz.guide.gems_n', { n }) : t('ppz.guide.gems_none')
     })
+
+    // ---- 跳到(章 → 區域塊) ----
+    const blocks = computed(() => routeBlocks(guideSteps.value))
+    const pointer = computed(() => guidePointer.value)
+    const acts = computed(() => [...new Set(blocks.value.map(b => b.act))])
+    const curAct = computed(() => guideSteps.value[pointer.value]?.act ?? 1)
+    const curBlock = computed(() => {
+      const bs = blocks.value
+      let cur = bs[0]?.start ?? 0
+      for (const b of bs) if (b.start <= pointer.value) cur = b.start
+      return cur
+    })
+    const actBlocks = computed(() => {
+      const d = guideData.value
+      if (!d) return []
+      return blocks.value.filter(b => b.act === curAct.value)
+        .map(b => ({ start: b.start, label: areaLabel(d, b.area, lang()) + (b.n > 1 ? ` (${b.n})` : '') }))
+    })
+    const isLast = computed(() => !guideSteps.value.length || blockEnd(guideSteps.value, curBlock.value) >= guideSteps.value.length - 1)
+    function jumpAct (act: number) {
+      const b = blocks.value.find(x => x.act === act)
+      if (b) guideJumpStep(b.start)
+    }
 
     // ---- 小卡外觀預覽(名稱取自路線資料,不自己翻) ----
     const sample = computed(() => {
@@ -239,7 +274,7 @@ export default defineComponent({
 
     return {
       t, config, g, views, guideView, bandits: GUIDE_BANDITS, classes, progress, classStatus, planStatus, gemStatus, sample,
-      gemRows, missing, jumpToTab, FONT_MIN: GUIDE_FONT_MIN, FONT_MAX: GUIDE_FONT_MAX
+      gemRows, missing, jumpToTab, guideAction, guideJumpStep, pointer, acts, curAct, curBlock, actBlocks, isLast, jumpAct, FONT_MIN: GUIDE_FONT_MIN, FONT_MAX: GUIDE_FONT_MAX
     }
   }
 })
@@ -256,6 +291,10 @@ p.note { margin: 0.3em 0 0; }
 .gd-stat .v { font-size: var(--fs-sm); color: var(--ink-0); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gd-stat.link { cursor: pointer; border: 1px solid transparent; }
 .gd-stat.link:hover { border-color: color-mix(in srgb, var(--gold) 60%, transparent); }
+.gd-jump { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35em; margin-bottom: 0.45em; }
+.gd-jump .jk { font-size: var(--fs-xs); color: var(--ink-2); margin-right: 0.2em; }
+.gd-jump .select.area { min-width: 0; max-width: 16em; }
+.gd-jump .reset { margin-left: 0.6em; }
 .gd-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4em; }
 .ctl.col { flex-direction: column; align-items: flex-start; gap: 0.3em; }
 .linkish { color: var(--gold); text-decoration: underline; background: none; padding: 0; }

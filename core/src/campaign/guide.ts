@@ -110,6 +110,20 @@ export function locate (steps: FlatStep[], pointer: number, area: string): numbe
   return null
 }
 
+/** 路線上每個區域塊的起點(設定頁「跳到」選單用);同一章重複經過的區域 n = 第幾次(從 1 起) */
+export function routeBlocks (steps: FlatStep[]): Array<{ start: number, act: number, area: string, n: number }> {
+  const out: Array<{ start: number, act: number, area: string, n: number }> = []
+  const seen = new Map<string, number>()
+  for (let i = 0; i < steps.length; i = blockEnd(steps, i) + 1) {
+    const { act, step: { area } } = steps[i]
+    const k = `${act}|${area}`
+    const n = (seen.get(k) ?? 0) + 1
+    seen.set(k, n)
+    out.push({ start: i, act, area, n })
+  }
+  return out
+}
+
 export function nextBlock (steps: FlatStep[], pointer: number): number {
   const end = blockEnd(steps, blockStart(steps, pointer))
   return end + 1 < steps.length ? end + 1 : blockStart(steps, pointer)

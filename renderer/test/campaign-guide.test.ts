@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { AppConfig, _roundTripForTest, hostConfigOf } from '../src/web/Config'
 import { defaultGuideConfig, normGuideConfig } from '../src/web/overlay/guide-config'
 import { guidePlanStage, guideStageBanner } from '../src/web/overlay/guide-state'
-import { guideAction, guideArea, guideBlock, guideData, guideGemPlan, guideJumpAct, guideLevel, guideNextStop, guideOffRoute, guidePointer, guideSteps } from '../src/web/overlay/guide-state'
+import { guideAction, guideArea, guideBlock, guideData, guideGemPlan, guideJumpAct, guideJumpStep, guideLevel, guideNextStop, guideOffRoute, guidePointer, guideSteps } from '../src/web/overlay/guide-state'
 import { isTabVisible, resolveSettingsTab } from '../src/web/settings/settings-tabs'
 import type { GuideData } from '../../core/src/campaign/guide'
 
@@ -77,6 +77,13 @@ describe('進度狀態(真資料)', () => {
 
     guideJumpAct(4)
     expect(guideBlock.value[0].act).toBe(4)
+
+    // 設定頁「跳到」:任一步 → 那一步所在區域塊的起點
+    guideArea('MapWorldsBogus')
+    const mid = second + 1 < steps.length && steps[second + 1].step.area === steps[second].step.area ? second + 1 : second
+    guideJumpStep(mid)
+    expect(guidePointer.value).toBe(second)
+    expect(guideOffRoute.value).toBeNull()
   })
   it('S4 新角色:進入絕望岩灘 → 回第 1 步、自動判斷的職業清掉;下一站跟著進度', () => {
     const c = AppConfig()
@@ -175,6 +182,11 @@ describe('接線與字串', () => {
     expect(read('renderer/src/web/settings/tabState.ts')).toContain('guideView')
     expect(tab).not.toMatch(/pob/i) // 2026-12-06 使用者裁定拿掉 PoB 匯入
     expect(tab).toContain('data-setting="guide-dir-hints"')
+    // 2026-12-06 設定頁操作:進度可直接上一區 / 下一區 / 選章節區域;流派計畫觸發點可取目前進度
+    expect(tab).toContain('data-setting="guide-jump"')
+    expect(tab).toContain('guideJumpStep(')
+    expect(tab).toMatch(/guideAction\('prev'\)[\s\S]*guideAction\('next'\)/)
+    expect(read('renderer/src/web/settings/GuidePlanEditor.vue')).toContain('data-action="stage-use-current"')
   })
   it('W2 兩語 ppz.guide.* 鍵相同', () => {
     const zh = JSON.parse(read('renderer/src/i18n/cmn-Hant.json')).ppz

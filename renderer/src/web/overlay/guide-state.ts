@@ -162,6 +162,14 @@ export function guideJumpAct (act: number): void {
   setPointer(i)
 }
 
+/** 跳到路線上第 i 步所在的區域塊(設定頁「跳到」選單) */
+export function guideJumpStep (i: number): void {
+  const steps = guideSteps.value
+  if (!steps[i]) return
+  guideOffRoute.value = null
+  setPointer(blockStart(steps, i))
+}
+
 // (放在檔尾:watch 一建立就會讀 guidePointer 等上面定義的 computed)
 /** 換技能提示:目前階段換成沒提示過的 → 記下這時的區域塊,在這一塊裡一直顯示,離開這一塊就收起 */
 export const guideStageBanner = shallowRef<{ key: string, pointer: number } | null>(null)

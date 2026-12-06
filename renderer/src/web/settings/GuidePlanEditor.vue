@@ -86,6 +86,8 @@
                     <input class="input sm num" type="number" min="1" max="100" :value="s.at.level ?? ''" :placeholder="t('ppz.guide.plan.any')" data-setting="stage-level"
                       @change="setLevel(s, ($event.target as HTMLInputElement).value)">
                   </label>
+                  <!-- 邊玩邊編:觸發點直接取小卡目前的區域與角色等級 -->
+                  <button v-if="curArea" class="btn sm" data-action="stage-use-current" :title="t('ppz.guide.plan.use_current_tip')" @click="useCurrent(s)">{{ t('ppz.guide.plan.use_current') }}</button>
                 </div>
               </div>
               <!-- 技能連結 -->
@@ -134,7 +136,7 @@
 import { computed, reactive, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { AppConfig } from '@/web/Config'
-import { guideData, guideLang, guideSteps } from '@/web/overlay/guide-state'
+import { guideBlock, guideData, guideLang, guideSteps } from '@/web/overlay/guide-state'
 import { areaLabel, gemLabel, pickText } from '../../../../core/src/campaign/guide'
 import {
   decodePlan, emptyPlan, encodePlan, normPlan, planFileText, sortStages, PLAN_LIMITS, type LevelingPlan, type PlanLink, type PlanStage
@@ -218,6 +220,13 @@ function setAct (s: PlanStage, act: number) {
 function setLevel (s: PlanStage, v: string) {
   const n = Number(v)
   s.at.level = v.trim() && Number.isInteger(n) && n >= 1 && n <= 100 ? n : null
+}
+const curArea = computed(() => guideBlock.value[0]?.step.area ?? null)
+function useCurrent (s: PlanStage) {
+  const area = curArea.value
+  if (area && actOf(area)) s.at.area = area
+  const lv = g.value.charLevel
+  if (lv != null && lv >= 1 && lv <= 100) s.at.level = lv
 }
 function triggerText (s: PlanStage): string {
   const d = guideData.value

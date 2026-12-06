@@ -8,7 +8,7 @@ import {
   type GuideData, type GuideOptions
 } from '../src/campaign/guide'
 import { parseLevelLine } from '../src/speedrun/client-log'
-import { gemLabel, gemPlan, gemSearchStrings, stepKey } from '../src/campaign/guide'
+import { gemLabel, gemPlan, gemSearchStrings, routeBlocks, stepKey } from '../src/campaign/guide'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const g = JSON.parse(fs.readFileSync(path.join(root, 'data/poe1/campaign/guide.json'), 'utf8')) as GuideData
@@ -160,6 +160,16 @@ describe('進度', () => {
     expect(blockStart(steps, starts[3] + 0)).toBe(starts[3])
     const last = starts[starts.length - 1]
     expect(nextBlock(steps, last)).toBe(last)
+  })
+  it('P5 routeBlocks(設定頁「跳到」選單)= 每個區域塊的起點;同章重複經過的區域依序編號', () => {
+    const bs = routeBlocks(steps)
+    expect(bs.map(b => b.start)).toEqual(starts)
+    for (const b of bs) {
+      expect(b.act).toBe(steps[b.start].act)
+      expect(b.area).toBe(steps[b.start].step.area)
+      expect(b.n).toBe(bs.filter(x => x.start <= b.start && x.act === b.act && x.area === b.area).length)
+    }
+    expect(bs.some(b => b.n > 1)).toBe(true) // 城鎮一章會回去好幾次
   })
   it('P4 進度以 {act, i} 存:換設定被過濾掉時取同章下一個還在的步驟', () => {
     expect(indexOfRef(steps, null)).toBe(0)
