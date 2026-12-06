@@ -31,7 +31,7 @@ export interface GuideData {
   areas: Record<string, GuideText>
   quests: Record<string, GuideQuest>
   items: Record<string, GuideText & { gem: boolean }>
-  /** 寶石計畫:寶石 key(`Gems/…` = PoB gemId 去掉 `Metadata/Items/`)→ 名稱 / 需求等級 */
+  /** 寶石計畫:寶石 key(`Gems/…` = GGPK 底材 Id 去掉 `Metadata/Items/`)→ 名稱 / 需求等級 */
   gems: Record<string, GuideGem>
   npcs: Record<string, GuideText>
   acts: Array<{ act: number, steps: GuideStep[] }>
@@ -201,35 +201,7 @@ export function classOf (g: GuideData, name: string): string | null {
   return g.classByName[name.trim()] ?? null
 }
 
-// ---- 寶石計畫(2026-12-06,參考 PoeAreaHint 的做法:匯入 PoB,算出每顆寶石在路線哪一步拿) ----
-
-/** PoB 分享碼解壓後的 XML → 職業 + 寶石 key(依出現順序去重;PoB 的 gemId 去掉 `Metadata/Items/`) */
-export function parsePobXml (xml: string): { cls: string | null, ascendancy: string | null, gems: string[] } | null {
-  const build = /<Build\b[^>]*>/.exec(xml)
-  if (!build) return null
-  const attr = (tag: string, name: string) => new RegExp(`\\b${name}="([^"]*)"`).exec(tag)?.[1] || null
-  const gems: string[] = []
-  for (const m of xml.matchAll(/<Gem\b[^>]*>/g)) {
-    const id = attr(m[0], 'gemId')
-    if (!id) continue
-    const key = id.replace(/^Metadata\/Items\//, '')
-    if (!gems.includes(key)) gems.push(key)
-  }
-  const asc = attr(build[0], 'ascendClassName')
-  return { cls: attr(build[0], 'className'), ascendancy: asc && asc !== 'None' ? asc : null, gems }
-}
-
-/** PoB 分享碼 → base64 解出的位元組(base64url,容許前後空白與換行);不是 base64 → null */
-export function pobCodeBytes (code: string): Uint8Array | null {
-  const s = code.trim().replace(/\s+/g, '').replace(/-/g, '+').replace(/_/g, '/')
-  if (!s || /[^A-Za-z0-9+/=]/.test(s)) return null
-  try {
-    const bin = atob(s + '='.repeat((4 - s.length % 4) % 4))
-    const out = new Uint8Array(bin.length)
-    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i)
-    return out
-  } catch { return null }
-}
+// ---- 寶石計畫(2026-12-06,參考 PoeAreaHint 的做法):流派計畫用到的寶石 → 路線上每顆在哪一步拿 ----
 
 export interface GemPlanStep {
   /** 這步交任務時選的獎勵寶石(每個獎勵選項最多一顆) */
@@ -247,7 +219,7 @@ export interface GemPlan {
 export const stepKey = (r: StepRef) => `${r.act}:${r.i}`
 
 /**
- * 依路線順序走交任務的步驟:每個獎勵選項從還沒拿到的寶石裡挑 PoB 順序最前面的一顆當獎勵,
+ * 依路線順序走交任務的步驟:每個獎勵選項從還沒拿到的寶石裡挑清單順序最前面的一顆當獎勵,
  * 其餘在最早能買的那一步買(同一步先選獎勵再買)。同一個任務選項只算第一次出現。
  */
 export function gemPlan (g: GuideData, steps: FlatStep[], cls: string | null, gems: string[]): GemPlan {

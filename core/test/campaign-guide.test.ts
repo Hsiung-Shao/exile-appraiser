@@ -8,8 +8,7 @@ import {
   type GuideData, type GuideOptions
 } from '../src/campaign/guide'
 import { parseLevelLine } from '../src/speedrun/client-log'
-import { gemLabel, gemPlan, gemSearchStrings, parsePobXml, pobCodeBytes, stepKey } from '../src/campaign/guide'
-import zlib from 'node:zlib'
+import { gemLabel, gemPlan, gemSearchStrings, stepKey } from '../src/campaign/guide'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const g = JSON.parse(fs.readFileSync(path.join(root, 'data/poe1/campaign/guide.json'), 'utf8')) as GuideData
@@ -195,23 +194,7 @@ describe('Client.txt 升級訊息 → 職業', () => {
 
 describe('寶石計畫', () => {
   const steps = flattenGuide(g, DEF)
-  const xml = `<?xml version="1.0"?><PathOfBuilding><Build level="90" className="Witch" ascendClassName="Necromancer">
-    </Build><Skills><SkillSet id="1"><Skill><Gem nameSpec="Raise Zombie" gemId="Metadata/Items/Gems/SkillGemRaiseZombie" level="20"/>
-    <Gem nameSpec="Arcane Surge" gemId="Metadata/Items/Gems/SupportGemArcaneSurge"/><Gem gemId="Metadata/Items/Gems/SkillGemRaiseZombie"/>
-    <Gem nameSpec="Fireball" gemId="Metadata/Items/Gems/SkillGemFireball"/><Gem nameSpec="Nope" gemId="Metadata/Items/Gems/SkillGemDoesNotExist"/></Skill></SkillSet></Skills></PathOfBuilding>`
-
-  it('P1 PoB 分享碼:base64url + zlib → 職業 / 昇華 / 寶石(去重、去前綴)', () => {
-    const code = zlib.deflateSync(Buffer.from(xml)).toString('base64').replace(/\+/g, '-').replace(/\//g, '_')
-    const bytes = pobCodeBytes(` ${code}\n`)!
-    const back = zlib.inflateSync(Buffer.from(bytes)).toString('utf8')
-    expect(parsePobXml(back)).toEqual({
-      cls: 'Witch', ascendancy: 'Necromancer',
-      gems: ['Gems/SkillGemRaiseZombie', 'Gems/SupportGemArcaneSurge', 'Gems/SkillGemFireball', 'Gems/SkillGemDoesNotExist']
-    })
-    expect(pobCodeBytes('不是 base64!')).toBeNull()
-    expect(parsePobXml('<html/>')).toBeNull()
-  })
-  it('P2 每個獎勵選項選一顆(依 PoB 順序),其餘最早能買的那步買;資料沒有的列 missing', () => {
+  it('P2 每個獎勵選項選一顆(依清單順序),其餘最早能買的那步買;資料沒有的列 missing', () => {
     const want = ['Gems/SkillGemRaiseZombie', 'Gems/SupportGemArcaneSurge', 'Gems/SkillGemFireball', 'Gems/SkillGemDoesNotExist']
     const plan = gemPlan(g, steps, 'Witch', want)
     const first = steps.find(s => s.step.q?.id === 'a1q1')!

@@ -6,8 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { AppConfig, _roundTripForTest, hostConfigOf } from '../src/web/Config'
 import { defaultGuideConfig, normGuideConfig } from '../src/web/overlay/guide-config'
 import { guidePlanStage, guideStageBanner } from '../src/web/overlay/guide-state'
-import { guideAction, guideArea, guideBlock, guideData, guideGemPlan, guideJumpAct, guideLevel, guideNextStop, guideOffRoute, guidePointer, guideSteps, importPobCode } from '../src/web/overlay/guide-state'
-import zlib from 'node:zlib'
+import { guideAction, guideArea, guideBlock, guideData, guideGemPlan, guideJumpAct, guideLevel, guideNextStop, guideOffRoute, guidePointer, guideSteps } from '../src/web/overlay/guide-state'
 import { isTabVisible, resolveSettingsTab } from '../src/web/settings/settings-tabs'
 import type { GuideData } from '../../core/src/campaign/guide'
 
@@ -27,9 +26,9 @@ describe('設定', () => {
     expect(normGuideConfig({ step: { act: 3, i: 12 }, bandit: 'oak' })).toMatchObject({ step: { act: 3, i: 12 }, bandit: 'oak' })
     expect(defaultGuideConfig()).toMatchObject({ colored: true, nextStop: true })
     expect(normGuideConfig({ colored: false, nextStop: 'x' })).toMatchObject({ colored: false, nextStop: true })
-    expect(defaultGuideConfig()).toMatchObject({ dirHints: true, gems: [], pobClass: null })
-    expect(normGuideConfig({ gems: ['Gems/SkillGemFireball', 'Gems/SkillGemFireball', 'bad path', 3], dirHints: false }))
-      .toMatchObject({ gems: ['Gems/SkillGemFireball'], dirHints: false })
+    expect(defaultGuideConfig()).toMatchObject({ dirHints: true })
+    expect(defaultGuideConfig()).not.toHaveProperty('gems')
+    expect(normGuideConfig({ dirHints: false })).toMatchObject({ dirHints: false })
   })
   it('G2 設定檔往返;host-config 只在 PoE1 開著時 campaignGuide = true', () => {
     const raw = JSON.stringify({ campaignGuide: { enabled: true, bandit: 'alira', step: { act: 2, i: 5 } }, hotkeyGuideNext: 'Ctrl + ]' })
@@ -96,20 +95,6 @@ describe('進度狀態(真資料)', () => {
     guideArea('1_1_1')
     expect(c.campaignGuide.cls).toBe('Ranger')
     c.campaignGuide.clsAuto = true
-  })
-  it('S5 PoB 分享碼匯入 → 寶石計畫;職業未知時用 PoB 的;壞碼回原因', async () => {
-    const c = AppConfig()
-    c.campaignGuide = { ...defaultGuideConfig(), enabled: true }
-    c.game = 'poe1'
-    const xml = '<PathOfBuilding><Build className="Witch" ascendClassName="Necromancer"/><Skills><Gem gemId="Metadata/Items/Gems/SkillGemRaiseZombie"/><Gem gemId="Metadata/Items/Gems/SupportGemArcaneSurge"/></Skills></PathOfBuilding>'
-    const code = zlib.deflateSync(Buffer.from(xml)).toString('base64').replace(/\+/g, '-').replace(/\//g, '_')
-    expect(await importPobCode(code)).toEqual({ ok: true, count: 2 })
-    expect(c.campaignGuide).toMatchObject({ cls: 'Witch', pobClass: 'Necromancer', gems: ['Gems/SkillGemRaiseZombie', 'Gems/SupportGemArcaneSurge'] })
-    const plan = guideGemPlan.value!
-    expect([...plan.steps.values()][0]).toEqual({ take: ['Gems/SkillGemRaiseZombie'], buy: [{ npc: 'Nessa', gems: ['Gems/SupportGemArcaneSurge'] }] })
-    expect(await importPobCode('https://pobb.in/abc')).toEqual({ ok: false, reason: 'format' })
-    c.campaignGuide = defaultGuideConfig()
-    expect(guideGemPlan.value).toBeNull()
   })
   it('S6 流派計畫:等級 / 區域到了換階段、只提示一次、離開區域塊收起;寶石計畫含計畫的寶石', async () => {
     const { nextTick } = await import('vue')
@@ -188,7 +173,7 @@ describe('接線與字串', () => {
     expect(tab).toContain('data-setting="guide-view"')
     for (const v of ['route', 'card', 'plan', 'gems']) expect(tab).toContain(`data-view="${v}"`.replace('data-view="plan"', 'guide-plan-editor'))
     expect(read('renderer/src/web/settings/tabState.ts')).toContain('guideView')
-    expect(tab).toContain('importPobCode')
+    expect(tab).not.toMatch(/pob/i) // 2026-12-06 使用者裁定拿掉 PoB 匯入
     expect(tab).toContain('data-setting="guide-dir-hints"')
   })
   it('W2 兩語 ppz.guide.* 鍵相同', () => {

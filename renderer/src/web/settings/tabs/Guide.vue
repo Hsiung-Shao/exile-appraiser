@@ -2,7 +2,7 @@
   設定 › 章節助手(2026-12-06,只 PoE1;overlay 模式才有作用)。
   2026-12-06 重新設計(使用者要求):
   - 頂端狀態卡:標題 + 開關,開著時一列四格狀態(目前進度 / 職業與等級 / 流派計畫 / 寶石計畫)+ 從頭開始、還原位置。
-  - 下面四個子分頁(`tabState.ts` `guideView`):路線與職業 / 小卡外觀(含即時預覽)/ 流派計畫(GuidePlanEditor)/ 寶石(PoB 匯入 + 寶石計畫清單)。
+  - 下面四個子分頁(`tabState.ts` `guideView`):路線與職業 / 小卡外觀(含即時預覽)/ 流派計畫(GuidePlanEditor)/ 寶石(依流派計畫列出寶石在哪拿)。
   資料 data/poe1/campaign/guide.json(scripts/sync-campaign-guide.mjs:exile-leveling 路線 + GGPK 名稱 / 獎勵)。
   兩個熱鍵在熱鍵總表編輯,頁頂唯讀列出。Client.txt 路徑與計時器共用(設定在計時器頁)。
 -->
@@ -55,30 +55,30 @@
           :data-value="v.id" @click="guideView = v.id">{{ v.label }}</button>
       </div>
 
-      <!-- 路線與職業 -->
-      <section v-if="guideView === 'route'" class="card" data-view="route">
-        <div class="srow">
-          <span class="k">{{ t('ppz.guide.route') }}</span>
-          <div class="ctl col">
+      <!-- 路線與職業(2026-12-06 使用者回報原本的 srow 版面控制項置中、很醜:改成靠左的分組) -->
+      <section v-if="guideView === 'route'" class="card gd-form" data-view="route">
+        <div class="gd-group">
+          <span class="gk">{{ t('ppz.guide.route') }}</span>
+          <div class="gv">
             <label class="chk"><input v-model="g.leagueStart" type="checkbox" data-setting="guide-league-start"><span>{{ t('ppz.guide.league_start') }}</span></label>
             <label class="chk"><input v-model="g.library" type="checkbox" data-setting="guide-library"><span>{{ t('ppz.guide.library') }}</span></label>
           </div>
         </div>
-        <div class="srow">
-          <span class="k">{{ t('ppz.guide.bandit') }}</span>
-          <div class="ctl">
-            <div class="seg" data-setting="guide-bandit">
-              <button v-for="b in bandits" :key="b" :class="{ on: g.bandit === b }" :data-value="b" @click="g.bandit = b">{{ t(`ppz.guide.bandit_${b}`) }}</button>
+        <div class="gd-group">
+          <span class="gk">{{ t('ppz.guide.bandit') }}</span>
+          <div class="gv">
+            <div class="gd-pills" data-setting="guide-bandit">
+              <button v-for="b in bandits" :key="b" type="button" :class="{ on: g.bandit === b }" :data-value="b" @click="g.bandit = b">{{ t(`ppz.guide.bandit_${b}`) }}</button>
             </div>
           </div>
         </div>
-        <div class="srow">
-          <span class="k">{{ t('ppz.guide.class') }}</span>
-          <div class="ctl col">
-            <select class="select sm" data-setting="guide-class" :value="g.cls ?? ''" @change="g.cls = ($event.target as HTMLSelectElement).value || null">
-              <option value="">{{ t('ppz.guide.class_unset') }}</option>
-              <option v-for="c in classes" :key="c.id" :value="c.id">{{ c.name }}</option>
-            </select>
+        <div class="gd-group">
+          <span class="gk">{{ t('ppz.guide.class') }}</span>
+          <div class="gv">
+            <div class="gd-pills" data-setting="guide-class">
+              <button type="button" :class="{ on: !g.cls }" data-value="" @click="g.cls = null">{{ t('ppz.guide.class_unset') }}</button>
+              <button v-for="c in classes" :key="c.id" type="button" :class="{ on: g.cls === c.id }" :data-value="c.id" @click="g.cls = c.id">{{ c.name }}</button>
+            </div>
             <label class="chk"><input v-model="g.clsAuto" type="checkbox" data-setting="guide-class-auto"><span>{{ t('ppz.guide.class_auto') }}</span></label>
           </div>
         </div>
@@ -123,17 +123,9 @@
 
       <guide-plan-editor v-else-if="guideView === 'plan'" />
 
-      <!-- 寶石:PoB 匯入 + 依路線算出的清單 -->
+      <!-- 寶石:依使用中流派計畫,列出每顆寶石在哪個任務選、向誰買(2026-12-06 使用者裁定拿掉另外的寶石匯入) -->
       <section v-else class="card" data-view="gems" data-setting="guide-gems">
         <p class="lead">{{ t('ppz.guide.gems_lead') }}</p>
-        <textarea v-model="pobCode" class="input pob" rows="2" spellcheck="false" :placeholder="t('ppz.guide.gems_paste')" data-setting="guide-pob"></textarea>
-        <div class="gd-actions">
-          <button class="btn sm" data-action="guide-pob-import" :disabled="!pobCode.trim()" @click="onImport">{{ t('ppz.guide.gems_import') }}</button>
-          <button v-if="g.gems.length" class="btn sm" data-action="guide-pob-clear" @click="onClearGems">{{ t('ppz.guide.gems_clear') }}</button>
-          <span v-if="pobError" class="warn" data-guide="pob-error">{{ pobError }}</span>
-          <span v-else-if="g.gems.length" class="note" data-guide="gem-count">{{ t('ppz.guide.gems_count', { n: g.gems.length, cls: g.pobClass ?? '?' }) }}</span>
-        </div>
-        <p class="note">{{ t('ppz.guide.gems_source') }}</p>
         <p v-if="gemRows.length && !g.cls" class="warn">{{ t('ppz.guide.gems_need_class') }}</p>
         <ol v-if="gemRows.length" class="gd-gemlist" data-guide="gem-list">
           <li v-for="r in gemRows" :key="r.key">
@@ -142,7 +134,8 @@
             <span v-for="b in r.buy" :key="b" class="buy">{{ b }}</span>
           </li>
         </ol>
-        <p v-else class="placeholder">{{ t('ppz.guide.gems_empty_plan') }}</p>
+        <p v-else class="placeholder">{{ t('ppz.guide.gems_empty_plan') }}
+          <button type="button" class="linkish" @click="guideView = 'plan'">{{ t('ppz.guide.view_plan') }} ›</button></p>
         <p v-if="missing" class="note" data-guide="gem-missing">{{ missing }}</p>
       </section>
     </template>
@@ -150,7 +143,7 @@
 </template>
 
 <script lang="ts">
-import { computed, defineComponent, shallowRef, watch } from 'vue'
+import { computed, defineComponent, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { AppConfig } from '@/web/Config'
 import OverlayGate from '../OverlayGate.vue'
@@ -159,7 +152,7 @@ import HelpTip from '../HelpTip.vue'
 import GuidePlanEditor from '../GuidePlanEditor.vue'
 import { guideView, jumpToTab } from '../tabState'
 import { GUIDE_BANDITS, GUIDE_FONT_MAX, GUIDE_FONT_MIN } from '@/web/overlay/guide-config'
-import { guideBlock, guideData, guideGemPlan, guideLang, guidePlan, guideSteps, importPobCode, loadGuideData } from '@/web/overlay/guide-state'
+import { guideBlock, guideData, guideGemPlan, guideLang, guidePlan, guideSteps, loadGuideData } from '@/web/overlay/guide-state'
 import { areaLabel, gemLabel, pickText, stepKey } from '../../../../../core/src/campaign/guide'
 import { allPlanGems } from '../../../../../core/src/campaign/plan'
 
@@ -195,7 +188,7 @@ export default defineComponent({
       ? `${guidePlan.value.name} · ${t('ppz.guide.plan.stages_n', { n: guidePlan.value.stages.length })}`
       : t('ppz.guide.plan.none'))
     const gemStatus = computed(() => {
-      const n = new Set([...(guidePlan.value ? allPlanGems(guidePlan.value) : []), ...g.value.gems]).size
+      const n = guidePlan.value ? allPlanGems(guidePlan.value).length : 0
       return n ? t('ppz.guide.gems_n', { n }) : t('ppz.guide.gems_none')
     })
 
@@ -221,14 +214,6 @@ export default defineComponent({
     })
 
     // ---- 寶石 ----
-    const pobCode = shallowRef('')
-    const pobError = shallowRef('')
-    async function onImport () {
-      await loadGuideData()
-      const r = await importPobCode(pobCode.value)
-      if (r.ok) { pobCode.value = ''; pobError.value = '' } else pobError.value = t(r.reason === 'empty' ? 'ppz.guide.gems_empty' : 'ppz.guide.gems_bad_code')
-    }
-    function onClearGems () { g.value.gems = []; g.value.pobClass = null }
     const gemRows = computed(() => {
       const d = guideData.value
       const plan = guideGemPlan.value
@@ -254,7 +239,7 @@ export default defineComponent({
 
     return {
       t, config, g, views, guideView, bandits: GUIDE_BANDITS, classes, progress, classStatus, planStatus, gemStatus, sample,
-      pobCode, pobError, onImport, onClearGems, gemRows, missing, jumpToTab, FONT_MIN: GUIDE_FONT_MIN, FONT_MAX: GUIDE_FONT_MAX
+      gemRows, missing, jumpToTab, FONT_MIN: GUIDE_FONT_MIN, FONT_MAX: GUIDE_FONT_MAX
     }
   }
 })
@@ -274,6 +259,15 @@ p.note { margin: 0.3em 0 0; }
 .gd-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4em; }
 .ctl.col { flex-direction: column; align-items: flex-start; gap: 0.3em; }
 .linkish { color: var(--gold); text-decoration: underline; background: none; padding: 0; }
+.gd-form { display: flex; flex-direction: column; gap: 0.9em; }
+.gd-group { display: grid; grid-template-columns: 7em minmax(0, 1fr); gap: 0.6em; align-items: start; }
+@container settings-window (max-width: 639px) { .gd-group { grid-template-columns: minmax(0, 1fr); gap: 0.3em; } }
+.gd-group .gk { padding-top: 0.3em; font-size: var(--fs-xs); color: var(--ink-2); }
+.gd-group .gv { display: flex; flex-direction: column; align-items: flex-start; gap: 0.35em; min-width: 0; }
+.gd-pills { display: flex; flex-wrap: wrap; gap: 0.3em; }
+.gd-pills button { padding: 0.25em 0.75em; border-radius: 999px; border: 1px solid var(--edge-1, rgb(128 128 128 / 0.4)); background: var(--surface-2, transparent); color: var(--ink-1, inherit); font-size: var(--fs-sm); }
+.gd-pills button:hover:not(.on) { border-color: var(--ink-3); }
+.gd-pills button.on { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 18%, transparent); color: var(--gold); }
 .sub-tabs { margin: 0.2em 0 0.6em; }
 .sub-label { display: block; margin: 0.6em 0 0.2em; font-size: var(--fs-2xs); color: var(--ink-3); letter-spacing: 0.04em; }
 .sub-label:first-child { margin-top: 0; }
@@ -299,7 +293,6 @@ p.note { margin: 0.3em 0 0; }
 .pv-gem { margin-left: 0.4em; padding: 0 0.35em; border-radius: 0.25em; background: rgb(255 255 255 / 0.1); color: #f2efe6; }
 .pv-next { margin-top: 0.3em; color: #ffb36b; font-size: 0.95em; }
 .gd-preview.mono .k-quest, .gd-preview.mono .k-kill, .gd-preview.mono .k-wp, .gd-preview.mono .pv-next, .gd-preview.mono .pv-reward, .gd-preview.mono .pv-act, .gd-preview.mono .pv-plan { color: inherit; }
-.pob { width: 100%; font-family: monospace; font-size: 0.85em; resize: vertical; margin-bottom: 0.3em; }
 .warn { color: var(--warn, #e8b04a); font-size: var(--fs-xs); }
 .gd-gemlist { list-style: none; margin: 0.4em 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.3em; }
 .gd-gemlist li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2em 0.7em; padding: 0.35em 0.5em; border-radius: 0.35em; background: var(--surface-2, rgb(128 128 128 / 0.12)); font-size: var(--fs-sm); }
