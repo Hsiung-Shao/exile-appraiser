@@ -36,7 +36,7 @@
             <label class="chk"><input v-model="g.rewards" type="checkbox" data-setting="guide-rewards"><span>{{ t('ppz.guide.rewards') }}</span></label>
             <label class="chk"><input v-model="g.nextStop" type="checkbox" data-setting="guide-next-stop"><span>{{ t('ppz.guide.show_next_stop') }}</span></label>
             <label class="chk"><input v-model="g.colored" type="checkbox" data-setting="guide-colored"><span>{{ t('ppz.guide.colored') }}</span></label>
-            <label v-if="isEn" class="chk"><input v-model="g.hints" type="checkbox" data-setting="guide-hints"><span>{{ t('ppz.guide.hints') }}</span></label>
+            <label class="chk"><input v-model="g.hints" type="checkbox" data-setting="guide-hints"><span>{{ t('ppz.guide.hints') }}</span></label>
           </div>
         </div>
         <div class="srow">
@@ -96,9 +96,7 @@ export default defineComponent({
     function onClass (v: string) {
       g.value.cls = v || null
     }
-    // 社群提示只有英文 → 只在英文客戶端提供這個選項
-    const isEn = computed(() => guideLang() === 'en')
-    return { t, config, g, bandits: GUIDE_BANDITS, classes, progress, onClass, jumpToTab, isEn }
+    return { t, config, g, bandits: GUIDE_BANDITS, classes, progress, onClass, jumpToTab }
   }
 })
 </script>

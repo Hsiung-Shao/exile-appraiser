@@ -81,8 +81,15 @@ const LOOKUP_ORDER = {
   kill: ['monster', 'npc', 'talk', 'ach'],
   arena: ['area', 'pin', 'cs'],
   quest_text: ['item', 'chest', 'pin', 'cs', 'npc', 'monster', 'talk', 'ach'],
-  generic: ['npc', 'chest', 'item', 'pin', 'cs', 'area', 'talk'],
+  generic: ['npc', 'chest', 'item', 'pin', 'cs', 'area', 'talk', 'ach'],
   word: ['area', 'npc', 'cs', 'talk']
+}
+/** GGPK 某表某列(ident)某欄的繁中 */
+function gameText (/** @type {string} */ tbl, /** @type {string} */ ident, /** @type {string} */ field) {
+  const r = db.prepare('select zh_tw from row where tbl = ? and ident = ?').get(tbl, ident)
+  const zh = r?.zh_tw ? JSON.parse(String(r.zh_tw))[field] : null
+  if (!hasCjk(zh)) throw new Error(`GGPK ${tbl} ${ident} ${field} 沒有繁中`)
+  return norm(zh)
 }
 /** 同一組任務物品繁中名的共同前綴 / 後綴(路線寫泛稱:Glyph = 三個「雕紋：…」、Platinum Bust = 三個「…的半身像」) */
 function commonZh (/** @type {string} */ idPrefix, /** @type {'prefix'|'suffix'} */ side) {
@@ -109,6 +116,12 @@ const ROUTE_ALIASES = {
   Glyph: { zh: commonZh('Metadata/Items/QuestItems/Glyphs/', 'prefix') },
   'Platinum Bust': { zh: commonZh('Metadata/Items/QuestItems/Busts/', 'suffix') },
   Boat: { zh: '船', ui: true },
+  // 社群提示裡的名稱(GGPK 組字:Hidden Gem = chests TrialHiddenChest01、物品名;Corrupted Unique = clientstrings 已汙染 + 傳奇)
+  "Hidden Gem: Facetor's Lens": { zh: `${gameText('chests', 'Metadata/Chests/Trial/TrialHiddenChest01', 'Name')}:${gameText('baseitemtypes', 'Metadata/Items/Currency/CurrencyAddGemExperience', 'Name')}` },
+  'Hidden Gem: Quality': { zh: `${gameText('chests', 'Metadata/Chests/Trial/TrialHiddenChest01', 'Name')}:${gameText('clientstrings', 'Quality', 'Text')}` },
+  'Hidden Gem: Transfigured': { zh: `${gameText('chests', 'Metadata/Chests/Trial/TrialHiddenChest01', 'Name')}:${gameText('clientstrings', 'ItemPopupAlternateGemItem', 'Text')}` },
+  'Corrupted Unique': { zh: `${gameText('clientstrings', 'ItemPopupCorrupted', 'Text')}${gameText('clientstrings', 'ItemDisplayStringUnique', 'Text')}` },
+  '/passives': { zh: '/passives', ui: true }, // 聊天指令,原樣輸入
   Everything: { zh: '所有怪物', ui: true },
   'Pillar Push': { zh: '烽塔的機關', ui: true }
 }
@@ -314,7 +327,7 @@ const DIRS = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖']
 
 // ---------- 路線 ----------
 /** @typedef {{ en: string, zh: string | null, k?: string }} Text */
-/** @typedef {{ area: string, cond?: string[], t: string, p: Text[], q?: { id: string, offer?: string }, sub?: string[] }} Step */
+/** @typedef {{ area: string, cond?: string[], t: string, p: Text[], q?: { id: string, offer?: string }, sub?: Text[] }} Step */
 
 /** @param {string} line */
 function patternOf (line) {
@@ -378,6 +391,92 @@ function applyMoves (/** @type {string} */ line, /** @type {{ current: string, l
   }
 }
 
+/**
+ * 社群提示(exile-leveling `#sub`)的句型:英文樣式(token 換成 {種類})→ 繁中(本專案介面字串;{0}… = 提示裡第 N 個 token,
+ * 名稱照樣取 GGPK)。新路線多出沒列的句型 → 產生失敗,補這裡。
+ */
+const HINT_TEMPLATES = /** @type {Record<string, string>} */ ({
+  "Go {dir}": "往 {0} 走",
+  "Follow the road": "沿著道路走",
+  "Look for 2 pillars near {waypoint}, follow the trail": "在 {0} 附近找 2 根柱子,沿著小徑走",
+  "Follow the trail in the direction of the torch": "往火把的方向沿著小徑走",
+  "Search opposite direction of the encampment entrance": "往營地入口的反方向找",
+  "Go {dir} look for the torch touching the road": "往 {0} 走,找貼著道路的火把",
+  "Follow the road {dir}": "沿著道路往 {0} 走",
+  "{dir} or {dir}": "{0} 或 {1}",
+  "Search {dir} side": "找 {0} 那一側",
+  "Loop around clockwise": "順時針繞一圈",
+  "Go {dir} counter-clockwise spiral": "往 {0} 走,逆時針繞圈",
+  "Go in same direction as {waypoint}": "跟 {0} 同一個方向走",
+  "Go down the ledge next to the road": "從道路旁的邊坡走下去",
+  "Follow the water": "沿著水邊走",
+  "Follow the dead guards by doorways": "沿著門口倒地的守衛走",
+  "{dir} corner of area, normally by a house": "在區域 {0} 的角落,通常在房子旁邊",
+  "Vendor {generic} + {generic} + Normal {generic}": "賣給商人:{0} + {1} + 普通的{2}",
+  "Vendor {generic} + {generic} + Movement Speed {generic}": "賣給商人:{0} + {1} + 有移動速度的{2}",
+  "Usually {dir}": "通常在 {0}",
+  "Usually form a triangle, but will rarely form a line": "通常排成三角形,少數情況排成一直線",
+  "Typically bridges spawn in the opposite diagonal corners": "橋通常出現在對角的兩個角落",
+  "Type {generic} in chat to confirm that you have all 24 passives from quests": "在聊天輸入 {0} 確認任務的 24 點天賦都拿到了",
+  "Type {generic} in chat to confirm that you have all 23 passives from quests": "在聊天輸入 {0} 確認任務的 23 點天賦都拿到了",
+  "Try go {dir}, if it's blocked go {dir}": "先往 {0} 走,被擋住就往 {1}",
+  "Stairs spawn in one of the corners": "樓梯在其中一個角落",
+  "Search {dir}": "往 {0} 找",
+  "Search the side of road opposite {waypoint}": "找道路上 {0} 對面那一側",
+  "Search opposite the entrance": "往入口的對面找",
+  "S shape or L shape leads to exit": "S 形或 L 形的路通往出口",
+  "Remaining floors will have the exit diagonally across from the entrance": "之後各層的出口都在入口的對角",
+  "Recommended Level: 8": "建議等級:8",
+  "Recommended Level: 4": "建議等級:4",
+  "Recommended Level: 20-22": "建議等級:20-22",
+  "Recommended Level: 16": "建議等級:16",
+  "Recommended Level: 14-15": "建議等級:14-15",
+  "Recommended Level: 12": "建議等級:12",
+  "Put currency needed to buy skill gems in inventory": "把買技能寶石要用的通貨放進背包",
+  "Loop around counter-clockwise": "逆時針繞一圈",
+  "Loop around clockwise to go {dir}": "順時針繞一圈往 {0} 走",
+  "Look for the torch touching the road": "找貼著道路的火把",
+  "Look for the long hallway": "找長走廊",
+  "Look for the large empty room": "找空曠的大房間",
+  "Look for the hidden switch halfway to {generic} in the corner opposite the entrance to access {generic}": "在往 {0} 的半路、入口對面的角落找隱藏開關,打開 {1}",
+  "Look for map icon, access with nearby switch": "找小地圖上的圖示,用附近的開關打開",
+  "Look for barricades": "找路障",
+  "Look for a sewer grate leading to {arena}, it is attached to the cart tracks": "找通往 {0} 的下水道柵欄,就在礦車軌道旁",
+  "Look for a candle in a narrow corridor": "在狹窄的走廊找蠟燭",
+  "Look for a book icon": "找書本圖示",
+  "Look around nearby": "在附近找找",
+  "Little streams connect the 3 Rhoa nests": "3 個恐喙鳥巢之間有小溪相連",
+  "Interact with the switch just before the zig-zagging walls, go to the opposite side to access {generic}": "啟動之字形牆前面的開關,到對面打開 {0}",
+  "In the room with a central pit, look {dir} or {dir} for a side area containing a {generic}": "在中央有坑的房間,往 {0} 或 {1} 找有 {2} 的側間",
+  "If you find a ledge, turn around and go {dir}": "看到邊坡就回頭往 {0} 走",
+  "High chance for {generic}": "很可能有 {0}",
+  "Go {dir} until you find the hanged Karui": "往 {0} 走,直到看見被吊起的卡魯人",
+  "Go {dir} until you find the cliff": "往 {0} 走,直到看見懸崖",
+  "Go {dir} look for petrified soldiers": "往 {0} 走,找石化的士兵",
+  "Go {dir} from {quest_text}": "從 {1} 往 {0} 走",
+  "Go {dir} follow the exits keeping {dir}": "往 {0} 走,出口一路保持在 {1}",
+  "Go {dir} follow cart tracks": "往 {0} 走,沿著礦車軌道",
+  "Go {dir} find the plaza": "往 {0} 走,找廣場",
+  "Go {dir} as much as possible": "盡量往 {0} 走",
+  "Go right of the bridge": "走橋的右邊",
+  "Follow {dir} wall": "沿著 {0} 的牆走",
+  "Follow the shore": "沿著海岸走",
+  "Follow the road, look for the broken {waypoint}": "沿著道路走,找壞掉的{0}",
+  "Follow the road until {waypoint}": "沿著道路走到 {0}",
+  "Follow the road until it ends": "沿著道路走到盡頭",
+  "Follow stairs that are going up": "沿著往上的樓梯走",
+  "Follow edges of the zone and cross bridges in the corners": "沿著區域邊緣走,在角落過橋",
+  "Follow Stairs": "沿著樓梯走",
+  "Follow Bridges": "沿著橋走",
+  "First floor exit will be in one of the 3 corners": "第一層的出口在其中 3 個角落之一",
+  "Find the switch hidden behind {generic} to access {generic}": "在 {0} 後面找隱藏開關,打開 {1}",
+  "Find and kill the pack of monster on the island {dir} for a {generic}": "擊殺 {0} 島上的那群怪物,拿 {1}",
+  "Farm Level: 58-62": "練等建議:58-62",
+  "Farm Level: 40-42": "練等建議:40-42",
+  "Black splashes of paint on ground points to the right direction to go": "地上黑色的油漆痕跡會指出該走的方向",
+  "At the fork in the road with wagons, go the route with 1 wagon, not 2": "岔路上有馬車:選只有 1 台馬車的路(不是 2 台)",
+})
+
 /** token → 名稱種類(小卡分色:要殺的紅、要拿的綠、區域 / 傳送點 / 任務各自的顏色;其他沒有種類 = 一般字色) */
 const PARAM_KIND = /** @type {Record<string, string>} */ ({
   kill: 'kill', arena: 'area', enter: 'area', area: 'area',
@@ -391,6 +490,8 @@ function fillWords (/** @type {string} */ s, /** @type {'en'|'zh'} */ lang) {
 
 /** @type {Record<string, { en: string, zh: string }>} */
 const usedTemplates = {}
+/** @type {Set<string>} */
+const usedHints = new Set()
 /** @type {{ act: number, steps: Step[] }[]} */
 const acts = []
 const st = { current: '1_1_1', lastTown: '1_1_town', portal: /** @type {string | null} */ (null) }
@@ -410,8 +511,15 @@ for (let n = 1; n <= 10; n++) {
     if (/^#endif/.test(line)) { conds.pop(); continue }
     if ((m = /^#sub\s*(.*)/.exec(line))) {
       if (!last) throw new Error(`act-${n}:#sub 前沒有步驟`)
-      const hint = m[1].replace(/\s+#[^{}]*$/, '').replace(TOKEN_RE, (_, kind, p) => tokenText(kind, (p ?? '').split('|'), st, null).en).trim()
-      ;(last.sub ??= []).push(hint)
+      const body = m[1].replace(/\s+#[^{}]*$/, '').trim()
+      const key = patternOf(body)
+      const zhTpl = HINT_TEMPLATES[key]
+      if (zhTpl == null) throw new Error(`act-${n}:社群提示沒有對應句型「${key}」(補 HINT_TEMPLATES)`)
+      const params = [...body.matchAll(TOKEN_RE)].map(tm => tokenText(tm[1], (tm[2] ?? '').split('|'), st, null))
+      usedHints.add(key)
+      const en = body.replace(TOKEN_RE, (_, kind, p) => tokenText(kind, (p ?? '').split('|'), st, null).en)
+      const zh = zhTpl.replace(/\{(\d+)\}/g, (_, i) => { const x = params[Number(i)]; if (!x) throw new Error(`act-${n}:提示句型 ${key} 沒有第 ${i} 個 token`); return x.zh ?? x.en })
+      ;(last.sub ??= []).push({ en, zh })
       continue
     }
     if (line.startsWith('#')) throw new Error(`act-${n}:不認得的指令 ${line}`)
@@ -472,6 +580,9 @@ fs.mkdirSync(path.dirname(OUT), { recursive: true })
 fs.writeFileSync(OUT, JSON.stringify(out) + '\n')
 const stepCount = acts.reduce((n, a) => n + a.steps.length, 0)
 const noZh = [...unresolved.values()]
+const unusedHints = Object.keys(HINT_TEMPLATES).filter(k => !usedHints.has(k))
+if (unusedHints.length) console.warn(`[campaign] 沒用到的社群提示句型 ${unusedHints.length} 個(路線改了?):` + unusedHints.map(k => `
+  ${k}`).join(''))
 console.log(`[campaign] ${OUT}:${stepCount} 步、${Object.keys(questOut).length} 個任務、${Object.keys(itemOut).length} 個獎勵物品;找不到繁中 ${noZh.length} 個名稱(保留英文)`)
 if (REPORT) {
   const md = ['# 章節助手:找不到唯一繁中的名稱', '', `來源 exile-leveling ${COMMIT}、GGPK ${path.basename(GGPK)}。這些名稱在繁中介面顯示英文。`, '',

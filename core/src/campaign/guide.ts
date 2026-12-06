@@ -8,7 +8,7 @@ export interface GuideText { en: string, zh: string | null }
 /** 步驟參數的名稱種類(小卡分色;沒有 = 一般字色) */
 export type ParamKind = 'kill' | 'area' | 'waypoint' | 'item' | 'quest' | 'trial'
 export interface GuideParam extends GuideText { k?: ParamKind }
-export interface GuideStep { area: string, cond?: string[], t: string, p: GuideParam[], q?: { id: string, offer?: string }, sub?: string[] }
+export interface GuideStep { area: string, cond?: string[], t: string, p: GuideParam[], q?: { id: string, offer?: string }, sub?: GuideText[] }
 export interface GuideQuest extends GuideText {
   act: number
   skill?: number

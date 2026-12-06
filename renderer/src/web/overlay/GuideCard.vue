@@ -26,9 +26,9 @@
             {{ t('ppz.guide.pick_one') }}{{ s.reward.items.map(x => x.name).join(t('ppz.guide.sep')) }}
           </div>
         </div>
-        <!-- 社群提示只有英文(exile-leveling #sub)→ 只在英文客戶端顯示 -->
-        <ul v-if="config.campaignGuide.hints && s.sub && lang === 'en'" class="gd-sub">
-          <li v-for="(h, k) in s.sub" :key="k">{{ h }}</li>
+        <!-- 社群提示(exile-leveling #sub;繁中句型在 scripts/sync-campaign-guide.mjs HINT_TEMPLATES) -->
+        <ul v-if="config.campaignGuide.hints && s.sub" class="gd-sub" data-guide="hints">
+          <li v-for="(h, k) in s.sub" :key="k">{{ pickText(h, lang) }}</li>
         </ul>
       </li>
     </ol>

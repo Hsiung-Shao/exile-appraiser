@@ -74,6 +74,17 @@ describe('步驟文字與獎勵', () => {
   })
 })
 
+describe('社群提示', () => {
+  it('H1 每則提示都有繁中、沒有英文(聊天指令 /passives 除外);名稱照 GGPK', () => {
+    const subs = g.acts.flatMap(a => a.steps).flatMap(s => s.sub ?? [])
+    expect(subs.length).toBeGreaterThan(150)
+    expect(subs.filter(h => !h.zh || /[A-Za-z]{2,}/.test(h.zh.replace('/passives', '')))).toEqual([])
+    const zh = new Set(subs.map(h => h.zh))
+    for (const x of ['3 個恐喙鳥巢之間有小溪相連', '擊殺 ↙ 島上的那群怪物,拿 紋身', '在中央有坑的房間,往 ↙ 或 ↗ 找有 已汙染傳奇 的側間']) expect(zh.has(x), x).toBe(true)
+    expect(subs.find(h => h.en.startsWith("Interact with the switch"))!.zh).toContain('藏匿的寶石:費斯特之鏡')
+  })
+})
+
 describe('分色與下一站', () => {
   it('K1 分段串起來 = stepText(全部步驟、兩語);名稱帶種類', () => {
     for (const s of g.acts.flatMap(a => a.steps)) {
