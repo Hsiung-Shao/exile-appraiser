@@ -34,11 +34,18 @@ import { defaultOnlineFilterMemory, normOnlineFilterMemory } from './price-panel
 import { normMapCheckBookmark, type MapCheckRef } from './map-check-bookmark'
 
 /** 介面字串語言(與客戶端語言 `language` 分開)。 */
-export type UiLanguage = 'cmn-Hant' | 'en'
+export type UiLanguage = 'cmn-Hant' | 'cmn-Hans' | 'en'
 
-/** 全新啟動(沒有設定檔)時的介面語言:系統語系是中文就繁中,否則英文。 */
+export const UI_LANGUAGES: readonly UiLanguage[] = ['cmn-Hant', 'cmn-Hans', 'en']
+
+export function isUiLanguage (v: unknown): v is UiLanguage {
+  return (UI_LANGUAGES as readonly unknown[]).includes(v)
+}
+
+/** 全新啟動(沒有設定檔)時的介面語言:系統語系是簡中(zh-CN / zh-SG / zh-Hans)就簡中,其他中文繁中,否則英文。 */
 function systemUiLanguage (): UiLanguage {
   const lang = typeof navigator !== 'undefined' ? navigator.language : ''
+  if (/^zh-(cn|sg|hans)\b/i.test(lang)) return 'cmn-Hans'
   return /^zh/i.test(lang) ? 'cmn-Hant' : 'en'
 }
 
@@ -577,7 +584,7 @@ function applyLoaded (raw: string) {
   if (config.language !== 'cmn-Hant' && config.language !== 'en') config.language = fresh.language
   if (config.game !== 'poe1' && config.game !== 'poe2') config.game = fresh.game
   // 介面語言:舊設定檔沒有 → 跟客戶端語言(升級後畫面語言不變)
-  config.uiLanguage = loaded.uiLanguage === 'cmn-Hant' || loaded.uiLanguage === 'en'
+  config.uiLanguage = isUiLanguage(loaded.uiLanguage)
     ? loaded.uiLanguage
     : config.language
   config.theme = normTheme(loaded.theme)

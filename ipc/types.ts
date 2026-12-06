@@ -86,7 +86,7 @@ export interface HostConfigForMain {
    */
   ocrLang?: OcrLangSetting
   /** 介面語言:main 的托盤選單依它重建(main/src/tray-strings.ts)。 */
-  uiLanguage: 'cmn-Hant' | 'en'
+  uiLanguage: 'cmn-Hant' | 'cmn-Hans' | 'en'
   /**
    * WP-S:PoE2 靈魂之井揭露面板熱鍵(預設 `Ctrl + Shift + R`;空字串 = 不註冊)。只在 overlay 模式 + PoE2 + `revealAutoEnabled` 時註冊。
    * 2026-10-01 起 = **暫停 / 繼續褻瀆自動辨識**(原本是「按一次辨識一次」)。

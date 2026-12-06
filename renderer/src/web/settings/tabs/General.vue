@@ -126,9 +126,8 @@
 <script lang="ts">
 import { computed, defineComponent, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { AppConfig } from '@/web/Config'
+import { AppConfig, UI_LANGUAGES, type UiLanguage } from '@/web/Config'
 import { Host } from '@/web/background/IPC'
-import type { Language } from '@exile-appraiser/core/realm'
 import { ACCENTS, THEMES, FS_BASE_MIN, FS_BASE_MAX, DEFAULT_FS_BASE, bgImageUrl, normAccent, normBgFile, type Theme } from '@/web/useTheme'
 import { SETTINGS_FS_MAX, SETTINGS_FS_MIN, normSettingsFontSize } from '../settings-window-geom'
 import BgLayoutEditor from '../BgLayoutEditor.vue'
@@ -142,6 +141,8 @@ const SWATCH: Record<Theme, [string, string, string, string]> = {
   contrast: ['#000000', '#1b1b1b', '#ffffff', '#ffc83d'],
   parchment: ['#1a140e', '#2a2117', '#efe2c4', '#e0a94a']
 }
+
+const UI_LANGUAGE_LABEL: Record<UiLanguage, string> = { 'cmn-Hant': '繁體中文', 'cmn-Hans': '简体中文', en: 'English' }
 
 export default defineComponent({
   components: { BgLayoutEditor, HelpTip },
@@ -182,8 +183,8 @@ export default defineComponent({
       t,
       config,
       SWATCH,
-      languages: ['cmn-Hant', 'en'] as Language[],
-      languageLabel: (l: Language) => l === 'cmn-Hant' ? '繁體中文' : 'English',
+      languages: UI_LANGUAGES,
+      languageLabel: (l: UiLanguage) => UI_LANGUAGE_LABEL[l],
       themes: THEMES,
       accents: ACCENTS,
       fsMin: FS_BASE_MIN,

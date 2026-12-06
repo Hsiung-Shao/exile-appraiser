@@ -7,6 +7,9 @@ import { nextTick } from 'vue'
  * (上游 UI 字串檔隨資料一起逐位元組同步;本專案自己的字串放 `src/i18n/<lang>.json` 疊上去)。
  * `lang` 是**介面語言**(`AppConfig().uiLanguage`),不是客戶端語言;資料集由 main.ts 依 `language` 另外載。
  * 兩個遊戲上游字串檔都缺的根鍵(`Retry`、`You`…)補在 `src/i18n/<lang>.json`(以 poe1 cmn-Hant 為準)。
+ * 簡體中文(`cmn-Hans`):上游沒有這個語系,上游字串改放 `src/i18n/cmn-Hans.<game>.json`(不動 `data/`);
+ * 三個 cmn-Hans 檔都是繁中檔以 OpenCC `tw → cn` 轉字形(只轉字、不換詞,沿用台服譯名)。
+ * 缺鍵依 `FALLBACK` 退回:簡中 → 繁中 → 英文。
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 let _global: I18n<any, any, any, any, any>
@@ -14,9 +17,25 @@ let _global: I18n<any, any, any, any, any>
 export type I18nGame = 'poe1' | 'poe2'
 let currentGame: I18nGame = 'poe1'
 
+/** 缺鍵的退回順序(`default` = 其他語系);`loadLang` 會把整條鏈上的非英文語系一起載入 */
+const FALLBACK: Record<string, string[]> = {
+  'cmn-Hans': ['cmn-Hant', 'en'],
+  default: ['en']
+}
+
+/** 上游沒有、改用 `src/i18n/<lang>.<game>.json` 的介面語言 */
+const LOCAL_UPSTREAM = new Set(['cmn-Hans'])
+
+/** 介面語言 + 它的退回語系(不含英文;英文一直都載著) */
+function localeChain (lang: string): string[] {
+  return [lang, ...(FALLBACK[lang] ?? FALLBACK.default)].filter(l => l !== 'en')
+}
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function loadMessages (lang: string, game: I18nGame): Promise<any> {
-  const upstream = await (await fetch(`./data/${game}/${lang}/app_i18n.json`)).json()
+  const upstream = LOCAL_UPSTREAM.has(lang)
+    ? (await import(`../i18n/${lang}.${game}.json`)).default
+    : await (await fetch(`./data/${game}/${lang}/app_i18n.json`)).json()
   const own = (await import(`../i18n/${lang}.json`)).default
   return { ...upstream, ...own }
 }
@@ -26,7 +45,7 @@ export async function init (lang: string, game: I18nGame = 'poe1') {
   const plugin = createI18n<false>({
     legacy: false,
     locale: 'en',
-    fallbackLocale: 'en',
+    fallbackLocale: FALLBACK,
     fallbackFormat: true,
     fallbackWarn: false,
     missingWarn: false,
@@ -45,13 +64,14 @@ export async function loadLang (lang: string, game: I18nGame = currentGame): Pro
     _global.setLocaleMessage('en', await loadMessages('en', game))
     currentGame = game
   }
-  if (lang !== 'en') {
-    _global.setLocaleMessage(lang, await loadMessages(lang, game))
+  const chain = localeChain(lang)
+  for (const l of chain) {
+    _global.setLocaleMessage(l, await loadMessages(l, game))
   }
   const prevLang = _global.locale.value
   _global.locale.value = lang
-  if (prevLang !== 'en' && prevLang !== lang) {
-    _global.setLocaleMessage(prevLang, {})
+  for (const l of localeChain(prevLang)) {
+    if (!chain.includes(l)) _global.setLocaleMessage(l, {})
   }
   document.documentElement.lang = lang
   await nextTick()
