@@ -50,12 +50,11 @@
       <i class="fas fa-exclamation-triangle" />
       {{ t(tooComplex.kind === 'mercenary-groups' ? 'ppz.listing.too_complex_merc_groups' : tooComplex.kind === 'mercenary' ? 'ppz.listing.too_complex_merc' : 'ppz.listing.too_complex', [tooComplex.count, tooComplex.limit]) }}
     </p>
-    <dust-value v-if="item.dustEquivalent" :item="item"/>
   </div>
 </template>
 
 <script lang="ts">
-// exile-appraiser: 移除 PricePrediction 與贊助區塊(showPredictedPrice / showSupportLinks);DustValue 已加回(拆粉量 + poe.ninja dust/chaos);overlay 型別改 @/web alias;交易站網址 ?q= 改 encodeURIComponent
+// exile-appraiser: 移除 PricePrediction 與贊助區塊(showPredictedPrice / showSupportLinks);DustValue(拆粉量 + poe.ninja dust/chaos)2026-12-06 起改由 renderer App.vue 畫在神聖石匯率列旁(使用者裁定);overlay 型別改 @/web alias;交易站網址 ?q= 改 encodeURIComponent
 // exile-appraiser(第 24 步):PriceTrend(通貨價格區:兌換價、7 天走勢、每小時成交量)/ StackValue 加回,只對 poe.ninja exchange 類顯示;
 // 台服與沒有 ninja 價的物品整塊不顯示(元件內判斷)。PricePrediction 仍不做 → 不再用 v-else 掛在它後面
 import { defineComponent, PropType, watch, ref, nextTick, computed, ComponentPublicInstance } from 'vue'
@@ -68,7 +67,6 @@ import { apiToSatisfySearch, getTradeEndpoint } from './trade/common'
 import FiltersBlock from './filters/FiltersBlock.vue'
 import { createPresets } from './filters/create-presets'
 import FilterName from './filters/FilterName.vue'
-import DustValue from './expected-value/DustValue.vue'
 import PriceTrend from './trends/PriceTrend.vue'
 import StackValue from './expected-value/StackValue.vue'
 import { CATEGORY_TO_TRADE_ID, createTradeRequest } from './trade/pathofexile-trade'
@@ -87,7 +85,6 @@ export default defineComponent({
     TradeLinks,
     FiltersBlock,
     FilterName,
-    DustValue,
     PriceTrend,
     StackValue
   },

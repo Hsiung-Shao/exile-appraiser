@@ -112,9 +112,10 @@
               <!-- 神聖石匯率(使用者 2026-11-16:查價時看得到 D:C;外觀同拆粉列、靠左、放最上方;只讀 poe.ninja 快照) -->
               <!-- 外層多包一層:背景圖模式的可讀性規則套在 .price-main > * > *(補底色 + 左右內距),虛線框要落在那一層(同拆粉列),
                    否則規則會套到箭頭 / 圖示上,圖示被內距擠成破圖、文字沒有底色 -->
-              <div v-if="divineRate" class="rate-row"><div class="p-2 border-dashed border border-gray-600 rounded-sm text-gray-400 leading-none" data-divine-rate>
+              <!-- 拆粉列(PoE1 傳奇,2026-12-06 使用者裁定:與匯率同一列並排;原本在 CheckedItem 最底) -->
+              <div v-if="divineRate || dustItem" class="rate-row"><div v-if="divineRate" class="p-2 border-dashed border border-gray-600 rounded-sm text-gray-400 leading-none" data-divine-rate>
                 <img :src="currencyIcon(divineRate.game, `divine`)" class="w-5 -my-5 inline-block" :alt="t(`ppz.menu.cur_divine`)"> <i class="fas fa-arrow-right text-gray-600 px-1 text-xs" /> {{ divineRate.text }} <span class="font-sans">×</span> <img :src="currencyIcon(divineRate.game, divineRate.to)" class="w-5 -my-5 inline-block" :alt="t(divineRate.to === `exa` ? `ppz.menu.cur_exa` : `ppz.menu.cur_chaos`)">
-              </div></div>
+              </div><dust-value v-if="dustItem" :key="`d${itemKey}`" :item="dustItem" /></div>
               <!-- 未鑑定傳奇:先選是哪個傳奇(兩代上游 PriceCheckWindow.vue 同位置;只有一個就自動選) -->
               <component :is="unidentifiedResolverComponent" v-if="unidentifiedResolverComponent"
                 :key="`u${itemKey}`" :item="parsed.value" @identify="onIdentify" />
@@ -218,6 +219,7 @@ import { parseClipboard, type ParsedItem } from '@/parser'
 import CheckedItem from '@poe1/CheckedItem.vue'
 import RateLimiterState from '@poe1/trade/RateLimiterState.vue'
 import RelatedItems from '@poe1/related-items/RelatedItems.vue'
+import DustValue from '@poe1/expected-value/DustValue.vue'
 // 2026-10-08:PoE1 未鑑定傳奇(APT UnidentifiedResolver 逐字移植;沒接時 CheckedItem 的 show 整塊藏掉 = 查價空白)
 import Poe1UnidentifiedResolver from '@poe1/unidentified-resolver/UnidentifiedResolver.vue'
 import { relatedItemsZoom } from './related-items-scale'
@@ -275,7 +277,7 @@ const PANEL_WIDTH_EM = 28.75
 const LEGACY_FS_SCALE = 1.23
 
 export default defineComponent({
-  components: { UiErrorBox, ErrorBoundary, BgLayer, SettingsWindow, OcrBadges, OcrRegionPicker, RuneshapePrices, StashPrices, RegexBookmarkBar, RegexQuickPanel, FloatMenu, TimerWidget, MapCheckLayer },
+  components: { UiErrorBox, ErrorBoundary, BgLayer, SettingsWindow, OcrBadges, OcrRegionPicker, RuneshapePrices, StashPrices, RegexBookmarkBar, RegexQuickPanel, FloatMenu, TimerWidget, MapCheckLayer, DustValue },
   setup () {
     const { t, te } = useI18n()
     const leagues = useLeagues()
@@ -765,6 +767,8 @@ export default defineComponent({
       /** 相關物品大小(設定 › 查價;移植檔內部用 rem,外層 zoom 放大到 APT 原本大小,related-items-scale.ts) */
       relatedStyle: computed(() => ({ zoom: String(relatedItemsZoom(AppConfig().relatedItemsScale)) })),
       relatedItem: computed(() => parsed.value?.isOk() ? parsed.value.value : null),
+      /** 拆粉列:只有 PoE1 有拆粉量的物品(傳奇);畫在匯率列旁 */
+      dustItem: computed(() => loadedGame.value === 'poe1' && parsed.value?.isOk() && (parsed.value.value as ParsedItem).dustEquivalent ? parsed.value.value as ParsedItem : null),
       showRelated: computed(() => Boolean(parsed.value?.isOk() && leagues.selectedId.value && AppConfig().realm === 'intl' && isSupportedCombination(AppConfig().realm, AppConfig().language) && panelVisible.value)),
       panelShown,
       advancedCheck,
@@ -983,6 +987,11 @@ input[type=number]::-webkit-outer-spin-button {
 .rate-row {
   flex: none;
   margin: 0.75rem 1rem 0;
+  /* 匯率與拆粉並排(2026-12-06),窄時換行 */
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.5rem;
 }
 /* 底色用較亮的表面色(使用者 2026-11-16:背景圖模式下預設補的底色太暗、再要求更不透明):不跟面板不透明度,固定 90% */
 .rate-row > div {
