@@ -1,5 +1,5 @@
 /**
- * 托盤選單字串(三語系;簡中 = 繁中轉字形,用詞不變)。main 沒有 vue-i18n,只有這 4 個字,直接寫在這裡;
+ * 托盤選單字串(三語系;簡中用大陸用詞,手寫,不經 `scripts/gen-cmn-hans.mjs`)。main 沒有 vue-i18n,只有這 4 個字,直接寫在這裡;
  * 語言跟 renderer 的 `uiLanguage`(`host-config` 送來,收到時重建選單)。
  * 選單只有:在瀏覽器開啟設定 / 版本(灰字不可點)/ 檢查更新 / ─ / 結束(步 38,2026-10-04 精簡)。
  */
@@ -22,9 +22,9 @@ export const TRAY_STRINGS: Readonly<Record<TrayLang, TrayStrings>> = {
     version: (ver) => `流亡鑑價 v${ver}`
   },
   'cmn-Hans': {
-    openInBrowser: '在浏览器开启设定',
+    openInBrowser: '在浏览器中打开设置',
     checkUpdate: '检查更新',
-    quit: '结束',
+    quit: '退出',
     version: (ver) => `流亡鉴价 v${ver}`
   },
   en: {
