@@ -1,8 +1,8 @@
 {
  "source": "www.pathofexile.com /api/trade/data/{items,filters}",
  "fetchedAt": {
-  "items": "2026-12-01",
-  "filters": "2026-12-01"
+  "items": "2026-12-06",
+  "filters": "2026-12-06"
  },
  "categories": [
   "accessory",

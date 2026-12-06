@@ -976,6 +976,23 @@ describe('planSupportGemNames / applyStatPlan', () => {
     const same = planSupportGemNames({ enStats: en(), zhStats: zh(), ggpkNew, ggpkOld: ggpkNew, baseNew })
     expect(same.adds).toEqual(planSupportGemNames({ enStats: en(), zhStats: zh(), ggpkNew, baseNew }).adds)
   })
+
+  it('3.30.0e 句型改變:新句型 + 短名多一個帶「(...)」的進階寫法(標 superseded,GitHub issue #92 禁忌軍帽);重跑不再加;撞到別條詞綴不加;句型沒變不加', () => {
+    const zh330 = () => [{ ref: REF, matchers: [{ string: '插槽中的寶石被等級 # 的 施放迴響 輔助', superseded: true }, { string: '插槽中的寶石被等級 # 的 施放迴響輔助' }] }]
+    const ggpkE = [{ ...ggpkNew[0], zh: '插槽中的寶石被等級 {0} 的 {1}' }]
+    const p = planSupportGemNames({ enStats: en(), zhStats: zh330(), ggpkNew: ggpkE, ggpkOld: ggpkNew, baseNew })
+    const zhOut = parseRows(applyStatPlan(toFile(zh330()), 'cmn-Hant', { adds: p.adds }))
+    expect(zhOut[0].matchers).toContainEqual({ string: '插槽中的寶石被等級 # 的 施放迴響', advanced: '插槽中的寶石被等級 # 的 施放迴響(...)', superseded: true })
+    expect(zhOut[0].matchers.filter((m: any) => !m.superseded).map((m: any) => m.string)).toEqual(['插槽中的寶石被等級 # 的 施放迴響輔助'])
+    expect(planSupportGemNames({ enStats: en(), zhStats: zhOut, ggpkNew: ggpkE, ggpkOld: ggpkNew, baseNew }).adds.filter((a: any) => a.lang === 'cmn-Hant')).toEqual([])
+    // 反例:這句已是別條詞綴的寫法 → 不加
+    const clash = () => [...zh330(), { ref: 'Other', matchers: [{ string: '插槽中的寶石被等級 # 的 施放迴響' }] }]
+    const p2 = planSupportGemNames({ enStats: en(), zhStats: clash(), ggpkNew: ggpkE, ggpkOld: ggpkNew, baseNew })
+    expect(p2.adds.filter((a: any) => a.matcher.advanced)).toEqual([])
+    // 反例:句型沒變 → 不加
+    const same = planSupportGemNames({ enStats: en(), zhStats: zh330(), ggpkNew, ggpkOld: ggpkNew, baseNew })
+    expect(same.adds.filter((a: any) => a.matcher.advanced)).toEqual([])
+  })
 })
 
 describe('betterOf', () => {

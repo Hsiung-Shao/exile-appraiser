@@ -2,7 +2,7 @@ import * as fs from 'node:fs'
 import * as path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { pyDumps, planLeadingNumber, planExtraZh, EXTRA_ZH_MATCHERS, applyStatPlan, dropStaleUniqueSpellings } from '../../scripts/poe2-season/lib.mjs'
+import { pyDumps, planLeadingNumber, planExtraZh, EXTRA_ZH_MATCHERS, applyStatPlan, dropStaleUniqueSpellings, planTradeIds, applyTradeIdPlan } from '../../scripts/poe2-season/lib.mjs'
 
 /** PoE2 賽季腳本的純函式測試(合成輸入;最後一條讀真實 data/poe2 驗序列化)。 */
 const HERE = path.dirname(fileURLToPath(import.meta.url))
@@ -73,5 +73,78 @@ describe('dropStaleUniqueSpellings(規則 P3:刪掉交易站沒有的舊拼法�
   it('沒有同名同底材的交易站拼法 → 不刪(交易站缺的傳奇不是舊拼法)', () => {
     const text = [row('死亡之聲', 'Deathrattle', 'Twig Focus'), row('死亡之聲', 'Death Articulated', 'Ornate Gauntlets')].join('\n') + '\n'
     expect(dropStaleUniqueSpellings(text, trade)).toBe(text)
+  })
+})
+
+describe('update.mjs 接線', () => {
+  // 2026-12-06:合併 fac5bbf 丟掉了 --from 那段,`generic` / `ggpk` 沒宣告就被用 → --write 一律 ReferenceError(開季當天才會發現)
+  it('用到的 generic / ggpk / setGameVersion / applyGenericReplace 都有宣告或匯入', () => {
+    const src = fs.readFileSync(path.join(HERE, '../../scripts/poe2-season/update.mjs'), 'utf8')
+    for (const [name, decl] of [['generic', /let generic\b/], ['ggpk', /let ggpk\b/], ['setGameVersion', /import \{[^}]*\bsetGameVersion\b/], ['applyGenericReplace', /import \{[^}]*\bapplyGenericReplace\b/], ['planGeneric', /import \{[^}]*\bplanGeneric\b/]] as const) {
+      if (new RegExp(`\\b${name}\\b`).test(src)) expect(decl.test(src), name).toBe(true)
+    }
+  })
+})
+
+describe('planTradeIds / applyTradeIdPlan(規則 P4:交易站 id 跟著國際服快照)', () => {
+  const row = (ref: string, ids: Record<string, string[]>, matchers = [{ string: ref }]) => ({ ref, better: 1, matchers, trade: { ids } })
+  const trade = [
+    { id: 'explicit.stat_new', text: 'Old # text' },
+    { id: 'explicit.stat_opt|3', text: 'Allocates Foo' },
+    { id: 'explicit.stat_a', text: 'Twin # text' },
+    { id: 'explicit.stat_b', text: 'Twin # text' },
+    { id: 'explicit.stat_live', text: 'Live # text' },
+    { id: 'rune.stat_fill', text: 'Fresh # text' }
+  ]
+  const en = () => [
+    row('Old # text', { explicit: ['explicit.stat_gone'] }),
+    row('Allocates #', { explicit: ['explicit.stat_opt'] }),
+    row('Twin # text', { explicit: ['explicit.stat_twin_gone'] }),
+    row('Live # text', { explicit: ['explicit.stat_live'] }),
+    row('Fresh # text', {})
+  ]
+
+  it('文字相同且唯一 → 替換;只剩「id|N」選項列的 id 算還在;候選不唯一 → 移除並列判不準;沒有 id 的詞綴補上同文字的 id', () => {
+    const p = planTradeIds({ enStats: en(), tradeStats: trade })
+    expect(p.replace).toEqual({ 'explicit.stat_gone': 'explicit.stat_new' })
+    expect(p.remove).toEqual(['explicit.stat_twin_gone'])
+    expect(p.rejects.map((r: any) => r.candidates)).toEqual([['explicit.stat_a', 'explicit.stat_b']])
+    expect(p.fill).toEqual({ 'Fresh # text': { rune: ['rune.stat_fill'] } })
+  })
+
+  it('寫入:只重寫有變動的列、清空的類型拿掉鍵;跑到計畫為空後檔案不變', () => {
+    const file = toFile(en())
+    const out = applyTradeIdPlan(file, planTradeIds({ enStats: en(), tradeStats: trade }))
+    const rows = parseRows(out)
+    expect(rows.map(r => r.trade.ids)).toEqual([{ explicit: ['explicit.stat_new'] }, { explicit: ['explicit.stat_opt'] }, {}, { explicit: ['explicit.stat_live'] }, { rune: ['rune.stat_fill'] }])
+    expect(out.split('\r\n')[3]).toBe(file.split('\r\n')[3])
+    // 第二輪:被移除的同文雙 id 由補 id 兩個都掛上(同 PoE1「跑到摘要全 0」),第三輪起計畫為空、檔案不變
+    const out2 = applyTradeIdPlan(out, planTradeIds({ enStats: rows, tradeStats: trade }))
+    expect(parseRows(out2)[2].trade.ids).toEqual({ explicit: ['explicit.stat_a', 'explicit.stat_b'] })
+    const again = planTradeIds({ enStats: parseRows(out2), tradeStats: trade })
+    expect([Object.keys(again.replace).length, again.remove.length, Object.keys(again.fill).length]).toEqual([0, 0, 0])
+    expect(applyTradeIdPlan(out2, again)).toBe(out2)
+  })
+
+  it('真實 data/poe2 + 目前的國際服快照:計畫為空(資料與快照一致;開季換快照後這條紅 = 先跑 update.mjs --write)', () => {
+    const rowsOf = (lang: string) => parseRows(fs.readFileSync(path.join(HERE, '../../data/poe2', lang, 'stats.ndjson'), 'utf8'))
+    const tradeStats = JSON.parse(fs.readFileSync(path.join(HERE, '../../data/poe2/trade/intl/stats.json'), 'utf8')).result.flatMap((g: any) => g.entries)
+    const p = planTradeIds({ enStats: rowsOf('en'), tradeStats })
+    expect({ replace: p.replace, remove: p.remove, fill: p.fill }).toEqual({ replace: {}, remove: [], fill: {} })
+  })
+})
+
+describe('交易站有、資料沒有的 id(棘輪,只能變少)', () => {
+  // 開季換快照後新出現的 id = 1.0 新詞綴還沒進資料;清單外的新缺口 = 紅。補好後 UPDATE_FIXTURES=1 重寫並看差異
+  it('國際服快照裡沒有任何資料詞綴用到的 id(偽屬性除外)鎖在 docs/trade-id-gaps.json', () => {
+    const en = parseRows(fs.readFileSync(path.join(HERE, '../../data/poe2/en/stats.ndjson'), 'utf8'))
+    const used = new Set(en.flatMap((s: any) => Object.values(s.trade?.ids ?? {}).flat()).map((id: any) => String(id).split('|')[0]))
+    const tradeStats = JSON.parse(fs.readFileSync(path.join(HERE, '../../data/poe2/trade/intl/stats.json'), 'utf8')).result.flatMap((g: any) => g.entries)
+    const gaps = Object.fromEntries(tradeStats.filter((e: any) => !e.id.startsWith('pseudo.') && !used.has(e.id.split('|')[0])).map((e: any) => [e.id, e.text]).sort())
+    const file = path.join(HERE, 'docs/trade-id-gaps.json')
+    if (process.env.UPDATE_FIXTURES) fs.writeFileSync(file, JSON.stringify(gaps, null, 1) + '\n')
+    const locked = JSON.parse(fs.readFileSync(file, 'utf8'))
+    expect(Object.keys(gaps).filter(id => !(id in locked)), '新缺口').toEqual([])
+    expect(Object.keys(locked).filter(id => !(id in gaps)), '已補好:UPDATE_FIXTURES=1 重寫').toEqual([])
   })
 })

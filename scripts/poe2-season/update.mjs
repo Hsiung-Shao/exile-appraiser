@@ -14,7 +14,8 @@ import os from 'node:os'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { applyStatPlan, dropStaleUniqueSpellings, planExtraZh, planLeadingNumber, staleUniqueKeys } from './lib.mjs'
+import { applyGenericReplace, applyStatPlan, applyTradeIdPlan, dropStaleUniqueSpellings, planExtraZh, planGeneric, planLeadingNumber, planTradeIds, staleUniqueKeys } from './lib.mjs'
+import { setGameVersion } from '../season/lib.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const args = process.argv.slice(2)
@@ -29,29 +30,50 @@ const leading = planLeadingNumber({ zhStats })
 const extra = planExtraZh({ zhStats })
 const adds = [...leading.adds, ...extra.adds]
 
+// 通用規則(--from,與 PoE1 共用的設計):2026-12-06 補回 —— 合併 fac5bbf 時這段被丟掉,`generic` / `ggpk` 沒定義,--write 會 ReferenceError
+let ggpk = null
+let generic = { adds: [], replace: [], remove: [] }
+if (flag('--from')) {
+  const db = path.join(path.resolve(String(flag('--from'))), 'tools/ggpk2_zh/db/ggpk2_zh.sqlite')
+  const tmp = path.join(os.tmpdir(), `poe2-season-${process.pid}.json`)
+  execFileSync(flag('--python') ?? 'python', [path.join(ROOT, 'scripts/poe1-season/dump_ggpk.py'), db, tmp], { stdio: 'inherit' })
+  ggpk = JSON.parse(fs.readFileSync(tmp, 'utf8'))
+  fs.rmSync(tmp)
+  const tradeStats = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/poe2/trade/intl/stats.json'), 'utf8')).result.flatMap((/** @type {any} */ g) => g.entries)
+  if (ggpk.old.id !== ggpk.new.id) generic = planGeneric({ enStats: rows(text.en), zhStats, ggpkOld: ggpk.stats.old, ggpkNew: ggpk.stats.new, tradeStats })
+  adds.push(...generic.adds)
+}
+
 // 規則 P3:交易站沒有的舊拼法傳奇列(交易站 items 快照 data/poe2/trade/intl/items.json)
 const itemsFile = (/** @type {string} */ lang) => path.join(ROOT, 'data/poe2', lang, 'items.ndjson')
 const tradeItems = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/poe2/trade/intl/items.json'), 'utf8')).result
 const tradeUniques = new Set(tradeItems.flatMap((/** @type {any} */ g) => g.entries).filter((/** @type {any} */ e) => e.flags?.unique).map((/** @type {any} */ e) => `${e.name}|${e.type}`))
 const stale = staleUniqueKeys(fs.readFileSync(itemsFile('cmn-Hant'), 'utf8'), tradeUniques)
 
+// 規則 P4:交易站 id 跟著國際服快照(開季先跑 scripts/fetch-poe2-trade-data.mjs 更新快照)
+const intlTradeStats = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/poe2/trade/intl/stats.json'), 'utf8')).result.flatMap((/** @type {any} */ g) => g.entries)
+const ids = planTradeIds({ enStats: rows(text.en), tradeStats: intlTradeStats })
+
 const summary = [
   `數字移到前面(規則 P1):繁中 +${leading.adds.length} 個 matcher`,
   `另一種繁中寫法(規則 P2):繁中 +${extra.adds.length} 個 matcher`,
-  `交易站沒有的舊拼法傳奇(規則 P3):兩語各刪 ${stale.size} 列${stale.size ? `(${[...stale].join('、')})` : ''}`
+  `交易站沒有的舊拼法傳奇(規則 P3):兩語各刪 ${stale.size} 列${stale.size ? `(${[...stale].join('、')})` : ''}`,
+  `交易站 id(規則 P4):失效替換 ${Object.keys(ids.replace).length} / 移除 ${ids.remove.length}(判不準 ${ids.rejects.length})、補 id ${Object.keys(ids.fill).length} 條`,
+  ...(ggpk
+    ? [`GGPK ${ggpk.old.gameVersion}(v${ggpk.old.id})→ ${ggpk.new.gameVersion}(v${ggpk.new.id})${ggpk.old.id === ggpk.new.id ? ':只有一個版本,通用規則不動' : ''}`,
+        `通用規則(與 PoE1 共用):改字 +${generic.adds.length} 個 matcher、英文換句 ${generic.replace.length}、GGPK 拿掉的句子 ${generic.remove.length}(只報告,不刪)`]
+    : [])
 ]
 console.log(summary.join('\n'))
+if (ids.remove.length) console.log('失效 id 移除:', ids.remove.join(' '))
+if (ids.rejects.length) console.log('失效 id 判不準(移除,候選不唯一):', JSON.stringify(ids.rejects, null, 1))
 
 if (!args.includes('--write')) {
   console.log('(沒帶 --write,沒有寫任何資料檔)')
   process.exit(0)
 }
-// shortcut: PoE2 寫檔器(lib.mjs applyStatPlan)只會加 matcher,還不會改交易站 id;真的出現時先停下,等需要時再補寫檔器
-if (generic.replace.length || generic.remove.length || Object.keys(generic.fill).length) {
-  console.error('通用規則要改交易站 id,PoE2 寫檔器還不支援:沒有寫入。明細:', JSON.stringify({ replace: generic.replace, remove: generic.remove, fill: generic.fill }, null, 1))
-  process.exit(1)
-}
-for (const lang of LANGS) fs.writeFileSync(file(lang), applyStatPlan(text[lang], lang, { adds }))
+if (generic.remove.length) console.log('GGPK 拿掉的句子(matcher 只加不刪,請人工看):', JSON.stringify(generic.remove, null, 1))
+for (const lang of LANGS) fs.writeFileSync(file(lang), applyTradeIdPlan(applyGenericReplace(applyStatPlan(text[lang], lang, { adds }), lang, generic.replace), ids))
 for (const lang of LANGS) fs.writeFileSync(itemsFile(lang), dropStaleUniqueSpellings(fs.readFileSync(itemsFile(lang), 'utf8'), tradeUniques, stale))
 const node = (/** @type {string[]} */ a) => execFileSync(process.execPath, a, { cwd: ROOT, stdio: 'inherit' })
 node(['scripts/make-index-files.mjs', '--game', 'poe2'])
