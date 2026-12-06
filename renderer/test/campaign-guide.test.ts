@@ -184,6 +184,10 @@ describe('接線與字串', () => {
     expect(read('renderer/src/web/settings/GuidePlanEditor.vue')).toMatch(/encodePlan[\s\S]*decodePlan|decodePlan[\s\S]*encodePlan/)
     const tab = read('renderer/src/web/settings/tabs/Guide.vue')
     expect(tab).toContain('<guide-plan-editor')
+    // 2026-12-06 重新設計:狀態卡 + 四個子分頁
+    expect(tab).toContain('data-setting="guide-view"')
+    for (const v of ['route', 'card', 'plan', 'gems']) expect(tab).toContain(`data-view="${v}"`.replace('data-view="plan"', 'guide-plan-editor'))
+    expect(read('renderer/src/web/settings/tabState.ts')).toContain('guideView')
     expect(tab).toContain('importPobCode')
     expect(tab).toContain('data-setting="guide-dir-hints"')
   })
