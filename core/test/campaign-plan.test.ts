@@ -29,12 +29,12 @@ describe('拓荒流派計畫', () => {
     expect(normPlan({ nope: 1 })).toBeNull()
     const n = normPlan({
       name: '  x  ', stages: [
-        { id: 'a', at: { area: '../evil', level: 999 }, links: [{ gems: ['Gems/SkillGemFireball', 'bad', 'Gems/SkillGemFireball'] }, { gems: [] }], notes: ['hi', { text: '' }] },
+        { id: 'a', at: { area: '../evil', level: 999 }, links: [{ gems: ['Gems/SkillGemFireball', 'bad', 'Gems/SkillGemFireball', 'Gems/Alt/FireballAltX', 'Gems/Alt/../x'] }, { gems: [] }], notes: ['hi', { text: '' }] },
         { id: 'a' }, 'junk'
       ]
     })!
     expect(n.name).toBe('x')
-    expect(n.stages[0]).toMatchObject({ at: { area: null, level: null }, links: [{ gems: ['Gems/SkillGemFireball'], label: '' }], notes: [{ text: 'hi', warn: false }] })
+    expect(n.stages[0]).toMatchObject({ at: { area: null, level: null }, links: [{ gems: ['Gems/SkillGemFireball', 'Gems/Alt/FireballAltX'], label: '' }], notes: [{ text: 'hi', warn: false }] })
     expect(n.stages.map(s => s.id)).toEqual(['a', 'a_'])
     const big = normPlan({ stages: Array.from({ length: 100 }, () => ({ links: [{ gems: Array.from({ length: 20 }, (_, i) => `Gems/G${i}`) }] })) })!
     expect(big.stages).toHaveLength(PLAN_LIMITS.stages)

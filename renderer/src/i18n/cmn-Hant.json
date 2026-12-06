@@ -1329,6 +1329,7 @@
     },
     "tab_guide": "章節助手",
     "guide": {
+      "transfig_head": "變異寶石:拿到原本的寶石後,到帝王迷宮的{font}變異",
       "section": "章節助手",
       "lead": "進入區域時自動換成這一區的步驟:主線任務、要殺的頭目、要拿的天賦點與寶石。只在 PoE1、overlay 模式有作用。",
       "enabled": "顯示章節助手",
@@ -1394,6 +1395,11 @@
       "gems_none": "未設定",
       "gem_copied": "已複製",
       "plan": {
+        "link_n": "串法 {n}",
+        "link_sockets": "{n} 孔",
+        "new_link": "新串法",
+        "transfig_line": "{font}變異:{from} → {to}",
+        "transfig_tip": "先拿到原本的寶石,再到帝王迷宮的{font}變異",
         "add_skill": "主動技能",
         "add_support": "輔助",
         "pick_gem": "選擇寶石",

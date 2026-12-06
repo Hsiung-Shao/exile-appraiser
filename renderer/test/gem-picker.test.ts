@@ -52,15 +52,37 @@ describe('寶石選單', () => {
     expect(defaultKind(gems, [key('Added Chaos Damage Support')])).toBe('skill')
     expect(defaultKind(gems, [key('Fireball')])).toBe('support')
   })
-  it('K6 同名寶石只留一個:任務 / 商人有的優先、不要 Royale;被併掉的 key 有對照', () => {
-    const { gems: list, alias } = pickerGems(data)
-    const names = Object.values(list).map(g => `${g.zh}|${g.en}|${g.support ? 1 : 0}`)
+  it('K6 資料不含大逃殺 / 測試用 / 捕獸網(2026-12-06 使用者回報);同名寶石只留一個(任務 / 商人有的優先)', () => {
+    expect(Object.keys(gems).filter(k => /Royale|Playtest|CaptureMonster/.test(k))).toEqual([])
+    expect(Object.values(gems).filter(g => /^\[/.test(g.en) || /測試|捕獸網/.test(g.zh ?? ''))).toEqual([])
+    // 真資料剩 GGPK 新舊兩版同名的 4 組(極地裝甲、號召、電能釋放、暗影迷蹤)→ 每組留一個
+    const real = pickerGems(data)
+    const names = Object.values(real.gems).map(g => `${g.zh}|${g.en}|${g.support ? 1 : 0}`)
     expect(new Set(names).size).toBe(names.length)
-    expect(Object.keys(list).some(k => /Royale/.test(k) && Object.keys(gems).some(o => o !== k && gems[o].en === gems[k].en))).toBe(false)
-    expect(list['Gems/SkillGemFreezingPulse']).toBeTruthy() // 第 1 章女巫獎勵
-    expect(alias.get('Gems/SkillGemBladeVortexRoyale')).toBe('Gems/SkillGemBladeVortex')
-    for (const [from, to] of alias) expect(gems[from].en).toBe(gems[to].en)
-    expect(Object.keys(list).length + alias.size).toBe(Object.keys(gems).length)
+    expect(real.alias.size).toBe(4)
+    expect(real.gems['Gems/SkillGemLightningTendrils']).toBeTruthy() // 第 1 章女巫獎勵那顆
+    // 合成:同名兩顆,任務獎勵有的留下
+    const fb = key('Fireball')
+    const fake = { ...data, gems: { ...gems, 'Gems/SkillGemFireballZ': { ...gems[fb] } } }
+    const r = pickerGems(fake)
+    expect(r.gems[fb]).toBeTruthy()
+    expect(r.alias.get('Gems/SkillGemFireballZ')).toBe(fb)
+  })
+  it('K7 變異寶石:有原本寶石的 key、名稱取 GGPK、在主動技能分頁標出來;搜原本名稱也找得到', () => {
+    const alts = Object.entries(gems).filter(([, g]) => g.alt)
+    expect(alts.length).toBeGreaterThan(200)
+    for (const [k, g] of alts) {
+      expect(k.startsWith('Gems/Alt/')).toBe(true)
+      expect(gems[g.alt!], k).toBeTruthy()
+      expect(gems[g.alt!].support).toBeFalsy()
+      expect(g.zh, k).toBeTruthy()
+      expect(g.lv).toBe(gems[g.alt!].lv)
+    }
+    expect(data.gemLabels).toEqual({ transfigured: { en: 'Transfigured', zh: '變異' }, divineFont: { en: 'Divine Font', zh: '神聖之泉' } })
+    const fb = key('Fireball')
+    const rows = filterGems(gems, { q: gems[fb].zh!, kind: 'skill', attr: 'all', taken: [] }, 'cmn-Hant').rows
+    expect(rows[0].key).toBe(fb)
+    expect(rows.some(r => r.transfigured && gems[r.key].alt === fb)).toBe(true)
   })
   it('K5 接線:串法卡片用 GemPicker,不再用 datalist;字串兩語', () => {
     const ed = read('renderer/src/web/settings/GuidePlanEditor.vue')

@@ -218,6 +218,18 @@ describe('寶石計畫', () => {
     expect(plan.missing).toEqual(['Gems/SkillGemDoesNotExist'])
     expect(gemPlan(g, steps, null, want).missing).toEqual(want)
   })
+  it('P6 變異寶石:改拿原本那顆(已經要拿就不重複),另外列在 transfigure', () => {
+    const alt = Object.keys(g.gems).find(k => g.gems[k].alt === 'Gems/SkillGemFireball')!
+    expect(alt).toBeTruthy()
+    const plan = gemPlan(g, steps, 'Witch', [alt, 'Gems/SupportGemArcaneSurge'])
+    const all = [...plan.steps.values()].flatMap(v => [...v.take, ...v.buy.flatMap(b => b.gems)])
+    expect(all).toContain('Gems/SkillGemFireball')
+    expect(all).not.toContain(alt)
+    expect(plan.transfigure).toEqual([{ gem: alt, from: 'Gems/SkillGemFireball' }])
+    expect(plan.missing).toEqual([])
+    const both = gemPlan(g, steps, 'Witch', ['Gems/SkillGemFireball', alt])
+    expect([...both.steps.values()].flatMap(v => [...v.take, ...v.buy.flatMap(b => b.gems)]).filter(k => k === 'Gems/SkillGemFireball')).toHaveLength(1)
+  })
   it('P3 每個寶石都有繁中名;商人都有繁中名;選項商人的寶石都在 gems', () => {
     for (const [k, v] of Object.entries(g.gems)) expect(v.zh, k).toBeTruthy()
     for (const [k, v] of Object.entries(g.npcs)) expect(v.zh, k).toBeTruthy()

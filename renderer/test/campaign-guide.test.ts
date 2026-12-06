@@ -173,6 +173,12 @@ describe('接線與字串', () => {
     expect(card).toContain('navigator.clipboard.writeText')
     expect(card).toMatch(/c\.dirHints \?/)
     expect(card).toContain('guideStageBanner')
+    // 2026-12-06 使用者要求:技能以串法為單位顯示;變異寶石提示神聖之泉
+    expect(card).toContain('gd-link-head')
+    expect(card).toContain('gd-link-main')
+    expect(card).toContain('gd-link-sup')
+    expect(card).toContain('data-guide="plan-transfig"')
+    expect(read('renderer/src/web/settings/tabs/Guide.vue')).toContain('data-guide="gem-transfig"')
     expect(read('renderer/src/web/settings/GuidePlanEditor.vue')).toMatch(/encodePlan[\s\S]*decodePlan|decodePlan[\s\S]*encodePlan/)
     const tab = read('renderer/src/web/settings/tabs/Guide.vue')
     expect(tab).toContain('<guide-plan-editor')

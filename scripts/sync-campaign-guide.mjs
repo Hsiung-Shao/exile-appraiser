@@ -571,19 +571,50 @@ const elGems = JSON.parse(fs.readFileSync(path.join(EL_JSON, 'gems.json'), 'utf8
 const elQuests = JSON.parse(fs.readFileSync(path.join(EL_JSON, 'quests.json'), 'utf8'))
 const baseById = new Map(rows('baseitemtypes').map(r => [String(r.en.Id), r]))
 const ATTR = /** @type {Record<string, string>} */ ({ strength: 'str', dexterity: 'dex', intelligence: 'int' })
-/** @type {Record<string, { en: string, zh: string | null, attr?: string, support?: true, lv: number }>} */
+const GEM_SKIP = /Royale$|\/SkillGemPlaytest|\/SkillGemCaptureMonster$/
+/** @type {Record<string, { en: string, zh: string | null, attr?: string, support?: true, lv: number, alt?: string }>} */
 const gemOut = {}
 for (const [id, gm] of Object.entries(elGems)) {
   const b = baseById.get(id)
   if (!b) continue // GGPK 沒有這個底材(上游資料舊)
   // 只收技能 / 輔助寶石(上游也列了移植物、傭兵命令);GGPK 標 [UNUSED] 的停用寶石不收
-  if (!id.startsWith('Metadata/Items/Gems/') || /^\[UNUSED\]/.test(String(b.en.Name)) || /^\.+$/.test(String(b.en.Name))) continue
+  if (!id.startsWith('Metadata/Items/Gems/') || /^\[/.test(String(b.en.Name)) || /^\.+$/.test(String(b.en.Name))) continue
+  // 2026-12-06 使用者回報選單裡不該有的:大逃殺(…Royale,與一般寶石同名)、測試用(Playtest*)、「去吧!捕獸網」(Capture Monster)
+  if (GEM_SKIP.test(id)) continue
   const g = /** @type {any} */ (gm)
   const rec = /** @type {{ en: string, zh: string | null, attr?: string, support?: true, lv: number }} */ ({ en: norm(b.en.Name), zh: hasCjk(b.zh.Name) ? norm(b.zh.Name) : null, lv: Number(g.required_level) || 1 })
   if (ATTR[g.primary_attribute]) rec.attr = ATTR[g.primary_attribute]
   if (g.is_support) rec.support = true
   gemOut[id.replace(/^Metadata\/Items\//, '')] = rec
 }
+// 變異寶石(2026-12-06 使用者要求:帝王迷宮的神聖之泉可以把寶石變異):GGPK skillgems.GemVariants → gemeffects,
+// 第一個是原本的效果,其後有名稱(不是 [DNT] 開頭)的才是遊戲裡拿得到的變異版。key = `Gems/Alt/<gemeffects Id>`,
+// `alt` = 原本寶石的 key(要先有原本那顆才能變異);需求等級 / 顏色照原本寶石(GGPK 沒有另外的值)。
+const gemEffects = rows('gemeffects')
+const baseRows = rows('baseitemtypes')
+let altCount = 0
+for (const sg of rows('skillgems')) {
+  const baseId = baseRows[sg.en.BaseItemTypesKey]?.en.Id
+  const baseKey = typeof baseId === 'string' ? baseId.replace(/^Metadata\/Items\//, '') : null
+  const base = baseKey ? gemOut[baseKey] : null
+  if (!base || base.support) continue
+  for (const ix of /** @type {number[]} */ (sg.en.GemVariants ?? []).slice(1)) {
+    const e = gemEffects[ix]
+    const en = typeof e?.en.Name === 'string' ? norm(e.en.Name) : ''
+    if (!en || en.startsWith('[') || !/Alt[XYZ]\d*$/.test(String(e.en.Id))) continue
+    if (en === base.en) continue // 瓦爾寶石的變異效果與原本同名,不是另一顆寶石
+    const rec = /** @type {{ en: string, zh: string | null, attr?: string, lv: number, alt: string }} */ ({ en, zh: hasCjk(e.zh.Name) ? norm(e.zh.Name) : null, lv: base.lv, alt: baseKey })
+    if (base.attr) rec.attr = base.attr
+    gemOut[`Gems/Alt/${e.en.Id}`] = rec
+    altCount++
+  }
+}
+console.log(`變異寶石 ${altCount} 顆`)
+const gemLabels = {
+  transfigured: { en: 'Transfigured', zh: gameText('clientstrings', 'ItemPopupAlternateGemItem', 'Text') },
+  divineFont: { en: 'Divine Font', zh: gameText('clientstrings', 'LabyrinthCraftingWindowTitle', 'Text') }
+}
+
 /** @type {Record<string, { en: string, zh: string | null }>} */
 const npcOut = {}
 function npcName (/** @type {string} */ en) {
@@ -620,6 +651,7 @@ const out = {
   quests: Object.fromEntries(Object.entries(questOut).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)),
   items: Object.fromEntries(Object.entries(itemOut).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)),
   gems: sortObj(gemOut),
+  gemLabels,
   npcs: sortObj(npcOut),
   acts
 }

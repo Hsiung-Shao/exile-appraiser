@@ -26,6 +26,7 @@
           :class="{ cur: i === cursor, taken: r.taken }" :data-gem="r.key" @pointerenter="!r.taken && (cursor = i)" @click="pick(r)">
           <span class="dot" :class="r.attr ?? 'none'" aria-hidden="true" />
           <span class="nm">{{ r.name }}<span v-if="r.alt" class="alt">{{ r.alt }}</span></span>
+          <span v-if="r.transfigured && transfigLabel" class="tag tf" :title="t('ppz.guide.plan.transfig_tip', { font: fontLabel })">{{ transfigLabel }}</span>
           <span v-if="r.taken" class="tag">{{ t('ppz.guide.plan.in_link') }}</span>
           <span class="lv">{{ t('ppz.guide.plan.lv', { n: r.lv }) }}</span>
         </li>
@@ -39,10 +40,10 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { GuideGem, GuideLang } from '../../../../core/src/campaign/guide'
+import { pickText, type GuideData, type GuideGem, type GuideLang } from '../../../../core/src/campaign/guide'
 import { defaultKind, filterGems, moveCursor, type GemAttr, type GemKind, type GemRow } from './gem-picker'
 
-const props = defineProps<{ gems: Record<string, GuideGem>, link: string[], lang: GuideLang, full: boolean }>()
+const props = defineProps<{ gems: Record<string, GuideGem>, link: string[], lang: GuideLang, full: boolean, labels?: GuideData['gemLabels'] }>()
 const emit = defineEmits<{ pick: [key: string] }>()
 const { t } = useI18n()
 
@@ -60,6 +61,8 @@ const pop = ref<HTMLElement | null>(null)
 const up = shallowRef(false)
 const shift = shallowRef(0)
 
+const transfigLabel = computed(() => props.labels ? pickText(props.labels.transfigured, props.lang) : '')
+const fontLabel = computed(() => props.labels ? pickText(props.labels.divineFont, props.lang) : '')
 const defaultKindNow = computed(() => defaultKind(props.gems, props.link))
 const result = computed(() => filterGems(props.gems, { q: q.value, kind: kind.value, attr: attr.value, taken: props.link }, props.lang))
 watch(result, (r) => { if (r.rows[cursor.value]?.taken !== false) cursor.value = Math.max(0, moveCursor(r.rows, -1, 1)) })
@@ -163,6 +166,7 @@ function onKey (e: KeyboardEvent) {
 .gpk-list .alt { margin-left: 0.5em; font-size: var(--fs-2xs); color: var(--ink-3); }
 .gpk-list .lv { flex: none; font-size: var(--fs-2xs); color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .gpk-list .tag { flex: none; font-size: var(--fs-2xs); color: var(--ink-3); }
+.gpk-list .tag.tf { padding: 0 0.35em; border-radius: 0.25em; color: #c8b8ff; background: rgb(200 184 255 / 0.12); }
 .gpk-list li.empty { cursor: default; color: var(--ink-3); font-size: var(--fs-xs); }
 .gpk-more { font-size: var(--fs-2xs); color: var(--ink-3); padding: 0 0.3em; }
 </style>

@@ -39,7 +39,8 @@ export const PLAN_LIMITS = { name: 60, author: 40, title: 60, label: 30, note: 3
 export const PLAN_CODE_PREFIX = 'EAPLAN1:'
 
 const str = (v: unknown, max: number) => typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : ''
-const GEM_RE = /^Gems\/\w+$/
+/** `Gems/<底材>` 或變異寶石 `Gems/Alt/<gemeffects Id>` */
+const GEM_RE = /^Gems\/(?:Alt\/)?\w+$/
 const AREA_RE = /^\w{1,40}$/
 
 function normTrigger (v: unknown): PlanTrigger {

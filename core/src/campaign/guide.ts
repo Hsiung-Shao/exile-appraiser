@@ -19,7 +19,8 @@ export interface GuideQuest extends GuideText {
   /** 寶石計畫:獎勵選項 id → 交付後可向商人買的寶石 key → NPC(英文,`npcs` 的鍵)與限定職業(沒有 = 所有職業) */
   vendor?: Record<string, Record<string, { npc: string, cls?: string[] }>>
 }
-export interface GuideGem extends GuideText { lv: number, attr?: 'str' | 'dex' | 'int', support?: true }
+/** `alt` = 變異寶石的原本寶石 key(帝王迷宮的神聖之泉變異;需求等級 / 顏色照原本寶石) */
+export interface GuideGem extends GuideText { lv: number, attr?: 'str' | 'dex' | 'int', support?: true, alt?: string }
 export interface GuideData {
   schema: number
   source: { route: string, ggpk: string }
@@ -33,6 +34,8 @@ export interface GuideData {
   items: Record<string, GuideText & { gem: boolean }>
   /** 寶石計畫:寶石 key(`Gems/…` = GGPK 底材 Id 去掉 `Metadata/Items/`)→ 名稱 / 需求等級 */
   gems: Record<string, GuideGem>
+  /** 變異寶石用的遊戲字串(GGPK clientstrings):「變異」「神聖之泉」 */
+  gemLabels?: { transfigured: GuideText, divineFont: GuideText }
   npcs: Record<string, GuideText>
   acts: Array<{ act: number, steps: GuideStep[] }>
 }
@@ -228,6 +231,8 @@ export interface GemPlan {
   steps: Map<string, GemPlanStep>
   /** 路線上拿不到(這個職業沒得選也買不到、或資料沒有)的寶石 key */
   missing: string[]
+  /** 變異寶石:先照上面拿到原本那顆,再到神聖之泉變異(依計畫順序) */
+  transfigure: Array<{ gem: string, from: string }>
 }
 
 export const stepKey = (r: StepRef) => `${r.act}:${r.i}`
@@ -236,9 +241,18 @@ export const stepKey = (r: StepRef) => `${r.act}:${r.i}`
  * 依路線順序走交任務的步驟:每個獎勵選項從還沒拿到的寶石裡挑清單順序最前面的一顆當獎勵,
  * 其餘在最早能買的那一步買(同一步先選獎勵再買)。同一個任務選項只算第一次出現。
  */
-export function gemPlan (g: GuideData, steps: FlatStep[], cls: string | null, gems: string[]): GemPlan {
+export function gemPlan (g: GuideData, steps: FlatStep[], cls: string | null, wanted: string[]): GemPlan {
+  // 變異寶石 → 改拿原本那顆(已經要拿就不重複),另外記下要變異
+  const transfigure: GemPlan['transfigure'] = []
+  const gems: string[] = []
+  for (const k of wanted) {
+    const from = g.gems[k]?.alt
+    if (from) transfigure.push({ gem: k, from })
+    const need = from ?? k
+    if (!gems.includes(need)) gems.push(need)
+  }
   const left = gems.filter(k => g.gems[k])
-  const out: GemPlan = { steps: new Map(), missing: [] }
+  const out: GemPlan = { steps: new Map(), missing: [], transfigure }
   if (!cls) { out.missing = [...gems]; return out }
   const seen = new Set<string>()
   for (const fs of steps) {

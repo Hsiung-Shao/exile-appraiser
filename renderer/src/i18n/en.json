@@ -1341,6 +1341,7 @@
     },
     "tab_guide": "Campaign guide",
     "guide": {
+      "transfig_head": "Transfigured gems: get the original gem, then transfigure it at the {font} in the Labyrinth",
       "section": "Campaign guide",
       "lead": "Switches to the steps for each zone as you enter it: main quests, bosses to kill, passive points and gems to collect. PoE1 in overlay mode only.",
       "enabled": "Show campaign guide",
@@ -1406,6 +1407,11 @@
       "gems_none": "Not set",
       "gem_copied": "Copied",
       "plan": {
+        "link_n": "Setup {n}",
+        "link_sockets": "{n} sockets",
+        "new_link": "New setup",
+        "transfig_line": "{font}: {from} → {to}",
+        "transfig_tip": "Get the original gem, then transfigure it at the {font} in the Labyrinth",
         "add_skill": "Active skill",
         "add_support": "Support",
         "pick_gem": "Pick a gem",

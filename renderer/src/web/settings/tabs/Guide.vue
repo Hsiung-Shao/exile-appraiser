@@ -148,6 +148,13 @@
         </ol>
         <p v-else class="placeholder">{{ t('ppz.guide.gems_empty_plan') }}
           <button type="button" class="linkish" @click="guideView = 'plan'">{{ t('ppz.guide.view_plan') }} ›</button></p>
+        <!-- 變異寶石:拿到原本那顆之後,到帝王迷宮的神聖之泉變異 -->
+        <template v-if="transfig.length">
+          <span class="sub-label">{{ transfigHead }}</span>
+          <ul class="gd-gemlist" data-guide="gem-transfig">
+            <li v-for="x in transfig" :key="x.gem"><span class="from">{{ x.from }}</span><span class="arrow">→</span><span class="to">{{ x.to }}</span></li>
+          </ul>
+        </template>
         <p v-if="missing" class="note" data-guide="gem-missing">{{ missing }}</p>
       </section>
     </template>
@@ -266,6 +273,15 @@ export default defineComponent({
         }
       })
     })
+    const transfig = computed(() => {
+      const d = guideData.value
+      const tf = guideGemPlan.value?.transfigure ?? []
+      return d ? tf.map(x => ({ gem: x.gem, from: gemLabel(d, x.from, lang()), to: gemLabel(d, x.gem, lang()) })) : []
+    })
+    const transfigHead = computed(() => {
+      const d = guideData.value
+      return d?.gemLabels ? t('ppz.guide.transfig_head', { font: pickText(d.gemLabels.divineFont, lang()) }) : ''
+    })
     const missing = computed(() => {
       const d = guideData.value
       const m = guideGemPlan.value?.missing ?? []
@@ -274,7 +290,7 @@ export default defineComponent({
 
     return {
       t, config, g, views, guideView, bandits: GUIDE_BANDITS, classes, progress, classStatus, planStatus, gemStatus, sample,
-      gemRows, missing, jumpToTab, guideAction, guideJumpStep, pointer, acts, curAct, curBlock, actBlocks, isLast, jumpAct, FONT_MIN: GUIDE_FONT_MIN, FONT_MAX: GUIDE_FONT_MAX
+      gemRows, missing, transfig, transfigHead, jumpToTab, guideAction, guideJumpStep, pointer, acts, curAct, curBlock, actBlocks, isLast, jumpAct, FONT_MIN: GUIDE_FONT_MIN, FONT_MAX: GUIDE_FONT_MAX
     }
   }
 })
@@ -337,4 +353,6 @@ p.note { margin: 0.3em 0 0; }
 .gd-gemlist li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2em 0.7em; padding: 0.35em 0.5em; border-radius: 0.35em; background: var(--surface-2, rgb(128 128 128 / 0.12)); font-size: var(--fs-sm); }
 .gd-gemlist .where { flex-basis: 100%; font-size: var(--fs-2xs); color: var(--ink-3); }
 .gd-gemlist .take { color: var(--good, #6fbf73); }
+.gd-gemlist .arrow { color: var(--ink-3); }
+.gd-gemlist .to { color: #b9a6ff; }
 </style>

@@ -45,10 +45,19 @@
     <!-- 拓荒流派計畫:換技能提示(進到階段的那一區塊顯示)/ 目前技能 / 下次換技能 -->
     <div v-if="planView" class="gd-plan" :class="{ change: planView.change }" data-guide="plan">
       <div class="gd-plan-head">{{ planView.change ? t('ppz.guide.plan.change') : t('ppz.guide.plan.current') }}<span v-if="planView.title">:{{ planView.title }}</span></div>
-      <div v-for="(l, n) in planView.links" :key="n" class="gd-link" data-guide="plan-link">
-        <span v-if="l.label" class="gd-link-lbl">{{ l.label }}</span>
-        <span v-for="(x, m) in l.gems" :key="m" class="gd-gem" :class="{ added: x.added, main: m === 0 }">{{ x.name }}</span>
+      <!-- 2026-12-06 使用者要求:技能以串法為單位顯示 —— 每串一塊:名稱 + 孔數 / 主動技能 / 輔助 -->
+      <div v-for="(l, n) in planView.links" :key="n" class="gd-link" :class="{ fresh: l.fresh }" data-guide="plan-link">
+        <div class="gd-link-head">
+          <span class="gd-link-lbl">{{ l.label || t('ppz.guide.plan.link_n', { n: n + 1 }) }}</span>
+          <span class="gd-link-n">{{ t('ppz.guide.plan.link_sockets', { n: l.size }) }}</span>
+          <span v-if="l.fresh" class="gd-link-new">{{ t('ppz.guide.plan.new_link') }}</span>
+        </div>
+        <div v-if="l.main" class="gd-link-main"><span class="gd-dot" :class="l.main.attr" aria-hidden="true" /><span class="gd-gem main" :class="{ added: l.main.added }">{{ l.main.name }}</span></div>
+        <div v-if="l.sup.length" class="gd-link-sup">
+          <span v-for="(x, m) in l.sup" :key="m" class="gd-gem" :class="{ added: x.added }"><span class="gd-dot" :class="x.attr" aria-hidden="true" />{{ x.name }}</span>
+        </div>
       </div>
+      <div v-for="x in planView.transfig" :key="x.gem" class="gd-transfig" data-guide="plan-transfig">{{ t('ppz.guide.plan.transfig_line', { font: x.font, from: x.from, to: x.to }) }}</div>
       <div v-if="planView.removed.length" class="gd-removed" data-guide="plan-removed">{{ t('ppz.guide.plan.remove') }}:{{ planView.removed.join(t('ppz.guide.sep')) }}</div>
       <div v-for="(nt, n) in planView.notes" :key="'n' + n" class="gd-note" :class="{ warn: nt.warn }" data-guide="plan-note">{{ nt.warn ? '⚠ ' : '' }}{{ nt.text }}</div>
     </div>
@@ -146,11 +155,29 @@ const planView = computed(() => {
   if (!change && !config.campaignGuide.planShowCurrent) return null
   const diff = stageDiff(plan, st.cur)
   const name = (k: string) => gemLabel(g, k, lang.value)
+  const gem = (k: string) => ({ name: name(k), attr: g.gems[k]?.attr ?? 'none', added: change && diff.add.includes(k) })
+  const L = lang.value
   return {
     change,
     title: stage.title,
-    links: stage.links.map(l => ({ label: l.label, gems: l.gems.map(k => ({ name: name(k), added: change && diff.add.includes(k) })) })),
-    removed: change ? diff.remove.map(name) : [],
+    links: stage.links.filter(l => l.gems.length).map(l => {
+      // 主動技能 = 第一顆不是輔助的;其餘依序當輔助(編輯器會把主動技能放第一個,舊資料也照這個規則)
+      const mi = l.gems.findIndex(k => !g.gems[k]?.support)
+      const gs = l.gems.map(gem)
+      return {
+        label: l.label,
+        size: l.gems.length,
+        main: mi >= 0 ? gs[mi] : null,
+        sup: gs.filter((_, i) => i !== mi),
+        fresh: change && gs.every(x => x.added)
+      }
+    }),
+    // 這一階段新加的變異寶石:先拿原本那顆,到神聖之泉變異
+    transfig: change && g.gemLabels
+      ? diff.add.filter(k => g.gems[k]?.alt).map(k => ({ gem: k, font: pickText(g.gemLabels!.divineFont, L), from: name(g.gems[k].alt!), to: name(k) }))
+      : [],
+    // 拿去變異的原本寶石不算「拿掉」(上面的神聖之泉那行已經寫了)
+    removed: change ? diff.remove.filter(k => !diff.add.some(a => g.gems[a]?.alt === k)).map(name) : [],
     notes: change ? stage.notes : []
   }
 })
@@ -309,11 +336,23 @@ onUnmounted(() => {
 .gd-plan { margin-top: 0.3em; padding: 0.25em 0.4em; border-radius: 0.3em; background: rgb(255 255 255 / 0.06); font-size: 0.92em; }
 .gd-plan.change { background: color-mix(in srgb, var(--gold, #d8aa4b) 22%, transparent); outline: 1px solid color-mix(in srgb, var(--gold, #d8aa4b) 60%, transparent); }
 .gd-plan-head { color: var(--gold, #d8aa4b); font-weight: 600; }
-.gd-link { display: flex; flex-wrap: wrap; gap: 0.25em; align-items: center; margin-top: 0.15em; }
-.gd-link-lbl { opacity: 0.7; font-size: 0.9em; }
-.gd-gem { padding: 0 0.35em; border-radius: 0.25em; background: rgb(255 255 255 / 0.1); }
-.gd-gem.main { font-weight: 600; }
+.gd-link { margin-top: 0.3em; padding: 0.2em 0.4em 0.25em; border-left: 2px solid rgb(255 255 255 / 0.25); border-radius: 0 0.25em 0.25em 0; background: rgb(0 0 0 / 0.18); }
+.gd-link.fresh { border-left-color: #4caf50; }
+.gd-link-head { display: flex; align-items: baseline; gap: 0.45em; font-size: 0.85em; opacity: 0.85; }
+.gd-link-lbl { font-weight: 600; }
+.gd-link-n { opacity: 0.7; }
+.gd-link-new { color: #7fd68a; }
+.gd-link-main { display: flex; align-items: center; gap: 0.3em; margin-top: 0.1em; }
+.gd-link-sup { display: flex; flex-wrap: wrap; gap: 0.2em 0.3em; margin-top: 0.15em; font-size: 0.9em; }
+.gd-gem { display: inline-flex; align-items: center; gap: 0.25em; padding: 0 0.35em; border-radius: 0.25em; background: rgb(255 255 255 / 0.1); }
+.gd-gem.main { font-weight: 600; background: rgb(255 255 255 / 0.14); }
 .gd-gem.added { background: color-mix(in srgb, #4caf50 45%, transparent); }
+.gd-dot { flex: none; width: 0.55em; height: 0.55em; border-radius: 50%; background: #c8c8c8; }
+.gd-dot.str { background: #e0605c; }
+.gd-dot.dex { background: #5cc062; }
+.gd-dot.int { background: #5a9cec; }
+.gd.mono .gd-dot { display: none; }
+.gd-transfig { margin-top: 0.2em; font-size: 0.9em; color: #c8b8ff; }
 .gd-removed { margin-top: 0.15em; color: #ff8f80; font-size: 0.92em; }
 .gd-note { margin-top: 0.15em; }
 .gd-note.warn { color: #ffb36b; font-weight: 600; }

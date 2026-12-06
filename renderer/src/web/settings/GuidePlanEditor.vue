@@ -109,7 +109,7 @@
                           <button type="button" class="x" :aria-label="t('ppz.guide.plan.remove_gem')" @click="l.gems.splice(gi, 1)">×</button>
                         </span>
                       </template>
-                      <gem-picker v-if="picker" :gems="picker.gems" :link="l.gems.map(k => picker!.alias.get(k) ?? k)" :lang="guideLang()" :full="l.gems.length >= LIMITS.gems" @pick="addGem(l, $event)" />
+                      <gem-picker v-if="picker" :gems="picker.gems" :link="l.gems.map(k => picker!.alias.get(k) ?? k)" :lang="guideLang()" :full="l.gems.length >= LIMITS.gems" :labels="guideData?.gemLabels" @pick="addGem(l, $event)" />
                     </div>
                   </div>
                   <button class="btn sm add-btn" data-action="link-add" :disabled="s.links.length >= LIMITS.links" @click="s.links.push({ gems: [], label: '' })">+ {{ t('ppz.guide.plan.link') }}</button>

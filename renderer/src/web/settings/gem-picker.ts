@@ -6,7 +6,7 @@ import type { GuideData, GuideGem, GuideLang } from '../../../../core/src/campai
 
 export type GemKind = 'skill' | 'support'
 export type GemAttr = 'all' | 'str' | 'dex' | 'int'
-export interface GemRow { key: string, name: string, alt: string, lv: number, attr: GuideGem['attr'] | null, support: boolean, taken: boolean }
+export interface GemRow { key: string, name: string, alt: string, lv: number, attr: GuideGem['attr'] | null, support: boolean, taken: boolean, transfigured: boolean }
 
 /** 一頁最多列幾個(818 顆全列太長;多的提示打字縮小) */
 export const GEM_PICKER_MAX = 80
@@ -35,7 +35,7 @@ export function filterGems (
       else continue
     }
     const name = lang === 'cmn-Hant' ? zh : g.en
-    out.push({ key, name, alt: lang === 'cmn-Hant' && g.zh && g.zh !== g.en ? g.en : '', lv: g.lv, attr: g.attr ?? null, support: !!g.support, taken: o.taken.includes(key), rank })
+    out.push({ key, name, alt: lang === 'cmn-Hant' && g.zh && g.zh !== g.en ? g.en : '', lv: g.lv, attr: g.attr ?? null, support: !!g.support, taken: o.taken.includes(key), transfigured: !!g.alt, rank })
   }
   out.sort((a, b) => a.rank - b.rank || a.lv - b.lv || a.name.localeCompare(b.name))
   const rows = out.slice(0, GEM_PICKER_MAX).map(({ rank, ...r }) => r)
