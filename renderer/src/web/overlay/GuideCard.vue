@@ -6,7 +6,7 @@
   - 不送任何輸入。
 -->
 <template>
-  <div v-if="visible" ref="el" class="gd" :class="{ movable: interactive, dragging }" :style="{ left: place.left + 'px', top: place.top + 'px' }"
+  <div v-if="visible" ref="el" class="gd" :class="{ movable: interactive, dragging, mono: !config.campaignGuide.colored }" :style="{ left: place.left + 'px', top: place.top + 'px' }"
     data-guide="card" :title="interactive ? t('ppz.guide.drag') : undefined"
     @pointerdown="onDown" @pointermove="onMove" @pointerup="onUp" @pointercancel="onUp">
     <div class="gd-head">
@@ -16,7 +16,7 @@
     <div v-if="offRoute" class="gd-off" data-guide="off-route">{{ t('ppz.guide.off_route', { area: offRoute }) }}</div>
     <ol class="gd-steps">
       <li v-for="s in rows" :key="`${s.act}-${s.i}`" class="gd-step" :data-step="`${s.act}-${s.i}`">
-        <div class="gd-text" :class="{ move: s.move }">{{ s.text }}</div>
+        <div class="gd-text" :class="{ move: s.move }"><span v-for="(x, n) in s.parts" :key="n" :class="x.k ? `k-${x.k}` : undefined" :data-kind="x.k">{{ x.k === 'waypoint' ? `【${x.text}】` : x.text }}</span></div>
         <div v-if="s.reward" class="gd-reward" data-guide="reward">
           <span v-if="s.reward.skill" class="gd-pill gold">{{ t('ppz.guide.skill_points', { n: s.reward.skill }) }}</span>
           <span v-if="s.reward.respec" class="gd-pill">{{ t('ppz.guide.respec_points', { n: s.reward.respec }) }}</span>
@@ -32,6 +32,7 @@
         </ul>
       </li>
     </ol>
+    <div v-if="nextName" class="gd-next" data-guide="next-stop">{{ t('ppz.guide.next_stop', { area: nextName }) }}</div>
     <div class="gd-foot">
       <span data-guide="class">{{ classLine }}</span>
     </div>
@@ -55,8 +56,8 @@ import { AppConfig } from '../Config'
 import { overlayLayers } from './overlay-content'
 import { overlayPlace, overlayPosOf } from './float-menu-geom'
 import { Host } from '../background/IPC'
-import { areaLabel, pickText, questReward, stepText } from '../../../../core/src/campaign/guide'
-import { guideAction, guideActive, guideBlock, guideData, guideJumpAct, guideLang, guideOffRoute, loadGuideData } from './guide-state'
+import { areaLabel, pickText, questReward, stepParts } from '../../../../core/src/campaign/guide'
+import { guideAction, guideActive, guideBlock, guideData, guideJumpAct, guideLang, guideNextStop, guideOffRoute, loadGuideData } from './guide-state'
 
 const props = defineProps<{ interactive: boolean }>()
 const { t } = useI18n()
@@ -73,6 +74,13 @@ const areaName = computed(() => {
   const a = block.value[0]?.step.area
   return g && a ? areaLabel(g, a, lang.value) : ''
 })
+const nextName = computed(() => {
+  const g = guideData.value
+  const n = guideNextStop.value
+  if (!g || !n || !config.campaignGuide.nextStop) return ''
+  const name = areaLabel(g, n.area, lang.value)
+  return n.act !== act.value ? `${t('ppz.guide.act', { n: n.act })} ${name}` : name
+})
 const offRoute = computed(() => {
   const g = guideData.value
   const a = guideOffRoute.value
@@ -88,7 +96,7 @@ const rows = computed(() => {
     return {
       act: s.act,
       i: s.i,
-      text: stepText(g, s.step, lang.value),
+      parts: stepParts(g, s.step, lang.value),
       move: s.step.t.startsWith('➞') || s.step.t === '{waypoint}' || s.step.t === '{logout}',
       reward,
       hasItems: !!(s.step.q && g.quests[s.step.q.id]?.offers),
@@ -202,7 +210,15 @@ onUnmounted(() => {
 .gd-steps { list-style: none; margin: 0.25em 0 0; padding: 0; }
 .gd-step { padding: 0.16em 0; }
 .gd-step + .gd-step { border-top: 1px solid rgb(255 255 255 / 0.06); }
-.gd-text.move { color: #9fc3ff; }
+.gd-text.move { color: #c9d6e8; }
+/* 2026-12-06 分色(參考 PoeAreaHint 的分層):要殺的紅、要拿的綠、傳送點藍(加【】)、任務金、區域淡紫、下一站橘;.mono = 單色 */
+.gd-text .k-kill { color: #ff8f80; }
+.gd-text .k-item { color: #9be39b; }
+.gd-text .k-waypoint { color: #8fd3ff; }
+.gd-text .k-quest { color: var(--gold, #d8aa4b); }
+.gd-text .k-area, .gd-text .k-trial { color: #c8b8ff; }
+.gd-next { margin-top: 0.3em; color: #ffb36b; font-size: 0.95em; }
+.gd.mono .gd-text, .gd.mono .gd-text span, .gd.mono .gd-next { color: inherit; }
 .gd-reward { display: flex; flex-wrap: wrap; gap: 0.25em; margin: 0.15em 0 0 0.6em; font-size: 0.88em; }
 .gd-pill { padding: 0 0.4em; border-radius: 0.3em; background: rgb(255 255 255 / 0.1); }
 .gd-pill.gold { color: var(--gold, #d8aa4b); }

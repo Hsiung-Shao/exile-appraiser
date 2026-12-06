@@ -3,12 +3,13 @@
  * - Client.txt 進入區域(`game-area`)→ `guideArea`:在路線附近找同區域的塊,找到就存進度;找不到 = 不在路線上(畫面標出來,不動進度)。
  * - 升級訊息(`game-level`)→ `guideLevel`:括號裡的職業 / 昇華名 → 基礎職業(`clsAuto` 開著才改)。
  * - 熱鍵 / 小卡按鈕 → `guideAction('prev' | 'next')`。
+ * - 進入「絕望岩灘」(`1_1_1`)= 新角色 → 進度回第 1 步、自動判斷的職業清掉(等第一次升級再判斷)。
  * 資料第一次開啟才載入,之後常駐。不送任何輸入。
  */
 import { computed, shallowRef } from 'vue'
 import { AppConfig } from '../Config'
 import {
-  blockEnd, blockStart, classOf, flattenGuide, indexOfRef, locate, nextBlock, prevBlock,
+  blockEnd, blockStart, classOf, flattenGuide, indexOfRef, locate, nextBlock, nextStop, prevBlock, NEW_CHARACTER_AREA,
   type FlatStep, type GuideData, type GuideLang
 } from '../../../../core/src/campaign/guide'
 
@@ -66,6 +67,9 @@ export const guideBlock = computed(() => {
   return steps.slice(start, blockEnd(steps, start) + 1)
 })
 
+/** 下一站(目前區域塊之後第一個換了區域的塊) */
+export const guideNextStop = computed(() => nextStop(guideSteps.value, guidePointer.value))
+
 function setPointer (i: number): void {
   const s = guideSteps.value[i]
   if (!s) return
@@ -78,6 +82,14 @@ export function guideArea (area: string): void {
   if (!guideActive()) return
   const steps = guideSteps.value
   if (!steps.length) return
+  if (area === NEW_CHARACTER_AREA) {
+    const c = AppConfig().campaignGuide
+    guideOffRoute.value = null
+    if (guidePointer.value !== 0 || c.step != null) console.log('[guide] 進入絕望岩灘 = 新角色,從第 1 步開始')
+    c.step = null
+    if (c.clsAuto) { c.cls = null; c.charName = null }
+    return
+  }
   const at = locate(steps, guidePointer.value, area)
   if (at == null) {
     guideOffRoute.value = area

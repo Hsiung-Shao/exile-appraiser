@@ -313,7 +313,7 @@ const WORDS = {
 const DIRS = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖']
 
 // ---------- 路線 ----------
-/** @typedef {{ en: string, zh: string | null }} Text */
+/** @typedef {{ en: string, zh: string | null, k?: string }} Text */
 /** @typedef {{ area: string, cond?: string[], t: string, p: Text[], q?: { id: string, offer?: string }, sub?: string[] }} Step */
 
 /** @param {string} line */
@@ -378,6 +378,12 @@ function applyMoves (/** @type {string} */ line, /** @type {{ current: string, l
   }
 }
 
+/** token → 名稱種類(小卡分色:要殺的紅、要拿的綠、區域 / 傳送點 / 任務各自的顏色;其他沒有種類 = 一般字色) */
+const PARAM_KIND = /** @type {Record<string, string>} */ ({
+  kill: 'kill', arena: 'area', enter: 'area', area: 'area',
+  waypoint: 'waypoint', waypoint_get: 'waypoint', quest_text: 'item', quest: 'quest', trial: 'trial'
+})
+
 /** [[英文]] → GGPK 名稱 */
 function fillWords (/** @type {string} */ s, /** @type {'en'|'zh'} */ lang) {
   return s.replace(/\[\[([^\]]+)\]\]/g, (_, w) => lang === 'en' ? w : (lookupZh('word', w) ?? w))
@@ -417,7 +423,12 @@ for (let n = 1; n <= 10; n++) {
     /** @type {Step} */
     const step = { area: st.current, t: key, p: [] }
     if (conds.length) step.cond = [...conds]
-    for (const tm of body.matchAll(TOKEN_RE)) step.p.push(tokenText(tm[1], (tm[2] ?? '').split('|'), st, step))
+    for (const tm of body.matchAll(TOKEN_RE)) {
+      const t = { ...tokenText(tm[1], (tm[2] ?? '').split('|'), st, step) }
+      const k = PARAM_KIND[tm[1]]
+      if (k) t.k = k
+      step.p.push(t)
+    }
     steps.push(step)
     last = step
     applyMoves(body, st)

@@ -34,6 +34,8 @@
           <span class="k">{{ t('ppz.guide.show') }}</span>
           <div class="ctl col">
             <label class="chk"><input v-model="g.rewards" type="checkbox" data-setting="guide-rewards"><span>{{ t('ppz.guide.rewards') }}</span></label>
+            <label class="chk"><input v-model="g.nextStop" type="checkbox" data-setting="guide-next-stop"><span>{{ t('ppz.guide.show_next_stop') }}</span></label>
+            <label class="chk"><input v-model="g.colored" type="checkbox" data-setting="guide-colored"><span>{{ t('ppz.guide.colored') }}</span></label>
             <label v-if="isEn" class="chk"><input v-model="g.hints" type="checkbox" data-setting="guide-hints"><span>{{ t('ppz.guide.hints') }}</span></label>
           </div>
         </div>

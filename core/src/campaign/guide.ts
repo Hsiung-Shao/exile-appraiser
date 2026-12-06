@@ -5,7 +5,10 @@
 // 零依賴:main(esbuild)與 renderer 都能 import。
 
 export interface GuideText { en: string, zh: string | null }
-export interface GuideStep { area: string, cond?: string[], t: string, p: GuideText[], q?: { id: string, offer?: string }, sub?: string[] }
+/** 步驟參數的名稱種類(小卡分色;沒有 = 一般字色) */
+export type ParamKind = 'kill' | 'area' | 'waypoint' | 'item' | 'quest' | 'trial'
+export interface GuideParam extends GuideText { k?: ParamKind }
+export interface GuideStep { area: string, cond?: string[], t: string, p: GuideParam[], q?: { id: string, offer?: string }, sub?: string[] }
 export interface GuideQuest extends GuideText {
   act: number
   skill?: number
@@ -128,6 +131,38 @@ export function stepText (g: GuideData, step: GuideStep, lang: GuideLang): strin
     return p ? pickText(p, lang) : ''
   })
 }
+
+/** 一步的文字切成段落:句型文字(沒有 k)與名稱(帶種類,小卡依種類上色)。串起來 = `stepText` */
+export function stepParts (g: GuideData, step: GuideStep, lang: GuideLang): Array<{ text: string, k?: ParamKind }> {
+  const tpl = g.templates[step.t]
+  const base = tpl ? (lang === 'cmn-Hant' ? tpl.zh : tpl.en) : step.t
+  const out: Array<{ text: string, k?: ParamKind }> = []
+  let last = 0
+  for (const m of base.matchAll(/\{(\d+)\}/g)) {
+    if (m.index > last) out.push({ text: base.slice(last, m.index) })
+    const p = step.p[Number(m[1])]
+    if (p) out.push(p.k ? { text: pickText(p, lang), k: p.k } : { text: pickText(p, lang) })
+    last = m.index + m[0].length
+  }
+  if (last < base.length) out.push({ text: base.slice(last) })
+  return out
+}
+
+/**
+ * 下一站:目前區域塊之後第一個「換了區域」的塊的區域(章節交界的「前往下一章」塊沿用同一區 → 跳過)。
+ * 已經是最後一塊 = null。
+ */
+export function nextStop (steps: FlatStep[], i: number): { area: string, act: number } | null {
+  if (!steps.length) return null
+  const cur = steps[blockStart(steps, i)].step.area
+  for (let j = blockEnd(steps, blockStart(steps, i)) + 1; j < steps.length; j++) {
+    if (steps[j].step.area !== cur) return { area: steps[j].step.area, act: steps[j].act }
+  }
+  return null
+}
+
+/** 新角色:進入第 1 章起點(Client.txt 進入「絕望岩灘」)= 從頭開始 */
+export const NEW_CHARACTER_AREA = '1_1_1'
 
 export interface QuestReward {
   skill: number

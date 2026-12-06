@@ -4,7 +4,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import {
-  blockEnd, blockStart, classOf, flattenGuide, indexOfRef, locate, nextBlock, prevBlock, questReward, stepActive, stepText,
+  blockEnd, blockStart, classOf, flattenGuide, indexOfRef, locate, nextBlock, nextStop, prevBlock, questReward, stepActive, stepParts, stepText,
   type GuideData, type GuideOptions
 } from '../src/campaign/guide'
 import { parseLevelLine } from '../src/speedrun/client-log'
@@ -71,6 +71,30 @@ describe('步驟文字與獎勵', () => {
     const all = questReward(g, { id: 'a1q2' }, 'Witch', 'en')
     const b = questReward(g, { id: 'a1q2', offer: 'a1q2b' }, 'Witch', 'en')
     if (all?.items && b?.items) expect(b.items.length).toBeLessThanOrEqual(all.items.length)
+  })
+})
+
+describe('分色與下一站', () => {
+  it('K1 分段串起來 = stepText(全部步驟、兩語);名稱帶種類', () => {
+    for (const s of g.acts.flatMap(a => a.steps)) {
+      for (const lang of ['en', 'cmn-Hant'] as const) expect(stepParts(g, s, lang).map(x => x.text).join('')).toBe(stepText(g, s, lang))
+    }
+    expect(stepParts(g, g.acts[0].steps[0], 'cmn-Hant')).toEqual([{ text: '找到並擊殺 ' }, { text: '西拉克', k: 'kill' }])
+    const kinds = new Set(g.acts.flatMap(a => a.steps).flatMap(s => s.p.map(p => p.k)))
+    for (const k of ['kill', 'area', 'waypoint', 'item', 'quest']) expect(kinds.has(k as never), k).toBe(true)
+  })
+  it('K2 下一站 = 下一個換了區域的塊;章節交界的同區塊跳過;最後一塊 = null', () => {
+    const steps = flattenGuide(g, DEF)
+    expect(nextStop(steps, 0)).toEqual({ area: steps[blockEnd(steps, 0) + 1].step.area, act: 1 })
+    for (let i = 0; i < steps.length; i = blockEnd(steps, i) + 1) {
+      const n = nextStop(steps, i)
+      if (n) expect(n.area).not.toBe(steps[i].step.area)
+    }
+    const last = blockStart(steps, steps.length - 1)
+    expect(nextStop(steps, last)).toBeNull()
+    // 第 1 章最後一塊(Merveil)的下一站是第 2 章的區域
+    const end1 = steps.map(s => s.act).lastIndexOf(1)
+    expect(nextStop(steps, end1)!.act).toBe(2)
   })
 })
 

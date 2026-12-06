@@ -1378,7 +1378,10 @@
       "next": "Next zone",
       "jump_act": "Jump to act",
       "drag": "Drag to move the campaign guide",
-      "menu_toggle": "Campaign guide"
+      "menu_toggle": "Campaign guide",
+      "next_stop": "Next: {area}",
+      "show_next_stop": "Next stop",
+      "colored": "Color names (kill red, items green, waypoints blue)"
     }
   }
 }

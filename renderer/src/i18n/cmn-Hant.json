@@ -1366,7 +1366,10 @@
       "next": "下一區",
       "jump_act": "跳到章節",
       "drag": "拖曳移動章節助手",
-      "menu_toggle": "章節助手"
+      "menu_toggle": "章節助手",
+      "next_stop": "下一站:{area}",
+      "show_next_stop": "下一站",
+      "colored": "名稱分色(要殺的紅、要拿的綠、傳送點藍)"
     }
   }
 }

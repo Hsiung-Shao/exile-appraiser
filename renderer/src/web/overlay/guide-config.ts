@@ -18,6 +18,10 @@ export interface CampaignGuideConfig {
   hints: boolean
   /** 顯示任務獎勵(天賦點 / 寶石) */
   rewards: boolean
+  /** 名稱分色(要殺的紅、要拿的綠、傳送點藍、任務金、下一站橘);關 = 單色 */
+  colored: boolean
+  /** 顯示下一站 */
+  nextStop: boolean
   /** 小卡位置(overlay 比例;懸浮選單開著時拖曳)。null = 畫面右上 */
   pos: OverlayPos | null
   /** 目前進度(該章原始步驟序號;換設定不變) */
@@ -33,7 +37,7 @@ export interface CampaignGuideConfig {
 export const GUIDE_BANDITS: readonly Bandit[] = ['kill', 'alira', 'kraityn', 'oak']
 
 export function defaultGuideConfig (): CampaignGuideConfig {
-  return { enabled: false, leagueStart: true, bandit: 'kill', library: false, hints: true, rewards: true, pos: null, step: null, cls: null, clsAuto: true, charName: null }
+  return { enabled: false, leagueStart: true, bandit: 'kill', library: false, hints: true, rewards: true, colored: true, nextStop: true, pos: null, step: null, cls: null, clsAuto: true, charName: null }
 }
 
 function normStep (v: unknown): StepRef | null {
@@ -57,6 +61,8 @@ export function normGuideConfig (v: unknown): CampaignGuideConfig {
     library: bool('library', d.library),
     hints: bool('hints', d.hints),
     rewards: bool('rewards', d.rewards),
+    colored: bool('colored', d.colored),
+    nextStop: bool('nextStop', d.nextStop),
     pos: normOverlayPos(o.pos),
     step: normStep(o.step),
     cls: str('cls'),

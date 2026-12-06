@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { AppConfig, _roundTripForTest, hostConfigOf } from '../src/web/Config'
 import { defaultGuideConfig, normGuideConfig } from '../src/web/overlay/guide-config'
-import { guideAction, guideArea, guideBlock, guideData, guideJumpAct, guideLevel, guideOffRoute, guidePointer, guideSteps } from '../src/web/overlay/guide-state'
+import { guideAction, guideArea, guideBlock, guideData, guideJumpAct, guideLevel, guideNextStop, guideOffRoute, guidePointer, guideSteps } from '../src/web/overlay/guide-state'
 import { isTabVisible, resolveSettingsTab } from '../src/web/settings/settings-tabs'
 import type { GuideData } from '../../core/src/campaign/guide'
 
@@ -23,6 +23,8 @@ describe('設定', () => {
     expect(n.cls).toBe('Witch')
     expect(n.clsAuto).toBe(true)
     expect(normGuideConfig({ step: { act: 3, i: 12 }, bandit: 'oak' })).toMatchObject({ step: { act: 3, i: 12 }, bandit: 'oak' })
+    expect(defaultGuideConfig()).toMatchObject({ colored: true, nextStop: true })
+    expect(normGuideConfig({ colored: false, nextStop: 'x' })).toMatchObject({ colored: false, nextStop: true })
   })
   it('G2 設定檔往返;host-config 只在 PoE1 開著時 campaignGuide = true', () => {
     const raw = JSON.stringify({ campaignGuide: { enabled: true, bandit: 'alira', step: { act: 2, i: 5 } }, hotkeyGuideNext: 'Ctrl + ]' })
@@ -71,6 +73,24 @@ describe('進度狀態(真資料)', () => {
 
     guideJumpAct(4)
     expect(guideBlock.value[0].act).toBe(4)
+  })
+  it('S4 新角色:進入絕望岩灘 → 回第 1 步、自動判斷的職業清掉;下一站跟著進度', () => {
+    const c = AppConfig()
+    guideJumpAct(3)
+    c.campaignGuide.cls = 'Witch'
+    c.campaignGuide.charName = 'Old'
+    guideArea('1_1_1')
+    expect(c.campaignGuide.step).toBeNull()
+    expect(guidePointer.value).toBe(0)
+    expect(c.campaignGuide.cls).toBeNull()
+    expect(c.campaignGuide.charName).toBeNull()
+    expect(guideNextStop.value?.area).toBe('1_1_town')
+    // 手動選的職業(關掉自動判斷)不清
+    c.campaignGuide.clsAuto = false
+    c.campaignGuide.cls = 'Ranger'
+    guideArea('1_1_1')
+    expect(c.campaignGuide.cls).toBe('Ranger')
+    c.campaignGuide.clsAuto = true
   })
   it('S2 PoE2 / 關閉時不動', () => {
     const c = AppConfig()
