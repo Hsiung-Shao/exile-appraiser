@@ -50,10 +50,6 @@
           <button class="btn sm" :class="{ danger: confirmDel }" data-action="plan-delete" @click="delPlan">{{ confirmDel ? t('ppz.guide.plan.delete_confirm', { name: plan.name }) : t('ppz.guide.plan.delete') }}</button>
         </div>
 
-        <datalist :id="listId">
-          <option v-for="o in gemOptions" :key="o.key" :value="o.label" />
-        </datalist>
-
         <ol class="stages">
           <li v-for="(s, si) in plan.stages" :key="s.id" class="stage" :class="{ open: isOpen(s.id) }" :data-stage="s.id">
             <div class="st-head">
@@ -90,17 +86,31 @@
                   <button v-if="curArea" class="btn sm" data-action="stage-use-current" :title="t('ppz.guide.plan.use_current_tip')" @click="useCurrent(s)">{{ t('ppz.guide.plan.use_current') }}</button>
                 </div>
               </div>
-              <!-- 技能連結 -->
+              <!-- 技能串法(2026-12-06 使用者要求:以串法為單位):每串一張卡片 = 名稱 + 孔數 + 主動技能 → 輔助 -->
               <div class="fld">
                 <span class="k">{{ t('ppz.guide.plan.links') }}</span>
                 <div class="v col">
-                  <div v-for="(l, li) in s.links" :key="li" class="link" data-plan="link">
-                    <input v-model="l.label" class="input sm lbl" :maxlength="LIMITS.label" :placeholder="t('ppz.guide.plan.link_label')">
-                    <span v-for="(k, gi) in l.gems" :key="k" class="gp-chip" :class="{ main: gi === 0 }">{{ gemName(k) }}
-                      <button :aria-label="t('ppz.guide.plan.remove_gem')" @click="l.gems.splice(gi, 1)">×</button></span>
-                    <input v-if="l.gems.length < LIMITS.gems" class="input sm add" :list="listId" :placeholder="t('ppz.guide.plan.add_gem')" data-setting="link-add-gem"
-                      @change="addGem(l, $event)">
-                    <button class="icon" :aria-label="t('ppz.guide.plan.delete_link')" @click="s.links.splice(li, 1)"><i class="fas fa-times" aria-hidden="true"></i></button>
+                  <div v-for="(l, li) in s.links" :key="li" class="lk" data-plan="link">
+                    <div class="lk-head">
+                      <input v-model="l.label" class="input sm lk-name" :maxlength="LIMITS.label" :placeholder="t('ppz.guide.plan.link_label')" data-setting="link-label">
+                      <span class="lk-n" :class="{ full: l.gems.length >= LIMITS.gems }">{{ t('ppz.guide.plan.sockets', { n: l.gems.length, max: LIMITS.gems }) }}</span>
+                      <span class="grow" />
+                      <button class="icon" :disabled="li === 0" :aria-label="t('ppz.guide.plan.up')" @click="moveLink(s, li, -1)"><i class="fas fa-arrow-up" aria-hidden="true"></i></button>
+                      <button class="icon" :disabled="li === s.links.length - 1" :aria-label="t('ppz.guide.plan.down')" @click="moveLink(s, li, 1)"><i class="fas fa-arrow-down" aria-hidden="true"></i></button>
+                      <button class="icon" data-action="link-delete" :aria-label="t('ppz.guide.plan.delete_link')" @click="s.links.splice(li, 1)"><i class="fas fa-times" aria-hidden="true"></i></button>
+                    </div>
+                    <div class="lk-gems">
+                      <template v-for="(k, gi) in l.gems" :key="k">
+                        <span v-if="gi === 1" class="lk-arrow" aria-hidden="true">+</span>
+                        <span class="gp-chip" :class="[gemAttr(k), { main: gi === 0, support: isSupport(k) }]" data-plan="gem">
+                          <span class="dot" aria-hidden="true" />
+                          <button v-if="gi > 0 && !isSupport(k)" type="button" class="nm as-main" :title="t('ppz.guide.plan.set_main')" @click="setMain(l, gi)">{{ gemName(k) }}</button>
+                          <span v-else class="nm">{{ gemName(k) }}</span>
+                          <button type="button" class="x" :aria-label="t('ppz.guide.plan.remove_gem')" @click="l.gems.splice(gi, 1)">×</button>
+                        </span>
+                      </template>
+                      <gem-picker v-if="picker" :gems="picker.gems" :link="l.gems.map(k => picker!.alias.get(k) ?? k)" :lang="guideLang()" :full="l.gems.length >= LIMITS.gems" @pick="addGem(l, $event)" />
+                    </div>
                   </div>
                   <button class="btn sm add-btn" data-action="link-add" :disabled="s.links.length >= LIMITS.links" @click="s.links.push({ gems: [], label: '' })">+ {{ t('ppz.guide.plan.link') }}</button>
                 </div>
@@ -137,6 +147,8 @@ import { computed, reactive, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { AppConfig } from '@/web/Config'
 import { guideBlock, guideData, guideLang, guideSteps } from '@/web/overlay/guide-state'
+import GemPicker from './GemPicker.vue'
+import { pickerGems } from './gem-picker'
 import { areaLabel, gemLabel, pickText } from '../../../../core/src/campaign/guide'
 import {
   decodePlan, emptyPlan, encodePlan, normPlan, planFileText, sortStages, PLAN_LIMITS, type LevelingPlan, type PlanLink, type PlanStage
@@ -146,7 +158,6 @@ const { t } = useI18n()
 const config = AppConfig()
 const g = computed(() => config.campaignGuide)
 const LIMITS = PLAN_LIMITS
-const listId = 'guide-plan-gems'
 
 // 編輯中的計畫(預設 = 使用中的,沒有就第一份);與「使用中」分開
 const sel = shallowRef(g.value.activePlan >= 0 ? g.value.activePlan : 0)
@@ -169,31 +180,26 @@ const classes = computed(() => {
   return d ? Object.keys(d.classes).map(id => ({ id, name: pickText(d.classes[id], guideLang()) })) : []
 })
 
-// 寶石選單:「繁中 / 英文」一起列,打哪一種都找得到
-const gemOptions = computed(() => {
-  const d = guideData.value
-  if (!d) return []
-  return Object.entries(d.gems).map(([key, v]) => ({ key, label: v.zh && v.zh !== v.en ? `${v.zh} / ${v.en}` : v.en }))
-    .sort((a, b) => a.label.localeCompare(b.label))
-})
-const gemByText = computed(() => {
-  const d = guideData.value
-  const m = new Map<string, string>()
-  if (!d) return m
-  for (const o of gemOptions.value) m.set(o.label.toLowerCase(), o.key)
-  for (const [key, v] of Object.entries(d.gems)) {
-    if (v.zh && !m.has(v.zh.toLowerCase())) m.set(v.zh.toLowerCase(), key)
-    if (!m.has(v.en.toLowerCase())) m.set(v.en.toLowerCase(), key)
-  }
-  return m
-})
+// 寶石(GemPicker 挑;主動技能放第一個,輔助接在後面)
+const picker = computed(() => guideData.value ? pickerGems(guideData.value) : null)
 const gemName = (k: string) => guideData.value ? gemLabel(guideData.value, k, guideLang()) : k
-function addGem (l: PlanLink, e: Event) {
-  const input = e.target as HTMLInputElement
-  const key = gemByText.value.get(input.value.trim().toLowerCase())
-  if (!key) return
-  if (!l.gems.includes(key) && l.gems.length < LIMITS.gems) l.gems.push(key)
-  input.value = ''
+const isSupport = (k: string) => !!guideData.value?.gems[k]?.support
+const gemAttr = (k: string) => guideData.value?.gems[k]?.attr ?? 'none'
+function addGem (l: PlanLink, key: string) {
+  if (l.gems.includes(key) || l.gems.length >= LIMITS.gems) return
+  // 主動技能:這串還沒有主動技能 → 放最前面
+  if (!isSupport(key) && !l.gems.some(k => !isSupport(k))) l.gems.unshift(key)
+  else l.gems.push(key)
+}
+function setMain (l: PlanLink, i: number) {
+  const [k] = l.gems.splice(i, 1)
+  l.gems.unshift(k)
+}
+function moveLink (s: PlanStage, i: number, d: -1 | 1) {
+  const j = i + d
+  if (j < 0 || j >= s.links.length) return
+  const [x] = s.links.splice(i, 1)
+  s.links.splice(j, 0, x)
 }
 const summaryGems = (s: PlanStage) => s.links.map(l => l.gems[0]).filter(Boolean).map(gemName).join(t('ppz.guide.sep'))
 
@@ -369,16 +375,28 @@ function saveFile () {
 .fld { display: grid; grid-template-columns: 4.5em minmax(0, 1fr); gap: 0.5em; align-items: start; }
 .fld > .k { padding-top: 0.35em; font-size: var(--fs-xs); color: var(--ink-2); }
 .fld > .v { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35em; min-width: 0; }
-.fld > .v.col { flex-direction: column; align-items: stretch; }
+.fld > .v.col { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
 .lv { display: flex; align-items: center; gap: 0.3em; font-size: var(--fs-xs); color: var(--ink-2); }
 .num { width: 4.5em; }
-.link, .note-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3em; }
-.lbl { width: 7em; }
-.add { width: 11em; }
+.note-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3em; }
 .add-btn { align-self: flex-start; }
-.gp-chip { display: inline-flex; align-items: center; gap: 0.2em; padding: 0 0.2em 0 0.45em; border-radius: 0.3em; background: var(--surface-3, rgb(128 128 128 / 0.2)); }
-.gp-chip.main { outline: 1px solid var(--gold); }
-.gp-chip button { padding: 0 0.25em; opacity: 0.7; }
+.lk { min-width: 0; display: flex; flex-direction: column; gap: 0.35em; padding: 0.4em 0.5em; border-radius: 0.4em; border: 1px solid var(--edge-0, rgb(128 128 128 / 0.3)); background: var(--surface-2, rgb(128 128 128 / 0.08)); }
+.lk-head { display: flex; align-items: center; gap: 0.35em; }
+.lk-name { flex: 0 1 12em; width: auto; min-width: 5em; }
+.lk-n { white-space: nowrap; font-size: var(--fs-2xs); color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.lk-n.full { color: var(--gold); }
+.lk-gems { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3em; }
+.lk-arrow { color: var(--ink-3); font-weight: 600; padding: 0 0.1em; }
+.gp-chip { display: inline-flex; align-items: center; gap: 0.3em; padding: 0.12em 0.2em 0.12em 0.45em; border-radius: 0.35em; border: 1px solid transparent; background: var(--surface-3, rgb(128 128 128 / 0.2)); font-size: var(--fs-sm); }
+.gp-chip.main { border-color: var(--gold); font-weight: 600; }
+.gp-chip.support { font-size: var(--fs-xs); }
+.gp-chip .dot { width: 0.65em; height: 0.65em; border-radius: 50%; background: #c8c8c8; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.35); }
+.gp-chip.str .dot { background: #d9534f; }
+.gp-chip.dex .dot { background: #4caf50; }
+.gp-chip.int .dot { background: #4a8fe0; }
+.gp-chip .as-main { background: none; padding: 0; color: inherit; text-decoration: underline dotted; cursor: pointer; }
+.gp-chip .x { padding: 0 0.25em; opacity: 0.6; background: none; }
+.gp-chip .x:hover { opacity: 1; }
 .icon { width: 1.8em; height: 1.8em; border-radius: 0.3em; opacity: 0.75; }
 .icon:hover:not(:disabled) { opacity: 1; background: rgb(128 128 128 / 0.2); }
 .icon:disabled { opacity: 0.25; }
