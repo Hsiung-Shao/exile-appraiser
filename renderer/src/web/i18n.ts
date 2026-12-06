@@ -8,8 +8,7 @@ import { nextTick } from 'vue'
  * `lang` 是**介面語言**(`AppConfig().uiLanguage`),不是客戶端語言;資料集由 main.ts 依 `language` 另外載。
  * 兩個遊戲上游字串檔都缺的根鍵(`Retry`、`You`…)補在 `src/i18n/<lang>.json`(以 poe1 cmn-Hant 為準)。
  * 簡體中文(`cmn-Hans`):上游沒有這個語系,上游字串改放 `src/i18n/cmn-Hans.<game>.json`(不動 `data/`);
- * 三個 cmn-Hans 檔由 `node scripts/gen-cmn-hans.mjs` 從繁中檔產生(OpenCC `tw → cn` 轉字形 + 腳本詞表換成大陸用詞;
- * 遊戲名詞沿用台服譯名),不手改;繁中檔改了就重跑。
+ * 三個 cmn-Hans 檔是繁中檔轉成大陸用詞(遊戲名詞沿用台服譯名),手動維護;沒跟上的鍵會先顯示繁中。
  * 缺鍵依 `FALLBACK` 退回:簡中 → 繁中 → 英文。
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
