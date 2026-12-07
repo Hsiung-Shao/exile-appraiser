@@ -20,3 +20,12 @@ export function parseKitavaLine (line: string): string | null {
   if (!m) return null
   return /殘酷|cruel/i.test(m[1]) ? '2_6_town' : '2_11_endgame_town'
 }
+
+// 2026-12-06 章節助手:升級系統訊息 → 角色名 + 職業(昇華後是昇華名)+ 等級。句型取自 GGPK clientstrings `HUDContactCharacterLevelChanged`
+// (英文「{0} is now level {1}」;繁中客戶端實機是「名字（女巫）目前等級： 2」(2026-12-06 使用者 Client.txt;GGPK clientstrings 的「{0} 現在等級 {1}」也收);{0} = 「角色名 (職業)」)。錨在系統訊息的 `] : `,玩家聊天不會中;角色名不含空白與括號。
+const LEVEL_RE = /\[INFO Client \d+\] : ([^\s()（）]+) ?[(（]([^()（）]+)[)）] ?(?:is now level|現在等級|目前等級[：:]) ?(\d+)\s*$/
+
+export function parseLevelLine (line: string): { name: string, cls: string, level: number } | null {
+  const m = LEVEL_RE.exec(line)
+  return m ? { name: m[1], cls: m[2].trim(), level: Number(m[3]) } : null
+}

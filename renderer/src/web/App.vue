@@ -202,6 +202,8 @@
     <stash-prices v-if="isOverlay" :interactive="floatMenuOpen" />
     <!-- 2026-11-09:計時器(移植 APT 碼表;懸浮選單開著時可拖曳、按按鈕) -->
     <timer-widget v-if="isOverlay" :interactive="floatMenuOpen" />
+    <!-- 2026-12-06 章節助手(只 PoE1;顯示條件在元件內) -->
+    <guide-card v-if="isOverlay" :interactive="floatMenuOpen" />
     <!-- 2026-11-18:PoE1 地圖詞綴檢查(移植 APT map-check;熱鍵 hotkeyMapCheck,overlay 取得焦點期間顯示) -->
     <map-check-layer v-if="isOverlay && mapCheckItem" :item="mapCheckItem" :side="mapCheckSide" :item-key="mapCheckSeq" />
     <!-- WP-S2:在遊戲畫面上框選 OCR 區域(開著時忽略背景點擊) -->
@@ -232,6 +234,8 @@ import MapCheckLayer from './overlay/MapCheckLayer.vue'
 import { openItemOnPoedb } from './poedb-open'
 import { timerAction, timerArea, timerFocus } from './overlay/timer-state'
 import TimerWidget from './overlay/TimerWidget.vue'
+import GuideCard from './overlay/GuideCard.vue'
+import { guideAction, guideArea, guideLevel } from './overlay/guide-state'
 import type { ItemTextLanguage } from '@exile-appraiser/core/games/adapter'
 import { TRADE_PATHS } from '@exile-appraiser/core/realm'
 import UiErrorBox from '@/web/ui/UiErrorBox.vue'
@@ -277,7 +281,7 @@ const PANEL_WIDTH_EM = 28.75
 const LEGACY_FS_SCALE = 1.23
 
 export default defineComponent({
-  components: { UiErrorBox, ErrorBoundary, BgLayer, SettingsWindow, OcrBadges, OcrRegionPicker, RuneshapePrices, StashPrices, RegexBookmarkBar, RegexQuickPanel, FloatMenu, TimerWidget, MapCheckLayer, DustValue },
+  components: { UiErrorBox, ErrorBoundary, BgLayer, SettingsWindow, OcrBadges, OcrRegionPicker, RuneshapePrices, StashPrices, RegexBookmarkBar, RegexQuickPanel, FloatMenu, TimerWidget, GuideCard, MapCheckLayer, DustValue },
   setup () {
     const { t, te } = useI18n()
     const leagues = useLeagues()
@@ -566,7 +570,14 @@ export default defineComponent({
         // 2026-11-09:計時器熱鍵(不搶焦點)
         unsubscribers.push(Host.onTimerAction(timerAction))
         // 2026-11-10 speedrun:Client.txt 進入區域 → 自動開始 / 分段
-        unsubscribers.push(Host.onGameArea((e) => { timerArea(e.area, e.level) }))
+        unsubscribers.push(Host.onGameArea((e) => {
+          timerArea(e.area, e.level)
+          // 2026-12-06 章節助手(基塔弗訊息 level 0 = 還沒真的進城,不算)
+          if (e.level !== 0) guideArea(e.area)
+        }))
+        // 2026-12-06 章節助手:升級訊息(職業)、熱鍵
+        unsubscribers.push(Host.onGameLevel(guideLevel))
+        unsubscribers.push(Host.onGuideAction(guideAction))
         // 第 33 步:快速面板熱鍵(main 已讓 overlay 取得焦點)→ 收起查價面板 / 設定,開面板
         unsubscribers.push(Host.onRegexQuickOpen(() => {
           floatMenuOpen.value = false

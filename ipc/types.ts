@@ -169,6 +169,11 @@ export interface HostConfigForMain {
   speedrunAutoLog?: boolean
   /** Client.txt 手動路徑(空 = 自動找) */
   clientLogPath?: string
+  /** 2026-12-06 章節助手開著(只 PoE1)→ main 也監看 Client.txt(overlay 才看) */
+  campaignGuide?: boolean
+  /** 2026-12-06 章節助手上一區 / 下一區熱鍵(預設空;只在 overlay + PoE1 + 章節助手開著時註冊,不送任何按鍵) */
+  hotkeyGuidePrev?: string
+  hotkeyGuideNext?: string
 }
 
 /** 2026-11-10 speedrun 計時器熱鍵(main → renderer `timer-action`) */
@@ -176,6 +181,10 @@ export interface HostConfigForMain {
 export type TimerAction = 'toggle' | 'reset' | 'pause' | 'undo' | 'skip' | 'away' | 'back'
 /** Client.txt 進入區域(main → renderer `game-area`) */
 export interface GameAreaEvent { area: string, level: number }
+/** 2026-12-06 章節助手:Client.txt 升級訊息(main → renderer `game-level`;cls = 括號裡的職業 / 昇華名,客戶端語言) */
+export interface GameLevelEvent { name: string, cls: string, level: number }
+/** 2026-12-06 章節助手熱鍵(main → renderer `guide-action`) */
+export type GuideAction = 'prev' | 'next'
 /** Client.txt 監看狀態(設定頁) */
 export interface ClientLogStatus {
   /** 正在監看的檔案;沒有 = null */
@@ -357,7 +366,7 @@ export type StashDumpResult = { ok: true, file: string } | { ok: false, reason: 
  */
 export interface ScanMaskReport {
   /** 2026-11-09:`timer` = 計時器(可拖到 OCR 區域上;只有外框,沒有 seq / ack) */
-  source: 'reveal' | 'rune' | 'stash' | 'timer'
+  source: 'reveal' | 'rune' | 'stash' | 'timer' | 'guide'
   /** 這份反映到哪一個掃描事件為止(`PanelScanEvent.seq`,ack;main 送出 rows 後等它才擷取下一張);純外觀變動可省略 */
   seq?: number
   /** overlay 視窗的 CSS 大小(`innerWidth` / `innerHeight`;main 以 client.w / innerWidth 換算成 client 實體像素) */
@@ -405,6 +414,8 @@ export interface OverlayContentState {
   menu?: boolean
   /** 2026-11-18:PoE1 地圖詞綴檢查(舊 renderer 沒有這欄 = false) */
   map?: boolean
+  /** 2026-12-06:章節助手小卡(舊 renderer 沒有這欄 = false) */
+  guide?: boolean
 }
 
 /** WP-R2:設定頁顯示的掃描統計(`runeshape-stats`)。 */
@@ -487,7 +498,7 @@ export interface ConfigChangedEvent {
  * 2026-11-18 重整成三組:設定(一般 / 遊戲與視窗 / 熱鍵 / 啟動與更新)、功能(查價 / 倉庫 / 聊天指令 / 自動辨識 / 計時器)、
  * 工具(正則 / 拆粉排行 / 記錄與效能 / 關於)。舊值 `stash-chat` 仍可送(`LegacySettingsTabId`),renderer `resolveSettingsTab` 映射到新分頁。
  */
-export type SettingsTabId = 'general' | 'game' | 'hotkeys' | 'startup' | 'price-check' | 'stash' | 'chat' | 'recognition' | 'timer' | 'regex' | 'dust' | 'track' | 'log' | 'about'
+export type SettingsTabId = 'general' | 'game' | 'hotkeys' | 'startup' | 'price-check' | 'stash' | 'chat' | 'recognition' | 'timer' | 'guide' | 'regex' | 'dust' | 'track' | 'log' | 'about'
 /** 已不存在的分頁 id(`stash-chat` 拆成倉庫 / 聊天指令) */
 export type LegacySettingsTabId = 'stash-chat'
 
@@ -677,6 +688,10 @@ export interface HostApi {
   onTimerAction?: (cb: (action: TimerAction) => void) => () => void
   /** 2026-11-10:Client.txt 進入區域(只有 overlay + 自動開始 / 分段開著時才有) */
   onGameArea?: (cb: (e: GameAreaEvent) => void) => () => void
+  /** 2026-12-06 章節助手:Client.txt 升級訊息(監看條件同 onGameArea,另含章節助手開著) */
+  onGameLevel?: (cb: (e: GameLevelEvent) => void) => () => void
+  /** 2026-12-06 章節助手熱鍵 */
+  onGuideAction?: (cb: (action: GuideAction) => void) => () => void
   /** 2026-11-10:Client.txt 監看狀態;預覽端沒有 */
   clientLogStatus?: () => Promise<ClientLogStatus>
   /** 2026-11-10:檔案對話框選 Client.txt → 路徑(取消 = null);預覽端沒有 */

@@ -8,7 +8,7 @@
  * - 瀏覽器預覽(main 的 preview-server,docs/browser-preview.md):boot script 造的 `window.host` shim(`isPreview: true`),
  *   方法經 RPC 到 main,與 Electron 內行為相同(設定寫同一份 config.json);視窗控制類是 no-op。
  */
-import type { HostApi, ItemTextEvent, HostConfigForMain, FocusChangeEvent, TrackAreaOpts, WindowMode, GameId, ClientLogStatus, GameAreaEvent, TimerAction } from '@ipc/types'
+import type { HostApi, ItemTextEvent, HostConfigForMain, FocusChangeEvent, TrackAreaOpts, WindowMode, GameId, ClientLogStatus, GameAreaEvent, GameLevelEvent, GuideAction, TimerAction } from '@ipc/types'
 import type { ConfigChangedEvent, HotkeyRegistration, OcrAvailability, OcrRegionPickTarget, RevealScanEvent, SettingsTabId, LegacySettingsTabId, UpdaterInfo } from '@ipc/types'
 import type { LogEntry, LogSnapshot, PerfRendererReport, PerfState, PerfStateEvent, RuneshapeScanEvent, RuneshapeStats, RuneshapeUiState, ScanMaskReport, OverlayContentState, StashCursorEvent, StashDumpResult, StashScanEvent, StashStats } from '@ipc/types'
 import type { RegexBookmarkRunEvent, RegexPasteRequest, RegexPasteResult, RegexShareRequest } from '@ipc/types'
@@ -356,6 +356,16 @@ class HostTransport {
   /** 2026-11-10 speedrun:Client.txt 進入區域(只有 overlay + 自動開始 / 分段開著時) */
   onGameArea (cb: (e: GameAreaEvent) => void): () => void {
     return window.host?.onGameArea?.(cb) ?? (() => {})
+  }
+
+  /** 2026-12-06 章節助手:Client.txt 升級訊息(角色職業) */
+  onGameLevel (cb: (e: GameLevelEvent) => void): () => void {
+    return window.host?.onGameLevel?.(cb) ?? (() => {})
+  }
+
+  /** 2026-12-06 章節助手熱鍵(只有 overlay 會收到) */
+  onGuideAction (cb: (action: GuideAction) => void): () => void {
+    return window.host?.onGuideAction?.(cb) ?? (() => {})
   }
 
   /** Client.txt 監看狀態(設定頁);預覽 / 純瀏覽器沒有 → null */
