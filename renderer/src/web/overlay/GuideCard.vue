@@ -327,6 +327,10 @@ onUnmounted(() => {
 .gd-text .k-waypoint { color: #8fd3ff; }
 .gd-text .k-quest { color: var(--gold, #d8aa4b); }
 .gd-text .k-area, .gd-text .k-trial { color: #c8b8ff; }
+/* 2026-12-07 PoE2:天賦點金黃、精魂紫紅、技能 / 輔助寶石青綠(遊戲裡寶石名的顏色) */
+.gd-text .k-passive { color: #ffd76e; }
+.gd-text .k-spirit { color: #f39cff; }
+.gd-text .k-gem { color: #4fd8c8; }
 .gd-next { margin-top: 0.3em; color: #ffb36b; font-size: 0.95em; }
 .gd.mono .gd-text, .gd.mono .gd-text span, .gd.mono .gd-next { color: inherit; }
 .gd-reward { display: flex; flex-wrap: wrap; gap: 0.25em; margin: 0.15em 0 0 0.6em; font-size: 0.88em; }

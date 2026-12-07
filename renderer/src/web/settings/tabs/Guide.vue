@@ -108,7 +108,7 @@
             <label v-if="!poe2" class="chk nested" :class="{ off: !g.hints }"><input v-model="g.dirHints" :disabled="!g.hints" type="checkbox" data-setting="guide-dir-hints"><span>{{ t('ppz.guide.dir_hints') }}</span></label>
             <span v-if="!poe2 && g.hints && g.dirHints" class="note nested">≈ {{ t('ppz.guide.dir_note') }}</span>
             <span class="sub-label">{{ t('ppz.guide.style') }}</span>
-            <label v-if="!poe2" class="chk"><input v-model="g.colored" type="checkbox" data-setting="guide-colored"><span>{{ t('ppz.guide.colored') }}</span></label>
+            <label class="chk"><input v-model="g.colored" type="checkbox" data-setting="guide-colored"><span>{{ t('ppz.guide.colored') }}</span></label>
             <label class="font-row">{{ t('ppz.guide.font_size') }}
               <input v-model.number="g.fontSize" type="range" :min="FONT_MIN" :max="FONT_MAX" step="1" data-setting="guide-font-size">
               <span class="num">{{ g.fontSize }} px</span>
@@ -121,7 +121,7 @@
             <div v-if="poe2 && sample2" class="gd-preview" :class="{ mono: !g.colored }" :style="{ fontSize: Math.min(g.fontSize, 22) + 'px' }" data-guide="preview">
               <div class="pv-head"><span class="pv-act">{{ actText(sample2.act) }}</span> <b>{{ sample2.area }}</b></div>
               <template v-for="(x, n) in sample2.steps" :key="n">
-                <div class="pv-step" :class="{ 'pv-warn': x.warn }">{{ x.warn ? '⚠ ' : '' }}{{ x.text }}</div>
+                <div class="pv-step" :class="{ 'pv-warn': x.warn }">{{ x.warn ? '⚠ ' : '' }}<span v-for="(y, m) in x.parts" :key="m" :class="y.k ? `k-${y.k}` : undefined">{{ y.text }}</span></div>
                 <ul v-if="g.hints && x.subs.length" class="pv-sub"><li v-for="(h, k) in x.subs" :key="k">{{ h }}</li></ul>
               </template>
               <div v-if="g.nextStop && sample2.next" class="pv-next">{{ t('ppz.guide.next_stop', { area: sample2.next }) }}</div>
@@ -181,7 +181,7 @@ import GuidePlanEditor from '../GuidePlanEditor.vue'
 import { guideView, jumpToTab } from '../tabState'
 import { GUIDE_BANDITS, GUIDE_FONT_MAX, GUIDE_FONT_MIN } from '@/web/overlay/guide-config'
 import { guideAction, guideBlock, guideData, guideGemPlan, guideJumpStep, guideLang, guideNextStop, guidePlan, guidePointer, guideSteps, isPoe2Guide, loadGuideData, setGuideProgress } from '@/web/overlay/guide-state'
-import { actName, areaLabel, blockEnd, gemLabel, pickText, routeBlocks, stepKey, stepText } from '../../../../../core/src/campaign/guide'
+import { actName, areaLabel, blockEnd, gemLabel, pickText, routeBlocks, stepKey, stepParts } from '../../../../../core/src/campaign/guide'
 import { allPlanGems } from '../../../../../core/src/campaign/plan'
 
 export default defineComponent({
@@ -279,7 +279,7 @@ export default defineComponent({
       return {
         act: block[0].act,
         area: areaLabel(d, block[0].step.area, L),
-        steps: block.map(s => ({ text: stepText(d, s.step, L), warn: s.step.warn === true, subs: (s.step.sub ?? []).map(h => pickText(h, L)) })),
+        steps: block.map(s => ({ parts: stepParts(d, s.step, L), warn: s.step.warn === true, subs: (s.step.sub ?? []).map(h => pickText(h, L)) })),
         next: nx ? (nx.act !== block[0].act ? `${actText(nx.act)} ` : '') + areaLabel(d, nx.area, L) : ''
       }
     })
@@ -373,11 +373,14 @@ p.note { margin: 0.3em 0 0; }
 .pv-sub .dir { font-style: italic; }
 .k-quest { color: #d8aa4b; }
 .k-kill { color: #ff8f80; }
+.k-passive { color: #ffd76e; }
+.k-spirit { color: #f39cff; }
+.k-gem { color: #4fd8c8; }
 .k-wp { color: #8fd3ff; }
 .pv-plan { margin-top: 0.25em; padding: 0.2em 0.4em; border-radius: 0.3em; background: rgb(255 255 255 / 0.06); font-size: 0.92em; color: #d8aa4b; }
 .pv-gem { margin-left: 0.4em; padding: 0 0.35em; border-radius: 0.25em; background: rgb(255 255 255 / 0.1); color: #f2efe6; }
 .pv-next { margin-top: 0.3em; color: #ffb36b; font-size: 0.95em; }
-.gd-preview.mono .k-quest, .gd-preview.mono .k-kill, .gd-preview.mono .k-wp, .gd-preview.mono .pv-next, .gd-preview.mono .pv-reward, .gd-preview.mono .pv-act, .gd-preview.mono .pv-plan, .gd-preview.mono .pv-warn { color: inherit; }
+.gd-preview.mono .k-quest, .gd-preview.mono .k-kill, .gd-preview.mono .k-passive, .gd-preview.mono .k-spirit, .gd-preview.mono .k-gem, .gd-preview.mono .k-wp, .gd-preview.mono .pv-next, .gd-preview.mono .pv-reward, .gd-preview.mono .pv-act, .gd-preview.mono .pv-plan, .gd-preview.mono .pv-warn { color: inherit; }
 .warn { color: var(--warn, #e8b04a); font-size: var(--fs-xs); }
 .gd-gemlist { list-style: none; margin: 0.4em 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.3em; }
 .gd-gemlist li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2em 0.7em; padding: 0.35em 0.5em; border-radius: 0.35em; background: var(--surface-2, rgb(128 128 128 / 0.12)); font-size: var(--fs-sm); }
