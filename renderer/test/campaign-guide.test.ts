@@ -302,6 +302,8 @@ describe('PoE2 路線(真資料 data/poe2/campaign/guide.json)', () => {
     expect(tab).toContain('setGuideProgress(null)')
     expect(tab).toContain("source_poe2")
     expect(tab).toMatch(/v-if="!poe2" class="tabs sub-tabs"/)
+    // PoE2 預覽跟著目前進度(2026-12-07 使用者要求),不是固定範例
+    expect(tab).toMatch(/const sample2 = computed\(\(\) => \{[\s\S]*?guideBlock\.value[\s\S]*?guideNextStop\.value/)
     const state = read('renderer/src/web/overlay/guide-state.ts')
     expect(state).toContain('./data/${game}/campaign/guide.json')
     expect(read('main/src/main.ts')).not.toMatch(/campaignGuide === true && cfg\.game === 'poe1'/)
