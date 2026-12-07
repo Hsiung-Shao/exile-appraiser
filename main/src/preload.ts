@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { HostApi, HostFetchInit, HostConfigForMain, ItemTextEvent, FocusChangeEvent, TrackAreaOpts, WindowMode, GameId, UpdaterInfo, SettingsTabId, LegacySettingsTabId, ConfigChangedEvent, OcrRegionPickTarget, RevealScanEvent, RuneshapeScanEvent, RuneshapeUiState, StashCursorEvent, StashScanEvent, ScanMaskReport, LogEntry, OverlayContentState, RegexBookmarkRunEvent, RegexPasteRequest, RegexShareRequest, PerfRendererReport, PerfStateEvent, GameAreaEvent, TimerAction } from '@ipc/types'
+import type { HostApi, HostFetchInit, HostConfigForMain, ItemTextEvent, FocusChangeEvent, TrackAreaOpts, WindowMode, GameId, UpdaterInfo, SettingsTabId, LegacySettingsTabId, ConfigChangedEvent, OcrRegionPickTarget, RevealScanEvent, RuneshapeScanEvent, RuneshapeUiState, StashCursorEvent, StashScanEvent, ScanMaskReport, LogEntry, OverlayContentState, RegexBookmarkRunEvent, RegexPasteRequest, RegexShareRequest, PerfRendererReport, PerfStateEvent, GameAreaEvent, GameLevelEvent, GuideAction, TimerAction } from '@ipc/types'
 
 function subscribe<T> (channel: string, cb: (e: T) => void): () => void {
   const listener = (_: unknown, e: T) => cb(e)
@@ -78,6 +78,8 @@ const api: HostApi = {
   onRegexQuickOpen: (cb: () => void) => subscribe('regex-quick-open', () => { cb() }),
   onTimerAction: (cb: (action: TimerAction) => void) => subscribe('timer-action', (a) => { cb(a as TimerAction) }),
   onGameArea: (cb: (e: GameAreaEvent) => void) => subscribe('game-area', cb),
+  onGameLevel: (cb: (e: GameLevelEvent) => void) => subscribe('game-level', cb),
+  onGuideAction: (cb: (action: GuideAction) => void) => subscribe('guide-action', (a) => { cb(a as GuideAction) }),
   clientLogStatus: () => ipcRenderer.invoke('client-log-status'),
   clientLogPick: () => ipcRenderer.invoke('client-log-pick'),
   onRegexBookmarkRun: (cb: (e: RegexBookmarkRunEvent) => void) => subscribe('regex-bookmark-run', cb),

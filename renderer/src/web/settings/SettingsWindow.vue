@@ -60,6 +60,7 @@
             :aria-selected="tab === tb.id" :data-tab="tb.id" :data-group="grp.id" @click="selectTab(tb.id)">
             <svg class="sw-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path :d="tb.icon" /></svg>
             <span class="sw-nav-text">{{ t(tb.key) }}</span>
+            <span v-if="tb.beta" class="sw-beta" data-badge="beta">{{ t('ppz.beta') }}</span>
           </button>
         </template>
         <span class="sw-nav-fill" />
@@ -73,7 +74,7 @@
           </button>
         </div>
         <div class="sw-page-head" data-settings="page-head">
-          <h2 class="sw-page-title">{{ tabName(tab) }}</h2>
+          <h2 class="sw-page-title">{{ tabName(tab) }}<span v-if="isBeta" class="sw-beta" data-badge="beta" :title="t('ppz.beta_tip')">{{ t('ppz.beta') }}</span></h2>
           <p class="sw-page-lead">{{ t(tabLead) }}</p>
         </div>
         <component :is="tabComponent" />
@@ -99,6 +100,7 @@ import StashTab from './tabs/Stash.vue'
 import ChatTab from './tabs/Chat.vue'
 import RecognitionTab from './tabs/Recognition.vue'
 import TimerTab from './tabs/Timer.vue'
+import GuideTab from './tabs/Guide.vue'
 import RegexTab from './tabs/Regex.vue'
 import DustTab from './tabs/Dust.vue'
 import PriceTrackTab from './tabs/PriceTrack.vue'
@@ -139,6 +141,7 @@ export default defineComponent({
       chat: ChatTab,
       recognition: RecognitionTab,
       timer: TimerTab,
+      guide: GuideTab,
       regex: RegexTab,
       dust: DustTab,
       track: PriceTrackTab,
@@ -348,6 +351,7 @@ export default defineComponent({
         return def ? t(def.key) : id
       },
       isFill: computed(() => SETTINGS_TABS.find(x => x.id === tab.value)?.fill === true),
+      isBeta: computed(() => SETTINGS_TABS.find(x => x.id === tab.value)?.beta === true),
       tabLead: computed(() => SETTINGS_TABS.find(x => x.id === tab.value)?.lead ?? ''),
       bodyEl,
       tabComponent: computed(() => components[tab.value]),
@@ -575,6 +579,19 @@ export default defineComponent({
   font-weight: 500;
   line-height: 1.3;
   color: var(--ink-0);
+}
+.sw-beta {
+  flex: none;
+  margin-left: 0.5em;
+  padding: 0 0.45em;
+  border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent);
+  border-radius: 0.35em;
+  font-size: var(--fs-2xs);
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+  color: var(--gold);
+  vertical-align: middle;
 }
 .sw-page-lead {
   margin: 2px 0 0;

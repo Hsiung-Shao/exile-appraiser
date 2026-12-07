@@ -64,6 +64,10 @@ export interface HotkeyConfigLike {
   hotkeyTimerUndo?: string
   hotkeyTimerSkip?: string
   timerDisplay?: string
+  /** 2026-12-06 章節助手(只 PoE1;開著才註冊) */
+  campaignGuide?: { enabled: boolean }
+  hotkeyGuidePrev?: string
+  hotkeyGuideNext?: string
 }
 
 /**
@@ -100,6 +104,10 @@ export function hotkeySlots (c: HotkeyConfigLike): HotkeySlot[] {
     slots.push({ id: 'timerPause', hotkey: c.hotkeyTimerPause ?? '' })
     slots.push({ id: 'timerUndo', hotkey: c.hotkeyTimerUndo ?? '' })
     slots.push({ id: 'timerSkip', hotkey: c.hotkeyTimerSkip ?? '' })
+  }
+  if (c.game === 'poe1' && c.campaignGuide?.enabled) {
+    slots.push({ id: 'guidePrev', hotkey: c.hotkeyGuidePrev ?? '' })
+    slots.push({ id: 'guideNext', hotkey: c.hotkeyGuideNext ?? '' })
   }
   return slots.map(s => ({ id: s.id, hotkey: s.hotkey ? normalizeHotkey(s.hotkey) : '' }))
 }

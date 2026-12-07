@@ -29,7 +29,7 @@
 import { globalShortcut, screen } from 'electron'
 import { uIOhook, UiohookKey } from 'uiohook-napi'
 import { isModKey, KeyToElectron, mergeTwoHotkeys } from '@ipc/KeyToCode'
-import type { GameId, HostConfigForMain, HotkeyRegistration, ItemTextEvent, ItemTextTarget, OcrRegionPickTarget, RegexBookmarkRunEvent, TimerAction } from '@ipc/types'
+import type { GameId, HostConfigForMain, HotkeyRegistration, ItemTextEvent, ItemTextTarget, OcrRegionPickTarget, RegexBookmarkRunEvent, TimerAction, GuideAction } from '@ipc/types'
 import { HostClipboard } from './HostClipboard'
 import { buildShortcutActions, matchCopyHotkey, normalizeHotkey, reservedShortcuts, sameShortcutActions, type ShortcutAction } from './shortcut-actions'
 import { stashSearch, typeInChat, type TextBoxDeps } from './text-box'
@@ -81,6 +81,8 @@ export class Shortcuts {
       onRegexQuick?: () => void
       /** 2026-11-09:計時器熱鍵(不動鍵盤) */
       onTimer?: (action: TimerAction) => void
+      /** 2026-12-06 章節助手熱鍵 */
+      onGuide?: (action: GuideAction) => void
       /** 第 33 步:正則書籤個別熱鍵(熱鍵按鍵已放開) */
       onRegexBookmark?: (e: RegexBookmarkRunEvent) => void
     }
@@ -205,6 +207,11 @@ export class Shortcuts {
       entry.action.type === 'timer-undo' || entry.action.type === 'timer-skip') {
       // 2026-11-09:只通知 renderer,不動鍵盤(2026-11-10 起含 pause / undo / skip)
       this.opts.onTimer?.(entry.action.type.slice('timer-'.length) as TimerAction)
+      return
+    }
+    if (entry.action.type === 'guide-prev' || entry.action.type === 'guide-next') {
+      // 2026-12-06 章節助手:只通知 renderer,不動鍵盤
+      this.opts.onGuide?.(entry.action.type === 'guide-prev' ? 'prev' : 'next')
       return
     }
     if (entry.action.type === 'scan-toggle-both') {

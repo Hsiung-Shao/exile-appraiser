@@ -5,7 +5,7 @@
  * 只讀檔、不送任何輸入;沒有 setTarget 就沒有監看(關著零成本)。
  */
 import path from 'node:path'
-import { parseAreaLine, parseKitavaLine } from '../../core/src/speedrun/client-log'
+import { parseAreaLine, parseKitavaLine, parseLevelLine } from '../../core/src/speedrun/client-log'
 
 export interface LogFile { size (): Promise<number>, read (buf: Buffer, position: number): Promise<number>, close (): Promise<void> }
 export interface GameLogDeps {
@@ -13,6 +13,8 @@ export interface GameLogDeps {
   /** 回傳取消監看 */
   watch (path: string, intervalMs: number, onChange: () => void): () => void
   onArea (e: { area: string, level: number }): void
+  /** 2026-12-06 章節助手:升級訊息(角色名 / 職業 / 等級) */
+  onLevel? (e: { name: string, cls: string, level: number }): void
   log? (msg: string): void
 }
 
@@ -107,6 +109,10 @@ export class GameLogWatcher {
       if (kitava) this.deps.log?.(`[speedrun] 基塔弗訊息 → 視同進入 ${kitava}`)
       if (hit) this.deps.onArea(hit)
       else if (kitava) this.deps.onArea({ area: kitava, level: 0 })
+      else if (this.deps.onLevel) {
+        const lv = parseLevelLine(line)
+        if (lv) this.deps.onLevel(lv)
+      }
       data = data.subarray(nl + 1)
     }
     st.rest = Buffer.from(data)

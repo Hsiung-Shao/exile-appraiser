@@ -12,6 +12,12 @@
       "generatedAt": "2026-12-06T03:19:18.017Z",
       "fetchedAt": "2026-12-06T03:19:15.091Z"
     },
+    "data/poe1/campaign": {
+      "repo": "HeartofPhos/exile-leveling common/data/routes(MIT,步驟順序)+ PoE1 GGPK 3.30.0.6 row 資料庫(名稱與獎勵,sha256 96c1a86f938475c3b1df3ff4f62cf261a28dade9a18458ea241934f19fd7ba8b);scripts/sync-campaign-guide.mjs 產生",
+      "path": "https://github.com/HeartofPhos/exile-leveling/tree/d6951db0ca9463e42074e1e05e9ffde3d42d1604/common/data/routes",
+      "commit": "d6951db0ca9463e42074e1e05e9ffde3d42d1604",
+      "generatedAt": "2026-12-06T14:42:37.313Z"
+    },
     "data/poe1/item-classes": {
       "repo": "PoE1 GGPK itemclasses(Name 欄)+ clientstrings(Text 欄白名單)+ alternatequalitytypes(Description 欄)+ keywordpopups(Term 欄白名單);game_version 3.29.3;來源檔 sha256 itemclasses ae5f620c8167bf60ddeb638ffe631616d6fe199c57dea97efde2b2ebd81858d3 / clientstrings 1a00ded04f9f1ce888bceae162fc60ef2aeedb8aeeb7222b97e8990cb0ae59ec / alternatequalitytypes efd5f26dbf3b4401a41b5e92121eb9944204a63e42da93d6d974a69130ce32f5 / keywordpopups 417507ab455ddda0ba6d5284a537f081d4c2e161212c6ce77ba88d57eb881555",
       "path": "pob-zh-engine/tools/ggpk_zh/out/poe1/tables/{itemclasses,clientstrings,alternatequalitytypes,keywordpopups}.json(維護者本機 GGPK 抽取,不進 git;scripts/sync-poe1-item-classes.mjs 產生)",
@@ -41,6 +47,12 @@
       "path": "data/poe2",
       "generatedAt": "2026-11-27T09:55:05.318Z",
       "fetchedAt": "2026-11-27T09:55:05.278Z"
+    },
+    "data/poe2/campaign": {
+      "repo": "scripts/poe2-campaign/route.txt(使用者提供的繁中攻略,sha256 6f2e5803c211aac70b6d61091d685e5406d96e8cf9d6bc15f798080f5e2cf95d)+ PoE2 GGPK worldareas 0.5.5.10(sha256 c7b40d4e0aa7a7e20e66c4d768e546bd0e0f90a713758b99de37ad470d9e5b13);scripts/sync-campaign-guide-poe2.mjs 產生",
+      "path": "pob-zh-engine/tools/ggpk2_zh/out/poe2/tables/worldareas.json(維護者本機 GGPK 抽取,不進 git)",
+      "fetchedAt": "2026-12-01T18:57:51+00:00",
+      "generatedAt": "2026-12-06T15:01:18.069Z"
     },
     "data/poe2/desecration": {
       "repo": "PoB2 0.23.1 Data/*.lua + stats.ndjson",
@@ -101,6 +113,10 @@
     "data/dust/poe-dust.json": {
       "sha256": "740a67f60e454e94f82dde34ddb94a54b4423113e8aa5806c7f432ef507c558f",
       "bytes": 143495
+    },
+    "data/poe1/campaign/guide.json": {
+      "sha256": "e60816ec29e3f14313c4e2dfe14ee83620f65317f60dbb4f913956f2e31e22f1",
+      "bytes": 367730
     },
     "data/poe1/cmn-Hant/app_i18n.json": {
       "sha256": "f3034ab64145923206f5fb03b167c56ba8d4884bba3a093822c098e45e38f1db",
@@ -185,6 +201,10 @@
     "data/poe1/trade/tw/stats.json": {
       "sha256": "e2b28ea0ad0f6a5b96ac87773dc27a5a921cad76ebf1e9709f659e5962aeb8b2",
       "bytes": 2661623
+    },
+    "data/poe2/campaign/guide.json": {
+      "sha256": "b11d771ee34dcf80180093b841760d542b2d4ba0467c31e17501d65097183cfb",
+      "bytes": 26771
     },
     "data/poe2/cmn-Hant/app_i18n.json": {
       "sha256": "2cb73288b387a1fc8760aab18b3725cbfc652cd6823d5a8faee6d566d556fca3",

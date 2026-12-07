@@ -1,0 +1,234 @@
+/**
+ * 章節助手狀態(2026-12-06):路線資料(`./data/<遊戲>/campaign/guide.json`;PoE2 2026-12-06 起)+ 進度(兩代各存一份)。
+ * - Client.txt 進入區域(`game-area`)→ `guideArea`:在路線附近找同區域的塊,找到就存進度;找不到 = 不在路線上(畫面標出來,不動進度)。
+ * - 升級訊息(`game-level`)→ `guideLevel`:括號裡的職業 / 昇華名 → 基礎職業(`clsAuto` 開著才改)。
+ * - 熱鍵 / 小卡按鈕 → `guideAction('prev' | 'next')`。
+ * - 進入起點(PoE1「絕望岩灘」`1_1_1`、PoE2 資料的 `startArea`)= 新角色 → 進度回第 1 步、自動判斷的職業清掉(等第一次升級再判斷)。
+ * - PoE2:同名區域的劇情前後版本經 `areaAlias` 併成一個;城鎮(`towns`)不在路線附近時不標「不在路線上」;流派計畫 / 寶石計畫不用(寶石資料只有 PoE1)。
+ * 資料第一次開啟才載入,之後常駐。不送任何輸入。
+ */
+import { computed, shallowRef, watch } from 'vue'
+import { AppConfig } from '../Config'
+import {
+  blockEnd, blockStart, classOf, flattenGuide, gemPlan, indexOfRef, locate, nextBlock, nextStop, prevBlock, routeArea, NEW_CHARACTER_AREA,
+  type FlatStep, type GuideData, type GuideLang, type StepRef
+} from '../../../../core/src/campaign/guide'
+import type { CampaignGuideConfig } from './guide-config'
+import { allPlanGems, currentStage, nextStage, type LevelingPlan } from '../../../../core/src/campaign/plan'
+
+export const guideData = shallowRef<GuideData | null>(null)
+type GuideGame = 'poe1' | 'poe2'
+const dataGame = (g: GuideData | null) => g?.game ?? 'poe1'
+/** 最近一次進入的區域不在路線附近(區域 id;null = 在路線上 / 還沒進過) */
+export const guideOffRoute = shallowRef<string | null>(null)
+let loading: Promise<GuideData | null> | null = null
+
+let loadingFor: GuideGame | null = null
+let loadToken: symbol | null = null
+
+export function loadGuideData (): Promise<GuideData | null> {
+  const game: GuideGame = AppConfig().game === 'poe2' ? 'poe2' : 'poe1'
+  if (guideData.value && dataGame(guideData.value) === game) return Promise.resolve(guideData.value)
+  if (loading && loadingFor === game) return loading
+  loadingFor = game
+  const token = Symbol(game)
+  loadToken = token
+  const p: Promise<GuideData | null> = (async () => {
+    try {
+      const res = await fetch(`./data/${game}/campaign/guide.json`)
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      const g = await res.json() as GuideData
+      // 載入途中換了遊戲 → 丟掉
+      if (loadingFor !== game) return null
+      guideData.value = g
+      console.log(`[guide] 路線載入:${g.acts.reduce((n, a) => n + a.steps.length, 0)} 步(${g.source.route})`)
+      return g
+    } catch (e) {
+      console.error('[guide] 路線載入失敗', e)
+      return null
+    } finally {
+      if (loadToken === token) { loading = null; loadingFor = null }
+    }
+  })()
+  loading = p
+  return p
+}
+
+/** 目前遊戲的進度(PoE1 `step`、PoE2 `poe2Step`) */
+export function guideProgress (c: CampaignGuideConfig = AppConfig().campaignGuide): StepRef | null {
+  return AppConfig().game === 'poe2' ? c.poe2Step : c.step
+}
+export function setGuideProgress (v: StepRef | null): void {
+  const c = AppConfig().campaignGuide
+  if (AppConfig().game === 'poe2') c.poe2Step = v
+  else c.step = v
+}
+
+/** 目前載入的是 PoE2 路線(畫面藏起 PoE1 才有的項目:盜賊 / 職業獎勵 / 流派計畫 / 寶石) */
+export function isPoe2Guide (): boolean {
+  return dataGame(guideData.value) === 'poe2'
+}
+
+/** 章節助手的文字語言 = 遊戲客戶端語言(名稱要跟遊戲畫面一致;不是繁中就用英文) */
+export function guideLang (): GuideLang {
+  return AppConfig().language === 'cmn-Hant' ? 'cmn-Hant' : 'en'
+}
+
+export function guideActive (): boolean {
+  const c = AppConfig()
+  return (c.game === 'poe1' || c.game === 'poe2') && c.overlayMode && c.campaignGuide.enabled
+}
+
+/** 依目前設定過濾後的步驟 */
+export const guideSteps = computed<FlatStep[]>(() => {
+  const g = guideData.value
+  const c = AppConfig().campaignGuide
+  // 資料還是另一款遊戲的(換遊戲後重新載入前)= 沒有步驟
+  if (g && dataGame(g) !== (AppConfig().game === 'poe2' ? 'poe2' : 'poe1')) return []
+  return g ? flattenGuide(g, { leagueStart: c.leagueStart, bandit: c.bandit, library: c.library }) : []
+})
+
+/** 寶石計畫(使用中流派計畫的寶石 × 路線 × 職業;沒有計畫 / 沒有寶石 = null) */
+export const guideGemPlan = computed(() => {
+  const g = guideData.value
+  const c = AppConfig().campaignGuide
+  // 寶石來源 = 使用中流派計畫用到的寶石(階段順序;2026-12-06 使用者裁定拿掉 PoB 匯入)
+  const plan = guidePlan.value
+  const gems = plan ? allPlanGems(plan) : []
+  return g && gems.length ? gemPlan(g, guideSteps.value, c.cls, gems) : null
+})
+
+/** 使用中的拓荒流派計畫 */
+export const guidePlan = computed<LevelingPlan | null>(() => {
+  const c = AppConfig().campaignGuide
+  // 流派計畫的寶石資料只有 PoE1
+  if (AppConfig().game === 'poe2') return null
+  return c.plans[c.activePlan] ?? null
+})
+
+/** 目前 / 下一個階段(索引;-1 = 沒有) */
+export const guidePlanStage = computed(() => {
+  const plan = guidePlan.value
+  if (!plan) return null
+  const steps = guideSteps.value
+  const level = AppConfig().campaignGuide.charLevel
+  return { cur: currentStage(plan, steps, guidePointer.value, level), next: nextStage(plan, steps, guidePointer.value, level) }
+})
+
+
+
+/** 目前區域塊的起點(依設定裡的進度) */
+export const guidePointer = computed(() => indexOfRef(guideSteps.value, guideProgress()))
+
+/** 目前區域塊:起點到終點 */
+export const guideBlock = computed(() => {
+  const steps = guideSteps.value
+  if (!steps.length) return []
+  const start = blockStart(steps, guidePointer.value)
+  return steps.slice(start, blockEnd(steps, start) + 1)
+})
+
+/** 下一站(目前區域塊之後第一個換了區域的塊) */
+export const guideNextStop = computed(() => nextStop(guideSteps.value, guidePointer.value))
+
+function setPointer (i: number): void {
+  const s = guideSteps.value[i]
+  if (!s) return
+  const cur = guideProgress()
+  if (cur?.act === s.act && cur.i === s.i) return
+  setGuideProgress({ act: s.act, i: s.i })
+}
+
+export function guideArea (raw: string): void {
+  if (!guideActive()) return
+  const g = guideData.value
+  const steps = guideSteps.value
+  if (!g || !steps.length) return
+  const area = routeArea(g, raw)
+  if (area === (g.startArea ?? NEW_CHARACTER_AREA)) {
+    const c = AppConfig().campaignGuide
+    guideOffRoute.value = null
+    if (guidePointer.value !== 0 || guideProgress() != null) console.log(`[guide] 進入起點 ${area} = 新角色,從第 1 步開始`)
+    setGuideProgress(null)
+    c.charLevel = 1
+    c.planSeen = null
+    if (c.clsAuto) { c.cls = null; c.charName = null }
+    return
+  }
+  const at = locate(steps, guidePointer.value, area)
+  if (at == null && g.towns?.includes(area)) {
+    // 回城鎮(PoE2 路線不列回城鎮的步驟):不動進度、也不標「不在路線上」
+    guideOffRoute.value = null
+    return
+  }
+  if (at == null) {
+    guideOffRoute.value = area
+    console.log(`[guide] ${area} 不在路線附近,維持進度`)
+    return
+  }
+  guideOffRoute.value = null
+  if (at !== guidePointer.value) console.log(`[guide] 進入 ${area} → 第 ${steps[at].act} 章第 ${steps[at].i} 步`)
+  setPointer(at)
+}
+
+export function guideLevel (e: { name: string, cls: string, level: number }): void {
+  const g = guideData.value
+  const c = AppConfig().campaignGuide
+  if (!g || !guideActive()) return
+  if (c.charName !== e.name) c.charName = e.name
+  if (c.charLevel !== e.level) c.charLevel = e.level
+  if (!c.clsAuto) return
+  const base = classOf(g, e.cls)
+  if (base && base !== c.cls) {
+    c.cls = base
+    console.log(`[guide] 職業 ${e.cls} → ${base}`)
+  }
+}
+
+export function guideAction (a: 'prev' | 'next'): void {
+  if (!guideActive()) return
+  const steps = guideSteps.value
+  if (!steps.length) return
+  guideOffRoute.value = null
+  setPointer(a === 'next' ? nextBlock(steps, guidePointer.value) : prevBlock(steps, guidePointer.value))
+}
+
+/** 跳到某一章的開頭(小卡章節選單) */
+export function guideJumpAct (act: number): void {
+  const steps = guideSteps.value
+  const i = steps.findIndex(s => s.act === act)
+  if (i === -1) return
+  guideOffRoute.value = null
+  setPointer(i)
+}
+
+/** 跳到路線上第 i 步所在的區域塊(設定頁「跳到」選單) */
+export function guideJumpStep (i: number): void {
+  const steps = guideSteps.value
+  if (!steps[i]) return
+  guideOffRoute.value = null
+  setPointer(blockStart(steps, i))
+}
+
+// (放在檔尾:watch 一建立就會讀 guidePointer 等上面定義的 computed)
+/** 換技能提示:目前階段換成沒提示過的 → 記下這時的區域塊,在這一塊裡一直顯示,離開這一塊就收起 */
+export const guideStageBanner = shallowRef<{ key: string, pointer: number } | null>(null)
+const stageKey = () => {
+  const plan = guidePlan.value
+  const st = guidePlanStage.value
+  return plan && st && st.cur >= 0 ? `${plan.name}|${plan.stages[st.cur].id}` : null
+}
+// planSeen 也要看:新角色清掉它時 key / 區域塊可能都沒變
+watch([stageKey, () => guidePointer.value, () => AppConfig().campaignGuide.planSeen], ([key, pointer]) => {
+  const c = AppConfig().campaignGuide
+  const b = guideStageBanner.value
+  if (b && (b.key !== key || b.pointer !== pointer)) guideStageBanner.value = null
+  if (key && key !== c.planSeen && guideActive()) {
+    c.planSeen = key
+    guideStageBanner.value = { key, pointer }
+    console.log(`[guide] 換技能:${key}`)
+  }
+})
+
+// 換遊戲(視窗模式 / 瀏覽器預覽不重新啟動)→ 章節助手開著就換資料
+watch(() => AppConfig().game, () => { if (guideActive()) void loadGuideData() })
