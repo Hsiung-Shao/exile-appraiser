@@ -117,11 +117,13 @@
           <div class="gd-preview-wrap">
             <span class="sub-label">{{ t('ppz.guide.preview') }}</span>
             <!-- 預覽:真實路線第 1 章交付任務那一塊的名稱;字級照設定(上限縮到 22px,避免撐爆設定視窗) -->
-            <!-- PoE2:路線上第一個同時有警告與補充的區域(攻略原文;沒有就取第一個有警告的) -->
+            <!-- PoE2:目前進度那一區(= 遊戲裡小卡現在的內容;2026-12-07 使用者要求預覽跟著進度) -->
             <div v-if="poe2 && sample2" class="gd-preview" :class="{ mono: !g.colored }" :style="{ fontSize: Math.min(g.fontSize, 22) + 'px' }" data-guide="preview">
               <div class="pv-head"><span class="pv-act">{{ actText(sample2.act) }}</span> <b>{{ sample2.area }}</b></div>
-              <div v-for="(x, n) in sample2.steps" :key="n" class="pv-step" :class="{ 'pv-warn': x.warn }">{{ x.warn ? '⚠ ' : '' }}{{ x.text }}</div>
-              <ul v-if="g.hints && sample2.hint" class="pv-sub"><li>{{ sample2.hint }}</li></ul>
+              <template v-for="(x, n) in sample2.steps" :key="n">
+                <div class="pv-step" :class="{ 'pv-warn': x.warn }">{{ x.warn ? '⚠ ' : '' }}{{ x.text }}</div>
+                <ul v-if="g.hints && x.subs.length" class="pv-sub"><li v-for="(h, k) in x.subs" :key="k">{{ h }}</li></ul>
+              </template>
               <div v-if="g.nextStop && sample2.next" class="pv-next">{{ t('ppz.guide.next_stop', { area: sample2.next }) }}</div>
             </div>
             <div v-else-if="sample" class="gd-preview" :class="{ mono: !g.colored }" :style="{ fontSize: Math.min(g.fontSize, 22) + 'px' }" data-guide="preview">
@@ -178,8 +180,8 @@ import HelpTip from '../HelpTip.vue'
 import GuidePlanEditor from '../GuidePlanEditor.vue'
 import { guideView, jumpToTab } from '../tabState'
 import { GUIDE_BANDITS, GUIDE_FONT_MAX, GUIDE_FONT_MIN } from '@/web/overlay/guide-config'
-import { guideAction, guideBlock, guideData, guideGemPlan, guideJumpStep, guideLang, guidePlan, guidePointer, guideSteps, isPoe2Guide, loadGuideData, setGuideProgress } from '@/web/overlay/guide-state'
-import { actName, areaLabel, blockEnd, gemLabel, nextStop, pickText, routeBlocks, stepKey, stepText } from '../../../../../core/src/campaign/guide'
+import { guideAction, guideBlock, guideData, guideGemPlan, guideJumpStep, guideLang, guideNextStop, guidePlan, guidePointer, guideSteps, isPoe2Guide, loadGuideData, setGuideProgress } from '@/web/overlay/guide-state'
+import { actName, areaLabel, blockEnd, gemLabel, pickText, routeBlocks, stepKey, stepText } from '../../../../../core/src/campaign/guide'
 import { allPlanGems } from '../../../../../core/src/campaign/plan'
 
 export default defineComponent({
@@ -270,20 +272,15 @@ export default defineComponent({
     const sample2 = computed(() => {
       const d = guideData.value
       if (!d || !poe2.value) return null
-      const steps = guideSteps.value
+      const block = guideBlock.value
+      if (!block.length) return null
       const L = lang()
-      const blocks = routeBlocks(steps).map(b => steps.slice(b.start, blockEnd(steps, b.start) + 1))
-      const block = blocks.find(b => b.some(s => s.step.warn) && b.some(s => s.step.sub)) ?? blocks.find(b => b.some(s => s.step.warn))
-      if (!block) return null
-      const hint = block.flatMap(s => s.step.sub ?? [])[0]
-      const nx = nextStop(steps, steps.indexOf(block[0]))
-      const start = steps.indexOf(block[0])
+      const nx = guideNextStop.value
       return {
         act: block[0].act,
-        area: areaLabel(d, steps[start].step.area, L),
-        steps: block.map(s => ({ text: stepText(d, s.step, L), warn: s.step.warn === true })),
-        hint: hint ? pickText(hint, L) : '',
-        next: nx ? areaLabel(d, nx.area, L) : ''
+        area: areaLabel(d, block[0].step.area, L),
+        steps: block.map(s => ({ text: stepText(d, s.step, L), warn: s.step.warn === true, subs: (s.step.sub ?? []).map(h => pickText(h, L)) })),
+        next: nx ? (nx.act !== block[0].act ? `${actText(nx.act)} ` : '') + areaLabel(d, nx.area, L) : ''
       }
     })
 
