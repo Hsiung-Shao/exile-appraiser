@@ -7,7 +7,7 @@ import { AppConfig, _roundTripForTest, hostConfigOf } from '../src/web/Config'
 import { defaultGuideConfig, normGuideConfig } from '../src/web/overlay/guide-config'
 import { guidePlan, guidePlanStage, guideProgress, guideStageBanner, isPoe2Guide, setGuideProgress } from '../src/web/overlay/guide-state'
 import { guideAction, guideArea, guideBlock, guideData, guideGemPlan, guideJumpAct, guideJumpStep, guideLevel, guideNextStop, guideOffRoute, guidePointer, guideSteps } from '../src/web/overlay/guide-state'
-import { isTabVisible, resolveSettingsTab } from '../src/web/settings/settings-tabs'
+import { isTabVisible, resolveSettingsTab, SETTINGS_TABS } from '../src/web/settings/settings-tabs'
 import { actName, routeArea, stepText, type GuideData } from '../../core/src/campaign/guide'
 import { hotkeyTable } from '../src/web/settings/hotkey-table'
 
@@ -46,6 +46,12 @@ describe('設定', () => {
     expect(isTabVisible('guide', 'poe1')).toBe(true)
     expect(isTabVisible('guide', 'poe2')).toBe(true)
     expect(resolveSettingsTab('guide', 'poe2')).toBe('guide')
+    // 2026-12-07 使用者:先以 beta 合併 → 選單與頁首標 Beta(只有章節助手)
+    expect(SETTINGS_TABS.filter(x => x.beta).map(x => x.id)).toEqual(['guide'])
+    const sw = read('renderer/src/web/settings/SettingsWindow.vue')
+    expect(sw).toContain('v-if="tb.beta"')
+    expect(sw).toContain('v-if="isBeta"')
+    for (const f of ['cmn-Hant', 'en']) expect(JSON.parse(read(`renderer/src/i18n/${f}.json`)).ppz.beta, f).toBe('Beta')
     for (const game of ['poe1', 'poe2'] as const) {
       expect(hotkeyTable({ ...AppConfig(), game }, { overlay: true }).some(x => x.id === 'guide'), game).toBe(true)
     }

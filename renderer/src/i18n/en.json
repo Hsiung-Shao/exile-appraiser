@@ -1339,6 +1339,8 @@
       "label": "Hotkeys on this page",
       "edit": "Change in the hotkey table ›"
     },
+    "beta": "Beta",
+    "beta_tip": "Feature in testing: content and controls may change.",
     "tab_guide": "Campaign guide",
     "guide": {
       "transfig_head": "Transfigured gems: get the original gem, then transfigure it at the {font} in the Labyrinth",
