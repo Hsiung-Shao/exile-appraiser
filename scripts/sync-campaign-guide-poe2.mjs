@@ -7,6 +7,8 @@
 //   game 'poe2'、startArea(新角色起點)、towns(城鎮:路線外也不算「不在路線上」)、areaAlias(同名的劇情前後版本 → 路線用的 id)、
 //   actNames(章名:GGPK `G{n}_WorldMap` 名稱;間章 = `G6_WorldMap` +(城鎮名))。
 // 步驟文字是攻略原文(只有繁中),`en` 也放同一句(英文介面照樣顯示原文);區域名 / 章名一律取 GGPK。
+// 2026-12-07(使用者要求像 PoE1 一樣分色):步驟裡的天賦點 / 精魂 / 技能·輔助寶石切成參數 `{n}` + `p[n].k`
+//   (`passive` / `spirit` / `gem`),小卡照 PoE1 的參數分色畫;`stepText` 串回來 = 原文。補充說明維持純文字。
 // 輸出不含時間戳:同一份來源重跑逐位元組相同。
 import fs from 'node:fs'
 import path from 'node:path'
@@ -45,7 +47,27 @@ const isTown = (/** @type {string} */ id) => /_[Tt]own$/.test(id)
 
 // ---- 路線來源 ----
 /** @typedef {{ en: string, zh: string }} Txt */
-/** @typedef {{ area: string, t: string, p: never[], warn?: true, sub?: Txt[] }} Step */
+/** @typedef {{ en: string, zh: string, k: 'passive' | 'spirit' | 'gem' }} Param */
+/** @typedef {{ area: string, t: string, p: Param[], warn?: true, sub?: Txt[] }} Step */
+
+// 分色關鍵字(順序 = 優先序:「精魂技能寶石」算精魂、不算技能寶石;「紅寶石」這類不帶「技能 / 輔助 / N 等」的不算)
+const MARKS = /** @type {const} */ ([
+  ['spirit', String.raw`(?:\d+ ?)?精魂(?:技能寶石|技能|寶石)?(?: ?\+\d+)?`],
+  ['passive', String.raw`(?:[0-9一二兩三]+ ?點)?天賦點`],
+  ['gem', String.raw`(?:(?:\d+|高) ?等)?(?:技能|輔助)寶石|\d+ ?等寶石`]
+])
+const MARK_RE = new RegExp(MARKS.map(([, r]) => `(${r})`).join('|'), 'g')
+/** 原文 → 句型(`{n}`)+ 參數 */
+function markStep (/** @type {string} */ text) {
+  /** @type {Param[]} */
+  const p = []
+  const t = text.replace(MARK_RE, (m, ...g) => {
+    const k = MARKS[g.slice(0, MARKS.length).findIndex(x => x !== undefined)][0]
+    p.push({ en: m, zh: m, k })
+    return `{${p.length - 1}}`
+  })
+  return { t, p }
+}
 /** @type {Array<{ act: number, town: string | null, steps: Step[] }>} */
 const acts = []
 let area = /** @type {string | null} */ (null)
@@ -71,7 +93,8 @@ fs.readFileSync(ROUTE, 'utf8').split(/\r?\n/).forEach((raw, n) => {
       ;(prev.sub ??= []).push({ en: text, zh: text })
     } else {
       /** @type {Step} */
-      const s = { area, t: text, p: [] }
+      if (/[{}]/.test(text)) { errors.push(`${at} 步驟不能有大括號`); return }
+      const s = { area, ...markStep(text) }
       if (m[1] === '!') s.warn = true
       cur.steps.push(s)
     }

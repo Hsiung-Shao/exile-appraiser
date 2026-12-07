@@ -8,7 +8,7 @@ import { defaultGuideConfig, normGuideConfig } from '../src/web/overlay/guide-co
 import { guidePlan, guidePlanStage, guideProgress, guideStageBanner, isPoe2Guide, setGuideProgress } from '../src/web/overlay/guide-state'
 import { guideAction, guideArea, guideBlock, guideData, guideGemPlan, guideJumpAct, guideJumpStep, guideLevel, guideNextStop, guideOffRoute, guidePointer, guideSteps } from '../src/web/overlay/guide-state'
 import { isTabVisible, resolveSettingsTab, SETTINGS_TABS } from '../src/web/settings/settings-tabs'
-import { actName, routeArea, stepText, type GuideData } from '../../core/src/campaign/guide'
+import { actName, routeArea, stepParts, stepText, type GuideData } from '../../core/src/campaign/guide'
 import { hotkeyTable } from '../src/web/settings/hotkey-table'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
@@ -256,6 +256,28 @@ describe('PoE2 路線(真資料 data/poe2/campaign/guide.json)', () => {
     const all = d2.acts.flatMap(a => a.steps.flatMap(s => [s.t, ...(s.sub ?? []).map(x => x.zh ?? '')])).join('\n')
     for (const old of ['瓦西提里', '哈拉尼', '泰坦山谷', '吟遊洞窟', '悉妮寇拉', '庫來亞', '庫阿西亞', '叛逃之路', '斯克瑪']) expect(all).not.toContain(old)
     expect(d2.acts.some(a => a.steps.some(s => s.warn))).toBe(true)
+  })
+
+  it('P4 分色:天賦點 / 精魂 / 技能·輔助寶石切成帶種類的參數,串回來 = 原文;紅寶石這類不算', () => {
+    const all = d2.acts.flatMap(a => a.steps)
+    const kinds = new Set(all.flatMap(s => s.p.map(p => p.k)))
+    expect([...kinds].sort()).toEqual(['gem', 'passive', 'spirit'])
+    for (const s of all) {
+      const text = stepText(d2, s, 'cmn-Hant')
+      expect(text, s.t).not.toMatch(/[{}]/)
+      const parts = stepParts(d2, s, 'cmn-Hant')
+      expect(parts.map(x => x.text).join('')).toBe(text)
+      // 沒標到的部分不能再出現這幾個詞(漏標)
+      const plain = parts.filter(x => !x.k).map(x => x.text).join('|')
+      expect(plain, text).not.toMatch(/天賦點|精魂|技能寶石|輔助寶石/)
+    }
+    const s1 = all.find(s => stepText(d2, s, 'cmn-Hant').includes('2 點天賦點'))!
+    expect(stepParts(d2, s1, 'cmn-Hant').find(x => x.k === 'passive')?.text).toBe('2 點天賦點')
+    const ruby = all.find(s => stepText(d2, s, 'cmn-Hant').includes('紅寶石'))!
+    expect(stepParts(d2, ruby, 'cmn-Hant').some(x => x.k && x.text.includes('紅寶石'))).toBe(false)
+    const card = read('renderer/src/web/overlay/GuideCard.vue')
+    for (const k of ['passive', 'spirit', 'gem']) expect(card).toContain(`.gd-text .k-${k}`)
+    expect(read('renderer/src/web/settings/tabs/Guide.vue')).toContain('<label class="chk"><input v-model="g.colored"')
   })
 
   it('P2 進度:跟著區域走、同名區域併成一個、回城鎮不標「不在路線上」、起點 = 新角色;進度與 PoE1 分開', () => {

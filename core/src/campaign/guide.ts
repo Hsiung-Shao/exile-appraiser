@@ -5,8 +5,8 @@
 // 零依賴:main(esbuild)與 renderer 都能 import。
 
 export interface GuideText { en: string, zh: string | null }
-/** 步驟參數的名稱種類(小卡分色;沒有 = 一般字色) */
-export type ParamKind = 'kill' | 'area' | 'waypoint' | 'item' | 'quest' | 'trial'
+/** 步驟參數的名稱種類(小卡分色;沒有 = 一般字色)。`passive` / `spirit` / `gem` = PoE2 攻略原文裡的天賦點 / 精魂 / 技能·輔助寶石 */
+export type ParamKind = 'kill' | 'area' | 'waypoint' | 'item' | 'quest' | 'trial' | 'passive' | 'spirit' | 'gem'
 export interface GuideParam extends GuideText { k?: ParamKind }
 /** `warn` = 警告(PoE2 攻略的「別選錯」這類,小卡以警告色顯示) */
 export interface GuideStep { area: string, cond?: string[], t: string, p: GuideParam[], q?: { id: string, offer?: string }, sub?: (GuideText & { dir?: true })[], warn?: true }

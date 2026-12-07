@@ -52,7 +52,7 @@
       "repo": "scripts/poe2-campaign/route.txt(使用者提供的繁中攻略,sha256 6f2e5803c211aac70b6d61091d685e5406d96e8cf9d6bc15f798080f5e2cf95d)+ PoE2 GGPK worldareas 0.5.5.10(sha256 c7b40d4e0aa7a7e20e66c4d768e546bd0e0f90a713758b99de37ad470d9e5b13);scripts/sync-campaign-guide-poe2.mjs 產生",
       "path": "pob-zh-engine/tools/ggpk2_zh/out/poe2/tables/worldareas.json(維護者本機 GGPK 抽取,不進 git)",
       "fetchedAt": "2026-12-01T18:57:51+00:00",
-      "generatedAt": "2026-12-06T15:01:18.069Z"
+      "generatedAt": "2026-12-07T16:00:02.766Z"
     },
     "data/poe2/desecration": {
       "repo": "PoB2 0.23.1 Data/*.lua + stats.ndjson",
@@ -203,8 +203,8 @@
       "bytes": 2661623
     },
     "data/poe2/campaign/guide.json": {
-      "sha256": "b11d771ee34dcf80180093b841760d542b2d4ba0467c31e17501d65097183cfb",
-      "bytes": 26771
+      "sha256": "05cf124ab19b0ed0b42b1f8699643cfe7d079de51408394fb6654d7b02487342",
+      "bytes": 28253
     },
     "data/poe2/cmn-Hant/app_i18n.json": {
       "sha256": "2cb73288b387a1fc8760aab18b3725cbfc652cd6823d5a8faee6d566d556fca3",
