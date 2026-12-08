@@ -746,7 +746,10 @@ function initialTrayLang (): TrayLang {
     const v = cfg.uiLanguage ?? cfg.language
     if (v === 'en' || v === 'cmn-Hant' || v === 'cmn-Hans') return v
   } catch {}
-  return /^zh/i.test(app.getLocale()) ? 'cmn-Hant' : 'en'
+  // 與 renderer `systemUiLanguage` 相同:簡中系統語系(zh-CN / zh-SG / zh-Hans)新裝預設簡中,其他中文繁中
+  const locale = app.getLocale()
+  if (/^zh-(cn|sg|hans)\b/i.test(locale)) return 'cmn-Hans'
+  return /^zh/i.test(locale) ? 'cmn-Hant' : 'en'
 }
 
 let trayLang: TrayLang | null = null

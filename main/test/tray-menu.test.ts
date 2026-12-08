@@ -10,15 +10,28 @@ const read = (rel: string) => fs.readFileSync(path.resolve(__dirname, rel), 'utf
 const main = read('../src/main.ts')
 
 describe('tray-strings', () => {
-  it('兩語系字串齊全且只有 4 個鍵', () => {
-    for (const lang of ['cmn-Hant', 'en'] as const) {
+  it('三語系字串齊全且只有 4 個鍵', () => {
+    for (const lang of ['cmn-Hant', 'cmn-Hans', 'en'] as const) {
       expect(Object.keys(TRAY_STRINGS[lang]).sort()).toEqual(['checkUpdate', 'openInBrowser', 'quit', 'version'])
     }
   })
-  it('版本標籤:中文「流亡鑑價 v…」、英文 `ExileAppraiser v…`;未知語系回中文', () => {
+  it('版本標籤:繁中「流亡鑑價 v…」、簡中「流亡鉴价 v…」、英文 `ExileAppraiser v…`;未知語系回繁中', () => {
     expect(trayStrings('cmn-Hant').version('0.1.3')).toBe('流亡鑑價 v0.1.3')
+    expect(trayStrings('cmn-Hans').version('0.1.3')).toBe('流亡鉴价 v0.1.3')
     expect(trayStrings('en').version('0.1.3')).toBe('ExileAppraiser v0.1.3')
     expect(trayStrings(undefined).version('1.0.0')).toBe('流亡鑑價 v1.0.0')
+    expect(trayStrings('ja').version('1.0.0')).toBe('流亡鑑價 v1.0.0')
+  })
+  it('簡中選單用大陸用詞(设置 / 检查更新 / 退出)', () => {
+    expect(trayStrings('cmn-Hans')).toMatchObject({ openInBrowser: '在浏览器中打开设置', checkUpdate: '检查更新', quit: '退出' })
+  })
+  it('沒有設定檔時托盤的系統語系判斷與 renderer 新裝預設相同(簡中 zh-CN / zh-SG / zh-Hans)', () => {
+    const re = '/^zh-(cn|sg|hans)\\b/i'
+    expect(main).toContain(re)
+    expect(read('../../renderer/src/web/Config.ts')).toContain(re)
+  })
+  it('收到 host-config 時簡中也會重建托盤選單', () => {
+    expect(main).toMatch(/cfg\.uiLanguage === 'cmn-Hans'\) rebuildTrayMenu\(cfg\.uiLanguage\)/)
   })
 })
 
