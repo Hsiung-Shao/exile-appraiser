@@ -248,3 +248,49 @@ export function applyTradeIdPlan (fileText, { replace = {}, remove = [], fill = 
     return changed ? pyDumps(stat) : line
   }).join(eol)
 }
+
+/**
+ * 規則 P5:PoE2 繁中介面字串 `data/poe2/cmn-Hant/app_i18n.json` 的譯文修正(GitHub issue #96;ee2-patched 帶進來的錯字)。
+ * 鍵是以「.」串起的巢狀路徑;只在目前值 = `from` 時換成 `to`(已是 `to` 不動,兩者都不是 → 報告、不動)。依據逐條列。
+ */
+export const APP_I18N_FIXES = [
+  { key: 'filters.tag_implicit', from: '隨機', to: '固定', evidence: '英文 implicit;與 tag_explicit「隨機」同字 → 查價標籤分不出固定 / 隨機;PoE1 同鍵與 item.mod_implicit「固定詞綴」' },
+  { key: 'item_category.weapon_staff', from: '法杖', to: '長杖', evidence: 'GGPK itemclasses Staff = 長杖(data/poe2/item-classes);與 weapon_wand「法杖」同字' },
+  { key: 'item.aps', from: '攻擊次數：{0}', to: '每秒攻擊次數：{0}', evidence: '英文 Attacks per Second;PoE2 繁中剪貼簿屬性行「每秒攻擊次數」' },
+  { key: 'item.open_on_craftofexile', from: '已褻瀆', to: '在 Craft of Exile 開啟這個底材', evidence: '英文 Open base item on Craft of Exile;PoE1 同鍵' },
+  { key: 'item_category.armour_focus', from: '法器2', to: '法器', evidence: 'GGPK itemclasses Focus = 法器' },
+  { key: 'item.mod_explicit', from: '隨機詞墜', to: '隨機詞綴', evidence: '錯字;同區 mod_implicit「固定詞綴」' }
+]
+
+/**
+ * 依 `APP_I18N_FIXES` 改 app_i18n.json 的文字。逐行處理(上游檔的縮排 2 / 4 格混用,整檔重新序列化會改到其他行),
+ * 只改值等於 `from` 的那一行,其他位元組不動。
+ * @param {string} text
+ * @param {{ key: string, from: string, to: string }[]} [fixes]
+ * @returns {{ text: string, applied: string[], already: string[], rejects: { key: string, found: unknown }[] }}
+ */
+export function applyAppI18nFixes (text, fixes = APP_I18N_FIXES) {
+  const byKey = new Map(fixes.map(f => [f.key, f]))
+  /** @type {string[]} */ const stack = []
+  /** @type {Map<string, unknown>} */ const found = new Map()
+  const applied = []
+  const eol = text.includes('\r\n') ? '\r\n' : '\n'
+  const out = text.split(eol).map(line => {
+    const open = /^\s*"((?:[^"\\]|\\.)*)": \{\s*$/.exec(line)
+    if (open) { stack.push(JSON.parse(`"${open[1]}"`)); return line }
+    if (/^\s*\},?\s*$/.test(line)) { stack.pop(); return line }
+    const leaf = /^(\s*"((?:[^"\\]|\\.)*)": )("(?:[^"\\]|\\.)*")(,?\s*)$/.exec(line)
+    if (!leaf) return line
+    const key = [...stack, JSON.parse(`"${leaf[2]}"`)].join('.')
+    const fix = byKey.get(key)
+    if (!fix) return line
+    const value = JSON.parse(leaf[3])
+    found.set(key, value)
+    if (value !== fix.from) return line
+    applied.push(key)
+    return leaf[1] + JSON.stringify(fix.to) + leaf[4]
+  }).join(eol)
+  const already = fixes.filter(f => found.get(f.key) === f.to).map(f => f.key)
+  const rejects = fixes.filter(f => !applied.includes(f.key) && !already.includes(f.key)).map(f => ({ key: f.key, found: found.get(f.key) }))
+  return { text: out, applied, already, rejects }
+}
