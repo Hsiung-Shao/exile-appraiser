@@ -744,7 +744,7 @@ function initialTrayLang (): TrayLang {
   try {
     const cfg = JSON.parse(fsSync.readFileSync(CONFIG_PATH(), 'utf8')) as { uiLanguage?: string, language?: string }
     const v = cfg.uiLanguage ?? cfg.language
-    if (v === 'en' || v === 'cmn-Hant') return v
+    if (v === 'en' || v === 'cmn-Hant' || v === 'cmn-Hans') return v
   } catch {}
   return /^zh/i.test(app.getLocale()) ? 'cmn-Hant' : 'en'
 }
@@ -1539,7 +1539,7 @@ if (!skipStartup) app.whenReady().then(() => {
       runeshapeScan.poke()
       stashScan.poke()
     }
-    if (cfg.uiLanguage === 'en' || cfg.uiLanguage === 'cmn-Hant') rebuildTrayMenu(cfg.uiLanguage)
+    if (cfg.uiLanguage === 'en' || cfg.uiLanguage === 'cmn-Hant' || cfg.uiLanguage === 'cmn-Hans') rebuildTrayMenu(cfg.uiLanguage)
     // 先套用 autoUpdate 再做第一次檢查(舊 renderer / 缺欄位 → 預設開)
     updater.setAutoUpdate(cfg.autoUpdate !== false)
     // 第 34 步:更新提醒開關 / 略過的版號(舊 renderer / 缺欄位 = 開、沒有略過);Electron 視窗的設定到了才解除擋住(預覽啟動一律擋)
