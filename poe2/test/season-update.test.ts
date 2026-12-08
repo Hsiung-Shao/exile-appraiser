@@ -183,4 +183,12 @@ describe('applyAppI18nFixes(規則 P5:繁中介面字串譯文修正,GitHub issu
     expect(names.filter((v, i) => names.indexOf(v) !== i), '重複的類別名').toEqual([])
     expect(zh.filters.tag_implicit).not.toBe(zh.filters.tag_explicit)
   })
+
+  it('簡中檔(renderer/src/i18n/cmn-Hans.poe2.json,手動維護)跟著修:類別名不重複、固定 / 隨機標籤不同字、改過的類別名同一個名稱', () => {
+    const hans = JSON.parse(fs.readFileSync(path.join(HERE, '../../renderer/src/i18n/cmn-Hans.poe2.json'), 'utf8'))
+    const names = Object.entries(hans.item_category as Record<string, string>).filter(([k]) => k !== 'prop').map(([, v]) => v)
+    expect(names.filter((v, i) => names.indexOf(v) !== i), '重複的類別名').toEqual([])
+    expect(hans.filters.tag_implicit).not.toBe(hans.filters.tag_explicit)
+    expect(hans.item_category).toMatchObject({ weapon_staff: '长杖', armour_focus: '法器', armour_chest: '胸甲', armour_shield: '盾', weapon_warstaff: '细杖', flask_charm: '护符' })
+  })
 })

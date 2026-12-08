@@ -259,7 +259,13 @@ export const APP_I18N_FIXES = [
   { key: 'item.aps', from: '攻擊次數：{0}', to: '每秒攻擊次數：{0}', evidence: '英文 Attacks per Second;PoE2 繁中剪貼簿屬性行「每秒攻擊次數」' },
   { key: 'item.open_on_craftofexile', from: '已褻瀆', to: '在 Craft of Exile 開啟這個底材', evidence: '英文 Open base item on Craft of Exile;PoE1 同鍵' },
   { key: 'item_category.armour_focus', from: '法器2', to: '法器', evidence: 'GGPK itemclasses Focus = 法器' },
-  { key: 'item.mod_explicit', from: '隨機詞墜', to: '隨機詞綴', evidence: '錯字;同區 mod_implicit「固定詞綴」' }
+  { key: 'item.mod_explicit', from: '隨機詞墜', to: '隨機詞綴', evidence: '錯字;同區 mod_implicit「固定詞綴」' },
+  // 交易類別名(查價面板「類別：X」= 送出的交易站類別)以台服交易站 /api/trade2/data/filters 的類別篩選為準(2026-12-08 抓)。
+  // 下面四個 GGPK itemclasses 與台服交易站相同、只有資料不同;長鋒 / 釣竿 / 頭盔 與 GGPK(長矛 / 魚竿 / 頭部)不同,但與台服交易站相同 → 不改
+  { key: 'item_category.armour_chest', from: '身體護甲', to: '胸甲', evidence: '台服交易站 armour.chest、GGPK itemclasses Body Armour、PoE2 繁中剪貼簿「物品種類: 胸甲」' },
+  { key: 'item_category.armour_shield', from: '盾牌', to: '盾', evidence: '台服交易站 armour.shield、GGPK itemclasses Shield' },
+  { key: 'item_category.weapon_warstaff', from: '征戰長杖', to: '細杖', evidence: '台服交易站 weapon.warstaff、GGPK itemclasses Warstaff(Quarterstaves)' },
+  { key: 'item_category.flask_charm', from: '阿茲麥麗符咒', to: '護符', evidence: '台服交易站 flask.charm、GGPK itemclasses Charm' }
 ]
 
 /**
