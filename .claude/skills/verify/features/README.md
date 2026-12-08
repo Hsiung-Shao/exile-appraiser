@@ -10,6 +10,7 @@
 | 地圖詞綴檢查的書籤設定(正則 › 書籤與快捷) | [map-check-settings.md](map-check-settings.md) | `check-map-check.mjs` |
 | 懸浮選單 › 速查表(一次匯入多張 / 釘住後滾輪、拖曳、按鈕放大;假 host overlay) | [cheat-sheet.md](cheat-sheet.md) | `check-cheat-sheet.mjs` |
 | 計時器三種模式(設定頁切模式 / 倒數時長 / 試聽;假 host overlay 碼表與倒數歸零) | [timer-modes.md](timer-modes.md) | `check-timer-modes.mjs` |
+| 介面語言三種(繁中 / 簡中 / English 切換、簡中缺鍵退回繁中) | [ui-language.md](ui-language.md) | `check-ui-language.mjs` |
 
 待補(純瀏覽器做得到、尚未寫):正則清單勾選 → 輸出字串、書籤資料夾、設定分頁導覽、拆粉排行表。
 純瀏覽器做不到(見 `../SKILL.md`):查價、熱鍵、貼進遊戲、OCR、overlay。

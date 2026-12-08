@@ -421,6 +421,7 @@
     "overlay_mode": "叠加在游戏上(overlay,更改后自动重新启动)",
     "background_close": "点面板外关闭",
     "ui_language": "界面语言",
+    "ui_language_hans_note": "只改界面文字;查价仍只支持繁体中文 / 英文游戏客户端(不支持国服)",
     "theme": "主题",
     "theme_slate": "石板",
     "theme_light": "浅色",
