@@ -31,14 +31,14 @@ describe('分頁表與舊 id 映射', () => {
     expect(SETTINGS_TAB_GROUPS.map(g => g.id)).toEqual(['settings', 'features', 'tools'])
     expect(SETTINGS_TABS.filter(t => t.group === 'settings').map(t => t.id)).toEqual(['general', 'game', 'hotkeys', 'startup'])
     expect(SETTINGS_TABS.filter(t => t.group === 'features').map(t => t.id)).toEqual(['price-check', 'stash', 'chat', 'recognition', 'timer', 'guide'])
-    expect(SETTINGS_TABS.filter(t => t.group === 'tools').map(t => t.id)).toEqual(['regex', 'dust', 'boss', 'track', 'log', 'about'])
+    expect(SETTINGS_TABS.filter(t => t.group === 'tools').map(t => t.id)).toEqual(['regex', 'dust', 'boss', 'atlas', 'track', 'log', 'about'])
     // 每頁都有圖示與頁首說明
     for (const t of SETTINGS_TABS) {
       expect(t.icon, t.id).toMatch(/^M/)
       expect(typeof get(zh, t.lead.slice(4)), `zh ${t.lead}`).toBe('string')
       expect(typeof get(en, t.lead.slice(4)), `en ${t.lead}`).toBe('string')
     }
-    expect(SETTINGS_TABS.filter(t => t.fill).map(t => t.id)).toEqual(['dust', 'boss', 'track', 'log'])
+    expect(SETTINGS_TABS.filter(t => t.fill).map(t => t.id)).toEqual(['dust', 'boss', 'atlas', 'track', 'log'])
   })
   it('舊值:stash-chat → 倉庫;其餘舊 id 沿用(chat = 聊天指令頁);兩個遊戲都對得到看得見的分頁', () => {
     expect(LEGACY_SETTINGS_TABS).toEqual({ 'stash-chat': 'stash' })

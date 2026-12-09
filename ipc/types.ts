@@ -498,7 +498,7 @@ export interface ConfigChangedEvent {
  * 2026-11-18 重整成三組:設定(一般 / 遊戲與視窗 / 熱鍵 / 啟動與更新)、功能(查價 / 倉庫 / 聊天指令 / 自動辨識 / 計時器)、
  * 工具(正則 / 拆粉排行 / 記錄與效能 / 關於)。舊值 `stash-chat` 仍可送(`LegacySettingsTabId`),renderer `resolveSettingsTab` 映射到新分頁。
  */
-export type SettingsTabId = 'general' | 'game' | 'hotkeys' | 'startup' | 'price-check' | 'stash' | 'chat' | 'recognition' | 'timer' | 'guide' | 'regex' | 'dust' | 'boss' | 'track' | 'log' | 'about'
+export type SettingsTabId = 'general' | 'game' | 'hotkeys' | 'startup' | 'price-check' | 'stash' | 'chat' | 'recognition' | 'timer' | 'guide' | 'regex' | 'dust' | 'boss' | 'atlas' | 'track' | 'log' | 'about'
 /** 已不存在的分頁 id(`stash-chat` 拆成倉庫 / 聊天指令) */
 export type LegacySettingsTabId = 'stash-chat'
 
@@ -601,6 +601,13 @@ export interface HostApi {
   bossProfitUiLoad?: () => Promise<string | null>
   /** 原子寫入:`boss_profit_ui.json.tmp` → rename。 */
   bossProfitUiSave?: (contents: string) => Promise<void>
+  /** 輿圖策略專案(`core/src/atlas/persist.ts`;PobTools 格式 `pobtools-atlas-builds`)。`userData/atlas_build_poe1.json`,沒有檔案回 null。 */
+  atlasBuildsLoad?: () => Promise<string | null>
+  /** 原子寫入:`atlas_build_poe1.json.tmp` → rename。 */
+  atlasBuildsSave?: (contents: string) => Promise<void>
+  /** 輿圖策略介面記憶(面板寬 / 頁籤 / 中英)。`userData/atlas_ui.json`。 */
+  atlasUiLoad?: () => Promise<string | null>
+  atlasUiSave?: (contents: string) => Promise<void>
   /** poe.ninja 價格表快照(`core/src/ninja/cache.ts`)。`userData/cache/ninja/<game>_<league>.json`,沒有檔案回 null。 */
   ninjaCacheLoad: (game: GameId, league: string) => Promise<string | null>
   /** 原子寫入(`.tmp<pid>` → rename);啟動時 main 清 30 天以上的檔。 */

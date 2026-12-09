@@ -105,6 +105,7 @@ import RegexTab from './tabs/Regex.vue'
 import DustTab from './tabs/Dust.vue'
 import PriceTrackTab from './tabs/PriceTrack.vue'
 import BossProfitTab from './tabs/BossProfit.vue'
+import AtlasTab from './tabs/Atlas.vue'
 import LogTab from './tabs/Log.vue'
 import AboutTab from './tabs/About.vue'
 import { settingsTab as lastTab, settingsBack, type TabId } from './tabState'
@@ -146,6 +147,7 @@ export default defineComponent({
       regex: RegexTab,
       dust: DustTab,
       boss: BossProfitTab,
+      atlas: AtlasTab,
       track: PriceTrackTab,
       log: LogTab,
       about: AboutTab
