@@ -1,6 +1,6 @@
 <!--
   計時器(2026-11-09 移植 APT 碼表;2026-11-10 改成 speedrun 式,版面參考 LiveSplit):
-  路線名 + 嘗試次數 → 分段列(名稱 | 與個人最佳差值 | 累計時間;沒跑到的段顯示 PB 時間)→「總時間」標籤 + 大字主計時(全程累計)→ 本段 / 上一段差值。
+  路線名 + 嘗試次數 → 分段列(名稱 | 與個人最佳差值(累計)| 段時間;沒跑到的段顯示 PB 段時間,2026-12-09)→「總時間」標籤 + 大字主計時(全程累計)→ 本段 / 上一段差值。
   顏色:領先綠(--ok)、落後紅(--bad)、金段 / 新個人最佳金色(--gold)、暫停 / 尚未開始灰。
   - 平常點擊穿透,只顯示;懸浮選單開著(prop `interactive`)時可拖曳、出現 開始 / 分段、暫停、重設 按鈕。
   - 位置 `timerPos`(overlay 比例;放開才寫);null = 畫面上方中間。顯示時機 `timerDisplay`(`timerVisible`)。
@@ -133,6 +133,22 @@ const prevSegDelta = computed(() => {
   return seg == null || pbSeg == null ? null : seg - pbSeg
 })
 
+/** 這次跑的段時間:往前找最後一個有時間的分段(跳過的段併進下一段;中途開始的第一段 = 從開始算) */
+function runSegment (times: ReadonlyArray<number | null>, i: number): number | null {
+  const v = times[i]
+  if (v == null) return null
+  for (let k = i - 1; k >= 0; k--) { const p = times[k]; if (p != null) return v - p }
+  return v
+}
+/** 個人最佳的段時間(前一段沒有紀錄就不顯示) */
+function pbSegment (pb: ReadonlyArray<number | null> | null | undefined, i: number): number | null {
+  const v = pb?.[i]
+  if (v == null) return null
+  if (i === 0) return v
+  const p = pb![i - 1]
+  return p == null ? null : v - p
+}
+
 const rows = computed(() => {
   const r = run.value
   const rt = route.value
@@ -157,7 +173,9 @@ const rows = computed(() => {
       const pb = comparison(r, rt).pb?.[i]
       if (!r.partial && pb != null && elapsed.value > pb) { delta = formatDelta(elapsed.value - pb); deltaTone = 'bad' }
     }
-    const t0 = done ? r.splitTimes[i] : comparison(r, rt).pb?.[i] ?? null
+    // 時間欄 = 這一段自己花的時間(與上一段的差),主計時才是累計(2026-12-09 使用者要求);
+    // 沒跑到的段顯示個人最佳的段時間
+    const t0 = done ? runSegment(r.splitTimes, i) : pbSegment(comparison(r, rt).pb, i)
     return { i, name: s.name, done, current, delta, deltaTone, time: t0 == null ? '—' : formatRunTime(t0) }
   })
 })

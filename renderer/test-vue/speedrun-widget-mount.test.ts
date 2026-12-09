@@ -25,7 +25,7 @@ beforeAll(async () => { await initConfig() })
 afterEach(() => { vi.restoreAllMocks(); timerAction('reset') })
 
 describe('speedrun 計時器元件', () => {
-  it('跑到第 3 段:已完成段顯示累計與差值(快綠 / 慢紅 / 金段金)、目前段亮起、主計時落後變紅', async () => {
+  it('跑到第 3 段:已完成段顯示段時間與累計差值(快綠 / 慢紅 / 金段金)、目前段亮起、主計時落後變紅', async () => {
     vi.spyOn(Date, 'now').mockImplementation(() => now)
     const c = AppConfig()
     c.game = 'poe1'
@@ -52,6 +52,11 @@ describe('speedrun 計時器元件', () => {
     const row = (i: number) => rows.find(r => r.attrs['data-split'] === i)!
     expect(text(row(0))).toContain('−5.0')
     expect(text(row(0))).toContain('0:55.00')
+    // 時間欄是段時間(2026-12-09):第 2 段顯示 1:05.00 不是累計 2:00.00;沒跑到的段顯示 PB 段時間 1:00.00
+    expect(text(row(1))).toContain('1:05.00')
+    expect(text(row(1))).not.toContain('2:00.00')
+    expect(text(row(3))).toContain('1:00.00')
+    expect(text(row(4))).not.toContain('5:00.00')
     // 第 2 段:累計與 PB 相同(差值 +0.0),但段時間是新金段 → 金色
     const delta2 = findAll(row(1), n => String(n.attrs.class ?? '').includes('tm-delta'))[0]
     expect(String(delta2.attrs.class)).toContain('gold')
