@@ -16,6 +16,7 @@
     "./ninja": "./src/ninja/index.ts",
     "./dust": "./src/dust/index.ts",
     "./boss": "./src/boss/index.ts",
+    "./atlas": "./src/atlas/index.ts",
     "./stash/layout": "./src/stash/layout.ts"
   },
   "scripts": {
