@@ -127,7 +127,7 @@ export default defineComponent({
       console.log(`[stash] 顯示疊層:${e.subtab}(第一格 ${Math.round(g.x)},${Math.round(g.y)},client ${e.client.w}×${e.client.h}${e.quantities ? `,數量 ${e.quantities.filter(q => q != null && q > 0).length} 格` : ''})`)
     }
 
-    const names = (refName: string) => config.uiLanguage === 'cmn-Hant' ? stashData.value?.zh.get(refName) : refName
+    const names = (refName: string) => config.uiLanguage !== 'en' ? stashData.value?.zh.get(refName) : refName
     const badges = computed(() => {
       const s = shown.value
       const data = stashData.value
