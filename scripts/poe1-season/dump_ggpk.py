@@ -102,7 +102,12 @@ def main():
         "select distinct en, zh_tw from cell where version_id = ? and tbl = 'indexableskillgems' and col = 'Name1' "
         'and zh_tw is not null order by en, zh_tw', (new,))]
 
-    data = {'old': meta(old), 'new': meta(new), 'conquerors': conquerors, 'factions': factions, 'indexableSkills': indexable_skills, 'builds': builds, 'mercSkills': merc_skills, 'words': words, 'gems': gems, 'skills': skills, 'supports': supports, 'rooms': rooms, 'renames': renames, 'strings': strings, 'passives': passives, 'passiveRenames': passive_renames,
+    # 描述只有「{0}」、名稱查表的 stat(規則 34;釣竿的魚餌 / 魚鉤,issue #90)。表不在資料庫 = 空清單,lib.mjs 用後備
+    lookup_names = {stat: [{'en': en, 'zh': zh} for en, zh in c.execute(
+        "select en, zh_tw from cell where version_id = ? and tbl = ? and col = 'Name' order by row", (new, tbl))]
+        for stat, tbl in (('fishing_lure_type', 'fishingluretypes'), ('fishing_hook_type', 'fishinghooktypes'))}
+
+    data = {'old': meta(old), 'new': meta(new), 'lookupNames': lookup_names, 'conquerors': conquerors, 'factions': factions, 'indexableSkills': indexable_skills, 'builds': builds, 'mercSkills': merc_skills, 'words': words, 'gems': gems, 'skills': skills, 'supports': supports, 'rooms': rooms, 'renames': renames, 'strings': strings, 'passives': passives, 'passiveRenames': passive_renames,
             'stats': {'old': stats(old), 'new': stats(new)},
             'base': {'old': base(old), 'new': base(new)}}
     with open(out, 'w', encoding='utf-8', newline='\n') as f:

@@ -33,6 +33,28 @@ const LIFE_EN = ['{ Prefix Modifier "Prodigal" (Tier: 2) — Life }', '+68(55-68
 const IMPL_ZH = (line: string): string[] => ['{ 固定詞綴— 傷害 }', line]
 const LIFE_ZH = ['{ 前綴 "豐饒的"(階層：1)— 生命 }', '+68(55-68) 最大生命']
 
+/**
+ * 釣竿的魚餌(GGPK fishingluretypes)與魚鉤(fishinghooktypes,GGPK 沒有繁中 → 繁中客戶端照印英文;推論)。
+ * GitHub issue #90;資料由 scripts/poe1-season 規則 34 加,類型掃描 type-sweep.json 也有同一組句子。
+ */
+const FISHING_NAMES = [
+  { en: 'Rhoa Feather Lure', zh: '恐喙鳥羽之餌' }, { en: 'Siren Worm Bait', zh: '海妖蠕蟲之餌' },
+  { en: 'Totemic Wood Lure', zh: '圖騰木魚餌' }, { en: 'Thaumaturgical Lure', zh: '奇術魚餌' },
+  { en: 'Wombgift Bait', zh: '胎贈之餌' }, { en: 'Otherworldly Lure', zh: '異界之餌' },
+  { en: "Kulemak's Corpsebait", zh: '骷髏馬克的屍塊之餌' },
+  { en: 'Karui Stone Hook', zh: 'Karui Stone Hook' }, { en: 'Ezomyte Shell Hook', zh: 'Ezomyte Shell Hook' },
+  { en: 'Vaal Soul Hook', zh: 'Vaal Soul Hook' }, { en: 'Eternal Iron Hook', zh: 'Eternal Iron Hook' }
+]
+
+/** 稀有釣竿,詞綴區放一條釣魚線強度 + 指定那一行(前綴標頭) */
+function fishingRodText (lang: 'en' | 'cmn-Hant', line: string): string {
+  return (lang === 'en'
+    ? ['Item Class: Fishing Rods', 'Rarity: Rare', 'Doom Lure', 'Fishing Rod', '--------', 'Item Level: 85', '--------',
+        '{ Prefix Modifier "Wired" (Tier: 1) }', '38(20-40)% increased Fishing Line Strength', '{ Prefix Modifier "Alluring" (Tier: 1) }', line]
+    : ['物品種類: 魚竿', '稀有度: 稀有', '毀滅 誘捕者', '魚竿', '--------', '物品等級: 85', '--------',
+        '{ 前綴 "金屬絲的"(階層：1) }', '增加 38(20-40)% 釣魚線強度', '{ 前綴 "誘人的"(階層：1) }', line]).join('\n') + '\n'
+}
+
 function parse (text: string): ParsedItem {
   const r = parseClipboard(text)
   if (r.isErr()) throw new Error(`解析失敗:${r.error}\n${text}`)
@@ -48,6 +70,14 @@ describe('3.30 詞綴寫法(en)', () => {
   beforeAll(async () => {
     await init('en')
     await loadForLang('en')
+  })
+
+  it.each(FISHING_NAMES.map(n => [n.en]))('D17wq en:釣竿的魚餌 / 魚鉤「%s」(含「(...) — Unscalable Value」)解析得到', (en) => {
+    for (const line of [en, `${en}(...) — Unscalable Value`]) {
+      const item = parse(fishingRodText('en', line))
+      expect(unknownOf(item), line).toEqual([])
+      expect(refsOf(item), line).toContain(en)
+    }
   })
 
   it('D23 en:Twice Corrupted 視為已汙染', () => {
@@ -578,6 +608,25 @@ describe('3.30 詞綴寫法(cmn-Hant)', () => {
     const item = parse(fs.readFileSync(path.join(HERE, `docs/issue-93-${n}.cmn-Hant.txt`), 'utf8'))
     expect(unknownOf(item)).toEqual([])
     expect([item.info.refName, item.uniqueBase?.refName]).toEqual([name, base])
+  })
+
+  it('D17wp GitHub issue #90 的實機文字:稀有釣竿「海妖蠕蟲之餌(...) — 無法使用的值」(魚餌,描述只有「{0}」)解析得到、不送查詢', () => {
+    const item = parse(fs.readFileSync(path.join(HERE, 'docs/issue-90.cmn-Hant.txt'), 'utf8'))
+    expect(unknownOf(item)).toEqual([])
+    expect(refsOf(item)).toContain('Siren Worm Bait')
+    // 交易站沒有魚餌 / 魚鉤的 id:不產生篩選列,其他四條釣魚詞綴照送
+    const preset = createPresets(item, { league: 'Standard', currency: null, collapseListings: 'api', activateStockFilter: false, searchStatRange: 10, useEn: false, merchantOnly: false }).presets[0]
+    const ids = preset.stats.flatMap(f => 'tradeId' in f ? f.tradeId : [])
+    expect(ids).toEqual(expect.arrayContaining(['explicit.stat_1842038569', 'explicit.stat_1550221644', 'explicit.stat_3310914132', 'explicit.stat_3802667447']))
+    expect(ids.some(id => id === '' || id == null)).toBe(false)
+  })
+
+  it.each(FISHING_NAMES.map(n => [n.zh, n.en]))('D17wq 釣竿的魚餌 / 魚鉤「%s」(含進階複製的「(...)」與「無法使用的值」)都解析成 %s', (zh, en) => {
+    for (const line of [zh, `${zh}(...) — 無法使用的值`]) {
+      const item = parse(fishingRodText('cmn-Hant', line))
+      expect(unknownOf(item), line).toEqual([])
+      expect(refsOf(item), line).toContain(en)
+    }
   })
 
   it('D17wo 名稱不是傳奇的物品照舊 item.unknown(舊底材退路只用在名稱對得到的傳奇)', () => {
