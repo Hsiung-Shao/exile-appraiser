@@ -25,7 +25,7 @@ beforeAll(async () => { await initConfig() })
 afterEach(() => { vi.restoreAllMocks(); timerAction('reset') })
 
 describe('speedrun 計時器元件', () => {
-  it('跑到第 3 段:已完成段顯示段時間與累計差值(快綠 / 慢紅 / 金段金)、目前段亮起、主計時落後變紅', async () => {
+  it('跑到第 3 段:每列顯示單章時間、目前段即時累加、主計時落後變紅', async () => {
     vi.spyOn(Date, 'now').mockImplementation(() => now)
     const c = AppConfig()
     c.game = 'poe1'
@@ -50,23 +50,25 @@ describe('speedrun 計時器元件', () => {
     const rows = findAll(container, byAttr('data-split'))
     expect(rows.length).toBe(5)
     const row = (i: number) => rows.find(r => r.attrs['data-split'] === i)!
-    expect(text(row(0))).toContain('−5.0')
+    // 每列只顯示這一章花的時間(2026-12-09):不跟個人最佳比、沒有差值
     expect(text(row(0))).toContain('0:55.00')
-    // 時間欄是段時間(2026-12-09):第 2 段顯示 1:05.00 不是累計 2:00.00;沒跑到的段顯示 PB 段時間 1:00.00
+    expect(text(row(0))).not.toContain('−5.0')
     expect(text(row(1))).toContain('1:05.00')
     expect(text(row(1))).not.toContain('2:00.00')
-    expect(text(row(3))).toContain('1:00.00')
-    expect(text(row(4))).not.toContain('5:00.00')
-    // 第 2 段:累計與 PB 相同(差值 +0.0),但段時間是新金段 → 金色
-    const delta2 = findAll(row(1), n => String(n.attrs.class ?? '').includes('tm-delta'))[0]
-    expect(String(delta2.attrs.class)).toContain('gold')
-    // 目前段(第 3 段)亮起,即時差值 +10.0 紅色
+    // 第 2 段雖是新金段,畫面也不上金色(不跟最佳比)
+    const time2 = findAll(row(1), n => String(n.attrs.class ?? '').includes('tm-time'))[0]
+    expect(String(time2.attrs.class)).not.toContain('gold')
+    expect(findAll(container, n => String(n.attrs.class ?? '').includes('tm-delta')).length).toBe(0)
+    // 目前段(第 3 段)亮起,顯示這章已跑 1:10.00
     expect(String(row(2).attrs.class)).toContain('cur')
-    expect(text(row(2))).toContain('+10.0')
-    // 主計時 3:10.00 落後 → bad
+    expect(text(row(2))).toContain('1:10.00')
+    expect(text(row(2))).not.toContain('+10.0')
+    // 沒跑到的段留白(不顯示個人最佳)
+    expect(text(row(3))).not.toMatch(/\d:\d\d\.\d\d/)
+    // 主計時 3:10.00:跑著時不跟個人最佳比顏色(2026-12-09)
     const main = findAll(container, byAttr('data-timer', 'main'))[0]
     expect(text(main)).toBe('3:10.00')
-    expect(String(main.attrs.class)).toContain('bad')
+    expect(String(main.attrs.class)).toContain('ok')
     // 大字是全程累計,旁邊標「總時間」
     expect(text(findAll(container, byAttr('data-timer', 'total-label'))[0])).toBe('總時間')
     app.unmount()
