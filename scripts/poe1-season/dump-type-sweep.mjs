@@ -92,6 +92,9 @@ const skillIx = byIndex('indexableskillgems')
 const doubling = byIndex('miniondoublingstattypes')
 const radii = rowsOf('passivejewelradii')
 const clientStrings = new Map(rowsOf('clientstrings').map(r => [r.ix, r]))
+// 釣竿的魚餌 / 魚鉤:描述只有「{0}」,名稱查表(2026-12-09 GitHub issue #90;魚鉤表 GGPK 沒有繁中 → nm 退回英文名)
+const lures = byIndex('fishingluretypes')
+const hooks = byIndex('fishinghooktypes')
 /** @type {Record<string, (v: number, vals: number[]) => { en: string, zh: string }[]>} */
 const NAME = {
   passive_hash: v => (passives.get(String(v)) ?? []).map(r => nm(r)),
@@ -102,7 +105,9 @@ const NAME = {
   display_indexable_non_active_support: v => (nonActiveIx.get(String(v)) ?? []).map(r => nm(r)),
   display_indexable_skill: v => (skillIx.get(String(v)) ?? []).map(r => nm(r, 'Name1')),
   passive_jewel_radius: v => radii.filter(r => r.ix === v - 1).map(r => nm(clientStrings.get(r.en.ClientString), 'Text')),
-  minion_doubling_type: v => (doubling.get(String(v)) ?? []).map(r => nm(r))
+  minion_doubling_type: v => (doubling.get(String(v)) ?? []).map(r => nm(r)),
+  fishing_lure_type: v => (lures.get(String(v)) ?? []).map(r => nm(r)),
+  fishing_hook_type: v => (hooks.get(String(v)) ?? []).map(r => nm(r))
 }
 /** 名稱槽的數值是索引:範圍內每個值都組一句(上限避免把整張表展開) */
 const NAME_RANGE_MAX = 400
@@ -162,8 +167,8 @@ function linesOfStats (stats, files) {
       const ok = b.rows.filter((/** @type {any} */ r) => r.cond.split(' ').every((/** @type {string} */ t, /** @type {number} */ i) => condOk(t, vals[i])))
       // 同一個條件在描述檔出現兩次(舊句 + 新句)時後面那句生效(流血「Cannot / cannot be inflicted」)
       const row = ok.findLast((/** @type {any} */ r) => r.cond === ok[0].cond)
-      // 沒有字的句子(釣竿的「{0}」)不是詞綴行
-      if (!row?.en || !row.zh || !/\p{L}/u.test(row.en)) continue
+      // 沒有字的句子不是詞綴行;只有「{0}」而 {0} 是名稱槽的(釣竿的魚餌 / 魚鉤)代入後才算(2026-12-09 issue #90:原本整句略過,掃描因此沒抓到)
+      if (!row?.en || !row.zh || (!/\p{L}/u.test(row.en) && !(row.handlers ?? []).some((/** @type {any[]} */ h) => h[0] in NAME))) continue
       // 顯示前取負號的數值(handlers 的 negate,第幾個從 1 起算)
       const shown = vals.map((/** @type {number} */ v, /** @type {number} */ i) => (row.handlers ?? []).some((/** @type {any[]} */ h) => h[0] === 'negate' && Number(h[1]) === i + 1) ? -v : v)
       for (const named of nameCombos(row.handlers ?? [], b.ids, shown, stats)) {

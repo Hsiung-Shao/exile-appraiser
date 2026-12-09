@@ -128,7 +128,7 @@ const indexableSkills = planIndexableSkills({ enStats: afterB, tradeStats, ggpkN
 newStats.push(...indexableSkills.newStats)
 const mercSkills = planMercenarySkills({ enStats: afterB, tradeStats, skills: ggpk.mercSkills ?? [] })
 newStats.push(...mercSkills.newStats)
-const splits = planSplitStats({ enStats: afterB, zhStats: afterA['cmn-Hant'], ggpkNew: ggpk.stats.new })
+const splits = planSplitStats({ enStats: afterB, zhStats: afterA['cmn-Hant'], ggpkNew: ggpk.stats.new, lookups: ggpk.lookupNames ?? {} })
 newStats.push(...splits.newStats)
 const extraIds = { ...typeIds.extra }
 for (const [ref, ids] of [...Object.entries(grown.extra), ...Object.entries(mercSkills.extra)]) for (const [type, list] of Object.entries(ids)) ((extraIds[ref] ??= {})[type] ??= []).push(...list)

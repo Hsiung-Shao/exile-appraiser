@@ -4995,7 +4995,7 @@
 {"ref":"Grants Summon Harbinger of Brutality Skill","better":0,"matchers":[{"string":"獲得召喚殘暴神諭技能","superseded":true},{"string":"賦予 召喚暴虐神諭"}],"trade":{"ids":{"explicit":["explicit.effect_1659734482"]}}}
 {"ref":"Grants Summon Harbinger of Directions Skill","better":0,"matchers":[{"string":"獲得召喚方位神諭技能","superseded":true},{"string":"賦予 召喚象限神諭"}],"trade":{"ids":{"explicit":["explicit.effect_2959432267"],"implicit":["implicit.effect_2959432267"]}}}
 {"ref":"Grants Summon Harbinger of Focus Skill","better":0,"matchers":[{"string":"獲得召喚專注神諭技能","superseded":true},{"string":"賦予 召喚專注神諭"}],"trade":{"ids":{"explicit":["explicit.effect_4121000032"],"implicit":["implicit.effect_4121000032"]}}}
-{"ref":"Grants Summon Harbinger of Storms Skill","better":0,"matchers":[{"string":"獲得召喚風暴神諭技能","superseded":true},{"string":"賦予 召喚風暴神諭"}],"trade":{"ids":{"explicit":["explicit.effect_668260863"]}}}
+{"ref":"Grants Summon Harbinger of Storms Skill","better":0,"matchers":[{"string":"獲得召喚風暴神諭技能","superseded":true},{"string":"賦予 召喚風暴神諭"}],"trade":{"ids":{"explicit":["explicit.effect_668260863"],"implicit":["implicit.effect_668260863"]}}}
 {"ref":"Grants Summon Harbinger of the Arcane Skill","better":0,"matchers":[{"string":"獲得召喚秘能神諭技能","superseded":true},{"string":"賦予 召喚奧術神諭"}],"trade":{"ids":{"explicit":["explicit.effect_1954139129"]}}}
 {"ref":"Grants Summon Harbinger of Time Skill","better":0,"matchers":[{"string":"獲得召喚時間神諭技能","superseded":true},{"string":"賦予 召喚時空神諭"}],"trade":{"ids":{"explicit":["explicit.effect_1315696378"]}}}
 {"ref":"Gravicius' Veiled","better":0,"matchers":[{"string":"格拉維奇的隱匿"}],"trade":{"ids":{"veiled":["veiled.mod_38872"]}}}
@@ -10733,3 +10733,14 @@
 {"ref":"While your Passive Skill Tree connects to the Templar's starting location, you gain:\nDamage Penetrates #% Elemental Resistances","better":1,"matchers":[{"string":"當你天賦樹和聖堂武僧起始點相連，你獲得:\n傷害穿透 #% 元素抗性"}],"trade":{"ids":{"explicit":[]}}}
 {"ref":"While your Passive Skill Tree connects to the Scion's starting location, you gain:\n# to All Attributes","better":1,"matchers":[{"string":"當你天賦樹和貴族起始點相連，你獲得:\n# 全能力"}],"trade":{"ids":{"explicit":[]}}}
 {"ref":"Socketed Gems are Supported by Level # Cull the Weak Support","better":1,"matchers":[{"string":"插槽中的寶石被等級 # 的 弱者撲殺輔助 輔助"}],"trade":{"ids":{"explicit":["explicit.effect_1578227718"]}}}
+{"ref":"Karui Stone Hook","better":0,"matchers":[{"string":"Karui Stone Hook"}],"trade":{"ids":{"explicit":[]}}}
+{"ref":"Ezomyte Shell Hook","better":0,"matchers":[{"string":"Ezomyte Shell Hook"}],"trade":{"ids":{"explicit":[]}}}
+{"ref":"Vaal Soul Hook","better":0,"matchers":[{"string":"Vaal Soul Hook"}],"trade":{"ids":{"explicit":[]}}}
+{"ref":"Eternal Iron Hook","better":0,"matchers":[{"string":"Eternal Iron Hook"}],"trade":{"ids":{"explicit":[]}}}
+{"ref":"Rhoa Feather Lure","better":0,"matchers":[{"string":"恐喙鳥羽之餌"}],"trade":{"ids":{"explicit":[]}}}
+{"ref":"Siren Worm Bait","better":0,"matchers":[{"string":"海妖蠕蟲之餌"}],"trade":{"ids":{"explicit":[]}}}
+{"ref":"Totemic Wood Lure","better":0,"matchers":[{"string":"圖騰木魚餌"}],"trade":{"ids":{"explicit":[]}}}
+{"ref":"Thaumaturgical Lure","better":0,"matchers":[{"string":"奇術魚餌"}],"trade":{"ids":{"explicit":[]}}}
+{"ref":"Wombgift Bait","better":0,"matchers":[{"string":"胎贈之餌"}],"trade":{"ids":{"explicit":[]}}}
+{"ref":"Otherworldly Lure","better":0,"matchers":[{"string":"異界之餌"}],"trade":{"ids":{"explicit":[]}}}
+{"ref":"Kulemak's Corpsebait","better":0,"matchers":[{"string":"骷髏馬克的屍塊之餌"}],"trade":{"ids":{"explicit":[]}}}

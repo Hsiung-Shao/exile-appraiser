@@ -1449,6 +1449,7 @@ export function planTimelessJewels ({ zhStats, enStats = [], ggpkNew, conquerors
   const zhByRef = byRef(zhStats)
   const enByRef = byRef(enStats)
   const tradeOf = new Map(tradeStats.filter(e => e.id.startsWith('explicit.pseudo_timeless_jewel_')).map(e => [e.text, e.id]))
+  const usedIds = new Set([...eachStat(enStats), ...eachStat(zhStats)].flatMap(s => allIds(s)))
   const adds = []
   const newStats = []
   const rejects = []
@@ -1473,7 +1474,9 @@ export function planTimelessJewels ({ zhStats, enStats = [], ggpkNew, conquerors
     const zhMatcher = { string: fill(t.zh, zhNames[0], faction.zh), advanced: fill(t.zh, `${zhNames[0]}(...)`, faction.zh) }
     const enMatcher = faction.en && { string: fill(t.en, shown, faction.en), advanced: fill(t.en, `${shown}(...)`, faction.en) }
     if (!zhStat && !enByRef.has(ref)) {
-      if (tradeOf.has(ref) && enMatcher) newStats.push({ ref, better: 0, en: [enMatcher], zh: [zhMatcher], ids: { explicit: [tradeOf.get(ref)] } })
+      // 交易站改了名字、id 不變(2026-12-09 交易站 ahuana id 的文字由 Ahuana 改成 Mazcotl):那個 id 已經掛在別列 = 不是新征服者,不新增
+      // (Ahuana 那列已有 Mazcotl 寫法;新增會變成兩列同句同 id)
+      if (tradeOf.has(ref) && enMatcher && !usedIds.has(tradeOf.get(ref))) newStats.push({ ref, better: 0, en: [enMatcher], zh: [zhMatcher], ids: { explicit: [tradeOf.get(ref)] } })
       continue
     }
     for (const [lang, stat, matcher] of /** @type {const} */ ([['cmn-Hant', zhStat, zhMatcher], ['en', enByRef.get(ref), enMatcher]])) {
@@ -1583,9 +1586,15 @@ export function planFixedCase ({ enStats, ggpkNew }) {
  * 交易站沒有單職業的 id,而合併 id 的數值對不上單一欄位)。
  * 否則表頭那行認不得、第二行會被當成通用詞綴(攻擊偷取生命、暴擊率…)送出錯的 id。
  * 條件:同一組(stat ids + 描述檔)有合併寫法(每個欄位都是 #、至少 3 個 stat)且資料有這句;單欄寫法 = 恰一個 #、其餘 0。
+ *
+ * 同一套「只解析、不送查詢」也收描述只有「{0}」、名稱查表的 stat(2026-12-09 GitHub issue #90 釣竿「海妖蠕蟲之餌(...)」):
+ * 釣竿的魚餌(`fishing_lure_type` → `fishingluretypes`)與魚鉤(`fishing_hook_type` → `fishinghooktypes`),每個名稱一列。
+ * 交易站沒有這兩個 stat 的 id(2026-12-09 查國際服 /api/trade/data/stats)。名稱來自 dump_ggpk.py 的 `lookupNames`;
+ * 那邊是空的(魚鉤表不在 ggpk_zh.sqlite)才用 `LOOKUP_NAME_FALLBACK`。GGPK 沒有繁中名 = 繁中客戶端照印英文名(推論,沒有實機樣本)。
+ * @param {{ enStats: any[], zhStats: any[], ggpkNew: any[], lookups?: Record<string, Array<{ en: string, zh?: string | null }>>, fallback?: Record<string, Array<{ en: string, zh?: string | null }>> }} input
  * @returns {{ newStats: any[], rejects: any[] }}
  */
-export function planSplitStats ({ enStats, zhStats, ggpkNew }) {
+export function planSplitStats ({ enStats, zhStats, ggpkNew, lookups = {}, fallback = LOOKUP_NAME_FALLBACK }) {
   const rows = ggpkNew.filter(r => r.key.split('|').includes('stat_descriptions.txt')).map(r => {
     const parts = r.key.split('|')
     const file = parts.findIndex(p => p.endsWith('.txt'))
@@ -1610,7 +1619,31 @@ export function planSplitStats ({ enStats, zhStats, ggpkNew }) {
       newStats.push({ ref: en, better: betterOf(en), en: [{ string: en }], zh: [{ string: zh }], ids: { explicit: [] } })
     }
   }
+  for (const r of rows) {
+    if (r.en !== '{0}' || r.conds.join(' ') !== '#') continue
+    const names = lookups[r.ids]?.length ? lookups[r.ids] : fallback[r.ids]
+    // 沒有名稱表的(星團珠寶天賦 local_jewel_expansion_passive_node_index 另有規則處理)略過
+    if (!names) continue
+    for (const n of names) {
+      const en = exactKey(n.en)
+      const zh = exactKey(n.zh || n.en)
+      if (known.has(cmpKey(en))) continue
+      if (zhKnown.has(cmpKey(zh))) { rejects.push({ reason: '繁中已是別條詞綴的寫法', ref: en }); continue }
+      known.add(cmpKey(en))
+      zhKnown.add(cmpKey(zh))
+      newStats.push({ ref: en, better: betterOf(en), en: [{ string: en }], zh: [{ string: zh }], ids: { explicit: [] } })
+    }
+  }
   return { newStats, rejects }
+}
+
+/**
+ * 規則 34 的「{0}」名稱表,ggpk_zh.sqlite 沒有那張表時的後備:
+ * 魚鉤 `fishinghooktypes`(本機 Supabase poe1.ggpk_row version 6 = 3.30.0e,Index 1–4;沒有繁中檔)。
+ * 類型掃描(dump-type-sweep.mjs 讀同一張表)組出的釣竿句子會逐句驗證解析;season-data.test.ts `FISHING_NAMES` 另列一份。
+ */
+export const LOOKUP_NAME_FALLBACK = {
+  fishing_hook_type: ['Karui Stone Hook', 'Ezomyte Shell Hook', 'Vaal Soul Hook', 'Eternal Iron Hook'].map(en => ({ en, zh: null }))
 }
 
 /**
