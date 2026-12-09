@@ -227,6 +227,41 @@ describe('接線與字串', () => {
   })
 })
 
+describe('劇情指南與迷你地圖(2026-12-09)', () => {
+  it('G1 設定:獎勵類型預設全選、壞值濾掉、照固定順序;迷你地圖預設開', () => {
+    expect(defaultGuideConfig().rewardKinds).toEqual(['skill', 'respec', 'stats', 'items'])
+    expect(defaultGuideConfig().miniMap).toBe(true)
+    expect(normGuideConfig({ rewardKinds: ['items', 'nope', 'skill'] }).rewardKinds).toEqual(['skill', 'items'])
+    expect(normGuideConfig({ rewardKinds: [] }).rewardKinds).toEqual([])
+    expect(normGuideConfig({ rewardKinds: 'x' }).rewardKinds).toEqual(['skill', 'respec', 'stats', 'items'])
+    expect(normGuideConfig({ miniMap: false }).miniMap).toBe(false)
+  })
+  it('G2 接線:劇情指南是第一個子分頁;小卡迷你地圖與獎勵類型', () => {
+    const tab = read('renderer/src/web/settings/tabs/Guide.vue')
+    expect(tab).toContain('<guide-map-view')
+    expect(tab).toMatch(/\['map', 'route', 'card', 'plan', 'gems'\]/)
+    expect(read('renderer/src/web/settings/tabState.ts')).toMatch(/guideView = shallowRef<[^>]+>\('map'\)/)
+    const view = read('renderer/src/web/settings/GuideMapView.vue')
+    expect(view).toContain('data-setting="guide-mini-map"')
+    expect(view).toContain('data-setting="guide-reward-kinds"')
+    expect(view).toContain('filterReward(')
+    expect(view).toContain('guideJumpStep(')
+    const card = read('renderer/src/web/overlay/GuideCard.vue')
+    expect(card).toContain('data-guide="mini-map"')
+    expect(card).toContain('config.campaignGuide.miniMap')
+    expect(card).toContain('filterReward(')
+    // 地圖只讀本機資料檔,不上網
+    expect(read('renderer/src/web/overlay/guide-state.ts')).toContain("'./data/poe1/campaign/maps/pins.json'")
+  })
+  it('G3 兩語 ppz.guide.map / reward_kind 鍵相同', () => {
+    const zh = JSON.parse(read('renderer/src/i18n/cmn-Hant.json')).ppz.guide
+    const en = JSON.parse(read('renderer/src/i18n/en.json')).ppz.guide
+    expect(Object.keys(zh.map).sort()).toEqual(Object.keys(en.map).sort())
+    expect(Object.keys(zh.reward_kind).sort()).toEqual(['items', 'respec', 'skill', 'stats'])
+    expect(Object.keys(en.reward_kind).sort()).toEqual(['items', 'respec', 'skill', 'stats'])
+  })
+})
+
 describe('PoE2 路線(真資料 data/poe2/campaign/guide.json)', () => {
   const d2 = JSON.parse(read('data/poe2/campaign/guide.json')) as GuideData
   const d1 = JSON.parse(read('data/poe1/campaign/guide.json')) as GuideData

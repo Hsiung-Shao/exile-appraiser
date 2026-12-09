@@ -235,6 +235,25 @@ export function questReward (g: GuideData, q: { id: string, offer?: string }, cl
   return r.skill || r.respec || r.stats.length || (items?.length ?? 0) || quest.offers ? r : null
 }
 
+/** 獎勵類型(2026-12-09 設定「要顯示的獎勵類型」):天賦點 / 洗點 / 屬性(盜賊)/ 物品與寶石 */
+export type RewardKind = 'skill' | 'respec' | 'stats' | 'items'
+export const REWARD_KINDS: readonly RewardKind[] = ['skill', 'respec', 'stats', 'items']
+
+/**
+ * 只留選了的類型;全部都被濾掉 = null。`hasOffers` = 這個任務有物品獎勵可選
+ * (`items === null`「還不知道職業」只在有物品獎勵時才算一項)。
+ */
+export function filterReward (r: QuestReward | null, kinds: readonly RewardKind[], hasOffers: boolean): QuestReward | null {
+  if (!r) return null
+  const out: QuestReward = {
+    skill: kinds.includes('skill') ? r.skill : 0,
+    respec: kinds.includes('respec') ? r.respec : 0,
+    stats: kinds.includes('stats') ? r.stats : [],
+    items: kinds.includes('items') ? r.items : []
+  }
+  return out.skill || out.respec || out.stats.length || (out.items === null && hasOffers) || out.items?.length ? out : null
+}
+
 /** Client.txt 升級行的職業名(昇華名也行)→ 英文基礎職業名 */
 export function classOf (g: GuideData, name: string): string | null {
   return g.classByName[name.trim()] ?? null

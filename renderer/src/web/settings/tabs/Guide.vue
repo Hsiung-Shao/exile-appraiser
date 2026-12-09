@@ -144,6 +144,9 @@
 
       <guide-plan-editor v-else-if="view === 'plan'" />
 
+      <!-- 劇情指南(2026-12-09):整章地圖 + 這一區要做的事;只有 PoE1 -->
+      <guide-map-view v-else-if="view === 'map'" />
+
       <!-- 寶石:依使用中流派計畫,列出每顆寶石在哪個任務選、向誰買(2026-12-06 使用者裁定拿掉另外的寶石匯入) -->
       <section v-else class="card" data-view="gems" data-setting="guide-gems">
         <p class="lead">{{ t('ppz.guide.gems_lead') }}</p>
@@ -178,6 +181,7 @@ import OverlayGate from '../OverlayGate.vue'
 import PageHotkeys from '../PageHotkeys.vue'
 import HelpTip from '../HelpTip.vue'
 import GuidePlanEditor from '../GuidePlanEditor.vue'
+import GuideMapView from '../GuideMapView.vue'
 import { guideView, jumpToTab } from '../tabState'
 import { GUIDE_BANDITS, GUIDE_FONT_MAX, GUIDE_FONT_MIN } from '@/web/overlay/guide-config'
 import { guideAction, guideBlock, guideData, guideGemPlan, guideJumpStep, guideLang, guideNextStop, guidePlan, guidePointer, guideSteps, isPoe2Guide, loadGuideData, setGuideProgress } from '@/web/overlay/guide-state'
@@ -185,7 +189,7 @@ import { actName, areaLabel, blockEnd, gemLabel, pickText, routeBlocks, stepKey,
 import { allPlanGems } from '../../../../../core/src/campaign/plan'
 
 export default defineComponent({
-  components: { OverlayGate, PageHotkeys, HelpTip, GuidePlanEditor },
+  components: { OverlayGate, PageHotkeys, HelpTip, GuidePlanEditor, GuideMapView },
   setup () {
     const { t } = useI18n()
     const config = AppConfig()
@@ -198,7 +202,7 @@ export default defineComponent({
     const view = computed(() => poe2.value ? 'card' : guideView.value)
     const actText = (n: number) => actName(guideData.value, n, lang()) ?? t('ppz.guide.act', { n })
 
-    const views = computed(() => (['route', 'card', 'plan', 'gems'] as const).map(id => ({ id, label: t(`ppz.guide.view_${id}`) })))
+    const views = computed(() => (['map', 'route', 'card', 'plan', 'gems'] as const).map(id => ({ id, label: t(`ppz.guide.view_${id}`) })))
     const classes = computed(() => {
       const d = guideData.value
       return d ? Object.keys(d.classes).map(id => ({ id, name: pickText(d.classes[id], lang()) })) : []

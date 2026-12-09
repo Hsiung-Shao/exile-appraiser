@@ -62,6 +62,10 @@
       <div v-if="planView.removed.length" class="gd-removed" data-guide="plan-removed">{{ t('ppz.guide.plan.remove') }}:{{ planView.removed.join(t('ppz.guide.sep')) }}</div>
       <div v-for="(nt, n) in planView.notes" :key="'n' + n" class="gd-note" :class="{ warn: nt.warn }" data-guide="plan-note">{{ nt.warn ? '⚠ ' : '' }}{{ nt.text }}</div>
     </div>
+    <!-- 迷你地圖(2026-12-09,PoE1):目前區域與下一站放大顯示 -->
+    <div v-if="mini" class="gd-mini" data-guide="mini-map">
+      <act-map :map="mini.map" :panel="mini.panel" :view="mini.view" :lang="lang" :order="mini.order" :current="mini.cur" :next="mini.next" labels="marked" />
+    </div>
     <div v-if="nextChange" class="gd-next-change" data-guide="plan-next">{{ t('ppz.guide.plan.next_change', { where: nextChange }) }}</div>
     <div v-if="nextName" class="gd-next" data-guide="next-stop">{{ t('ppz.guide.next_stop', { area: nextName }) }}</div>
     <div v-if="!poe2" class="gd-foot">
@@ -87,8 +91,10 @@ import { AppConfig } from '../Config'
 import { overlayLayers } from './overlay-content'
 import { overlayPlace, overlayPosOf } from './float-menu-geom'
 import { Host } from '../background/IPC'
-import { actName, areaLabel, gemLabel, gemSearchStrings, pickText, questReward, stepKey, stepParts } from '../../../../core/src/campaign/guide'
-import { isPoe2Guide, guideAction, guideActive, guideBlock, guideData, guideGemPlan, guideJumpAct, guideLang, guideNextStop, guideOffRoute, guidePlan, guidePlanStage, guideStageBanner, loadGuideData } from './guide-state'
+import { actName, areaLabel, filterReward, gemLabel, gemSearchStrings, pickText, questReward, stepKey, stepParts } from '../../../../core/src/campaign/guide'
+import { isPoe2Guide, guideAction, guideActive, guideBlock, guideData, guideGemPlan, guideJumpAct, guideLang, guideNextStop, guideOffRoute, guidePlan, guidePlanStage, guideStageBanner, guideSteps, loadGuideData, campaignMaps, loadCampaignMaps } from './guide-state'
+import { fitView, pinOfArea, pinOrder } from '../../../../core/src/campaign/map'
+import ActMap from './ActMap.vue'
 import { stageDiff } from '../../../../core/src/campaign/plan'
 
 const props = defineProps<{ interactive: boolean }>()
@@ -123,12 +129,35 @@ const offRoute = computed(() => {
   return g && a ? areaLabel(g, a, lang.value) : ''
 })
 
+// 迷你地圖:PoE1 + 設定開著;以目前區域為中心,下一站在同一章就一起框進來
+watch(() => active.value && !poe2.value && config.campaignGuide.miniMap, (on) => { if (on) void loadCampaignMaps() }, { immediate: true })
+const mini = computed(() => {
+  const m = campaignMaps.value
+  if (!m || poe2.value || !config.campaignGuide.miniMap) return null
+  const a = act.value
+  const map = m.acts[a]
+  const cur = pinOfArea(map, block.value[0]?.step.area)
+  if (!map || !cur) return null
+  const n = guideNextStop.value
+  const next = n && n.act === a ? pinOfArea(map, n.area) : null
+  const pts = next && next !== cur ? [cur, next] : [cur]
+  return {
+    map,
+    panel: m.panel,
+    view: fitView(pts, m.panel, { aspect: 2, minW: 240, pad: 34 }),
+    order: pinOrder(map, guideSteps.value, a),
+    cur: cur.id,
+    next: next && next !== cur ? next.id : null
+  }
+})
+
 const rows = computed(() => {
   const g = guideData.value
   if (!g) return []
   const c = config.campaignGuide
   return block.value.map(s => {
-    const reward = c.rewards && s.step.q ? questReward(g, s.step.q, c.cls, lang.value) : null
+    const hasItems = !!(s.step.q && g.quests[s.step.q.id]?.offers)
+    const reward = c.rewards && s.step.q ? filterReward(questReward(g, s.step.q, c.cls, lang.value), c.rewardKinds, hasItems) : null
     const plan = guideGemPlan.value?.steps.get(stepKey(s))
     const gems = plan && {
       take: plan.take.map(k => gemLabel(g, k, lang.value)),
@@ -144,7 +173,7 @@ const rows = computed(() => {
       move: s.step.t.startsWith('➞') || s.step.t === '{waypoint}' || s.step.t === '{logout}',
       warn: s.step.warn === true,
       reward,
-      hasItems: !!(s.step.q && g.quests[s.step.q.id]?.offers),
+      hasItems,
       gems,
       sub: c.dirHints ? s.step.sub : s.step.sub?.filter(h => !h.dir)
     }
@@ -331,6 +360,7 @@ onUnmounted(() => {
 .gd-text .k-passive { color: #ffd76e; }
 .gd-text .k-spirit { color: #f39cff; }
 .gd-text .k-gem { color: #4fd8c8; }
+.gd-mini { margin-top: 0.35em; font-size: 0.82em; }
 .gd-next { margin-top: 0.3em; color: #ffb36b; font-size: 0.95em; }
 .gd.mono .gd-text, .gd.mono .gd-text span, .gd.mono .gd-next { color: inherit; }
 .gd-reward { display: flex; flex-wrap: wrap; gap: 0.25em; margin: 0.15em 0 0 0.6em; font-size: 0.88em; }

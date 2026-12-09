@@ -18,6 +18,12 @@
       "commit": "d6951db0ca9463e42074e1e05e9ffde3d42d1604",
       "generatedAt": "2026-12-06T14:42:37.313Z"
     },
+    "data/poe1/campaign/maps": {
+      "repo": "PoE1 GGPK 3.30.0.6 世界面板:mappins / worldareas / acts(row 資料庫 sha256 96c1a86f938475c3b1df3ff4f62cf261a28dade9a18458ea241934f19fd7ba8b)+ Content.ggpk Art/UIImages1.txt 的 WorldPanelMapActN 底圖(4K 版,第 10 章只有一般版);scripts/sync-campaign-maps.mjs 產生。底圖著作權屬 Grinding Gear Games",
+      "path": "pob-zh-engine/tools/ggpk_zh/db/ggpk_rows_3.30.0.6.sqlite + 本機 Content.ggpk(維護者本機,不進 git)",
+      "fetchedAt": "2026-12-09T05:00:00.000Z",
+      "generatedAt": "2026-12-09T05:06:34.850Z"
+    },
     "data/poe1/item-classes": {
       "repo": "PoE1 GGPK itemclasses(Name 欄)+ clientstrings(Text 欄白名單)+ alternatequalitytypes(Description 欄)+ keywordpopups(Term 欄白名單);game_version 3.29.3;來源檔 sha256 itemclasses ae5f620c8167bf60ddeb638ffe631616d6fe199c57dea97efde2b2ebd81858d3 / clientstrings 1a00ded04f9f1ce888bceae162fc60ef2aeedb8aeeb7222b97e8990cb0ae59ec / alternatequalitytypes efd5f26dbf3b4401a41b5e92121eb9944204a63e42da93d6d974a69130ce32f5 / keywordpopups 417507ab455ddda0ba6d5284a537f081d4c2e161212c6ce77ba88d57eb881555",
       "path": "pob-zh-engine/tools/ggpk_zh/out/poe1/tables/{itemclasses,clientstrings,alternatequalitytypes,keywordpopups}.json(維護者本機 GGPK 抽取,不進 git;scripts/sync-poe1-item-classes.mjs 產生)",
@@ -117,6 +123,50 @@
     "data/poe1/campaign/guide.json": {
       "sha256": "e60816ec29e3f14313c4e2dfe14ee83620f65317f60dbb4f913956f2e31e22f1",
       "bytes": 367730
+    },
+    "data/poe1/campaign/maps/act1.webp": {
+      "sha256": "c6ec89f5eafcddd591983e1d60964897b84fb1717d3ac45ed3269a3ef99051dc",
+      "bytes": 248200
+    },
+    "data/poe1/campaign/maps/act10.webp": {
+      "sha256": "9989ff20abeef48962fdd401d4f2b87a2dcf31d1d729e03ed754d2c75f8352f3",
+      "bytes": 161156
+    },
+    "data/poe1/campaign/maps/act2.webp": {
+      "sha256": "aaadbde8cdfbce74a63cd8d1c66f38c8d5f01ba3f0bd6c8f3e96fe6516762784",
+      "bytes": 226910
+    },
+    "data/poe1/campaign/maps/act3.webp": {
+      "sha256": "2351d4494936df0a4c347a35cc6917af6d3de778c0ca7f661f0ce71eb212fa59",
+      "bytes": 335014
+    },
+    "data/poe1/campaign/maps/act4.webp": {
+      "sha256": "e566467362e4177d53dbf9e96cff9cde0e74790019b404474e5c74b7162bdf23",
+      "bytes": 330966
+    },
+    "data/poe1/campaign/maps/act5.webp": {
+      "sha256": "892b5634a1f4a66ce63f4ede29122e3a4e815cc51e32ac714bf6997e820f8567",
+      "bytes": 278948
+    },
+    "data/poe1/campaign/maps/act6.webp": {
+      "sha256": "c3d6153a5eef96c8902b654b24f7d455eefb533fa58aff0b8dd81d014a04dd4b",
+      "bytes": 216656
+    },
+    "data/poe1/campaign/maps/act7.webp": {
+      "sha256": "9bb7a755becc7ffd3386385da6460f91bd3fa3d809584a9c7f309d179c79aa7c",
+      "bytes": 153816
+    },
+    "data/poe1/campaign/maps/act8.webp": {
+      "sha256": "90f3ff2bf4a8945aa46f1321c9fd95a70cd38ea7ad71b04f0cd0aeb5cfd81f30",
+      "bytes": 332812
+    },
+    "data/poe1/campaign/maps/act9.webp": {
+      "sha256": "f78b75b552bd6983f799c3ba98a253eeb086e97fb1b86b0a8acd2d029eb4462d",
+      "bytes": 259316
+    },
+    "data/poe1/campaign/maps/pins.json": {
+      "sha256": "da7153d67af23abcdd16d544e6bc5df94acd508b41e1b28262ae004d0dd50af9",
+      "bytes": 17602
     },
     "data/poe1/cmn-Hant/app_i18n.json": {
       "sha256": "f3034ab64145923206f5fb03b167c56ba8d4884bba3a093822c098e45e38f1db",

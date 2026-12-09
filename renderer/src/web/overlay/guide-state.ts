@@ -15,6 +15,7 @@ import {
 } from '../../../../core/src/campaign/guide'
 import type { CampaignGuideConfig } from './guide-config'
 import { allPlanGems, currentStage, nextStage, type LevelingPlan } from '../../../../core/src/campaign/plan'
+import type { CampaignMaps } from '../../../../core/src/campaign/map'
 
 export const guideData = shallowRef<GuideData | null>(null)
 type GuideGame = 'poe1' | 'poe2'
@@ -52,6 +53,29 @@ export function loadGuideData (): Promise<GuideData | null> {
   })()
   loading = p
   return p
+}
+
+/** 章節地圖(2026-12-09;只有 PoE1:data/poe1/campaign/maps/pins.json + actN.webp) */
+export const campaignMaps = shallowRef<CampaignMaps | null>(null)
+let mapsLoading: Promise<CampaignMaps | null> | null = null
+export function loadCampaignMaps (): Promise<CampaignMaps | null> {
+  if (campaignMaps.value) return Promise.resolve(campaignMaps.value)
+  if (mapsLoading) return mapsLoading
+  mapsLoading = (async () => {
+    try {
+      const res = await fetch('./data/poe1/campaign/maps/pins.json')
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      campaignMaps.value = await res.json() as CampaignMaps
+      return campaignMaps.value
+    } catch (e) {
+      console.error('[guide] 章節地圖載入失敗', e)
+      return null
+    } finally { mapsLoading = null }
+  })()
+  return mapsLoading
+}
+export function mapImageUrl (img: string): string {
+  return `./data/poe1/campaign/maps/${img}`
 }
 
 /** 目前遊戲的進度(PoE1 `step`、PoE2 `poe2Step`) */
