@@ -46,8 +46,11 @@ export const NINJA_CATEGORIES: Record<NinjaGame, NinjaCategories> = {
   poe1: {
     // Scarab 2026-11-08 移除(3.30 拿掉聖甲蟲);Thread 2026-11-18 加入(3.30 綢帶,倉庫碎片頁「綢帶」子頁)
     exchange: ['Currency', 'Fragment', 'Oil', 'Essence', 'Fossil', 'Resonator', 'DeliriumOrb',
-      'Tattoo', 'Omen', 'Runegraft', 'DivinationCard', 'Thread'],
-    item: ['SkillGem', 'Map', 'UniqueMap', 'UniqueWeapon', 'UniqueArmour', 'UniqueAccessory', 'UniqueJewel', 'UniqueFlask']
+      'Tattoo', 'Omen', 'Runegraft', 'DivinationCard', 'Thread',
+      // 王戰收益(2026-12-09,移植 PobTools):門票與掉落的星盤、餘燼
+      'Astrolabe', 'AllflameEmber'],
+    // Invitation(王戰門票:邀請)以 `currency|名稱` 為鍵,同 PobTools `warehouse_ninja.cpp`
+    item: ['SkillGem', 'Map', 'UniqueMap', 'UniqueWeapon', 'UniqueArmour', 'UniqueAccessory', 'UniqueJewel', 'UniqueFlask', 'Invitation']
   },
   poe2: {
     exchange: ['Currency', 'Fragments', 'Abyss', 'UncutGems', 'LineageSupportGems', 'Essences', 'SoulCores',
@@ -240,6 +243,8 @@ export function parseItemOverview (doc: unknown, type: string): ParsedOverview {
       const tier = Math.trunc(num(l, 'mapTier', 0))
       if (tier <= 0) continue
       key = mapKey(name, tier)
+    } else if (type === 'Invitation') {
+      key = currencyKey(name) // 沒有 baseType:照碎片以名稱計價(PobTools 同規則)
     } else if (type === 'UniqueMap') {
       key = uniqueKey(name, str(l, 'baseType'), 0)
     } else {

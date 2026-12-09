@@ -1301,6 +1301,9 @@ if (!skipStartup) app.whenReady().then(() => {
   // 原子寫入同 regex_state(.tmp → rename,依序排隊;失敗時刪掉 .tmp)。
   const DUST_UI_PATH = () => path.join(app.getPath('userData'), 'dust_ui.json')
   let dustSaveChain: Promise<void> = Promise.resolve()
+  // 王戰收益(2026-12-09,移植 PobTools):手動價格 / 機率 / 擊殺時間 / 排序
+  const BOSS_UI_PATH = () => path.join(app.getPath('userData'), 'boss_profit_ui.json')
+  let bossSaveChain: Promise<void> = Promise.resolve()
   // poe.ninja 價格表快取(core/src/ninja/cache.ts 的快照 JSON):userData/cache/ninja/<game>_<league>.json。
   // 原子寫入(每次寫各自的 .tmp 再 rename,依序排隊);啟動時清掉 30 天以上沒動過的檔(同 PobTools PruneNinjaCache)。
   const NINJA_DIR = () => path.join(app.getPath('userData'), 'cache', 'ninja')
@@ -1824,6 +1827,33 @@ if (!skipStartup) app.whenReady().then(() => {
         }
         const next = dustSaveChain.then(run, run)
         dustSaveChain = next.catch(() => {})
+        return next
+      }
+    },
+    'boss-profit-ui-load': {
+      kind: 'invoke',
+      fn: async () => {
+        try { return await fs.readFile(BOSS_UI_PATH(), 'utf8') } catch { return null }
+      }
+    },
+    'boss-profit-ui-save': {
+      kind: 'invoke',
+      fn: (_ctx, contents: string) => {
+        const run = async () => {
+          if (typeof contents !== 'string') throw new Error('boss-profit-ui-save: contents 不是字串')
+          const file = BOSS_UI_PATH()
+          const tmp = file + '.tmp'
+          await fs.mkdir(path.dirname(file), { recursive: true })
+          try {
+            await fs.writeFile(tmp, contents, 'utf8')
+            await fs.rename(tmp, file)
+          } catch (e) {
+            await fs.rm(tmp, { force: true })
+            throw e
+          }
+        }
+        const next = bossSaveChain.then(run, run)
+        bossSaveChain = next.catch(() => {})
         return next
       }
     },

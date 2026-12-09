@@ -12,6 +12,12 @@
       "generatedAt": "2026-12-09T02:59:45.476Z",
       "fetchedAt": "2026-12-09T02:57:52.252Z"
     },
+    "data/poe1/boss": {
+      "repo": "PobTools(Pob2)pob-zh-engine/host/data/boss_drops_poe1.json + boss_items_zh.json(掉率 poewiki 社群統計 CC BY-NC-SA 3.0,2026-11-20 核對;王戰收益移植)",
+      "path": "pob-zh-engine/host/data/{boss_drops_poe1,boss_items_zh}.json",
+      "commit": "6d2d082426a057addb8dd271db19bf21d2a957c8",
+      "generatedAt": "2026-12-09T09:39:16.811Z"
+    },
     "data/poe1/campaign": {
       "repo": "HeartofPhos/exile-leveling common/data/routes(MIT,步驟順序)+ PoE1 GGPK 3.30.0.6 row 資料庫(名稱與獎勵,sha256 96c1a86f938475c3b1df3ff4f62cf261a28dade9a18458ea241934f19fd7ba8b);scripts/sync-campaign-guide.mjs 產生",
       "path": "https://github.com/HeartofPhos/exile-leveling/tree/d6951db0ca9463e42074e1e05e9ffde3d42d1604/common/data/routes",
@@ -113,6 +119,14 @@
     "data/dust/poe-dust.json": {
       "sha256": "740a67f60e454e94f82dde34ddb94a54b4423113e8aa5806c7f432ef507c558f",
       "bytes": 143495
+    },
+    "data/poe1/boss/boss_drops_poe1.json": {
+      "sha256": "4cbb114f2b92c0d4066cfe6ec58e1d3634eff5556614e23f5ab553379793a108",
+      "bytes": 91931
+    },
+    "data/poe1/boss/boss_items_zh.json": {
+      "sha256": "7511e75fbf7ab6dfe0ad8204a062a2f11d5955fba65428f9efe1c3d2f750efea",
+      "bytes": 972
     },
     "data/poe1/campaign/guide.json": {
       "sha256": "e60816ec29e3f14313c4e2dfe14ee83620f65317f60dbb4f913956f2e31e22f1",

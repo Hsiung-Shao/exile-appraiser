@@ -43,6 +43,8 @@ export const HOST_METHOD_CHANNELS: Readonly<Record<string, string>> = {
   regexStateSave: 'regex-state-save',
   dustUiLoad: 'dust-ui-load',
   dustUiSave: 'dust-ui-save',
+  bossProfitUiLoad: 'boss-profit-ui-load',
+  bossProfitUiSave: 'boss-profit-ui-save',
   ninjaCacheLoad: 'ninja-cache-load',
   ninjaCacheSave: 'ninja-cache-save',
   updateHostConfig: 'host-config',
@@ -243,7 +245,7 @@ export function bootScript (opts: { prefix: string, version: string, methodChann
   return `(function(){var C=${json};
 var cid=(Math.random().toString(36).slice(2)+Date.now().toString(36)).replace(/[^a-z0-9]/g,'').slice(0,40);
 var seq=0,pending={},subs={},es=null,lostT=null,lost=false,autoOpened=false;
-var TABS=['general','game','hotkeys','startup','price-check','stash','chat','recognition','timer','guide','regex','dust','track','log','about','stash-chat'];
+var TABS=['general','game','hotkeys','startup','price-check','stash','chat','recognition','timer','guide','regex','dust','boss','track','log','about','stash-chat'];
 var m=/(?:^|[#&])tab=([a-z-]+)/.exec(location.hash||'');var tab=m&&TABS.indexOf(m[1])>=0?m[1]:'general';
 function emit(n,d){var a=subs[n];if(!a)return;a.slice().forEach(function(cb){try{cb(d)}catch(e){console.error(e)}})}
 function banner(on){try{var id='host-preview-lost',el=document.getElementById(id);

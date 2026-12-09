@@ -21,6 +21,7 @@ import { perfHooks } from '../perf/renderer-perf'
 const LS_KEY = 'exile-appraiser.config'
 const LS_REGEX_KEY = 'exile-appraiser.regex_state'
 const LS_DUST_KEY = 'exile-appraiser.dust_ui'
+const LS_BOSS_KEY = 'exile-appraiser.boss_profit_ui'
 
 class HostTransport {
   get isElectron (): boolean { return window.host != null }
@@ -96,6 +97,17 @@ class HostTransport {
   async dustUiSave (contents: string): Promise<void> {
     if (window.host?.dustUiSave) return window.host.dustUiSave(contents)
     try { localStorage.setItem(LS_DUST_KEY, contents) } catch {}
+  }
+
+  // ---- 王戰收益面板記憶(main 寫 userData/boss_profit_ui.json;純瀏覽器用 localStorage) ----
+  async bossProfitUiLoad (): Promise<string | null> {
+    if (window.host?.bossProfitUiLoad) return window.host.bossProfitUiLoad()
+    try { return localStorage.getItem(LS_BOSS_KEY) } catch { return null }
+  }
+
+  async bossProfitUiSave (contents: string): Promise<void> {
+    if (window.host?.bossProfitUiSave) return window.host.bossProfitUiSave(contents)
+    try { localStorage.setItem(LS_BOSS_KEY, contents) } catch {}
   }
 
   // ---- poe.ninja 價格表快取(main 寫 userData/cache/ninja/<game>_<league>.json;純瀏覽器只存在記憶體) ----
