@@ -55,10 +55,10 @@
       "fetchedAt": "2026-11-27T09:55:05.278Z"
     },
     "data/poe2/campaign": {
-      "repo": "scripts/poe2-campaign/route.txt(使用者提供的繁中攻略,sha256 6f2e5803c211aac70b6d61091d685e5406d96e8cf9d6bc15f798080f5e2cf95d)+ area-levels.tsv(使用者提供的建議等級,sha256 9f343bacd3a75f8d0bd45a4b33ae5989b0b0121eca3a8b950fc2688400d950ad)+ PoE2 GGPK worldareas / baseitemtypes / characters 0.5.5.10(worldareas sha256 c7b40d4e0aa7a7e20e66c4d768e546bd0e0f90a713758b99de37ad470d9e5b13)+ PoB2 Data/Gems.lua(sha256 9c748de5622b2e52d90f15b13277d7d5440a69b673dd57042ead49c23072765a);scripts/sync-campaign-guide-poe2.mjs 產生",
+      "repo": "scripts/poe2-campaign/route.txt(使用者提供的繁中攻略,sha256 6f2e5803c211aac70b6d61091d685e5406d96e8cf9d6bc15f798080f5e2cf95d)+ area-levels.tsv(使用者提供的建議等級,sha256 9f343bacd3a75f8d0bd45a4b33ae5989b0b0121eca3a8b950fc2688400d950ad)+ PoE2 GGPK worldareas / baseitemtypes / characters 0.5.5.10(worldareas sha256 c7b40d4e0aa7a7e20e66c4d768e546bd0e0f90a713758b99de37ad470d9e5b13)+ GGPK mappins(cache datc64,mappins 英 / 繁 sha256 c8925ee77cc2f7b71331a746209489780f45371f04122335fadc114eeb271184)+ PoB2 Data/Gems.lua(sha256 9c748de5622b2e52d90f15b13277d7d5440a69b673dd57042ead49c23072765a);scripts/sync-campaign-guide-poe2.mjs 產生",
       "path": "tools-local/ggpk-engine/tools/ggpk2_zh/out/poe2/tables/worldareas.json(維護者本機 GGPK 抽取,不進 git)",
       "fetchedAt": "2026-12-01T18:57:51+00:00",
-      "generatedAt": "2026-12-10T17:07:56.793Z"
+      "generatedAt": "2026-12-10T17:34:10.633Z"
     },
     "data/poe2/desecration": {
       "repo": "PoB2 0.23.1 Data/*.lua + stats.ndjson",
@@ -253,8 +253,8 @@
       "bytes": 2661623
     },
     "data/poe2/campaign/guide.json": {
-      "sha256": "299de9bec28667a82810b3484bd795ea9b8001da20a6d12ee32884eaeabe39d7",
-      "bytes": 130229
+      "sha256": "28242c9b80ff2f851d59254b2abb1776a6ed3ba27cd8fd1bfe4ebc4eb5020899",
+      "bytes": 149407
     },
     "data/poe2/cmn-Hant/app_i18n.json": {
       "sha256": "9890337a29c7fb9d92fa235f1cb09b26b1e9c00a4e7786531e591bd68042b6d0",

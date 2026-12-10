@@ -462,3 +462,66 @@ describe('PoE2 路線(真資料 data/poe2/campaign/guide.json)', () => {
     }
   })
 })
+
+describe('地名懸停小視窗(2026-12-11,1 / 2 代)', () => {
+  const poe1 = JSON.parse(read('data/poe1/campaign/guide.json')) as GuideData
+  const poe2 = JSON.parse(read('data/poe2/campaign/guide.json')) as GuideData
+  it('H1 PoE2 區域資訊(GGPK mappins):路線上的區域都有;皆伐有傳送點 + 貝伊拉 + 說明;頭目只取沒打的那列', async () => {
+    const { areaInfoOf } = await import('../../core/src/campaign/guide')
+    const route = new Set(poe2.acts.flatMap(a => a.steps.map(s => s.area)))
+    expect([...route].filter(a => !areaInfoOf(poe2, a))).toEqual([])
+    const c = areaInfoOf(poe2, 'G1_2')!
+    expect(c.wp).toBe(true)
+    expect(c.bosses).toEqual([{ en: 'Beira of the Rotten Pack', zh: '腐敗獸群．貝伊拉' }])
+    expect(c.flavour?.zh).toMatch(/[㐀-鿿]/)
+    expect(areaInfoOf(poe2, 'G1_1')?.wp).toBeUndefined()
+    expect(areaInfoOf(poe2, 'G1_8')?.bosses?.map(b => b.en)).toEqual(['Draven, the Eternal Praetor'])
+    expect(areaInfoOf(poe1, '1_1_2')).toBeNull()
+  })
+  it('H2 PoE1「➞ 前往 X」的區域參數對到區域 id:同名的前後兩版取路線上接下來先到的', async () => {
+    const { areaParamId } = await import('../../core/src/campaign/guide')
+    const steps = poe1.acts.flatMap(a => a.steps.map((step, i) => ({ act: a.act, i, step })))
+    // 每個區域參數都對得到、而且名稱相同(頭目房這類不在區域表的子區域沒有 = 不加底線)
+    const known = new Set(Object.values(poe1.areas).map(a => a.en))
+    let n = 0
+    steps.forEach((s, idx) => {
+      for (const p of s.step.p.filter(p => p.k === 'area' && known.has(p.en))) {
+        const id = areaParamId(poe1, steps, idx, p)
+        expect(id, `${s.act}-${s.i} ${p.en}`).toBeTruthy()
+        expect(poe1.areas[id!].en).toBe(p.en)
+        n++
+      }
+    })
+    expect(n).toBeGreaterThan(100)
+    // 獅眼守望第 1 章與第 6 章各一個:第 6 章的步驟要對到第 6 章那個
+    const dupe = Object.keys(poe1.areas).filter(id => poe1.areas[id].en === "Lioneye's Watch")
+    expect(dupe.length).toBeGreaterThan(1)
+    const i6 = steps.findIndex(s => s.act === 6 && s.step.p.some(p => p.en === "Lioneye's Watch"))
+    if (i6 >= 0) {
+      const id = areaParamId(poe1, steps, i6, { en: "Lioneye's Watch", zh: null })!
+      expect(steps.slice(i6 + 1).some(s => s.step.area === id && s.act === 6)).toBe(true)
+    }
+  })
+  it('H3 擺放:小卡左邊放得下放左邊、否則右邊;上緣對齊地名、夾在畫面內', async () => {
+    const { peekPlace } = await import('../src/web/overlay/area-peek')
+    const view = { w: 1920, h: 1080 }
+    expect(peekPlace({ top: 300 }, { left: 1500, right: 1800 }, { w: 300, h: 200 }, view)).toEqual({ left: 1192, top: 300 })
+    expect(peekPlace({ top: 300 }, { left: 100, right: 400 }, { w: 300, h: 200 }, view)).toEqual({ left: 408, top: 300 })
+    expect(peekPlace({ top: 1000 }, { left: 1500, right: 1800 }, { w: 300, h: 200 }, view).top).toBe(872)
+    expect(peekPlace({ top: -20 }, { left: 1500, right: 1800 }, { w: 300, h: 200 }, view).top).toBe(8)
+  })
+  it('H4 接線:步驟的區域參數與下一站加底線、只在可互動時掛小視窗;PoE1 一律載入地圖;兩語字串', () => {
+    const card = read('renderer/src/web/overlay/GuideCard.vue')
+    expect(card).toMatch(/'gd-place': x\.area/)
+    expect(card).toMatch(/data-guide="next-place"/)
+    expect(card).toMatch(/<area-peek v-if="peek && interactive"/)
+    expect(card).toMatch(/watch\(\(\) => active\.value && !poe2\.value, \(on\) => \{ if \(on\) void loadCampaignMaps\(\) \}/)
+    const peek = read('renderer/src/web/overlay/AreaPeek.vue')
+    expect(peek).toMatch(/pointer-events: none/)
+    for (const f of ['cmn-Hant', 'en', 'cmn-Hans']) {
+      const j = JSON.parse(read(`renderer/src/i18n/${f}.json`)).ppz
+      expect(j.guide.peek.waypoint, f).toBeTruthy()
+      expect(j.guide.peek.boss, f).toBeTruthy()
+    }
+  })
+})

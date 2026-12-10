@@ -6,6 +6,7 @@
   - 位置 `campaignGuide.pos`(overlay 比例;放開才寫);null = 畫面右上。顯示中寫 `overlayLayers.guide`(30.4 閒置隱藏)、回報 OCR 遮罩(來源 guide)。
   - 2026-12-11:懸浮選單開著時右下角有縮放把手(overlay-scale.ts;拖曳 = 改 `fontSize`,整張小卡用 em 排版所以等比例縮放;雙擊回預設)。
     PoE2 有區域等級資料(第 1–4 章)時,標題下一行顯示區域等級 / 建議等級(角色等級低於建議 / 最低時變色),下一站也帶建議等級。
+  - 2026-12-11:「➞ 前往 X」的區域名與下一站加底線,懸浮選單開著時滑上去顯示區域小視窗(AreaPeek.vue;1 / 2 代都有)。
   - 不送任何輸入。
 -->
 <template>
@@ -20,7 +21,8 @@
     <div v-if="offRoute" class="gd-off" data-guide="off-route">{{ t('ppz.guide.off_route', { area: offRoute }) }}</div>
     <ol class="gd-steps">
       <li v-for="s in rows" :key="`${s.act}-${s.i}`" class="gd-step" :data-step="`${s.act}-${s.i}`">
-        <div class="gd-text" :class="{ move: s.move, warn: s.warn }" :data-warn="s.warn ? '' : undefined"><span v-if="s.warn" class="gd-warn-icon" aria-hidden="true">⚠ </span><span v-for="(x, n) in s.parts" :key="n" :class="x.k ? `k-${x.k}` : undefined" :data-kind="x.k">{{ x.k === 'waypoint' ? `【${x.text}】` : x.text }}</span></div>
+        <div class="gd-text" :class="{ move: s.move, warn: s.warn }" :data-warn="s.warn ? '' : undefined"><span v-if="s.warn" class="gd-warn-icon" aria-hidden="true">⚠ </span><span v-for="(x, n) in s.parts" :key="n" :class="[x.k ? `k-${x.k}` : undefined, { 'gd-place': x.area }]" :data-kind="x.k" :data-area="x.area"
+          @mouseenter="x.area && peekAt(x.area, $event)" @mouseleave="x.area && peekOff()">{{ x.k === 'waypoint' ? `【${x.text}】` : x.text }}</span></div>
         <div v-if="s.reward" class="gd-reward" data-guide="reward">
           <span v-if="s.reward.skill" class="gd-pill gold">{{ t('ppz.guide.skill_points', { n: s.reward.skill }) }}</span>
           <span v-if="s.reward.respec" class="gd-pill">{{ t('ppz.guide.respec_points', { n: s.reward.respec }) }}</span>
@@ -70,7 +72,9 @@
       <act-map :map="mini.map" :panel="mini.panel" :view="mini.view" :lang="lang" :order="mini.order" :current="mini.cur" :next="mini.next" labels="marked" />
     </div>
     <div v-if="nextChange" class="gd-next-change" data-guide="plan-next">{{ t('ppz.guide.plan.next_change', { where: nextChange }) }}</div>
-    <div v-if="nextName" class="gd-next" data-guide="next-stop">{{ t('ppz.guide.next_stop', { area: nextName }) }}</div>
+    <div v-if="nextName" class="gd-next" data-guide="next-stop">{{ nextLine[0] }}<span class="gd-place" data-guide="next-place" :data-area="guideNextStop?.area"
+      @mouseenter="guideNextStop && peekAt(guideNextStop.area, $event)" @mouseleave="peekOff()">{{ nextRec ? nextName.slice(0, -nextRec.length) : nextName }}</span>{{ nextRec }}{{ nextLine[1] }}</div>
+    <area-peek v-if="peek && interactive" :area="peek.area" :lang="lang" :anchor="peek.anchor" :card="peek.card" />
     <div v-if="!poe2" class="gd-foot">
       <span data-guide="class">{{ classLine }}</span>
     </div>
@@ -97,12 +101,13 @@ import { AppConfig } from '../Config'
 import { overlayLayers } from './overlay-content'
 import { overlayPlace, overlayPosOf } from './float-menu-geom'
 import { Host } from '../background/IPC'
-import { actName, areaLabel, areaLevel, filterReward, gemLabel, gemSearchStrings, levelTone, pickText, questReward, stepKey, stepParts } from '../../../../core/src/campaign/guide'
+import { actName, areaLabel, areaLevel, areaParamId, filterReward, gemLabel, gemSearchStrings, levelTone, pickText, questReward, stepKey, stepParts } from '../../../../core/src/campaign/guide'
 import { GUIDE_FONT_DEFAULT, GUIDE_FONT_MAX, GUIDE_FONT_MIN } from './guide-config'
 import { useScaleHandle } from './overlay-scale'
 import { isPoe2Guide, guideAction, guideActive, guideBlock, guideData, guideGemPlan, guideJumpAct, guideLang, guideNextStop, guideOffRoute, guidePlan, guidePlanStage, guideStageBanner, guideSteps, loadGuideData, campaignMaps, loadCampaignMaps } from './guide-state'
 import { fitView, pinOfArea, pinOrder } from '../../../../core/src/campaign/map'
 import ActMap from './ActMap.vue'
+import AreaPeek from './AreaPeek.vue'
 import { stageDiff } from '../../../../core/src/campaign/plan'
 
 const props = defineProps<{ interactive: boolean }>()
@@ -134,6 +139,13 @@ const nextName = computed(() => {
   const rec = lv?.rec != null ? t('ppz.guide.rec_short', { n: lv.rec }) : ''
   return (n.act !== act.value ? `${actText(n.act)} ${name}` : name) + rec
 })
+/** 下一站要加底線的只有地名(建議等級不算) */
+const nextRec = computed(() => {
+  const g = guideData.value
+  const n = guideNextStop.value
+  const lv = g && n && config.campaignGuide.areaLevel ? areaLevel(g, n.area) : null
+  return lv?.rec != null ? t('ppz.guide.rec_short', { n: lv.rec }) : ''
+})
 /** 目前區域的等級列(PoE2 第 1–4 章;沒有資料 / 關掉 = null) */
 const lvLine = computed(() => {
   const g = guideData.value
@@ -153,7 +165,8 @@ const offRoute = computed(() => {
 })
 
 // 迷你地圖:PoE1 + 設定開著;以目前區域為中心,下一站在同一章就一起框進來
-watch(() => active.value && !poe2.value && config.campaignGuide.miniMap, (on) => { if (on) void loadCampaignMaps() }, { immediate: true })
+// 地名懸停小視窗也要用(2026-12-11):PoE1 一律載入,迷你地圖關著也一樣
+watch(() => active.value && !poe2.value, (on) => { if (on) void loadCampaignMaps() }, { immediate: true })
 const mini = computed(() => {
   const m = campaignMaps.value
   if (!m || poe2.value || !config.campaignGuide.miniMap) return null
@@ -192,7 +205,7 @@ const rows = computed(() => {
     return {
       act: s.act,
       i: s.i,
-      parts: stepParts(g, s.step, lang.value),
+      parts: placeParts(g, s),
       move: s.step.t.startsWith('➞') || s.step.t === '{waypoint}' || s.step.t === '{logout}',
       warn: s.step.warn === true,
       reward,
@@ -201,6 +214,41 @@ const rows = computed(() => {
       sub: c.dirHints ? s.step.sub : s.step.sub?.filter(h => !h.dir)
     }
   })
+})
+
+/** 步驟文字切段;區域參數(PoE1「➞ 前往 X」)帶區域 id = 底線 + 懸停小視窗 */
+function placeParts (g: NonNullable<typeof guideData.value>, s: (typeof block.value)[number]) {
+  const parts: Array<{ text: string, k?: string, area?: string }> = stepParts(g, s.step, lang.value)
+  const areaParams = s.step.p.filter(p => p.k === 'area')
+  if (!areaParams.length) return parts
+  const steps = guideSteps.value
+  const idx = steps.findIndex(x => x.act === s.act && x.i === s.i)
+  for (const x of parts) {
+    if (x.k !== 'area') continue
+    const p = areaParams.find(q => pickText(q, lang.value) === x.text)
+    const id = p ? areaParamId(g, steps, idx, p) : null
+    if (id) x.area = id
+  }
+  return parts
+}
+
+// 地名懸停小視窗(2026-12-11):只有小卡可互動(懸浮選單開著)時收得到滑鼠
+const peek = shallowRef<{ area: string, anchor: { top: number, bottom: number }, card: { left: number, right: number } } | null>(null)
+function peekAt (area: string, e: MouseEvent) {
+  if (!props.interactive || dragging.value) return
+  const a = (e.currentTarget as HTMLElement).getBoundingClientRect?.()
+  const c = el.value?.getBoundingClientRect?.()
+  if (!a || !c) return
+  peek.value = { area, anchor: { top: a.top, bottom: a.bottom }, card: { left: c.left, right: c.right } }
+}
+function peekOff () { peek.value = null }
+watch(() => props.interactive, (on) => { if (!on) peek.value = null })
+watch(() => block.value[0], () => { peek.value = null })
+/** 「下一站:{area}」切成前後兩段,地名另外畫(要加底線) */
+const nextLine = computed(() => {
+  const marker = '\u0000'
+  const [a, b = ''] = t('ppz.guide.next_stop', { area: marker }).split(marker)
+  return [a, b]
 })
 
 const planView = computed(() => {
@@ -398,6 +446,9 @@ onUnmounted(() => {
 .gd-text .k-gem { color: #4fd8c8; }
 .gd-mini { margin-top: 0.35em; font-size: 0.82em; }
 .gd-next { margin-top: 0.3em; color: #ffb36b; font-size: 0.95em; }
+/* 地名(懸浮選單開著時滑上去看小視窗) */
+.gd-place { text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
+.gd.movable .gd-place { cursor: help; text-decoration-style: solid; }
 .gd.mono .gd-text, .gd.mono .gd-text span, .gd.mono .gd-next { color: inherit; }
 .gd-reward { display: flex; flex-wrap: wrap; gap: 0.25em; margin: 0.15em 0 0 0.6em; font-size: 0.88em; }
 .gd-pill { padding: 0 0.4em; border-radius: 0.3em; background: rgb(255 255 255 / 0.1); }

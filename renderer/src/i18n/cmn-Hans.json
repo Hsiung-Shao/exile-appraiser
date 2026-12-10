@@ -1334,6 +1334,7 @@
       "rec_level": "建议 Lv {n}",
       "min_level": "最低 Lv {n}",
       "rec_short": "(建议 Lv {n})",
+      "peek": { "waypoint": "有传送点", "boss": "头目" },
       "show_area_level": "显示区域等级与建议等级(目前只有 2 代第 1–4 章)"
     },
     "overlay_resize": "拖动缩放(双击还原)"

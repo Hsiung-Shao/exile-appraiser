@@ -51,6 +51,29 @@ export interface GuideData {
   actNames?: Record<string, GuideText>
   /** 2026-12-11 PoE2:區域等級 / 最低等級 / 建議等級(使用者提供的試算表,第 1–4 章);沒有 = 不顯示 */
   areaLevels?: Record<string, AreaLevel>
+  /** 2026-12-11 PoE2:區域資訊(GGPK mappins / worldareas:傳送點 / 頭目 / 世界地圖說明);小卡地名懸停小視窗用 */
+  areaInfo?: Record<string, AreaInfo>
+}
+
+/** 區域資訊(小卡地名懸停小視窗) */
+export interface AreaInfo { wp?: true, bosses?: GuideText[], flavour?: GuideText }
+
+/** 區域資訊(同名劇情前後版本經 `areaAlias` 也找得到);沒有 = null */
+export function areaInfoOf (g: GuideData | null | undefined, area: string): AreaInfo | null {
+  if (!g?.areaInfo) return null
+  return g.areaInfo[area] ?? g.areaInfo[g.areaAlias?.[area] ?? ''] ?? null
+}
+
+/**
+ * 步驟文字裡的區域參數(`k: 'area'`,只有名稱)→ 區域 id。同名的區域不只一個(劇情前後兩版)時,
+ * 取路線上這一步之後最先到達的那個,往後找不到再往前找;都不在路線上 = 第一個同名的。找不到 = null。
+ */
+export function areaParamId (g: GuideData, steps: FlatStep[], idx: number, p: GuideText): string | null {
+  const ids = Object.keys(g.areas).filter(id => g.areas[id].en === p.en)
+  if (ids.length <= 1) return ids[0] ?? null
+  for (let j = idx + 1; j < steps.length; j++) if (ids.includes(steps[j].step.area)) return steps[j].step.area
+  for (let j = Math.min(idx, steps.length - 1); j >= 0; j--) if (ids.includes(steps[j].step.area)) return steps[j].step.area
+  return ids[0]
 }
 
 export interface AreaLevel { lv: number, min?: number, rec?: number }
