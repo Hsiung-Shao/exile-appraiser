@@ -34,3 +34,20 @@ describe('PoE2 繁中介面字串(#96)', () => {
     expect(all).not.toMatch(/詞墜|法器2/)
   })
 })
+
+// 簡中(renderer/src/i18n/cmn-Hans.poe2.json,大陸用詞、遊戲名詞沿用台服譯名)要跟著繁中改
+describe('PoE2 簡中介面字串跟著 #96', () => {
+  const hans = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../renderer/src/i18n/cmn-Hans.poe2.json'), 'utf8'))
+  it('同一組鍵', () => {
+    expect(hans.filters.tag_implicit).toBe('固定')
+    expect(hans.item_category.weapon_staff).toBe('长杖')
+    expect(hans.item.aps).toBe('每秒攻击次数：{0}')
+    expect(hans.item_category.armour_focus).toBe('法器')
+    expect(hans.item.mod_explicit).toBe('随机词缀')
+    expect(hans.item.mod_tier).toBe('阶级：{0}')
+    expect(hans.filters.tier).toBe('阶级 {0}')
+    expect(hans.filters.tag_crafted).toBe('工艺')
+    expect(hans.filters.preset_base_item).toBe('底材')
+    expect(hans.trade_result.bulk).toBe('大宗')
+  })
+})
