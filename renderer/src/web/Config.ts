@@ -27,7 +27,7 @@ import { RELATED_SCALE_DEFAULT, normRelatedItemsScale } from './related-items-sc
 import { normFloatMenuPos, normOverlayPos, type FloatMenuPos, type OverlayPos } from './overlay/float-menu-geom'
 import { defaultGuideConfig, normGuideConfig, type CampaignGuideConfig } from './overlay/guide-config'
 import { defaultPriceTrack, normPriceTrack, type PriceTrackConfig } from './overlay/price-track'
-import { TIMER_DISPLAYS, TIMER_MODES, clampInt, normTimerSound, type TimerDisplay, type TimerMode, type TimerSound } from './overlay/timer-display'
+import { TIMER_DISPLAYS, TIMER_MODES, TIMER_SCALE_DEFAULT, TIMER_SCALE_MAX, TIMER_SCALE_MIN, clampInt, normTimerSound, type TimerDisplay, type TimerMode, type TimerSound } from './overlay/timer-display'
 import { migratePoe1TownPreset, normRoute, presetRoute, type Route } from '../../../core/src/speedrun/routes'
 import { defaultListingLayout, normListingLayout } from './price-panel/listing-layout'
 import { DEFAULT_SHOW_MECHANISM, normShowMechanism } from './price-panel/mechanism-visibility'
@@ -205,6 +205,8 @@ export interface Config {
   timerDisplay: TimerDisplay
   /** 計時器位置(overlay 內左上角比例 0–1;懸浮選單開著時拖曳、放開才寫)。null = 畫面上方中間 */
   timerPos: OverlayPos | null
+  /** 2026-12-11 計時器大小(百分比 TIMER_SCALE_MIN–MAX,預設 100;懸浮選單開著時拖右下角把手,或設定 › 計時器) */
+  timerScale: number
   /** 2026-11-10 speedrun 計時器:暫停 / 撤銷分段 / 跳過分段熱鍵(預設空) */
   hotkeyTimerPause: string
   hotkeyTimerUndo: string
@@ -447,6 +449,7 @@ function createConfig (): Config {
     hotkeyTimerReset: '',
     timerDisplay: 'active' as TimerDisplay,
     timerPos: null as OverlayPos | null,
+    timerScale: TIMER_SCALE_DEFAULT,
     hotkeyTimerPause: '',
     hotkeyTimerUndo: '',
     hotkeyTimerSkip: '',
@@ -549,6 +552,7 @@ function serialize (): string {
     hotkeyTimerReset: config.hotkeyTimerReset,
     timerDisplay: config.timerDisplay,
     timerPos: config.timerPos,
+    timerScale: config.timerScale,
     hotkeyTimerPause: config.hotkeyTimerPause,
     hotkeyTimerUndo: config.hotkeyTimerUndo,
     hotkeyTimerSkip: config.hotkeyTimerSkip,
@@ -707,6 +711,7 @@ function applyLoaded (raw: string) {
   config.hotkeyTimerReset = typeof loaded.hotkeyTimerReset === 'string' ? loaded.hotkeyTimerReset : fresh.hotkeyTimerReset
   config.timerDisplay = TIMER_DISPLAYS.includes(loaded.timerDisplay as TimerDisplay) ? loaded.timerDisplay as TimerDisplay : fresh.timerDisplay
   config.timerPos = normOverlayPos(loaded.timerPos)
+  config.timerScale = clampInt(loaded.timerScale, TIMER_SCALE_MIN, TIMER_SCALE_MAX, TIMER_SCALE_DEFAULT)
   // 2026-11-10 speedrun(舊設定檔沒有 → 內建路線;壞值見 normRoute)
   config.hotkeyTimerPause = typeof loaded.hotkeyTimerPause === 'string' ? loaded.hotkeyTimerPause : fresh.hotkeyTimerPause
   config.hotkeyTimerUndo = typeof loaded.hotkeyTimerUndo === 'string' ? loaded.hotkeyTimerUndo : fresh.hotkeyTimerUndo

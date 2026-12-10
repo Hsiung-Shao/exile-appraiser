@@ -8,6 +8,12 @@ export function timerVisible (display: TimerDisplay, running: boolean, elapsedMs
 }
 
 /** 2026-11-28 計時器模式:speedrun(分段)/ stopwatch 一般計時器(碼表)/ countdown 倒數計時 */
+/** 2026-12-11 計時器大小(百分比):懸浮選單開著時拖右下角把手 / 設定 › 計時器 */
+export const TIMER_SCALE_MIN = 50
+export const TIMER_SCALE_MAX = 300
+export const TIMER_SCALE_DEFAULT = 100
+export const TIMER_SCALE_STEP = 5
+
 export type TimerMode = 'speedrun' | 'stopwatch' | 'countdown'
 export const TIMER_MODES: readonly TimerMode[] = ['speedrun', 'stopwatch', 'countdown']
 

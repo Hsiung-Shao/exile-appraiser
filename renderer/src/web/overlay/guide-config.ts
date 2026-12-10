@@ -29,6 +29,12 @@ export interface CampaignGuideConfig {
   plans: LevelingPlan[]
   /** 使用中的計畫索引;-1 = 不用 */
   activePlan: number
+  /** 2026-12-11 PoE2 的流派計畫(寶石 key 與 PoE1 不同,分開存);最多 20 份 */
+  poe2Plans: LevelingPlan[]
+  /** PoE2 使用中的計畫索引;-1 = 不用 */
+  poe2ActivePlan: number
+  /** 2026-12-11 小卡顯示區域等級 / 建議等級(資料有才顯示;目前只有 PoE2 第 1–4 章) */
+  areaLevel: boolean
   /** 小卡顯示目前階段的技能配置(關 = 只在換技能時顯示) */
   planShowCurrent: boolean
   /** 角色等級(Client.txt 升級訊息;新角色回 1) */
@@ -58,7 +64,7 @@ export const GUIDE_FONT_DEFAULT = 16
 export const GUIDE_BANDITS: readonly Bandit[] = ['kill', 'alira', 'kraityn', 'oak']
 
 export function defaultGuideConfig (): CampaignGuideConfig {
-  return { enabled: false, leagueStart: true, bandit: 'kill', library: false, hints: true, rewards: true, colored: true, nextStop: true, dirHints: true, plans: [], activePlan: -1, planShowCurrent: true, charLevel: null, planSeen: null, fontSize: GUIDE_FONT_DEFAULT, pos: null, step: null, poe2Step: null, cls: null, clsAuto: true, charName: null }
+  return { enabled: false, leagueStart: true, bandit: 'kill', library: false, hints: true, rewards: true, colored: true, nextStop: true, dirHints: true, plans: [], activePlan: -1, poe2Plans: [], poe2ActivePlan: -1, areaLevel: true, planShowCurrent: true, charLevel: null, planSeen: null, fontSize: GUIDE_FONT_DEFAULT, pos: null, step: null, poe2Step: null, cls: null, clsAuto: true, charName: null }
 }
 
 function normStep (v: unknown): StepRef | null {
@@ -87,6 +93,9 @@ export function normGuideConfig (v: unknown): CampaignGuideConfig {
     dirHints: bool('dirHints', d.dirHints),
     plans: (Array.isArray(o.plans) ? o.plans : []).slice(0, PLAN_LIMITS.plans).map(normPlan).filter((x): x is LevelingPlan => x != null),
     activePlan: -1,
+    poe2Plans: (Array.isArray(o.poe2Plans) ? o.poe2Plans : []).slice(0, PLAN_LIMITS.plans).map(normPlan).filter((x): x is LevelingPlan => x != null).map(p => ({ ...p, game: 'poe2' as const })),
+    poe2ActivePlan: -1,
+    areaLevel: bool('areaLevel', d.areaLevel),
     planShowCurrent: bool('planShowCurrent', d.planShowCurrent),
     charLevel: Number.isInteger(o.charLevel) && (o.charLevel as number) >= 1 && (o.charLevel as number) <= 100 ? o.charLevel as number : null,
     planSeen: typeof o.planSeen === 'string' ? o.planSeen.slice(0, 120) : null,
@@ -98,6 +107,8 @@ export function normGuideConfig (v: unknown): CampaignGuideConfig {
     clsAuto: bool('clsAuto', d.clsAuto),
     charName: str('charName')
   }
-  out.activePlan = Number.isInteger(o.activePlan) && (o.activePlan as number) >= 0 && (o.activePlan as number) < out.plans.length ? o.activePlan as number : -1
+  const idx = (v: unknown, n: number) => Number.isInteger(v) && (v as number) >= 0 && (v as number) < n ? v as number : -1
+  out.activePlan = idx(o.activePlan, out.plans.length)
+  out.poe2ActivePlan = idx(o.poe2ActivePlan, out.poe2Plans.length)
   return out
 }

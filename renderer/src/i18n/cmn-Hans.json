@@ -1292,7 +1292,9 @@
       "sound_pick_note": "支持 mp3 / ogg / wav / m4a;只保留最后导入的一个。",
       "sound_volume": "音量",
       "sound_test": "试听",
-      "start_hint_simple": "按「开始 / 分段」热键开始"
+      "start_hint_simple": "按「开始 / 分段」热键开始",
+      "scale": "大小",
+      "reset_scale": "还原 100%"
     },
     "filters": {
       "expand": "展开词缀"
@@ -1322,6 +1324,18 @@
     "page_hotkeys": {
       "label": "这页的热键",
       "edit": "在热键总表修改 ›"
-    }
+    },
+    "guide": {
+      "plan": {
+        "tier": "{n} 阶",
+        "wrong_game": "这是 {game} 的流派计划,请切到那一代再导入"
+      },
+      "area_level": "区域等级 {n}",
+      "rec_level": "建议 Lv {n}",
+      "min_level": "最低 Lv {n}",
+      "rec_short": "(建议 Lv {n})",
+      "show_area_level": "显示区域等级与建议等级(目前只有 2 代第 1–4 章)"
+    },
+    "overlay_resize": "拖动缩放(双击还原)"
   }
 }

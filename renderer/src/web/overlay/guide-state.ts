@@ -4,7 +4,8 @@
  * - 升級訊息(`game-level`)→ `guideLevel`:括號裡的職業 / 昇華名 → 基礎職業(`clsAuto` 開著才改)。
  * - 熱鍵 / 小卡按鈕 → `guideAction('prev' | 'next')`。
  * - 進入起點(PoE1「絕望岩灘」`1_1_1`、PoE2 資料的 `startArea`)= 新角色 → 進度回第 1 步、自動判斷的職業清掉(等第一次升級再判斷)。
- * - PoE2:同名區域的劇情前後版本經 `areaAlias` 併成一個;城鎮(`towns`)不在路線附近時不標「不在路線上」;流派計畫 / 寶石計畫不用(寶石資料只有 PoE1)。
+ * - PoE2:同名區域的劇情前後版本經 `areaAlias` 併成一個;城鎮(`towns`)不在路線附近時不標「不在路線上」;寶石計畫(在哪拿)不用(任務獎勵資料只有 PoE1)。
+ *   2026-12-11 起 PoE2 也有流派計畫(`poe2Plans` / `poe2ActivePlan`,寶石資料取自 PoB2 + GGPK)。
  * 資料第一次開啟才載入,之後常駐。不送任何輸入。
  */
 import { computed, shallowRef, watch } from 'vue'
@@ -88,10 +89,25 @@ export const guideSteps = computed<FlatStep[]>(() => {
   return g ? flattenGuide(g, { leagueStart: c.leagueStart, bandit: c.bandit, library: c.library }) : []
 })
 
-/** 寶石計畫(使用中流派計畫的寶石 × 路線 × 職業;沒有計畫 / 沒有寶石 = null) */
+/** 目前遊戲的流派計畫清單(PoE1 `plans`、PoE2 `poe2Plans`;設定頁編輯器與小卡共用) */
+export function guidePlans (c: CampaignGuideConfig = AppConfig().campaignGuide): LevelingPlan[] {
+  return AppConfig().game === 'poe2' ? c.poe2Plans : c.plans
+}
+/** 目前遊戲使用中的計畫索引;-1 = 不用 */
+export function guideActivePlan (c: CampaignGuideConfig = AppConfig().campaignGuide): number {
+  return AppConfig().game === 'poe2' ? c.poe2ActivePlan : c.activePlan
+}
+export function setGuideActivePlan (i: number): void {
+  const c = AppConfig().campaignGuide
+  if (AppConfig().game === 'poe2') c.poe2ActivePlan = i
+  else c.activePlan = i
+}
+
+/** 寶石計畫(使用中流派計畫的寶石 × 路線 × 職業;沒有計畫 / 沒有寶石 = null)。PoE2 沒有任務獎勵資料 = null */
 export const guideGemPlan = computed(() => {
   const g = guideData.value
   const c = AppConfig().campaignGuide
+  if (AppConfig().game === 'poe2') return null
   // 寶石來源 = 使用中流派計畫用到的寶石(階段順序;2026-12-06 使用者裁定拿掉 PoB 匯入)
   const plan = guidePlan.value
   const gems = plan ? allPlanGems(plan) : []
@@ -101,9 +117,7 @@ export const guideGemPlan = computed(() => {
 /** 使用中的拓荒流派計畫 */
 export const guidePlan = computed<LevelingPlan | null>(() => {
   const c = AppConfig().campaignGuide
-  // 流派計畫的寶石資料只有 PoE1
-  if (AppConfig().game === 'poe2') return null
-  return c.plans[c.activePlan] ?? null
+  return guidePlans(c)[guideActivePlan(c)] ?? null
 })
 
 /** 目前 / 下一個階段(索引;-1 = 沒有) */

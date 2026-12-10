@@ -1,7 +1,8 @@
 // @ts-check
 // 章節助手 PoE2(2026-12-06,使用者提供繁中攻略:「2 代先以這個為主」):
 //   scripts/poe2-campaign/route.txt(攻略整理成的路線來源)+ PoE2 GGPK worldareas → data/poe2/campaign/guide.json(+ MANIFEST `data/poe2/campaign`)。
-//   node scripts/sync-campaign-guide-poe2.mjs --from <pob-zh-engine 絕對路徑> [--out <檔>] [--no-manifest]
+//   node scripts/sync-campaign-guide-poe2.mjs --from <GGPK 抽取工具根目錄(tools-local/ggpk-engine)絕對路徑> [--pob <PoB2 portable Data>] [--out <檔>] [--no-manifest]
+// 2026-12-11:另收 scripts/poe2-campaign/area-levels.tsv(使用者提供的區域建議等級)→ `areaLevels`;PoB2 Gems.lua + GGPK 名稱 → `gems`(流派計畫);GGPK characters → `classes`。
 // 輸入:<from>/tools/ggpk2_zh/out/poe2/tables/worldareas.json(維護者本機 GGPK 抽取,不在版控)+ 同目錄上一層 meta.json(game_version)。
 // 輸出格式 = PoE1 guide.json 的 GuideData(core/src/campaign/guide.ts),另帶:
 //   game 'poe2'、startArea(新角色起點)、towns(城鎮:路線外也不算「不在路線上」)、areaAlias(同名的劇情前後版本 → 路線用的 id)、
@@ -29,6 +30,8 @@ const OUT = flag('--out') ?? path.join(ROOT, 'data/poe2/campaign/guide.json')
 const OUT_DIR = path.join(from, 'tools/ggpk2_zh/out/poe2')
 const AREAS_FILE = path.join(OUT_DIR, 'tables/worldareas.json')
 const META_FILE = path.join(OUT_DIR, 'meta.json')
+/** PoB2 portable 的 Data(寶石顏色 / 輔助 / 階級;GGPK 寶石表沒有抽出來) */
+const POB_DATA = flag('--pob') ?? path.resolve(ROOT, '../Pob2/pob-zh-engine/dist/PathOfBuildingCommunity-PoE2-Portable/Data')
 
 const sha = (/** @type {Buffer|string} */ b) => crypto.createHash('sha256').update(b).digest('hex')
 
@@ -130,6 +133,69 @@ for (const [id, v] of ggpk) {
   if (to) areaAlias[id] = to
 }
 
+// ---- 區域等級 / 建議等級(2026-12-11 使用者提供的試算表,scripts/poe2-campaign/area-levels.tsv):依繁中名對 GGPK 區域 ----
+// 同名的劇情前後版本(G2_3 / G2_3a …)都記同一筆;城鎮只有區域等級(沒有建議等級,小卡不顯示)。
+const LEVELS_FILE = path.join(ROOT, 'scripts/poe2-campaign/area-levels.tsv')
+const levelsRaw = fs.readFileSync(LEVELS_FILE)
+/** 試算表寫法 ≠ GGPK 名稱 */
+const LEVEL_NAME_FIX = /** @type {Record<string, string>} */ ({ 絲克馬試煉: '絲克瑪試煉' })
+/** @type {Record<string, { lv: number, min?: number, rec?: number }>} */
+const areaLevels = {}
+for (const raw of levelsRaw.toString('utf8').split(/\r?\n/)) {
+  if (!raw.trim() || raw.startsWith('#')) continue
+  const [act, name0, lv, min, rec] = raw.split('\t').map(s => s.trim())
+  const name = LEVEL_NAME_FIX[name0] ?? name0
+  const ids = [...ggpk].filter(([id, v]) => v.zh === name && id.startsWith(`G${act.replace(/\D/g, '')}_`)).map(([id]) => id)
+  if (!ids.length) { errors.push(`area-levels.tsv:${name0} GGPK 沒有這個區域`); continue }
+  /** @type {{ lv: number, min?: number, rec?: number }} */
+  const v = { lv: Number(lv) }
+  if (min) v.min = Number(min)
+  if (rec) v.rec = Number(rec)
+  for (const id of ids) areaLevels[id] = v
+}
+if (errors.length) { console.error(errors.join('\n')); process.exit(1) }
+
+// ---- 寶石(2026-12-11,流派計畫用):PoB2 Data/Gems.lua(顏色 / 輔助 / 階級)+ GGPK baseitemtypes 名稱 ----
+// key = PoB2 的鍵(`Metadata/Items/Gems/…`)去掉 `Metadata/Items/`(同 PoE1);名稱以 gameId(GGPK 的實際 Id,有的是 `Metadata/Items/Gem/`、小寫 items)查;`lv` = PoB2 的 Tier(PoE2 寶石沒有需求等級,階級 = 要用幾級的未切割寶石;0 = 沒有階級)。
+const GEMS_LUA = path.join(POB_DATA, 'Gems.lua')
+const gemsLua = fs.readFileSync(GEMS_LUA)
+/** @type {Map<string, { en: string, tc: string | null }>} */
+const baseNames = new Map()
+for (const r of /** @type {Array<{ id: string, column: string, en: string, tc: string | null }>} */ (JSON.parse(fs.readFileSync(path.join(OUT_DIR, 'tables/baseitemtypes.json'), 'utf8')))) {
+  if (r.column === 'Name') baseNames.set(r.id, { en: r.en, tc: r.tc })
+}
+const hasCjk = (/** @type {string | null | undefined} */ s) => !!s && /[㐀-鿿]/.test(s)
+/** @type {Record<string, { en: string, zh: string | null, lv: number, attr?: string, support?: true }>} */
+const gems = {}
+for (const m of gemsLua.toString('utf8').matchAll(/\n\t\["([^"]+)"\] = \{([\s\S]*?)\n\t\},/g)) {
+  const body = m[2]
+  const key = m[1]
+  const gameId = /\n\t\tgameId = "([^"]+)"/.exec(body)?.[1]
+  // 武器預設攻擊(PlayerDefault*)不是拿得到的寶石
+  if (!key.startsWith('Metadata/Items/Gems/') || !gameId || /PlayerDefault/.test(key)) continue
+  const b = baseNames.get(gameId)
+  const en = (b?.en ?? /\n\t\tname = "([^"]+)"/.exec(body)?.[1] ?? '').trim()
+  if (!en || en.startsWith('[')) continue
+  const num = (/** @type {string} */ k) => Number(new RegExp(`\\n\\t\\t${k} = (\\d+)`).exec(body)?.[1] ?? 0)
+  /** @type {{ en: string, zh: string | null, lv: number, attr?: string, support?: true }} */
+  const rec = { en, zh: hasCjk(b?.tc) ? /** @type {string} */ (b?.tc).trim() : null, lv: num('Tier') }
+  const req = /** @type {Array<[string, number]>} */ ([['str', num('reqStr')], ['dex', num('reqDex')], ['int', num('reqInt')]])
+  const top = req.reduce((a, c) => c[1] > a[1] ? c : a)
+  if (top[1] > 0) rec.attr = top[0]
+  if (/\n\t\t\tsupport = true,/.test(body)) rec.support = true
+  gems[key.replace(/^Metadata\/Items\//, '')] = rec
+}
+const sortedGems = Object.fromEntries(Object.entries(gems).sort((a, b) => a[0] < b[0] ? -1 : 1))
+
+// ---- 職業(流派計畫的職業標示):GGPK characters,PoE2 可選的八個 ----
+const CLASS_IDS = ['Warrior', 'Ranger', 'Huntress', 'Mercenary', 'Sorceress', 'Witch', 'Monk', 'Druid']
+/** @type {Record<string, { en: string, zh: string | null }>} */
+const classes = {}
+for (const r of /** @type {Array<{ id: string, column: string, en: string, tc: string | null }>} */ (JSON.parse(fs.readFileSync(path.join(OUT_DIR, 'tables/characters.json'), 'utf8')))) {
+  if (r.column === 'Name' && CLASS_IDS.includes(r.en) && !classes[r.en]) classes[r.en] = { en: r.en, zh: hasCjk(r.tc) ? r.tc : null }
+}
+const sortedClasses = Object.fromEntries(CLASS_IDS.filter(c => classes[c]).map(c => [c, classes[c]]))
+
 /** @type {Record<string, { en: string, zh: string | null }>} */
 const areas = {}
 for (const [id, v] of [...ggpk].sort((a, b) => a[0].localeCompare(b[0], 'en', { numeric: true }))) {
@@ -144,27 +210,28 @@ const out = {
   startArea: 'G1_1',
   conditions: [],
   templates: {},
-  classes: {},
+  classes: sortedClasses,
   classByName: {},
   areas,
   towns,
   areaAlias,
   actNames,
+  areaLevels: Object.fromEntries(Object.entries(areaLevels).sort((a, b) => a[0].localeCompare(b[0], 'en', { numeric: true }))),
   quests: {},
   items: {},
-  gems: {},
+  gems: sortedGems,
   npcs: {},
   acts: acts.map(a => ({ act: a.act, steps: a.steps }))
 }
 fs.mkdirSync(path.dirname(OUT), { recursive: true })
 fs.writeFileSync(OUT, JSON.stringify(out) + '\n')
 const nSteps = acts.reduce((n, a) => n + a.steps.length, 0)
-console.log(`寫入 ${path.relative(ROOT, OUT)}:${acts.length} 章、${nSteps} 步、${Object.keys(areas).length} 個區域、別名 ${Object.keys(areaAlias).length}(GGPK ${meta.game_version})`)
+console.log(`寫入 ${path.relative(ROOT, OUT)}:${acts.length} 章、${nSteps} 步、${Object.keys(areas).length} 個區域、別名 ${Object.keys(areaAlias).length}、區域等級 ${Object.keys(areaLevels).length}、寶石 ${Object.keys(gems).length}(GGPK ${meta.game_version})`)
 
 if (!args.includes('--no-manifest')) {
   const routeSha = sha(fs.readFileSync(ROUTE))
   execFileSync(process.execPath, [path.join(ROOT, 'scripts/verify-data-manifest.mjs'), '--write', '--prefix', 'data/poe2/campaign',
-    '--source', `scripts/poe2-campaign/route.txt(使用者提供的繁中攻略,sha256 ${routeSha})+ PoE2 GGPK worldareas ${meta.game_version}(sha256 ${sha(areasRaw)});scripts/sync-campaign-guide-poe2.mjs 產生`,
-    '--path', 'pob-zh-engine/tools/ggpk2_zh/out/poe2/tables/worldareas.json(維護者本機 GGPK 抽取,不進 git)',
+    '--source', `scripts/poe2-campaign/route.txt(使用者提供的繁中攻略,sha256 ${routeSha})+ area-levels.tsv(使用者提供的建議等級,sha256 ${sha(levelsRaw)})+ PoE2 GGPK worldareas / baseitemtypes / characters ${meta.game_version}(worldareas sha256 ${sha(areasRaw)})+ PoB2 Data/Gems.lua(sha256 ${sha(gemsLua)});scripts/sync-campaign-guide-poe2.mjs 產生`,
+    '--path', 'tools-local/ggpk-engine/tools/ggpk2_zh/out/poe2/tables/worldareas.json(維護者本機 GGPK 抽取,不進 git)',
     '--fetched-at', meta.generated_at], { stdio: 'inherit' })
 }

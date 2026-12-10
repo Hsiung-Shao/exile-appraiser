@@ -1295,7 +1295,9 @@
       "sound_pick_note": "支援 mp3 / ogg / wav / m4a;只保留最後匯入的一個。",
       "sound_volume": "音量",
       "sound_test": "試聽",
-      "start_hint_simple": "按「開始 / 分段」熱鍵開始"
+      "start_hint_simple": "按「開始 / 分段」熱鍵開始",
+      "scale": "大小",
+      "reset_scale": "還原 100%"
     },
     "filters": {
       "expand": "展開詞綴"
@@ -1477,8 +1479,16 @@
         "expand_all": "全部展開",
         "collapse_all": "全部收合",
         "no_stages": "按「+ 階段」加第一個階段。",
-        "show_current": "一直顯示目前技能配置"
-      }
-    }
+        "show_current": "一直顯示目前技能配置",
+        "tier": "{n} 階",
+        "wrong_game": "這是 {game} 的流派計畫,請切到那一代再匯入"
+      },
+      "area_level": "區域等級 {n}",
+      "rec_level": "建議 Lv {n}",
+      "min_level": "最低 Lv {n}",
+      "rec_short": "(建議 Lv {n})",
+      "show_area_level": "顯示區域等級與建議等級(目前只有 2 代第 1–4 章)"
+    },
+    "overlay_resize": "拖曳縮放(雙擊還原)"
   }
 }

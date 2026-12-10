@@ -49,6 +49,24 @@ export interface GuideData {
   areaAlias?: Record<string, string>
   /** 章名(GGPK);沒有 = 介面字串「第 N 章」 */
   actNames?: Record<string, GuideText>
+  /** 2026-12-11 PoE2:區域等級 / 最低等級 / 建議等級(使用者提供的試算表,第 1–4 章);沒有 = 不顯示 */
+  areaLevels?: Record<string, AreaLevel>
+}
+
+export interface AreaLevel { lv: number, min?: number, rec?: number }
+
+/** 區域的等級資料(同名劇情前後版本經 `areaAlias` 也找得到);沒有 = null */
+export function areaLevel (g: GuideData | null | undefined, area: string): AreaLevel | null {
+  if (!g?.areaLevels) return null
+  return g.areaLevels[area] ?? g.areaLevels[g.areaAlias?.[area] ?? ''] ?? null
+}
+
+/** 角色等級相對建議等級:低於最低等級 = 'low'、低於建議 = 'under'、其餘 / 不知道 = 'ok' */
+export function levelTone (lv: AreaLevel | null, charLevel: number | null): 'low' | 'under' | 'ok' {
+  if (!lv || charLevel == null) return 'ok'
+  if (lv.min != null && charLevel < lv.min) return 'low'
+  if (lv.rec != null && charLevel < lv.rec) return 'under'
+  return 'ok'
 }
 
 export type GuideLang = 'en' | 'cmn-Hant'

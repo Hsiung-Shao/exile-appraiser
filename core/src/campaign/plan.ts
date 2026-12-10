@@ -28,6 +28,8 @@ export interface PlanStage {
 }
 export interface LevelingPlan {
   v: 1
+  /** 2026-12-11:哪一代的計畫(寶石 key 兩代不同);沒有 = PoE1(舊計畫 / 舊分享碼) */
+  game?: 'poe2'
   name: string
   author: string
   /** 英文基礎職業名(只是標示;null = 不限) */
@@ -78,11 +80,20 @@ export function normPlan (v: unknown): LevelingPlan | null {
   const used = new Set<string>()
   const stages = o.stages.slice(0, PLAN_LIMITS.stages).map((s, i) => normStage(s, i, used)).filter((x): x is PlanStage => x != null)
   const cls = typeof o.cls === 'string' && /^\w{1,20}$/.test(o.cls) ? o.cls : null
-  return { v: 1, name: str(o.name, PLAN_LIMITS.name) || 'Plan', author: str(o.author, PLAN_LIMITS.author), cls, stages }
+  const p: LevelingPlan = { v: 1, name: str(o.name, PLAN_LIMITS.name) || 'Plan', author: str(o.author, PLAN_LIMITS.author), cls, stages }
+  if (o.game === 'poe2') p.game = 'poe2'
+  return p
 }
 
-export function emptyPlan (name: string): LevelingPlan {
-  return { v: 1, name, author: '', cls: null, stages: [] }
+export function emptyPlan (name: string, game: 'poe1' | 'poe2' = 'poe1'): LevelingPlan {
+  const p: LevelingPlan = { v: 1, name, author: '', cls: null, stages: [] }
+  if (game === 'poe2') p.game = 'poe2'
+  return p
+}
+
+/** 計畫是哪一代的 */
+export function planGame (p: LevelingPlan): 'poe1' | 'poe2' {
+  return p.game === 'poe2' ? 'poe2' : 'poe1'
 }
 
 // ---- 分享碼 / 匯出檔 ----

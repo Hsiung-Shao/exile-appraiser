@@ -11,19 +11,19 @@
     <div class="gp-layout">
       <!-- 計畫清單 -->
       <aside class="gp-list" data-plan="list">
-        <button v-for="(p, i) in g.plans" :key="i" type="button" class="gp-item" :class="{ sel: i === sel }" :data-plan-index="i" @click="select(i)">
+        <button v-for="(p, i) in plans" :key="i" type="button" class="gp-item" :class="{ sel: i === sel }" :data-plan-index="i" @click="select(i)">
           <span class="nm">{{ p.name }}</span>
           <span class="sub">{{ p.author || t('ppz.guide.plan.no_author') }} · {{ t('ppz.guide.plan.stages_n', { n: p.stages.length }) }}</span>
-          <span v-if="i === g.activePlan" class="badge" data-plan="active-badge">{{ t('ppz.guide.plan.in_use') }}</span>
+          <span v-if="i === activeIdx" class="badge" data-plan="active-badge">{{ t('ppz.guide.plan.in_use') }}</span>
         </button>
-        <p v-if="!g.plans.length" class="placeholder">{{ t('ppz.guide.plan.empty') }}</p>
+        <p v-if="!plans.length" class="placeholder">{{ t('ppz.guide.plan.empty') }}</p>
         <div class="gp-list-btns">
-          <button class="btn sm" data-action="plan-new" :disabled="g.plans.length >= LIMITS.plans" @click="addPlan()">+ {{ t('ppz.guide.plan.new') }}</button>
+          <button class="btn sm" data-action="plan-new" :disabled="plans.length >= LIMITS.plans" @click="addPlan()">+ {{ t('ppz.guide.plan.new') }}</button>
           <button class="btn sm" :class="{ on: showImport }" data-action="plan-import-toggle" @click="showImport = !showImport">{{ t('ppz.guide.plan.import_short') }}</button>
         </div>
-        <div v-if="showImport || !g.plans.length" class="gp-import">
+        <div v-if="showImport || !plans.length" class="gp-import">
           <textarea v-model="code" class="input code" rows="3" spellcheck="false" :placeholder="t('ppz.guide.plan.paste')" data-setting="guide-plan-code"></textarea>
-          <button class="btn sm" data-action="plan-import" :disabled="!code.trim() || g.plans.length >= LIMITS.plans" @click="importText(code)">{{ t('ppz.guide.plan.import') }}</button>
+          <button class="btn sm" data-action="plan-import" :disabled="!code.trim() || plans.length >= LIMITS.plans" @click="importText(code)">{{ t('ppz.guide.plan.import') }}</button>
           <label class="btn sm file">{{ t('ppz.guide.plan.import_file') }}
             <input type="file" accept=".json,.txt,application/json,text/plain" data-action="plan-import-file" @change="onFile">
           </label>
@@ -36,17 +36,17 @@
         <div class="gp-meta">
           <input v-model="plan.name" class="input sm nm" :maxlength="LIMITS.name" :placeholder="t('ppz.guide.plan.name')" data-setting="plan-name">
           <input v-model="plan.author" class="input sm" :maxlength="LIMITS.author" :placeholder="t('ppz.guide.plan.author')" data-setting="plan-author">
-          <select class="select sm" :value="plan.cls ?? ''" data-setting="plan-class" @change="plan.cls = ($event.target as HTMLSelectElement).value || null">
+          <select v-if="classes.length" class="select sm" :value="plan.cls ?? ''" data-setting="plan-class" @change="plan.cls = ($event.target as HTMLSelectElement).value || null">
             <option value="">{{ t('ppz.guide.plan.any_class') }}</option>
             <option v-for="c in classes" :key="c.id" :value="c.id">{{ c.name }}</option>
           </select>
         </div>
         <div class="gp-bar">
-          <label class="chk use"><input type="checkbox" :checked="sel === g.activePlan" data-setting="guide-plan-active" @change="toggleUse"><span>{{ t('ppz.guide.plan.use') }}</span></label>
+          <label class="chk use"><input type="checkbox" :checked="sel === activeIdx" data-setting="guide-plan-active" @change="toggleUse"><span>{{ t('ppz.guide.plan.use') }}</span></label>
           <span class="grow" />
           <button class="btn sm" data-action="plan-copy-code" @click="copyCode">{{ copied ? t('ppz.guide.gem_copied') : t('ppz.guide.plan.copy_code') }}</button>
           <button class="btn sm" data-action="plan-save-file" @click="saveFile">{{ t('ppz.guide.plan.save_file') }}</button>
-          <button class="btn sm" data-action="plan-dup" :disabled="g.plans.length >= LIMITS.plans" @click="dupPlan">{{ t('ppz.guide.plan.duplicate') }}</button>
+          <button class="btn sm" data-action="plan-dup" :disabled="plans.length >= LIMITS.plans" @click="dupPlan">{{ t('ppz.guide.plan.duplicate') }}</button>
           <button class="btn sm" :class="{ danger: confirmDel }" data-action="plan-delete" @click="delPlan">{{ confirmDel ? t('ppz.guide.plan.delete_confirm', { name: plan.name }) : t('ppz.guide.plan.delete') }}</button>
         </div>
 
@@ -73,7 +73,7 @@
                 <div class="v">
                   <select class="select sm" :value="actOf(s.at.area)" data-setting="stage-act" @change="setAct(s, Number(($event.target as HTMLSelectElement).value))">
                     <option :value="0">{{ t('ppz.guide.plan.any_area') }}</option>
-                    <option v-for="n in 10" :key="n" :value="n">{{ t('ppz.guide.act', { n }) }}</option>
+                    <option v-for="n in actNums" :key="n" :value="n">{{ actText(n) }}</option>
                   </select>
                   <select v-if="s.at.area" class="select sm" :value="s.at.area" data-setting="stage-area" @change="s.at.area = ($event.target as HTMLSelectElement).value">
                     <option v-for="a in areasOf(actOf(s.at.area))" :key="a.id" :value="a.id">{{ a.name }}</option>
@@ -109,7 +109,7 @@
                           <button type="button" class="x" :aria-label="t('ppz.guide.plan.remove_gem')" @click="l.gems.splice(gi, 1)">×</button>
                         </span>
                       </template>
-                      <gem-picker v-if="picker" :gems="picker.gems" :link="l.gems.map(k => picker!.alias.get(k) ?? k)" :lang="guideLang()" :full="l.gems.length >= LIMITS.gems" :labels="guideData?.gemLabels" @pick="addGem(l, $event)" />
+                      <gem-picker v-if="picker" :gems="picker.gems" :link="l.gems.map(k => picker!.alias.get(k) ?? k)" :lang="guideLang()" :full="l.gems.length >= LIMITS.gems" :labels="guideData?.gemLabels" :tier="poe2" @pick="addGem(l, $event)" />
                     </div>
                   </div>
                   <button class="btn sm add-btn" data-action="link-add" :disabled="s.links.length >= LIMITS.links" @click="s.links.push({ gems: [], label: '' })">+ {{ t('ppz.guide.plan.link') }}</button>
@@ -143,27 +143,34 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, shallowRef } from 'vue'
+import { computed, reactive, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { AppConfig } from '@/web/Config'
-import { guideBlock, guideData, guideLang, guideSteps } from '@/web/overlay/guide-state'
+import { guideActivePlan, guideBlock, guideData, guideLang, guidePlans, guideSteps, isPoe2Guide, setGuideActivePlan } from '@/web/overlay/guide-state'
 import GemPicker from './GemPicker.vue'
 import { pickerGems } from './gem-picker'
-import { areaLabel, gemLabel, pickText } from '../../../../core/src/campaign/guide'
+import { actName, areaLabel, gemLabel, pickText } from '../../../../core/src/campaign/guide'
 import {
-  decodePlan, emptyPlan, encodePlan, normPlan, planFileText, sortStages, PLAN_LIMITS, type LevelingPlan, type PlanLink, type PlanStage
+  decodePlan, emptyPlan, encodePlan, normPlan, planFileText, planGame, sortStages, PLAN_LIMITS, type LevelingPlan, type PlanLink, type PlanStage
 } from '../../../../core/src/campaign/plan'
 
 const { t } = useI18n()
 const config = AppConfig()
 const g = computed(() => config.campaignGuide)
 const LIMITS = PLAN_LIMITS
+// 2026-12-11 PoE2 也有流派計畫:清單 / 使用中依目前遊戲(PoE1 `plans`、PoE2 `poe2Plans`)
+const poe2 = computed(() => guideData.value ? isPoe2Guide() : config.game === 'poe2')
+const game = computed<'poe1' | 'poe2'>(() => poe2.value ? 'poe2' : 'poe1')
+const plans = computed(() => guidePlans(g.value))
+const activeIdx = computed(() => guideActivePlan(g.value))
 
 // 編輯中的計畫(預設 = 使用中的,沒有就第一份);與「使用中」分開
-const sel = shallowRef(g.value.activePlan >= 0 ? g.value.activePlan : 0)
-const plan = computed<LevelingPlan | null>(() => g.value.plans[sel.value] ?? null)
+const sel = shallowRef(activeIdx.value >= 0 ? activeIdx.value : 0)
+const plan = computed<LevelingPlan | null>(() => plans.value[sel.value] ?? null)
 function select (i: number) { sel.value = i; confirmDel.value = false }
-function toggleUse () { g.value.activePlan = g.value.activePlan === sel.value ? -1 : sel.value }
+function toggleUse () { setGuideActivePlan(activeIdx.value === sel.value ? -1 : sel.value) }
+// 換遊戲(瀏覽器預覽 / 視窗模式不重新啟動)→ 回到該遊戲使用中的計畫
+watch(game, () => { select(activeIdx.value >= 0 ? activeIdx.value : 0) })
 
 // 展開的階段(收合時一行摘要)
 const open = reactive(new Set<string>())
@@ -203,6 +210,9 @@ function moveLink (s: PlanStage, i: number, d: -1 | 1) {
 }
 const summaryGems = (s: PlanStage) => s.links.map(l => l.gems[0]).filter(Boolean).map(gemName).join(t('ppz.guide.sep'))
 
+// 章:資料的章(PoE2 有間章);章名照小卡(資料有 GGPK 章名就用)
+const actNums = computed(() => guideData.value?.acts.map(a => a.act) ?? [])
+const actText = (n: number) => actName(guideData.value, n, guideLang()) ?? t('ppz.guide.act', { n })
 // 區域:每章依路線順序列出(不重複)
 const actAreas = computed(() => {
   const d = guideData.value
@@ -237,18 +247,22 @@ function useCurrent (s: PlanStage) {
 function triggerText (s: PlanStage): string {
   const d = guideData.value
   const parts: string[] = []
-  if (s.at.area && d) parts.push(`${t('ppz.guide.act', { n: actOf(s.at.area) })} ${areaLabel(d, s.at.area, guideLang())}`)
+  if (s.at.area && d) parts.push(`${actText(actOf(s.at.area))} ${areaLabel(d, s.at.area, guideLang())}`)
   if (s.at.level != null) parts.push(t('ppz.guide.plan.lv', { n: s.at.level }))
   return parts.join(' · ') || t('ppz.guide.plan.from_start')
 }
 
 const newId = () => Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 6)
 function addPlan (p?: LevelingPlan) {
-  if (g.value.plans.length >= LIMITS.plans) return
-  g.value.plans.push(p ?? emptyPlan(t('ppz.guide.plan.default_name', { n: g.value.plans.length + 1 })))
-  select(g.value.plans.length - 1)
+  const list = plans.value
+  if (list.length >= LIMITS.plans) return
+  const add = p ?? emptyPlan(t('ppz.guide.plan.default_name', { n: list.length + 1 }), game.value)
+  if (game.value === 'poe2') add.game = 'poe2'
+  else delete add.game
+  list.push(add)
+  select(list.length - 1)
   // 還沒有使用中的計畫 → 新的直接用
-  if (g.value.activePlan < 0) g.value.activePlan = sel.value
+  if (activeIdx.value < 0) setGuideActivePlan(sel.value)
 }
 function dupPlan () {
   if (!plan.value) return
@@ -269,9 +283,9 @@ function delPlan () {
   }
   confirmDel.value = false
   const i = sel.value
-  g.value.plans.splice(i, 1)
-  if (g.value.activePlan === i) g.value.activePlan = -1
-  else if (g.value.activePlan > i) g.value.activePlan--
+  plans.value.splice(i, 1)
+  if (activeIdx.value === i) setGuideActivePlan(-1)
+  else if (activeIdx.value > i) setGuideActivePlan(activeIdx.value - 1)
   select(Math.max(0, i - 1))
 }
 function addStage () {
@@ -304,6 +318,8 @@ function say (text: string, warn = false) { msg.value = text; msgWarn.value = wa
 async function importText (text: string) {
   const p = await decodePlan(text)
   if (!p) { say(t('ppz.guide.plan.bad_code'), true); return }
+  // 另一代的計畫(寶石 key 不同)不收:提示切遊戲再匯入
+  if (planGame(p) !== game.value) { say(t('ppz.guide.plan.wrong_game', { game: planGame(p) === 'poe2' ? 'PoE2' : 'PoE1' }), true); return }
   addPlan(p)
   code.value = ''
   showImport.value = false

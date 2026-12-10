@@ -1,5 +1,6 @@
 <!--
-  設定 › 章節助手(2026-12-06;overlay 模式才有作用)。PoE2(2026-12-06):只有路線 + 小卡外觀(沒有盜賊 / 職業獎勵 / 流派計畫 / 寶石,子分頁列藏起來)。
+  設定 › 章節助手(2026-12-06;overlay 模式才有作用)。PoE2(2026-12-06):只有路線 + 小卡外觀(沒有盜賊 / 職業獎勵 / 寶石)。
+  2026-12-11 PoE2 也有流派計畫:子分頁只列「小卡外觀 / 流派計畫」兩個;小卡外觀多「顯示區域等級與建議等級」(資料:第 1–4 章)。
   2026-12-06 重新設計(使用者要求):
   - 頂端狀態卡:標題 + 開關,開著時一列四格狀態(目前進度 / 職業與等級 / 流派計畫 / 寶石計畫)+ 從頭開始、還原位置。
   - 下面四個子分頁(`tabState.ts` `guideView`):路線與職業 / 小卡外觀(含即時預覽)/ 流派計畫(GuidePlanEditor)/ 寶石(依流派計畫列出寶石在哪拿)。
@@ -30,7 +31,7 @@
             <span class="k">{{ t('ppz.guide.class') }}</span>
             <span class="v">{{ classStatus }}</span>
           </div>
-          <button v-if="!poe2" type="button" class="gd-stat link" data-guide="status-plan" @click="guideView = 'plan'">
+          <button type="button" class="gd-stat link" data-guide="status-plan" @click="guideView = 'plan'">
             <span class="k">{{ t('ppz.guide.plan.section') }}</span>
             <span class="v">{{ planStatus }}</span>
           </button>
@@ -62,7 +63,7 @@
     </section>
 
     <template v-if="g.enabled">
-      <div v-if="!poe2" class="tabs sub-tabs" role="tablist" data-setting="guide-view">
+      <div class="tabs sub-tabs" role="tablist" data-setting="guide-view">
         <button v-for="v in views" :key="v.id" type="button" role="tab" class="tab" :class="{ on: guideView === v.id }" :aria-selected="guideView === v.id"
           :data-value="v.id" @click="guideView = v.id">{{ v.label }}</button>
       </div>
@@ -103,7 +104,8 @@
             <span class="sub-label">{{ t('ppz.guide.show_content') }}</span>
             <label v-if="!poe2" class="chk"><input v-model="g.rewards" type="checkbox" data-setting="guide-rewards"><span>{{ t('ppz.guide.rewards') }}</span></label>
             <label class="chk"><input v-model="g.nextStop" type="checkbox" data-setting="guide-next-stop"><span>{{ t('ppz.guide.show_next_stop') }}</span></label>
-            <label v-if="!poe2" class="chk"><input v-model="g.planShowCurrent" type="checkbox" data-setting="guide-plan-current"><span>{{ t('ppz.guide.plan.show_current') }}</span></label>
+            <label class="chk"><input v-model="g.planShowCurrent" type="checkbox" data-setting="guide-plan-current"><span>{{ t('ppz.guide.plan.show_current') }}</span></label>
+            <label v-if="hasLevels" class="chk"><input v-model="g.areaLevel" type="checkbox" data-setting="guide-area-level"><span>{{ t('ppz.guide.show_area_level') }}</span></label>
             <label class="chk"><input v-model="g.hints" type="checkbox" data-setting="guide-hints"><span>{{ t('ppz.guide.hints') }}</span></label>
             <label v-if="!poe2" class="chk nested" :class="{ off: !g.hints }"><input v-model="g.dirHints" :disabled="!g.hints" type="checkbox" data-setting="guide-dir-hints"><span>{{ t('ppz.guide.dir_hints') }}</span></label>
             <span v-if="!poe2 && g.hints && g.dirHints" class="note nested">≈ {{ t('ppz.guide.dir_note') }}</span>
@@ -120,6 +122,7 @@
             <!-- PoE2:目前進度那一區(= 遊戲裡小卡現在的內容;2026-12-07 使用者要求預覽跟著進度) -->
             <div v-if="poe2 && sample2" class="gd-preview" :class="{ mono: !g.colored }" :style="{ fontSize: Math.min(g.fontSize, 22) + 'px' }" data-guide="preview">
               <div class="pv-head"><span class="pv-act">{{ actText(sample2.act) }}</span> <b>{{ sample2.area }}</b></div>
+              <div v-if="g.areaLevel && sample2.lv" class="pv-lv" data-guide="preview-level">{{ sample2.lv }}</div>
               <template v-for="(x, n) in sample2.steps" :key="n">
                 <div class="pv-step" :class="{ 'pv-warn': x.warn }">{{ x.warn ? '⚠ ' : '' }}<span v-for="(y, m) in x.parts" :key="m" :class="y.k ? `k-${y.k}` : undefined">{{ y.text }}</span></div>
                 <ul v-if="g.hints && x.subs.length" class="pv-sub"><li v-for="(h, k) in x.subs" :key="k">{{ h }}</li></ul>
@@ -181,7 +184,7 @@ import GuidePlanEditor from '../GuidePlanEditor.vue'
 import { guideView, jumpToTab } from '../tabState'
 import { GUIDE_BANDITS, GUIDE_FONT_MAX, GUIDE_FONT_MIN } from '@/web/overlay/guide-config'
 import { guideAction, guideBlock, guideData, guideGemPlan, guideJumpStep, guideLang, guideNextStop, guidePlan, guidePointer, guideSteps, isPoe2Guide, loadGuideData, setGuideProgress } from '@/web/overlay/guide-state'
-import { actName, areaLabel, blockEnd, gemLabel, pickText, routeBlocks, stepKey, stepParts } from '../../../../../core/src/campaign/guide'
+import { actName, areaLabel, areaLevel, blockEnd, gemLabel, pickText, routeBlocks, stepKey, stepParts, type AreaLevel } from '../../../../../core/src/campaign/guide'
 import { allPlanGems } from '../../../../../core/src/campaign/plan'
 
 export default defineComponent({
@@ -194,11 +197,12 @@ export default defineComponent({
     const lang = () => guideLang()
     // PoE2 路線(資料已載入且是 PoE2;還沒載入時看設定的遊戲)
     const poe2 = computed(() => guideData.value ? isPoe2Guide() : config.game === 'poe2')
-    /** PoE2 只有小卡外觀一頁(路線沒有可選的分支、沒有職業獎勵 / 寶石) */
-    const view = computed(() => poe2.value ? 'card' : guideView.value)
+    /** PoE2 只有小卡外觀 / 流派計畫(路線沒有可選的分支、沒有職業獎勵 / 寶石在哪拿) */
+    const view = computed(() => poe2.value && (guideView.value === 'route' || guideView.value === 'gems') ? 'card' : guideView.value)
     const actText = (n: number) => actName(guideData.value, n, lang()) ?? t('ppz.guide.act', { n })
 
-    const views = computed(() => (['route', 'card', 'plan', 'gems'] as const).map(id => ({ id, label: t(`ppz.guide.view_${id}`) })))
+    const views = computed(() => (poe2.value ? ['card', 'plan'] as const : ['route', 'card', 'plan', 'gems'] as const).map(id => ({ id, label: t(`ppz.guide.view_${id}`) })))
+    const hasLevels = computed(() => !!guideData.value?.areaLevels && Object.keys(guideData.value.areaLevels).length > 0)
     const classes = computed(() => {
       const d = guideData.value
       return d ? Object.keys(d.classes).map(id => ({ id, name: pickText(d.classes[id], lang()) })) : []
@@ -280,9 +284,18 @@ export default defineComponent({
         act: block[0].act,
         area: areaLabel(d, block[0].step.area, L),
         steps: block.map(s => ({ parts: stepParts(d, s.step, L), warn: s.step.warn === true, subs: (s.step.sub ?? []).map(h => pickText(h, L)) })),
-        next: nx ? (nx.act !== block[0].act ? `${actText(nx.act)} ` : '') + areaLabel(d, nx.area, L) : ''
+        next: nx ? (nx.act !== block[0].act ? `${actText(nx.act)} ` : '') + areaLabel(d, nx.area, L) : '',
+        lv: levelText(areaLevel(d, block[0].step.area))
       }
     })
+
+    function levelText (lv: AreaLevel | null): string {
+      if (!lv) return ''
+      const parts = [t('ppz.guide.area_level', { n: lv.lv })]
+      if (lv.rec != null) parts.push(t('ppz.guide.rec_level', { n: lv.rec }))
+      if (lv.min != null && lv.min !== lv.rec) parts.push(t('ppz.guide.min_level', { n: lv.min }))
+      return parts.join(' · ')
+    }
 
     // ---- 寶石 ----
     const gemRows = computed(() => {
@@ -318,7 +331,7 @@ export default defineComponent({
     })
 
     return {
-      t, config, g, views, guideView, view, poe2, actText, sample2, setGuideProgress, bandits: GUIDE_BANDITS, classes, progress, classStatus, planStatus, gemStatus, sample,
+      t, config, g, views, guideView, view, poe2, hasLevels, actText, sample2, setGuideProgress, bandits: GUIDE_BANDITS, classes, progress, classStatus, planStatus, gemStatus, sample,
       gemRows, missing, transfig, transfigHead, jumpToTab, guideAction, guideJumpStep, pointer, acts, curAct, curBlock, actBlocks, isLast, jumpAct, FONT_MIN: GUIDE_FONT_MIN, FONT_MAX: GUIDE_FONT_MAX
     }
   }
@@ -366,6 +379,7 @@ p.note { margin: 0.3em 0 0; }
 .gd-preview { width: 100%; max-width: 21em; padding: 0.45em 0.6em 0.5em; border-radius: 0.45em; background: #0b0d10; color: #f2efe6; line-height: 1.45; }
 .pv-head { padding-bottom: 0.25em; border-bottom: 1px solid rgb(255 255 255 / 0.12); }
 .pv-act { color: #d8aa4b; font-weight: 600; }
+.pv-lv { margin-top: 0.1em; font-size: 0.82em; color: #c9d6e8; }
 .pv-warn { color: #ffb35c; }
 .pv-step { padding: 0.12em 0; }
 .pv-reward { margin-left: 0.6em; font-size: 0.88em; color: #d8aa4b; }

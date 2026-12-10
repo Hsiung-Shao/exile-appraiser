@@ -4,16 +4,19 @@
   - 顯示目前區域塊的步驟(Client.txt 進入區域自動換;guide-state.ts),交付任務的步驟下方列獎勵(天賦點 / 洗點 / 屬性 / 依職業的寶石)。
   - 平常點擊穿透;懸浮選單開著(prop `interactive`)時可拖曳、出現 上一區 / 下一區 / 章節選單。做法同 TimerWidget.vue。
   - 位置 `campaignGuide.pos`(overlay 比例;放開才寫);null = 畫面右上。顯示中寫 `overlayLayers.guide`(30.4 閒置隱藏)、回報 OCR 遮罩(來源 guide)。
+  - 2026-12-11:懸浮選單開著時右下角有縮放把手(overlay-scale.ts;拖曳 = 改 `fontSize`,整張小卡用 em 排版所以等比例縮放;雙擊回預設)。
+    PoE2 有區域等級資料(第 1–4 章)時,標題下一行顯示區域等級 / 建議等級(角色等級低於建議 / 最低時變色),下一站也帶建議等級。
   - 不送任何輸入。
 -->
 <template>
-  <div v-if="visible" ref="el" class="gd" :class="{ movable: interactive, dragging, mono: !config.campaignGuide.colored }" :style="{ left: place.left + 'px', top: place.top + 'px', fontSize: config.campaignGuide.fontSize + 'px' }"
+  <div v-if="visible" ref="el" class="gd" :class="{ movable: interactive, dragging, mono: !config.campaignGuide.colored }" :style="{ left: place.left + 'px', top: place.top + 'px', fontSize: fontPx + 'px' }"
     data-guide="card" :title="interactive ? t('ppz.guide.drag') : undefined"
     @pointerdown="onDown" @pointermove="onMove" @pointerup="onUp" @pointercancel="onUp">
     <div class="gd-head">
       <span class="gd-act">{{ actText(act) }}</span>
       <span class="gd-area" data-guide="area">{{ areaName }}</span>
     </div>
+    <div v-if="lvLine" class="gd-lv" :class="lvLine.tone" data-guide="area-level" :data-tone="lvLine.tone">{{ lvLine.text }}</div>
     <div v-if="offRoute" class="gd-off" data-guide="off-route">{{ t('ppz.guide.off_route', { area: offRoute }) }}</div>
     <ol class="gd-steps">
       <li v-for="s in rows" :key="`${s.act}-${s.i}`" class="gd-step" :data-step="`${s.act}-${s.i}`">
@@ -77,6 +80,9 @@
       <button type="button" class="gd-btn" data-action="guide-next" :aria-label="t('ppz.guide.next')" :title="t('ppz.guide.next')"
         @pointerdown.stop @click="guideAction('next')"><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
     </div>
+    <div v-if="interactive" class="ov-resize" data-action="guide-resize" :title="t('ppz.overlay_resize')" :aria-label="t('ppz.overlay_resize')"
+      @pointerdown="rs.onDown" @pointermove="rs.onMove" @pointerup="rs.onUp" @pointercancel="rs.onUp" @dblclick.stop="config.campaignGuide.fontSize = GUIDE_FONT_DEFAULT"></div>
+    <div v-if="rs.draft.value != null" class="ov-scale-tip" data-guide="scale-tip">{{ fontPx }} px</div>
   </div>
 </template>
 
@@ -87,7 +93,9 @@ import { AppConfig } from '../Config'
 import { overlayLayers } from './overlay-content'
 import { overlayPlace, overlayPosOf } from './float-menu-geom'
 import { Host } from '../background/IPC'
-import { actName, areaLabel, gemLabel, gemSearchStrings, pickText, questReward, stepKey, stepParts } from '../../../../core/src/campaign/guide'
+import { actName, areaLabel, areaLevel, gemLabel, gemSearchStrings, levelTone, pickText, questReward, stepKey, stepParts } from '../../../../core/src/campaign/guide'
+import { GUIDE_FONT_DEFAULT, GUIDE_FONT_MAX, GUIDE_FONT_MIN } from './guide-config'
+import { useScaleHandle } from './overlay-scale'
 import { isPoe2Guide, guideAction, guideActive, guideBlock, guideData, guideGemPlan, guideJumpAct, guideLang, guideNextStop, guideOffRoute, guidePlan, guidePlanStage, guideStageBanner, loadGuideData } from './guide-state'
 import { stageDiff } from '../../../../core/src/campaign/plan'
 
@@ -115,7 +123,22 @@ const nextName = computed(() => {
   const n = guideNextStop.value
   if (!g || !n || !config.campaignGuide.nextStop) return ''
   const name = areaLabel(g, n.area, lang.value)
-  return n.act !== act.value ? `${actText(n.act)} ${name}` : name
+  // 下一站的建議等級(有資料才加)
+  const lv = config.campaignGuide.areaLevel ? areaLevel(g, n.area) : null
+  const rec = lv?.rec != null ? t('ppz.guide.rec_short', { n: lv.rec }) : ''
+  return (n.act !== act.value ? `${actText(n.act)} ${name}` : name) + rec
+})
+/** 目前區域的等級列(PoE2 第 1–4 章;沒有資料 / 關掉 = null) */
+const lvLine = computed(() => {
+  const g = guideData.value
+  const a = block.value[0]?.step.area
+  if (!g || !a || !config.campaignGuide.areaLevel) return null
+  const lv = areaLevel(g, a)
+  if (!lv) return null
+  const parts = [t('ppz.guide.area_level', { n: lv.lv })]
+  if (lv.rec != null) parts.push(t('ppz.guide.rec_level', { n: lv.rec }))
+  if (lv.min != null && lv.min !== lv.rec) parts.push(t('ppz.guide.min_level', { n: lv.min }))
+  return { text: parts.join(' · '), tone: levelTone(lv, config.campaignGuide.charLevel) }
 })
 const offRoute = computed(() => {
   const g = guideData.value
@@ -285,7 +308,16 @@ function reportMask () {
 }
 watch([visible, place, size, view], reportMask, { flush: 'post', immediate: true })
 
-watch(() => props.interactive, (on) => { if (!on) { dragging.value = false; draft.value = null } })
+// 縮放把手(拖曳改字級,放開才寫)
+const rs = useScaleHandle({
+  value: () => config.campaignGuide.fontSize,
+  commit: (v) => { config.campaignGuide.fontSize = v; console.log(`[guide] 縮放:字級 ${v} px`) },
+  size: () => { measure(); return size.value },
+  range: { min: GUIDE_FONT_MIN, max: GUIDE_FONT_MAX, step: 1 }
+})
+const fontPx = computed(() => rs.draft.value ?? config.campaignGuide.fontSize)
+
+watch(() => props.interactive, (on) => { if (!on) { dragging.value = false; draft.value = null; rs.cancel() } })
 
 onUnmounted(() => {
   ro?.disconnect()
@@ -315,6 +347,10 @@ onUnmounted(() => {
 .gd-head { display: flex; align-items: baseline; gap: 0.5em; padding-bottom: 0.25em; border-bottom: 1px solid rgb(255 255 255 / 0.12); }
 .gd-act { color: var(--gold, #d8aa4b); font-weight: 600; white-space: nowrap; }
 .gd-area { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gd-lv { margin-top: 0.15em; font-size: 0.82em; color: #c9d6e8; }
+.gd-lv.under { color: #e8c35a; }
+.gd-lv.low { color: #ff8f80; font-weight: 600; }
+.gd.mono .gd-lv { color: inherit; }
 .gd-off { margin-top: 0.25em; font-size: 0.85em; color: #e8b04a; }
 .gd-steps { list-style: none; margin: 0.25em 0 0; padding: 0; }
 .gd-step { padding: 0.16em 0; }
@@ -376,4 +412,9 @@ onUnmounted(() => {
 .gd-btn { width: 2em; height: 2em; border-radius: 0.3em; background: rgb(29 29 29 / 0.86); color: #fff; line-height: 1; }
 .gd-btn:hover { background: rgb(60 60 60 / 0.9); }
 .gd-sel { height: 2em; border-radius: 0.3em; background: rgb(29 29 29 / 0.86); color: #fff; padding: 0 0.3em; }
+/* 2026-12-11 縮放把手(懸浮選單開著時,右下角;overlay-scale.ts) */
+.ov-resize { position: absolute; right: 0; bottom: 0; width: 1.1em; height: 1.1em; cursor: nwse-resize; touch-action: none;
+  background: linear-gradient(135deg, transparent 50%, color-mix(in srgb, var(--gold, #c9a14a) 85%, transparent) 50%); border-bottom-right-radius: 0.45em; }
+.ov-resize:hover { background: linear-gradient(135deg, transparent 45%, var(--gold, #d8aa4b) 45%); }
+.ov-scale-tip { position: absolute; right: 1.3em; bottom: 0.2em; padding: 0 0.4em; border-radius: 0.25em; background: rgb(0 0 0 / 0.75); color: #fff; font-size: 0.8em; pointer-events: none; }
 </style>

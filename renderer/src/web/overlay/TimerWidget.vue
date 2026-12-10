@@ -8,9 +8,11 @@
   - 只在跑著時每 50 ms 更新畫面(停著 / 暫停不開計時器)。不送任何輸入。
   - 2026-11-28 三種模式(`timerMode`):speedrun = 上面的分段畫面;一般計時器 / 倒數計時 = 標題 + 大字時間(倒數顯示剩餘),
     倒數歸零、一般計時器每 `timerAlertMin` 分鐘播 `timerSound`(timer-sound.ts;檢查放在 50 ms 更新裡)。
+  - 2026-12-11 縮放:懸浮選單開著時右下角有把手(overlay-scale.ts),拖曳改 `timerScale`(百分比,放開才寫;雙擊回 100%);
+    字級 = 原本的 `--fs-sm` × 百分比,整個計時器用 em 排版所以等比例變。
 -->
 <template>
-  <div v-if="visible" ref="el" class="tm" :class="{ movable: interactive, dragging }" :style="{ left: place.left + 'px', top: place.top + 'px' }"
+  <div v-if="visible" ref="el" class="tm" :class="{ movable: interactive, dragging }" :style="{ left: place.left + 'px', top: place.top + 'px', fontSize: `calc(var(--fs-sm, 13px) * ${scalePct / 100})` }"
     data-timer="widget" :title="interactive ? t('ppz.timer.drag') : undefined"
     @pointerdown="onDown" @pointermove="onMove" @pointerup="onUp" @pointercancel="onUp">
     <template v-if="simpleMode">
@@ -50,6 +52,9 @@
       <button type="button" class="tm-btn" data-action="timer-reset" :aria-label="t('ppz.timer.menu_reset')" :title="t('ppz.timer.menu_reset')"
         @pointerdown.stop @click="timerAction('reset')"><i class="fas fa-redo" aria-hidden="true"></i></button>
     </div>
+    <div v-if="interactive" class="ov-resize" data-action="timer-resize" :title="t('ppz.overlay_resize')" :aria-label="t('ppz.overlay_resize')"
+      @pointerdown="rs.onDown" @pointermove="rs.onMove" @pointerup="rs.onUp" @pointercancel="rs.onUp" @dblclick.stop="config.timerScale = TIMER_SCALE_DEFAULT"></div>
+    <div v-if="rs.draft.value != null" class="ov-scale-tip" data-timer="scale-tip">{{ scalePct }}%</div>
   </div>
 </template>
 
@@ -59,6 +64,8 @@ import { useI18n } from 'vue-i18n'
 import { AppConfig } from '../Config'
 import { appRun, currentRoute, simpleTimer, timerAction, timerVisible } from './timer-state'
 import { playTimerSound } from './timer-sound'
+import { TIMER_SCALE_DEFAULT, TIMER_SCALE_MAX, TIMER_SCALE_MIN, TIMER_SCALE_STEP } from './timer-display'
+import { useScaleHandle } from './overlay-scale'
 import { alertCrossed } from '../../../../core/src/timer/simple'
 import { overlayLayers } from './overlay-content'
 import { overlayPlace, overlayPosOf } from './float-menu-geom'
@@ -244,8 +251,17 @@ function reportMask () {
 }
 watch([visible, place, size, view], reportMask, { flush: 'post', immediate: true })
 
-// 選單收起 → 中止拖曳、不寫設定
-watch(() => props.interactive, (on) => { if (!on) { dragging.value = false; draft.value = null } })
+// 縮放把手(拖曳改百分比,放開才寫)
+const rs = useScaleHandle({
+  value: () => config.timerScale,
+  commit: (v) => { config.timerScale = v; console.log(`[timer] 縮放:${v}%`) },
+  size: () => { measure(); return size.value },
+  range: { min: TIMER_SCALE_MIN, max: TIMER_SCALE_MAX, step: TIMER_SCALE_STEP }
+})
+const scalePct = computed(() => rs.draft.value ?? config.timerScale)
+
+// 選單收起 → 中止拖曳 / 縮放、不寫設定
+watch(() => props.interactive, (on) => { if (!on) { dragging.value = false; draft.value = null; rs.cancel() } })
 
 onUnmounted(() => {
   if (tick) clearInterval(tick)
@@ -267,7 +283,7 @@ onUnmounted(() => {
   color: #f2efe6;
   pointer-events: none;
   user-select: none;
-  font-size: var(--fs-sm, 13px);
+  /* 字級由 timerScale 以 inline style 給(calc(var(--fs-sm) × 百分比)) */
 }
 .tm.movable { pointer-events: auto; cursor: grab; outline: 1px dashed color-mix(in srgb, var(--gold, #c9a14a) 70%, transparent); }
 .tm.movable.dragging { cursor: grabbing; }
@@ -294,4 +310,9 @@ onUnmounted(() => {
 .tm-ctrl { display: flex; justify-content: flex-end; gap: 0.3em; margin-top: 0.35em; }
 .tm-btn { width: 2em; height: 2em; border-radius: 0.3em; background: rgb(29 29 29 / 0.86); color: #fff; line-height: 1; }
 .tm-btn:hover { background: rgb(60 60 60 / 0.9); }
+/* 2026-12-11 縮放把手(懸浮選單開著時,右下角;overlay-scale.ts) */
+.ov-resize { position: absolute; right: 0; bottom: 0; width: 1.1em; height: 1.1em; cursor: nwse-resize; touch-action: none;
+  background: linear-gradient(135deg, transparent 50%, color-mix(in srgb, var(--gold, #c9a14a) 85%, transparent) 50%); border-bottom-right-radius: 0.45em; }
+.ov-resize:hover { background: linear-gradient(135deg, transparent 45%, var(--gold, #d8aa4b) 45%); }
+.ov-scale-tip { position: absolute; right: 1.3em; bottom: 0.2em; padding: 0 0.4em; border-radius: 0.25em; background: rgb(0 0 0 / 0.75); color: #fff; font-size: 0.8em; pointer-events: none; }
 </style>

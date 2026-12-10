@@ -28,7 +28,9 @@
           <span class="nm">{{ r.name }}<span v-if="r.alt" class="alt">{{ r.alt }}</span></span>
           <span v-if="r.transfigured && transfigLabel" class="tag tf" :title="t('ppz.guide.plan.transfig_tip', { font: fontLabel })">{{ transfigLabel }}</span>
           <span v-if="r.taken" class="tag">{{ t('ppz.guide.plan.in_link') }}</span>
-          <span class="lv">{{ t('ppz.guide.plan.lv', { n: r.lv }) }}</span>
+          <!-- PoE2(2026-12-11):沒有需求等級,改顯示寶石階級(0 = 沒有階級,不顯示) -->
+          <span v-if="tier" class="lv">{{ r.lv ? t('ppz.guide.plan.tier', { n: r.lv }) : '' }}</span>
+          <span v-else class="lv">{{ t('ppz.guide.plan.lv', { n: r.lv }) }}</span>
         </li>
         <li v-if="!result.rows.length" class="empty">{{ t('ppz.guide.plan.no_gem') }}</li>
       </ul>
@@ -43,7 +45,7 @@ import { useI18n } from 'vue-i18n'
 import { pickText, type GuideData, type GuideGem, type GuideLang } from '../../../../core/src/campaign/guide'
 import { defaultKind, filterGems, moveCursor, type GemAttr, type GemKind, type GemRow } from './gem-picker'
 
-const props = defineProps<{ gems: Record<string, GuideGem>, link: string[], lang: GuideLang, full: boolean, labels?: GuideData['gemLabels'] }>()
+const props = defineProps<{ gems: Record<string, GuideGem>, link: string[], lang: GuideLang, full: boolean, labels?: GuideData['gemLabels'], tier?: boolean }>()
 const emit = defineEmits<{ pick: [key: string] }>()
 const { t } = useI18n()
 

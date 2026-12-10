@@ -5,10 +5,12 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { AppConfig, _roundTripForTest, hostConfigOf } from '../src/web/Config'
 import { defaultGuideConfig, normGuideConfig } from '../src/web/overlay/guide-config'
-import { guidePlan, guidePlanStage, guideProgress, guideStageBanner, isPoe2Guide, setGuideProgress } from '../src/web/overlay/guide-state'
+import { guideActivePlan, guidePlan, guidePlans, guidePlanStage, guideProgress, guideStageBanner, isPoe2Guide, setGuideActivePlan, setGuideProgress } from '../src/web/overlay/guide-state'
 import { guideAction, guideArea, guideBlock, guideData, guideGemPlan, guideJumpAct, guideJumpStep, guideLevel, guideNextStop, guideOffRoute, guidePointer, guideSteps } from '../src/web/overlay/guide-state'
 import { isTabVisible, resolveSettingsTab, SETTINGS_TABS } from '../src/web/settings/settings-tabs'
-import { actName, routeArea, stepParts, stepText, type GuideData } from '../../core/src/campaign/guide'
+import { actName, areaLevel, levelTone, routeArea, stepParts, stepText, type GuideData } from '../../core/src/campaign/guide'
+import { decodePlan, encodePlan, emptyPlan, planGame } from '../../core/src/campaign/plan'
+import { filterGems, pickerGems } from '../src/web/settings/gem-picker'
 import { hotkeyTable } from '../src/web/settings/hotkey-table'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
@@ -287,7 +289,7 @@ describe('PoE2 路線(真資料 data/poe2/campaign/guide.json)', () => {
     c.campaignGuide = { ...defaultGuideConfig(), enabled: true, step: { act: 3, i: 4 } }
     guideData.value = d2
     expect(isPoe2Guide()).toBe(true)
-    expect(guidePlan.value).toBeNull() // 流派計畫只有 PoE1
+    expect(guidePlan.value).toBeNull() // PoE2 還沒有計畫(2026-12-11 起 PoE2 計畫存在 poe2Plans)
     expect(guidePointer.value).toBe(0)
     guideArea('G1_2')
     expect(guideBlock.value[0].step.area).toBe('G1_2')
@@ -323,7 +325,8 @@ describe('PoE2 路線(真資料 data/poe2/campaign/guide.json)', () => {
     const tab = read('renderer/src/web/settings/tabs/Guide.vue')
     expect(tab).toContain('setGuideProgress(null)')
     expect(tab).toContain("source_poe2")
-    expect(tab).toMatch(/v-if="!poe2" class="tabs sub-tabs"/)
+    // 2026-12-11:PoE2 子分頁只列小卡外觀 / 流派計畫
+    expect(tab).toMatch(/poe2\.value \? \['card', 'plan'\] as const/)
     // PoE2 預覽跟著目前進度(2026-12-07 使用者要求),不是固定範例
     expect(tab).toMatch(/const sample2 = computed\(\(\) => \{[\s\S]*?guideBlock\.value[\s\S]*?guideNextStop\.value/)
     const state = read('renderer/src/web/overlay/guide-state.ts')
@@ -331,5 +334,96 @@ describe('PoE2 路線(真資料 data/poe2/campaign/guide.json)', () => {
     expect(read('main/src/main.ts')).not.toMatch(/campaignGuide === true && cfg\.game === 'poe1'/)
     expect(read('main/src/shortcut-actions.ts')).not.toMatch(/campaignGuide === true && cfg\.game === 'poe1'/)
     for (const f of ['cmn-Hant', 'en']) expect(JSON.parse(read(`renderer/src/i18n/${f}.json`)).ppz.guide.source_poe2, f).toBeTruthy()
+  })
+
+  it('P5 區域等級(2026-12-11 使用者提供的試算表):第 1–4 章路線上的區域都有等級;同名前後版本也查得到;城鎮沒有建議等級', () => {
+    const lv = d2.areaLevels!
+    expect(lv).toBeTruthy()
+    // 第 1–4 章路線上每個非城鎮區域都有區域等級(試算表沒有的列在這裡,資料更新時看過再改)
+    const missing = d2.acts.filter(a => a.act <= 4).flatMap(a => a.steps.map(s => s.area)).filter(a => !d2.towns!.includes(a) && !areaLevel(d2, a))
+    expect([...new Set(missing)]).toEqual(['G2_11']) // 無畏隊的軌跡:試算表沒列
+    expect(lv.G1_1).toEqual({ lv: 1, min: 1, rec: 1 })
+    expect(lv.G2_13).toEqual({ lv: 22, min: 18, rec: 19 }) // 試算表寫「絲克馬試煉」,GGPK 是「絲克瑪試煉」
+    expect(areaLevel(d2, 'G2_3a')).toEqual(areaLevel(d2, 'G2_3'))
+    expect(lv.G1_town).toEqual({ lv: 15 })
+    expect(lv.G4_4_3).toEqual({ lv: 52 }) // 祖靈的試煉:試算表沒有建議等級
+    expect(areaLevel(d1, '1_1_1')).toBeNull() // PoE1 沒有資料
+    // 角色等級對建議 / 最低
+    expect(levelTone(lv.G1_8, null)).toBe('ok')
+    expect(levelTone(lv.G1_8, 5)).toBe('low') // 最低 6
+    expect(levelTone(lv.G1_8, 6)).toBe('under') // 建議 7
+    expect(levelTone(lv.G1_8, 7)).toBe('ok')
+  })
+
+  it('P6 PoE2 流派計畫:寶石資料(顏色 / 輔助 / 階級)、清單與使用中與 PoE1 分開、換階段、分享碼帶遊戲', async () => {
+    const { nextTick } = await import('vue')
+    const gems = Object.entries(d2.gems)
+    expect(gems.length).toBeGreaterThan(900)
+    expect(gems.every(([k, g]) => /^Gems\/\w+$/.test(k) && g.zh && g.en)).toBe(true)
+    expect(d2.gems['Gems/SkillGemIceNova']).toMatchObject({ en: 'Ice Nova', zh: '冰霜新星', attr: 'int' })
+    expect(gems.filter(([, g]) => g.support).length).toBeGreaterThan(400)
+    expect(gems.some(([k]) => /PlayerDefault/.test(k))).toBe(false)
+    expect(Object.keys(d2.classes)).toEqual(['Warrior', 'Ranger', 'Huntress', 'Mercenary', 'Sorceress', 'Witch', 'Monk', 'Druid'])
+    // 寶石選單:搜得到中文名
+    const pk = pickerGems(d2)
+    expect(filterGems(pk.gems, { q: '冰霜新星', kind: 'skill', attr: 'all', taken: [] }, 'cmn-Hant').rows[0].key).toBe('Gems/SkillGemIceNova')
+
+    const c = AppConfig()
+    c.game = 'poe2'
+    c.overlayMode = true
+    c.campaignGuide = { ...defaultGuideConfig(), enabled: true }
+    c.campaignGuide.plans = [emptyPlan('P1 計畫')]
+    c.campaignGuide.activePlan = 0
+    c.campaignGuide.poe2Plans = normGuideConfig({ poe2Plans: [{ name: 'Q', stages: [
+      { id: 'a', links: [{ gems: ['Gems/SkillGemIceNova'] }] },
+      { id: 'b', at: { area: 'G1_4' }, links: [{ gems: ['Gems/SkillGemIceNova', 'Gems/SkillGemArc'] }] }
+    ] }], poe2ActivePlan: 0 }).poe2Plans
+    setGuideActivePlan(0)
+    guideData.value = d2
+    setGuideProgress(null)
+    await nextTick()
+    expect(guidePlans()).toBe(c.campaignGuide.poe2Plans)
+    expect(guidePlan.value?.name).toBe('Q')
+    expect(planGame(guidePlan.value!)).toBe('poe2')
+    expect(guidePlanStage.value).toEqual({ cur: 0, next: 1 })
+    guideArea('G1_2'); guideArea('G1_3'); guideArea('G1_4')
+    await nextTick()
+    expect(guidePlanStage.value?.cur).toBe(1)
+    expect(guideStageBanner.value?.key).toBe('Q|b')
+    expect(guideGemPlan.value).toBeNull() // PoE2 沒有任務獎勵資料
+    // 設定往返:兩代清單 / 使用中各自保存
+    const back = _roundTripForTest(JSON.stringify({ campaignGuide: c.campaignGuide })).config.campaignGuide
+    expect(back.poe2Plans[0].stages[1].links[0].gems).toEqual(['Gems/SkillGemIceNova', 'Gems/SkillGemArc'])
+    expect(back.poe2ActivePlan).toBe(0)
+    expect(back.plans[0].name).toBe('P1 計畫')
+    expect(normGuideConfig({ poe2Plans: [], poe2ActivePlan: 3 }).poe2ActivePlan).toBe(-1)
+    // 換回 PoE1:清單換成 PoE1 的
+    c.game = 'poe1'
+    expect(guidePlans()).toBe(c.campaignGuide.plans)
+    expect(guideActivePlan()).toBe(0)
+    // 分享碼帶遊戲(舊碼沒有 = PoE1)
+    const code = await encodePlan(back.poe2Plans[0])
+    expect(planGame((await decodePlan(code))!)).toBe('poe2')
+    expect(planGame((await decodePlan(await encodePlan(emptyPlan('x'))))!)).toBe('poe1')
+    c.campaignGuide = defaultGuideConfig()
+    guideData.value = d1
+  })
+
+  it('P7 接線:編輯器依遊戲取清單、匯入另一代提示;小卡區域等級列;選單階級顯示', () => {
+    const ed = read('renderer/src/web/settings/GuidePlanEditor.vue')
+    expect(ed).toContain('guidePlans(g.value)')
+    expect(ed).toContain('setGuideActivePlan(')
+    expect(ed).toContain("ppz.guide.plan.wrong_game")
+    expect(ed).not.toMatch(/g\.value\.plans|g\.value\.activePlan/)
+    expect(read('renderer/src/web/settings/GemPicker.vue')).toContain("ppz.guide.plan.tier")
+    const card = read('renderer/src/web/overlay/GuideCard.vue')
+    expect(card).toContain('data-guide="area-level"')
+    expect(card).toContain('levelTone(')
+    for (const f of ['cmn-Hant', 'en']) {
+      const j = JSON.parse(read(`renderer/src/i18n/${f}.json`)).ppz
+      for (const k of ['area_level', 'rec_level', 'min_level', 'rec_short', 'show_area_level']) expect(j.guide[k], `${f} ${k}`).toBeTruthy()
+      expect(j.guide.plan.tier, f).toBeTruthy()
+      expect(j.guide.plan.wrong_game, f).toBeTruthy()
+    }
   })
 })

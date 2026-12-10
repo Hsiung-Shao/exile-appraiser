@@ -1307,7 +1307,9 @@
       "sound_pick_note": "mp3 / ogg / wav / m4a; only the last imported file is kept.",
       "sound_volume": "Volume",
       "sound_test": "Test",
-      "start_hint_simple": "Press the Start / split hotkey to start"
+      "start_hint_simple": "Press the Start / split hotkey to start",
+      "scale": "Size",
+      "reset_scale": "Reset to 100%"
     },
     "filters": {
       "expand": "Show mods"
@@ -1489,8 +1491,16 @@
         "expand_all": "Expand all",
         "collapse_all": "Collapse all",
         "no_stages": "Press “+ Stage” to add the first stage.",
-        "show_current": "Always show the current skill setup"
-      }
-    }
+        "show_current": "Always show the current skill setup",
+        "tier": "Tier {n}",
+        "wrong_game": "This is a {game} leveling plan; switch to that game before importing"
+      },
+      "area_level": "Area level {n}",
+      "rec_level": "Recommended Lv {n}",
+      "min_level": "Min Lv {n}",
+      "rec_short": " (rec. Lv {n})",
+      "show_area_level": "Show area level and recommended level (PoE2 Acts 1–4 for now)"
+    },
+    "overlay_resize": "Drag to resize (double-click to reset)"
   }
 }

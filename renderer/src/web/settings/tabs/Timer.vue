@@ -30,6 +30,15 @@
           <button v-if="config.timerPos" class="btn sm" data-action="timer-reset-pos" @click="config.timerPos = null">{{ t('ppz.timer.reset_pos') }}</button>
         </div>
       </div>
+      <!-- 2026-12-11 大小(百分比;懸浮選單開著時也能拖計時器右下角把手) -->
+      <div v-if="config.timerDisplay !== 'off'" class="srow">
+        <span class="k">{{ t('ppz.timer.scale') }}</span>
+        <div class="ctl">
+          <input v-model.number="config.timerScale" type="range" :min="scaleMin" :max="scaleMax" :step="scaleStep" data-setting="timer-scale">
+          <span class="num">{{ config.timerScale }}%</span>
+          <button v-if="config.timerScale !== scaleDefault" class="btn sm" data-action="timer-reset-scale" @click="config.timerScale = scaleDefault">{{ t('ppz.timer.reset_scale') }}</button>
+        </div>
+      </div>
       <!-- 2026-11-10 speedrun:分段 / 自動分段 / 紀錄(計時器關閉時不顯示) -->
       <template v-if="config.timerDisplay !== 'off'">
         <speedrun-section v-if="config.timerMode === 'speedrun'" />
@@ -47,7 +56,7 @@ import SpeedrunSection from '../SpeedrunSection.vue'
 import SimpleTimerSection from '../SimpleTimerSection.vue'
 import OverlayGate from '../OverlayGate.vue'
 import PageHotkeys from '../PageHotkeys.vue'
-import { TIMER_DISPLAYS, TIMER_MODES } from '@/web/overlay/timer-display'
+import { TIMER_DISPLAYS, TIMER_MODES, TIMER_SCALE_DEFAULT, TIMER_SCALE_MAX, TIMER_SCALE_MIN, TIMER_SCALE_STEP } from '@/web/overlay/timer-display'
 
 export default defineComponent({
   components: { SpeedrunSection, SimpleTimerSection, OverlayGate, PageHotkeys },
@@ -58,6 +67,10 @@ export default defineComponent({
       config: AppConfig(),
       timerDisplays: TIMER_DISPLAYS,
       timerModes: TIMER_MODES,
+      scaleMin: TIMER_SCALE_MIN,
+      scaleMax: TIMER_SCALE_MAX,
+      scaleStep: TIMER_SCALE_STEP,
+      scaleDefault: TIMER_SCALE_DEFAULT,
       timerDisplayLabel: computed(() => ({ active: t('ppz.timer.display_active'), always: t('ppz.timer.display_always'), off: t('ppz.timer.display_off') }))
     }
   }
