@@ -110,7 +110,7 @@ describe('未鑑定傳奇珠寶(使用者回報 A / C)', () => {
       const before = text(container)
       expect(before, '面板不得空白').not.toBe('')
       expect(before).toContain(baseZh)
-      expect(before).toContain('是哪一個')
+      expect(before).toContain('是哪一件')
       const buttons = findAll(container, n => n.tag === 'button' && typeof n.attrs.onClick === 'function')
       expect(buttons.length, '至少一個可能的傳奇').toBeGreaterThanOrEqual(1)
       expect(before).toContain('巨光譜') // 兩個基底都有 Grand Spectrum
@@ -121,7 +121,7 @@ describe('未鑑定傳奇珠寶(使用者回報 A / C)', () => {
       await settle(1500)
       expect(identified).toHaveLength(1)
       const after = text(container)
-      expect(after).not.toContain('是哪一個')
+      expect(after).not.toContain('是哪一件')
       expect(after).toContain('未鑑定') // 篩選列:未鑑定
       const search = requests.slice(requestsBefore).find(r => r.method === 'POST' && r.url.includes('/api/trade2/search/'))
       expect(search, '選定後自動查價(鎖定查價的傳奇一律自動搜尋)').toBeTruthy()
@@ -150,7 +150,7 @@ describe('已鑑定、已汙染傳奇珠寶(使用者回報 B)', () => {
     await settle(1500)
     const out = text(container)
     expect(identified).toEqual([]) // 已鑑定:不顯示選擇列
-    expect(out).not.toContain('是哪一個')
+    expect(out).not.toContain('是哪一件')
     expect(out).toContain('巨光譜')
     expect(out).toContain('已汙染')
     const search = requests.slice(requestsBefore).find(r => r.method === 'POST' && r.url.includes('/api/trade2/search/'))
