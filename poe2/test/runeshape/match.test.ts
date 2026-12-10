@@ -143,8 +143,8 @@ describe("真實截圖回歸:runeshape-rewards-02(符形組合,Nx 數量)", () =
 });
 
 describe("列格式解析 parseRuneRow", () => {
-  it("數量前綴:1x / lx / Ix / 1 × / 3X / 12x;沒有前綴 = 1", () => {
-    for (const [t, q] of [["1x 富豪石", 1], ["lx 富豪石", 1], ["Ix 富豪石", 1], ["1 × 富豪石", 1], ["3X富豪石", 3], ["12x 富豪石", 12], ["富豪石", 1]] as const) {
+  it("數量前綴:1x / lx / Ix / 1 × / 1ㄨ(#98)/ 3X / 12x;沒有前綴 = 1", () => {
+    for (const [t, q] of [["1x 富豪石", 1], ["lx 富豪石", 1], ["Ix 富豪石", 1], ["1 × 富豪石", 1], ["1 ㄨ 富豪石", 1], ["1乂富豪石", 1], ["3X富豪石", 3], ["12x 富豪石", 12], ["富豪石", 1]] as const) {
       const p = parseRuneRow(t);
       expect([p.kind, p.name, p.quantity], t).toEqual(["item", "富豪石", q]);
       expect(p.prefixed, t).toBe(t !== "富豪石");

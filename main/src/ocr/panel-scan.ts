@@ -268,6 +268,12 @@ export function locateGapMs (misses: number): number {
 }
 
 /** 手動區域連續這麼多次 OCR 沒有列(= 已送出空結果)之後才開始退避(空結果的時機不變) */
+/**
+ * #98(2026-12-11):WinRT OCR 在字很大時(2K / 4K、大介面縮放;實測行高約 30 px 以上)會把符文塑形面板當成直書。
+ * 直書時依序用這些倍率重試(只試比原本小的),第一個不是直書的結果就用;最後一個也用在自動定位的整張 ×1。
+ * 原本的 fixture 縮放 2 / 3 倍後 ×1 是直書、×0.5 正常(`main/test/runeshape-scan.test.ts`「#98」)。
+ */
+export const VERTICAL_FALLBACK_SCALES: readonly number[] = [1, 0.5]
 export const IDLE_BACKOFF_AFTER = 2
 /** 手動區域沒有面板時,「有變化但不大」的 OCR 最長間隔 */
 export const IDLE_BACKOFF_MAX_MS = 2500
@@ -521,7 +527,7 @@ export class PanelScan {
   private panel: RuneshapeStats['panel'] = 'unknown'
   private lastMode: 'manual' | 'auto' | null = null
   /** 直書重試裁出來的面板塊(鍵 = 區域鍵);只在記憶體 */
-  private tight: { key: string, rect: PhysRect } | null = null
+  private tight: { key: string, rect: PhysRect, scale: number } | null = null
   /** manual:連續幾次區域 OCR 沒有列(退避用;找到面板 / 大幅變化 / 暫停歸零) */
   private idleOcrs = 0
   /** 上次對手動區域 OCR 的時間(退避用) */
@@ -771,9 +777,18 @@ export class PanelScan {
     } else {
       lines = (await cap.recognize(full, 1)).lines
     }
+    // #98:字大(高解析度 / 大介面縮放)時 WinRT 把整張當成直書 → 縮小一半再認一次
+    let small = ''
+    if (this.detector.verticalRetry?.(lines)) {
+      const half = await cap.recognize(full, VERTICAL_FALLBACK_SCALES[VERTICAL_FALLBACK_SCALES.length - 1])
+      if (!this.detector.verticalRetry(half.lines)) {
+        lines = half.lines
+        small = '(×1 被當成直書,改用縮小的結果)'
+      }
+    }
     const loc = this.detector.locate(lines, toRect(full))
     const ms = this.clock.now() - t
-    const via = shared ? '(共用另一個掃描剛跑的 ×1 結果)' : ''
+    const via = (shared ? '(共用另一個掃描剛跑的 ×1 結果)' : '') + small
     if (!loc) {
       this.stats.locateMisses++
       this.log(`${this.tag} 自動定位(${why}):整張 ${cap.size.w}x${cap.size.h} ×1 ${ms} ms${via},${lines.length} 行,沒找到面板`)
@@ -812,8 +827,9 @@ export class PanelScan {
   }
 
   /**
-   * 對區域 OCR;`verticalRetry`(符文)判定直書時改走 ×1 找面板 → 只裁那塊 ×3。
-   * 裁切成功後記住(`tight`,鍵 = 區域鍵):同一個區域之後直接 OCR 那塊,只有那塊找不到面板 / 又變直書時才回到整個區域。
+   * 對區域 OCR;`verticalRetry`(符文)判定直書時改走 ×1 找面板 → 只裁那塊重辨識。
+   * #98:字大時 ×1 也會被當成直書 → 依 `VERTICAL_FALLBACK_SCALES` 再縮小試(找面板與裁切塊都是);第一個不是直書的結果就用。
+   * 裁切成功後記住(`tight`,鍵 = 區域鍵,連同可用的倍率):同一個區域之後直接 OCR 那塊,只有那塊找不到面板 / 又變直書時才回到整個區域。
    */
   private async recognizeRows (cap: ScanCapture, rect: PhysRect, key: string, timings: RuneshapeTimings): Promise<{ lines: OcrTextLine[], ms: number }> {
     const vertical = this.detector.verticalRetry
@@ -822,9 +838,21 @@ export class PanelScan {
       return { lines: r.lines, ms: r.ms }
     }
     let ms = 0
+    /** 由 `first` 往下試 `VERTICAL_FALLBACK_SCALES`,回傳第一個不是直書的結果(全都是直書 → 最後一次,`upright: false`) */
+    const upright = async (r: PhysRect, first: number) => {
+      const scales = [first, ...VERTICAL_FALLBACK_SCALES.filter(s => s < first)]
+      let last: { lines: OcrTextLine[], scale: number, upright: boolean } = { lines: [], scale: first, upright: false }
+      for (const sc of scales) {
+        const res = await cap.recognize(r, sc)
+        ms += res.ms
+        last = { lines: res.lines, scale: sc, upright: !vertical(res.lines) }
+        if (last.upright) break
+      }
+      return last
+    }
     if (this.tight?.key === key) {
-      const t = this.tight.rect
-      const r = await cap.recognize(t, ocrScale(t.width, t.height))
+      const t = this.tight
+      const r = await cap.recognize(t.rect, t.scale)
       ms += r.ms
       if (!vertical(r.lines) && this.detector.classify(r.lines).found) {
         timings.retry = 'vertical'
@@ -836,20 +864,30 @@ export class PanelScan {
     ms += res.ms
     if (!vertical(res.lines)) return { lines: res.lines, ms }
     timings.retry = 'vertical'
-    const one = await cap.recognize(rect, 1)
-    ms += one.ms
-    const loc = this.detector.locate(one.lines, toRect(rect))
+    // 找面板:每個退路倍率都試,取找到最多列的那次(字大時 ×1 可能只認出兩三列,裁切框會少一截)
+    let one: { lines: OcrTextLine[], scale: number, upright: boolean } = { lines: [], scale: 1, upright: false }
+    let loc: { crop: Rect, count: number } | null = null
+    for (const sc of VERTICAL_FALLBACK_SCALES) {
+      const r = await cap.recognize(rect, sc)
+      ms += r.ms
+      const up = !vertical(r.lines)
+      const l = up ? this.detector.locate(r.lines, toRect(rect)) : null
+      if (l && (!loc || l.count > loc.count)) {
+        loc = l
+        one = { lines: r.lines, scale: sc, upright: true }
+      } else if (!loc && (up || !one.upright)) {
+        one = { lines: r.lines, scale: sc, upright: up }
+      }
+    }
     if (!loc) {
-      this.log(`${this.tag} 區域被 OCR 當成直書,×1 也找不到面板 → 用 ×1 的結果`)
+      this.log(`${this.tag} 區域被 OCR 當成直書,${one.upright ? `×${one.scale} 也找不到面板` : `縮到 ×${one.scale} 仍是直書`} → 用 ×${one.scale} 的結果`)
       return { lines: one.lines, ms }
     }
     const crop = toPhys(loc.crop)
-    const again = await cap.recognize(crop, ocrScale(crop.width, crop.height))
-    ms += again.ms
-    const stillVertical = vertical(again.lines)
-    this.log(`${this.tag} 區域被 OCR 當成直書 → ×1 找到 ${loc.count} 列,裁 (${crop.x},${crop.y} ${crop.width}x${crop.height}) 重辨識${stillVertical ? '仍是直書,改用 ×1 結果' : ',之後同一區域直接用這塊'}`)
-    if (stillVertical) return { lines: one.lines, ms }
-    this.tight = { key, rect: crop }
+    const again = await upright(crop, ocrScale(crop.width, crop.height))
+    this.log(`${this.tag} 區域被 OCR 當成直書 → ×${one.scale} 找到 ${loc.count} 列,裁 (${crop.x},${crop.y} ${crop.width}x${crop.height}) ×${again.scale} 重辨識${again.upright ? ',之後同一區域直接用這塊' : '仍是直書,改用 ×' + one.scale + ' 結果'}`)
+    if (!again.upright) return { lines: one.lines, ms }
+    this.tight = { key, rect: crop, scale: again.scale }
     return { lines: again.lines, ms }
   }
 

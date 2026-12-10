@@ -51,6 +51,8 @@ interface Harness {
     locateLines?: Line[]
     /** 區域 ×3 回直書結果(模擬 WinRT 把面板當成直書) */
     verticalAt3?: boolean
+    /** #98:倍率大於這個值一律回直書結果(字大的畫面:×3 / ×1 都是直書,縮小才正常) */
+    verticalAbove?: number
     client: { w: number, h: number }
     captures: number
     ocrs: number
@@ -102,7 +104,9 @@ function harness (over: Partial<ScanConfig> = {}): Harness {
         recognize: async (rect, scale) => {
           state.ocrs++
           state.ocrRects.push({ rect, scale })
-          const src = scale === 1 && state.locateLines ? state.locateLines : scale > 1 && state.verticalAt3 && rect.width >= 400 ? VERTICAL_LINES : state.lines
+          const src = state.verticalAbove != null && scale > state.verticalAbove
+            ? VERTICAL_LINES
+            : scale <= 1 && state.locateLines ? state.locateLines : scale > 1 && state.verticalAt3 && rect.width >= 400 ? VERTICAL_LINES : state.lines
           return { lines: src.map(l => ({ ...l })), ms: 42 }
         }
       }
@@ -389,19 +393,54 @@ describe('手動區域(runeshapeRegion 有值)', () => {
     expect(r).toMatchObject({ kind: 'ocr', rows: 4, panelRows: 3, timings: { retry: 'vertical', mode: 'manual' } })
     // 區域 (900,250 500x500);×1 找到的面板框夾進區域 → (900,250 212x290)
     expect(h.state.ocrRects.map(x => [x.rect.x, x.rect.y, x.rect.width, x.rect.height, x.scale])).toEqual([
-      [900, 250, 500, 500, 3], [900, 250, 500, 500, 1], [900, 250, 212, 290, 3]
+      [900, 250, 500, 500, 3], [900, 250, 500, 500, 1], [900, 250, 500, 500, 0.5], [900, 250, 212, 290, 3]
     ])
     expect(h.events[0].rows.map(x => x.text)).toEqual(PANEL_LINES.map(l => l.text))
     // 之後同一區域有變化 → 直接 OCR 記住的那塊(不再先 ×3 整個區域)
     h.state.frame = fp(90)
     expect(await h.scan.tick()).toMatchObject({ kind: 'ocr', rows: 4, timings: { retry: 'vertical' } })
-    expect(h.state.ocrRects.slice(3).map(x => [x.rect.width, x.scale])).toEqual([[212, 3]])
+    expect(h.state.ocrRects.slice(4).map(x => [x.rect.width, x.scale])).toEqual([[212, 3]])
     // 那塊找不到面板列 → 回到整個區域(這次沒有直書)
     h.state.verticalAt3 = false
     h.state.lines = []
     h.state.frame = fp(150)
     await h.scan.tick()
-    expect(h.state.ocrRects.slice(4).map(x => [x.rect.width, x.scale])).toEqual([[212, 3], [500, 3]])
+    expect(h.state.ocrRects.slice(5).map(x => [x.rect.width, x.scale])).toEqual([[212, 3], [500, 3]])
+  })
+})
+
+describe('#98 字大時 ×1 也被當成直書', () => {
+  it('手動區域:×3、×1 都是直書 → ×0.5 找面板列 → 裁切塊也縮小重辨識並記住倍率', async () => {
+    const h = harness()
+    h.state.lines = PANEL_LINES
+    h.state.verticalAbove = 0.5
+    const r = await h.scan.tick()
+    expect(r).toMatchObject({ kind: 'ocr', rows: 4, panelRows: 3, timings: { retry: 'vertical', mode: 'manual' } })
+    expect(h.state.ocrRects.map(x => [x.rect.width, x.scale])).toEqual([
+      [500, 3], [500, 1], [500, 0.5], [212, 3], [212, 1], [212, 0.5]
+    ])
+    expect(h.events[0].rows.map(x => x.text)).toEqual(PANEL_LINES.map(l => l.text))
+    // 下一次直接用記住的那塊與倍率
+    h.state.frame = fp(90)
+    expect(await h.scan.tick()).toMatchObject({ kind: 'ocr', rows: 4 })
+    expect(h.state.ocrRects.slice(6).map(x => [x.rect.width, x.scale])).toEqual([[212, 0.5]])
+  })
+
+  it('每個倍率都是直書 → 不送列(與改版前相同的退路)', async () => {
+    const h = harness()
+    h.state.lines = PANEL_LINES
+    h.state.verticalAbove = 0
+    expect(await h.scan.tick()).toMatchObject({ kind: 'ocr', rows: 0 })
+  })
+
+  it('自動定位:全畫面 ×1 是直書 → ×0.5 再定位', async () => {
+    const h = harness({ region: null })
+    h.state.lines = PANEL_LINES
+    h.state.locateLines = PANEL_LINES
+    h.state.verticalAbove = 0.5
+    const r = await h.scan.tick()
+    expect(h.state.ocrRects.slice(0, 2).map(x => [x.rect.width, x.scale])).toEqual([[1900, 1], [1900, 0.5]])
+    expect(r).toMatchObject({ mode: 'auto', rows: 4 })
   })
 })
 
