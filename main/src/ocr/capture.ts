@@ -243,6 +243,6 @@ export function prepareRect (img: NativeImage, rect: PhysRect, scale?: number, m
     }
   }
   const s = scale ?? ocrScale(r.width, r.height)
-  const scaled = s === 1 ? cropped : cropped.resize({ width: r.width * s, height: r.height * s, quality: 'best' })
+  const scaled = s === 1 ? cropped : cropped.resize({ width: Math.max(1, Math.round(r.width * s)), height: Math.max(1, Math.round(r.height * s)), quality: 'best' })
   return { image: scaled.toJPEG(OCR_JPEG_QUALITY), scale: s, offset: { x: r.x, y: r.y } }
 }

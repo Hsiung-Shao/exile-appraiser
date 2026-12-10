@@ -55,8 +55,8 @@ const LEAD_JUNK = new RegExp(`^[^${CJK_CLASS}0-9lI|]+`);
 /** 結尾的雜訊:非 CJK 且不是 `)`(右緣別的工具畫的數字、`,`、`1`),以及 OCR 把框線讀成的「丨」 */
 const TAIL_JUNK = new RegExp(`(?:[^${CJK_CLASS})]|丨)+$`);
 const TAIL_JUNK_KEEP_DIGITS = new RegExp(`(?:[^${CJK_CLASS})0-9]|丨)+$`);
-/** `Nx`:1–3 位數(l / I / | 當 1),後面必須緊接 CJK(避免英文 `Ix…` 被當數量) */
-const QTY_RE = new RegExp(`^([0-9lI|]{1,3})[xX×](?=[${CJK_CLASS}])`);
+/** `Nx`:1–3 位數(l / I / | 當 1),後面必須緊接 CJK(避免英文 `Ix…` 被當數量);x 另收繁中 OCR 讀成的注音「ㄨ」(#98 實測)與「乂」 */
+const QTY_RE = new RegExp(`^([0-9lI|]{1,3})[xX×ㄨ乂](?=[${CJK_CLASS}])`);
 /** `技能等級N:`(容許 OCR 漏掉「等」或「級」);冒號半形後可能被讀成分號 */
 const GEM_RE = /^技能等?級?(\d{1,2})[:;]/;
 const SKILL_RE = /^技能[:;]/;
