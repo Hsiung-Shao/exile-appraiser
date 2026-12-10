@@ -15,6 +15,8 @@
             @click="config.uiLanguage = l">{{ languageLabel(l) }}</button>
         </div>
       </div>
+      <!-- 簡中只是介面語言:查價(客戶端語言 / 物品解析)仍只有繁中 / 英文 -->
+      <span v-if="config.uiLanguage === 'cmn-Hans'" class="note" data-setting="ui-language-hans-note">{{ t('ppz.ui_language_hans_note') }}</span>
     </div>
     <div class="srow stack">
       <span class="k">{{ t('ppz.theme') }}</span>

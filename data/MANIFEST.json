@@ -63,8 +63,8 @@
     "data/poe2": {
       "repo": "ExileAppraiser 自己維護(底 = ee2-patched fc7de73;scripts/poe2-season/update.mjs 依實機樣本更新)",
       "path": "data/poe2",
-      "generatedAt": "2026-11-27T09:55:05.318Z",
-      "fetchedAt": "2026-11-27T09:55:05.278Z"
+      "generatedAt": "2026-12-08T14:19:00.190Z",
+      "fetchedAt": "2026-12-08T14:19:00.087Z"
     },
     "data/poe2/campaign": {
       "repo": "scripts/poe2-campaign/route.txt(使用者提供的繁中攻略,sha256 6f2e5803c211aac70b6d61091d685e5406d96e8cf9d6bc15f798080f5e2cf95d)+ area-levels.tsv(使用者提供的建議等級,sha256 9f343bacd3a75f8d0bd45a4b33ae5989b0b0121eca3a8b950fc2688400d950ad)+ PoE2 GGPK worldareas / baseitemtypes / characters 0.5.5.10(worldareas sha256 c7b40d4e0aa7a7e20e66c4d768e546bd0e0f90a713758b99de37ad470d9e5b13)+ GGPK mappins(cache datc64,mappins 英 / 繁 sha256 c8925ee77cc2f7b71331a746209489780f45371f04122335fadc114eeb271184)+ PoB2 Data/Gems.lua(sha256 9c748de5622b2e52d90f15b13277d7d5440a69b673dd57042ead49c23072765a);scripts/sync-campaign-guide-poe2.mjs 產生",
@@ -341,8 +341,8 @@
       "bytes": 149407
     },
     "data/poe2/cmn-Hant/app_i18n.json": {
-      "sha256": "9890337a29c7fb9d92fa235f1cb09b26b1e9c00a4e7786531e591bd68042b6d0",
-      "bytes": 20784
+      "sha256": "0360969c458e20f7ceda59420a4f1a645298d4298336d2a04607bc9bef1455c1",
+      "bytes": 20757
     },
     "data/poe2/cmn-Hant/client_strings.js": {
       "sha256": "804a972718bd82e3ae277456e55401c4d8e0eb7f6e1f2f374de9ace6dbfa5a50",

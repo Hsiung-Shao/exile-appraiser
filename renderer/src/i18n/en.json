@@ -421,6 +421,7 @@
     "overlay_mode": "Overlay on the game (restarts automatically)",
     "background_close": "Click outside to close",
     "ui_language": "Interface language",
+    "ui_language_hans_note": "Only changes the interface text; price checking still supports only Traditional Chinese / English game clients (not the China client)",
     "theme": "Theme",
     "theme_slate": "Slate",
     "theme_light": "Light",

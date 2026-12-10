@@ -248,3 +248,55 @@ export function applyTradeIdPlan (fileText, { replace = {}, remove = [], fill = 
     return changed ? pyDumps(stat) : line
   }).join(eol)
 }
+
+/**
+ * 規則 P5:PoE2 繁中介面字串 `data/poe2/cmn-Hant/app_i18n.json` 的譯文修正(GitHub issue #96;ee2-patched 帶進來的錯字)。
+ * 鍵是以「.」串起的巢狀路徑;只在目前值 = `from` 時換成 `to`(已是 `to` 不動,兩者都不是 → 報告、不動)。依據逐條列。
+ */
+export const APP_I18N_FIXES = [
+  { key: 'filters.tag_implicit', from: '隨機', to: '固定', evidence: '英文 implicit;與 tag_explicit「隨機」同字 → 查價標籤分不出固定 / 隨機;PoE1 同鍵與 item.mod_implicit「固定詞綴」' },
+  { key: 'item_category.weapon_staff', from: '法杖', to: '長杖', evidence: 'GGPK itemclasses Staff = 長杖(data/poe2/item-classes);與 weapon_wand「法杖」同字' },
+  { key: 'item.aps', from: '攻擊次數：{0}', to: '每秒攻擊次數：{0}', evidence: '英文 Attacks per Second;PoE2 繁中剪貼簿屬性行「每秒攻擊次數」' },
+  { key: 'item.open_on_craftofexile', from: '已褻瀆', to: '在 Craft of Exile 開啟這個底材', evidence: '英文 Open base item on Craft of Exile;PoE1 同鍵' },
+  { key: 'item_category.armour_focus', from: '法器2', to: '法器', evidence: 'GGPK itemclasses Focus = 法器' },
+  { key: 'item.mod_explicit', from: '隨機詞墜', to: '隨機詞綴', evidence: '錯字;同區 mod_implicit「固定詞綴」' },
+  // 交易類別名(查價面板「類別：X」= 送出的交易站類別)以台服交易站 /api/trade2/data/filters 的類別篩選為準(2026-12-08 抓)。
+  // 下面四個 GGPK itemclasses 與台服交易站相同、只有資料不同;長鋒 / 釣竿 / 頭盔 與 GGPK(長矛 / 魚竿 / 頭部)不同,但與台服交易站相同 → 不改
+  { key: 'item_category.armour_chest', from: '身體護甲', to: '胸甲', evidence: '台服交易站 armour.chest、GGPK itemclasses Body Armour、PoE2 繁中剪貼簿「物品種類: 胸甲」' },
+  { key: 'item_category.armour_shield', from: '盾牌', to: '盾', evidence: '台服交易站 armour.shield、GGPK itemclasses Shield' },
+  { key: 'item_category.weapon_warstaff', from: '征戰長杖', to: '細杖', evidence: '台服交易站 weapon.warstaff、GGPK itemclasses Warstaff(Quarterstaves)' },
+  { key: 'item_category.flask_charm', from: '阿茲麥麗符咒', to: '護符', evidence: '台服交易站 flask.charm、GGPK itemclasses Charm' }
+]
+
+/**
+ * 依 `APP_I18N_FIXES` 改 app_i18n.json 的文字。逐行處理(上游檔的縮排 2 / 4 格混用,整檔重新序列化會改到其他行),
+ * 只改值等於 `from` 的那一行,其他位元組不動。
+ * @param {string} text
+ * @param {{ key: string, from: string, to: string }[]} [fixes]
+ * @returns {{ text: string, applied: string[], already: string[], rejects: { key: string, found: unknown }[] }}
+ */
+export function applyAppI18nFixes (text, fixes = APP_I18N_FIXES) {
+  const byKey = new Map(fixes.map(f => [f.key, f]))
+  /** @type {string[]} */ const stack = []
+  /** @type {Map<string, unknown>} */ const found = new Map()
+  const applied = []
+  const eol = text.includes('\r\n') ? '\r\n' : '\n'
+  const out = text.split(eol).map(line => {
+    const open = /^\s*"((?:[^"\\]|\\.)*)": \{\s*$/.exec(line)
+    if (open) { stack.push(JSON.parse(`"${open[1]}"`)); return line }
+    if (/^\s*\},?\s*$/.test(line)) { stack.pop(); return line }
+    const leaf = /^(\s*"((?:[^"\\]|\\.)*)": )("(?:[^"\\]|\\.)*")(,?\s*)$/.exec(line)
+    if (!leaf) return line
+    const key = [...stack, JSON.parse(`"${leaf[2]}"`)].join('.')
+    const fix = byKey.get(key)
+    if (!fix) return line
+    const value = JSON.parse(leaf[3])
+    found.set(key, value)
+    if (value !== fix.from) return line
+    applied.push(key)
+    return leaf[1] + JSON.stringify(fix.to) + leaf[4]
+  }).join(eol)
+  const already = fixes.filter(f => found.get(f.key) === f.to).map(f => f.key)
+  const rejects = fixes.filter(f => !applied.includes(f.key) && !already.includes(f.key)).map(f => ({ key: f.key, found: found.get(f.key) }))
+  return { text: out, applied, already, rejects }
+}

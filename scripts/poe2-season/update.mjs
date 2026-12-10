@@ -1,5 +1,5 @@
 // @ts-check
-// PoE2 賽季資料更新:依規則更新 data/poe2/{en,cmn-Hant}/stats.ndjson(規則見 lib.mjs 與 CLAUDE.md 規則 1)。
+// PoE2 賽季資料更新:依規則更新 data/poe2/{en,cmn-Hant}/stats.ndjson、items.ndjson 與繁中 app_i18n.json(規則見 lib.mjs 與 CLAUDE.md 規則 1)。
 // 2026-11-18 起 data/poe2 由本專案維護(底 = ee2-patched fc7de73),不再從 ee2-patched 同步。
 //
 //   node scripts/poe2-season/update.mjs                       → 只印摘要(不寫任何檔)
@@ -14,7 +14,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { applyGenericReplace, applyStatPlan, applyTradeIdPlan, dropStaleUniqueSpellings, planExtraZh, planGeneric, planLeadingNumber, planTradeIds, staleUniqueKeys } from './lib.mjs'
+import { applyAppI18nFixes, applyGenericReplace, applyStatPlan, applyTradeIdPlan, dropStaleUniqueSpellings, planExtraZh, planGeneric, planLeadingNumber, planTradeIds, staleUniqueKeys } from './lib.mjs'
 import { setGameVersion } from '../season/lib.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
@@ -54,11 +54,16 @@ const stale = staleUniqueKeys(fs.readFileSync(itemsFile('cmn-Hant'), 'utf8'), tr
 const intlTradeStats = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/poe2/trade/intl/stats.json'), 'utf8')).result.flatMap((/** @type {any} */ g) => g.entries)
 const ids = planTradeIds({ enStats: rows(text.en), tradeStats: intlTradeStats })
 
+// 規則 P5:繁中介面字串的譯文修正(GitHub issue #96)
+const i18nFile = path.join(ROOT, 'data/poe2/cmn-Hant/app_i18n.json')
+const i18n = applyAppI18nFixes(fs.readFileSync(i18nFile, 'utf8'))
+
 const summary = [
   `數字移到前面(規則 P1):繁中 +${leading.adds.length} 個 matcher`,
   `另一種繁中寫法(規則 P2):繁中 +${extra.adds.length} 個 matcher`,
   `交易站沒有的舊拼法傳奇(規則 P3):兩語各刪 ${stale.size} 列${stale.size ? `(${[...stale].join('、')})` : ''}`,
   `交易站 id(規則 P4):失效替換 ${Object.keys(ids.replace).length} / 移除 ${ids.remove.length}(判不準 ${ids.rejects.length})、補 id ${Object.keys(ids.fill).length} 條`,
+  `繁中介面字串譯文(規則 P5):改 ${i18n.applied.length} 處(已是新譯文 ${i18n.already.length}、對不上 ${i18n.rejects.length})`,
   ...(ggpk
     ? [`GGPK ${ggpk.old.gameVersion}(v${ggpk.old.id})→ ${ggpk.new.gameVersion}(v${ggpk.new.id})${ggpk.old.id === ggpk.new.id ? ':只有一個版本,通用規則不動' : ''}`,
         `通用規則(與 PoE1 共用):改字 +${generic.adds.length} 個 matcher、英文換句 ${generic.replace.length}、GGPK 拿掉的句子 ${generic.remove.length}(只報告,不刪)`]
@@ -67,6 +72,7 @@ const summary = [
 console.log(summary.join('\n'))
 if (ids.remove.length) console.log('失效 id 移除:', ids.remove.join(' '))
 if (ids.rejects.length) console.log('失效 id 判不準(移除,候選不唯一):', JSON.stringify(ids.rejects, null, 1))
+if (i18n.rejects.length) console.log('介面字串目前值既不是舊譯文也不是新譯文(不動,請人工看):', JSON.stringify(i18n.rejects))
 
 if (!args.includes('--write')) {
   console.log('(沒帶 --write,沒有寫任何資料檔)')
@@ -75,6 +81,7 @@ if (!args.includes('--write')) {
 if (generic.remove.length) console.log('GGPK 拿掉的句子(matcher 只加不刪,請人工看):', JSON.stringify(generic.remove, null, 1))
 for (const lang of LANGS) fs.writeFileSync(file(lang), applyTradeIdPlan(applyGenericReplace(applyStatPlan(text[lang], lang, { adds }), lang, generic.replace), ids))
 for (const lang of LANGS) fs.writeFileSync(itemsFile(lang), dropStaleUniqueSpellings(fs.readFileSync(itemsFile(lang), 'utf8'), tradeUniques, stale))
+if (i18n.applied.length) fs.writeFileSync(i18nFile, i18n.text)
 const node = (/** @type {string[]} */ a) => execFileSync(process.execPath, a, { cwd: ROOT, stdio: 'inherit' })
 node(['scripts/make-index-files.mjs', '--game', 'poe2'])
 node(['scripts/verify-data-manifest.mjs', '--write', '--prefix', 'data/poe2',
