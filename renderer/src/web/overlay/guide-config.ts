@@ -2,7 +2,7 @@
  * 章節助手設定(2026-12-06):`config.campaignGuide`。PoE1 / PoE2 共用一份,只有進度分開(`step` = PoE1、`poe2Step` = PoE2)。
  * 相對路徑匯入(renderer vitest 不載別名)。
  */
-import type { Bandit, StepRef } from '../../../../core/src/campaign/guide'
+import { REWARD_KINDS, type Bandit, type RewardKind, type StepRef } from '../../../../core/src/campaign/guide'
 import { normPlan, PLAN_LIMITS, type LevelingPlan } from '../../../../core/src/campaign/plan'
 import { normOverlayPos, type OverlayPos } from './float-menu-geom'
 
@@ -19,6 +19,10 @@ export interface CampaignGuideConfig {
   hints: boolean
   /** 顯示任務獎勵(天賦點 / 寶石) */
   rewards: boolean
+  /** 要顯示的獎勵類型(2026-12-09 劇情指南;`rewards` 關 = 全部不顯示) */
+  rewardKinds: RewardKind[]
+  /** 小卡顯示迷你地圖(2026-12-09,PoE1 世界面板底圖 + 目前 / 下一站節點) */
+  miniMap: boolean
   /** 名稱分色(要殺的紅、要拿的綠、傳送點藍、任務金、下一站橘);關 = 單色 */
   colored: boolean
   /** 顯示下一站 */
@@ -64,7 +68,7 @@ export const GUIDE_FONT_DEFAULT = 16
 export const GUIDE_BANDITS: readonly Bandit[] = ['kill', 'alira', 'kraityn', 'oak']
 
 export function defaultGuideConfig (): CampaignGuideConfig {
-  return { enabled: false, leagueStart: true, bandit: 'kill', library: false, hints: true, rewards: true, colored: true, nextStop: true, dirHints: true, plans: [], activePlan: -1, poe2Plans: [], poe2ActivePlan: -1, areaLevel: true, planShowCurrent: true, charLevel: null, planSeen: null, fontSize: GUIDE_FONT_DEFAULT, pos: null, step: null, poe2Step: null, cls: null, clsAuto: true, charName: null }
+  return { enabled: false, leagueStart: true, bandit: 'kill', library: false, hints: true, rewards: true, rewardKinds: [...REWARD_KINDS], miniMap: true, colored: true, nextStop: true, dirHints: true, plans: [], activePlan: -1, poe2Plans: [], poe2ActivePlan: -1, areaLevel: true, planShowCurrent: true, charLevel: null, planSeen: null, fontSize: GUIDE_FONT_DEFAULT, pos: null, step: null, poe2Step: null, cls: null, clsAuto: true, charName: null }
 }
 
 function normStep (v: unknown): StepRef | null {
@@ -88,6 +92,8 @@ export function normGuideConfig (v: unknown): CampaignGuideConfig {
     library: bool('library', d.library),
     hints: bool('hints', d.hints),
     rewards: bool('rewards', d.rewards),
+    rewardKinds: Array.isArray(o.rewardKinds) ? REWARD_KINDS.filter(k => (o.rewardKinds as unknown[]).includes(k)) : d.rewardKinds,
+    miniMap: bool('miniMap', d.miniMap),
     colored: bool('colored', d.colored),
     nextStop: bool('nextStop', d.nextStop),
     dirHints: bool('dirHints', d.dirHints),
