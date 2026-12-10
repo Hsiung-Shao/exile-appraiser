@@ -72,24 +72,38 @@ describe('recordings', () => {
   })
 })
 
+/**
+ * 王戰收益(2026-12-09)新增的三類沒有錄製檔(守則 15 不為測試打 poe.ninja):
+ * 星盤 / 餘燼借用 Catalyst 的空回應(0 列),邀請用一列合成回應驗鍵規則。
+ */
+const INVITATION_BODY = JSON.stringify({ lines: [{ id: 1, name: 'Writhing Invitation', baseType: 'Writhing Invitation', chaosValue: 42, count: 30, itemClass: 5, sparkline: { data: [], totalChange: 0 }, lowConfidenceSparkline: { data: [], totalChange: 0 } }] })
+function bossCategoryStubs () {
+  const empty = { status: 200, body: read('exchange_Catalyst.json') }
+  return { exchange_Astrolabe: empty, exchange_AllflameEmber: empty, item_Invitation: { status: 200, body: INVITATION_BODY } }
+}
+
 describe('fetchAll(PoE1 錄製檔)', () => {
-  const { http, urls } = recordingHttp()
+  const { http, urls } = recordingHttp(bossCategoryStubs())
   const { sleep, calls } = noSleep()
   const client = createNinjaClient({ http, game: 'poe1', league: LEAGUE, sleep, now: () => 1_000_000 })
   let result!: NinjaFetchResult
   beforeAll(async () => { result = await client.fetchAll() })
 
-  it('照順序打 exchange 12 類 + item 8 類,每個請求之間等 300ms(Scarab 2026-11-08 因 3.30 移除而不抓、Thread 2026-11-18 加入)', () => {
+  it('照順序打 exchange 14 類 + item 9 類,每個請求之間等 300ms(Scarab 2026-11-08 因 3.30 移除而不抓、Thread 2026-11-18 加入、Astrolabe / AllflameEmber / Invitation 2026-12-09 王戰收益加入)', () => {
     const expected = [
       ...NINJA_CATEGORIES.poe1.exchange.map(t => `https://poe.ninja/poe1/api/economy/exchange/current/overview?league=Allflame&type=${t}`),
       ...NINJA_CATEGORIES.poe1.item.map(t => `https://poe.ninja/poe1/api/economy/stash/current/item/overview?league=Allflame&type=${t}`)
     ]
     expect(urls).toEqual(expected)
     expect(calls).toEqual(new Array(expected.length - 1).fill(300))
-    expect(result.fetchedTypes).toHaveLength(20)
+    expect(result.fetchedTypes).toHaveLength(23)
     expect(urls.some(u => u.endsWith('type=Scarab'))).toBe(false)
     expect(result.failedTypes).toEqual([])
     expect(result.fetchedAt).toBe(1_000_000)
+  })
+
+  it('王戰門票 Invitation 以 currency|名稱 為鍵(同 PobTools warehouse_ninja)', () => {
+    expect(result.prices.get('currency|Writhing Invitation')).toMatchObject({ chaos: 42, count: 30, type: 'Invitation' })
   })
 
   it('divine 匯率取 exchange core.rates(1 / 0.002691)', () => {
@@ -225,10 +239,10 @@ describe('解析規則(合成回應)', () => {
   })
 
   it('單一類別失敗只記錄;全部失敗才丟錯', async () => {
-    const { http } = recordingHttp({ exchange_Oil: { status: 500, body: '' }, exchange_Fossil: { status: 200, body: 'not json' } })
+    const { http } = recordingHttp({ ...bossCategoryStubs(), exchange_Oil: { status: 500, body: '' }, exchange_Fossil: { status: 200, body: 'not json' } })
     const r = await createNinjaClient({ http, game: 'poe1', league: LEAGUE, sleep: async () => {} }).fetchAll()
     expect(r.failedTypes.map(f => f.type)).toEqual(['Oil', 'Fossil'])
-    expect(r.fetchedTypes).toHaveLength(18) // 20 類 − 失敗 2 類
+    expect(r.fetchedTypes).toHaveLength(21) // 23 類 − 失敗 2 類
     const allFail: HttpFetch = async () => response(503, '')
     await expect(createNinjaClient({ http: allFail, game: 'poe1', league: LEAGUE, sleep: async () => {} }).fetchAll())
       .rejects.toThrow(/全部類別都失敗/)

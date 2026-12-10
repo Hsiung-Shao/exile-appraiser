@@ -21,6 +21,9 @@ import { perfHooks } from '../perf/renderer-perf'
 const LS_KEY = 'exile-appraiser.config'
 const LS_REGEX_KEY = 'exile-appraiser.regex_state'
 const LS_DUST_KEY = 'exile-appraiser.dust_ui'
+const LS_BOSS_KEY = 'exile-appraiser.boss_profit_ui'
+const LS_ATLAS_BUILDS_KEY = 'exile-appraiser.atlas_build_poe1'
+const LS_ATLAS_UI_KEY = 'exile-appraiser.atlas_ui'
 
 class HostTransport {
   get isElectron (): boolean { return window.host != null }
@@ -96,6 +99,38 @@ class HostTransport {
   async dustUiSave (contents: string): Promise<void> {
     if (window.host?.dustUiSave) return window.host.dustUiSave(contents)
     try { localStorage.setItem(LS_DUST_KEY, contents) } catch {}
+  }
+
+  // ---- 王戰收益面板記憶(main 寫 userData/boss_profit_ui.json;純瀏覽器用 localStorage) ----
+  async bossProfitUiLoad (): Promise<string | null> {
+    if (window.host?.bossProfitUiLoad) return window.host.bossProfitUiLoad()
+    try { return localStorage.getItem(LS_BOSS_KEY) } catch { return null }
+  }
+
+  async bossProfitUiSave (contents: string): Promise<void> {
+    if (window.host?.bossProfitUiSave) return window.host.bossProfitUiSave(contents)
+    try { localStorage.setItem(LS_BOSS_KEY, contents) } catch {}
+  }
+
+  // ---- 輿圖策略(main 寫 userData/atlas_build_poe1.json / atlas_ui.json;純瀏覽器用 localStorage) ----
+  async atlasBuildsLoad (): Promise<string | null> {
+    if (window.host?.atlasBuildsLoad) return window.host.atlasBuildsLoad()
+    try { return localStorage.getItem(LS_ATLAS_BUILDS_KEY) } catch { return null }
+  }
+
+  async atlasBuildsSave (contents: string): Promise<void> {
+    if (window.host?.atlasBuildsSave) return window.host.atlasBuildsSave(contents)
+    try { localStorage.setItem(LS_ATLAS_BUILDS_KEY, contents) } catch {}
+  }
+
+  async atlasUiLoad (): Promise<string | null> {
+    if (window.host?.atlasUiLoad) return window.host.atlasUiLoad()
+    try { return localStorage.getItem(LS_ATLAS_UI_KEY) } catch { return null }
+  }
+
+  async atlasUiSave (contents: string): Promise<void> {
+    if (window.host?.atlasUiSave) return window.host.atlasUiSave(contents)
+    try { localStorage.setItem(LS_ATLAS_UI_KEY, contents) } catch {}
   }
 
   // ---- poe.ninja 價格表快取(main 寫 userData/cache/ninja/<game>_<league>.json;純瀏覽器只存在記憶體) ----

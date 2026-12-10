@@ -1,0 +1,15 @@
+{
+ "format": "exile-appraiser-atlas-index",
+ "active": "3.30.0",
+ "compareBase": "3.29.1",
+ "versions": [
+  {
+   "tag": "3.30.0",
+   "sprites": true
+  },
+  {
+   "tag": "3.29.1",
+   "sprites": false
+  }
+ ]
+}
