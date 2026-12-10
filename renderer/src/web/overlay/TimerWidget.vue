@@ -1,6 +1,6 @@
 <!--
   計時器(2026-11-09 移植 APT 碼表;2026-11-10 改成 speedrun 式,版面參考 LiveSplit):
-  路線名 + 嘗試次數 → 分段列(名稱 | 與個人最佳差值 | 累計時間;沒跑到的段顯示 PB 時間)→「總時間」標籤 + 大字主計時(全程累計)→ 本段 / 上一段差值。
+  路線名 + 嘗試次數 → 分段列(名稱 | 這一章花的時間;跑著的那章即時累加、沒跑到的留白,不跟個人最佳比,2026-12-09)→「總時間」標籤 + 大字主計時(全程累計)→ 本段時間。
   顏色:領先綠(--ok)、落後紅(--bad)、金段 / 新個人最佳金色(--gold)、暫停 / 尚未開始灰。
   - 平常點擊穿透,只顯示;懸浮選單開著(prop `interactive`)時可拖曳、出現 開始 / 分段、暫停、重設 按鈕。
   - 位置 `timerPos`(overlay 比例;放開才寫);null = 畫面上方中間。顯示時機 `timerDisplay`(`timerVisible`)。
@@ -31,8 +31,7 @@
     <ol class="tm-rows">
       <li v-for="r in rows" :key="r.i" class="tm-row" :class="{ cur: r.current, done: r.done }" :data-split="r.i">
         <span class="tm-name">{{ r.name }}</span>
-        <span class="tm-delta num" :class="r.deltaTone">{{ r.delta }}</span>
-        <span class="tm-time num">{{ r.time }}</span>
+        <span class="tm-time num" :class="r.tone">{{ r.time }}</span>
       </li>
     </ol>
     <!-- 標籤自己一行:超過一小時的總時間(H:MM:SS.cc)已接近整個寬度,放同一行會擠出去 -->
@@ -40,7 +39,6 @@
     <div class="tm-main num" :class="mainTone" data-timer="main">{{ formatRunTime(elapsed) }}</div>
     <div class="tm-sub">
       <span>{{ t('ppz.timer.segment') }} <b class="num">{{ formatRunTime(segmentNow) }}</b></span>
-      <span v-if="prevSegDelta != null">{{ t('ppz.timer.prev_segment') }} <b class="num" :class="prevSegDelta <= 0 ? 'ok' : 'bad'">{{ formatDelta(prevSegDelta) }}</b></span>
     </div>
     <div v-if="run.phase === 'idle' && !interactive" class="tm-hint">{{ t('ppz.timer.start_hint') }}</div>
     </template>
@@ -71,7 +69,7 @@ import { overlayLayers } from './overlay-content'
 import { overlayPlace, overlayPosOf } from './float-menu-geom'
 import { Host } from '../background/IPC'
 import { compatible, recordLabel } from '../../../../core/src/speedrun/history'
-import { comparison, deltaAt, formatDelta, formatRunTime, isGoldSegment, segmentTime } from '../../../../core/src/speedrun/run'
+import { formatRunTime } from '../../../../core/src/speedrun/run'
 
 const props = defineProps<{ interactive: boolean }>()
 const { t } = useI18n()
@@ -130,15 +128,13 @@ const lastSplitTime = computed(() => {
 })
 const segmentNow = computed(() => run.value.phase === 'finished' ? 0 : Math.max(0, elapsed.value - lastSplitTime.value))
 
-/** 上一段比個人最佳那一段快多少(負 = 快) */
-const prevSegDelta = computed(() => {
-  const i = run.value.index - 1
-  const pb = comparison(run.value, route.value).pb
-  if (i < 0 || !pb) return null
-  const seg = segmentTime(run.value, i)
-  const pbSeg = pb[i] == null ? null : i === 0 ? pb[0] : pb[i - 1] == null ? null : pb[i]! - pb[i - 1]!
-  return seg == null || pbSeg == null ? null : seg - pbSeg
-})
+/** 這次跑的段時間:往前找最後一個有時間的分段(跳過的段併進下一段;中途開始的第一段 = 從開始算) */
+function runSegment (times: ReadonlyArray<number | null>, i: number): number | null {
+  const v = times[i]
+  if (v == null) return null
+  for (let k = i - 1; k >= 0; k--) { const p = times[k]; if (p != null) return v - p }
+  return v
+}
 
 const rows = computed(() => {
   const r = run.value
@@ -151,21 +147,11 @@ const rows = computed(() => {
     const i = first + k
     const done = i < r.index
     const current = i === r.index && r.phase !== 'idle' && r.phase !== 'finished'
-    let delta = ''
-    let deltaTone = ''
-    if (done) {
-      // 中途開始(partial):累計少了前面幾章,跟 PB 累計比沒有意義 → 不顯示差值(金段照常)
-      const d = r.partial ? null : deltaAt(r, rt, i)
-      // 跟開始時的快照比(紀錄已隨分段寫進路線)
-      const gold = isGoldSegment(r, rt, i)
-      if (d != null) { delta = formatDelta(d); deltaTone = gold ? 'gold' : d <= 0 ? 'ok' : 'bad' } else if (gold) { delta = '★'; deltaTone = 'gold' }
-    } else if (current) {
-      // 跑著的段:比個人最佳慢了才顯示即時差值
-      const pb = comparison(r, rt).pb?.[i]
-      if (!r.partial && pb != null && elapsed.value > pb) { delta = formatDelta(elapsed.value - pb); deltaTone = 'bad' }
-    }
-    const t0 = done ? r.splitTimes[i] : comparison(r, rt).pb?.[i] ?? null
-    return { i, name: s.name, done, current, delta, deltaTone, time: t0 == null ? '—' : formatRunTime(t0) }
+    // 每列只顯示這一章自己花的時間(與上一個斷點的差),不跟個人最佳比(2026-12-09 使用者要求);
+    // 跑著的那章即時累加,還沒跑到的留白(金段也不另外上色)
+    const t0 = done ? runSegment(r.splitTimes, i) : current ? segmentNow.value : null
+    const tone = current ? 'ok' : ''
+    return { i, name: s.name, done, current, tone, time: done ? (t0 == null ? '—' : formatRunTime(t0)) : current ? formatRunTime(t0!) : '' }
   })
 })
 
@@ -174,7 +160,6 @@ const mainTone = computed(() => {
   if (r.phase === 'idle' || r.phase === 'paused') return 'muted'
   // 中途開始:不寫個人最佳,也不跟 PB 比顏色
   if (r.partial) return 'ok'
-  const pb = comparison(r, route.value).pb
   if (r.phase === 'finished') {
     const total = r.splitTimes[r.splitTimes.length - 1]
     // 金色只給新個人最佳:跟開始時的 PB 比,不跟比較對象比(2026-11-28)
@@ -182,8 +167,8 @@ const mainTone = computed(() => {
     // 新個人最佳(比舊 PB 快或還沒有 PB)金色;慢了紅色
     return total == null ? 'ok' : pbTotal == null || total < pbTotal ? 'gold' : total > pbTotal ? 'bad' : 'ok'
   }
-  const target = pb?.[r.index]
-  return target != null && elapsed.value > target ? 'bad' : 'ok'
+  // 跑著的時候不跟個人最佳比顏色(2026-12-09 使用者要求:畫面只看單章與總時間)
+  return 'ok'
 })
 
 const visible = computed(() => simpleMode.value
@@ -293,12 +278,11 @@ onUnmounted(() => {
 .tm-cmp { font-size: 0.75em; color: var(--ink-2); margin: -0.1em 0 0.2em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tm-att { opacity: 0.6; }
 .tm-rows { list-style: none; margin: 0.2em 0 0; padding: 0; }
-.tm-row { display: grid; grid-template-columns: 1fr auto 4.6em; gap: 0.5em; padding: 0.12em 0.3em; border-radius: 0.25em; }
+.tm-row { display: grid; grid-template-columns: 1fr 4.6em; gap: 0.5em; padding: 0.12em 0.3em; border-radius: 0.25em; }
 .tm-row.cur { background: rgb(80 120 200 / 0.35); }
 .tm-row:not(.done):not(.cur) .tm-time { opacity: 0.55; }
 .tm-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tm-time { text-align: right; }
-.tm-delta { text-align: right; min-width: 3.4em; }
 .tm-total-label { margin-top: 0.3em; opacity: 0.85; font-size: 0.92em; }
 .tm-main { font-size: 2.6em; line-height: 1.1; text-align: right; font-weight: 700; text-shadow: 0 1px 3px rgb(0 0 0); }
 .tm-sub { display: flex; justify-content: space-between; gap: 0.6em; opacity: 0.85; font-size: 0.92em; }
