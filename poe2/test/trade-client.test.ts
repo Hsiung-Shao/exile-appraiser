@@ -133,6 +133,17 @@ describe('search → fetch(/api/trade2)', () => {
       .rejects.toThrow('Query is too complex.')
   })
 
+  it('GitHub issue #97:回應沒有 error 也沒有 result 清單 → 說得出 HTTP 狀態的錯誤,不是讀 length 的 TypeError', async () => {
+    for (const bad of [{ id: 'x', total: 0 }, { message: 'Service Unavailable' }, {}]) {
+      resetTradeSessions()
+      const ctx = { http: fakeHttp(() => response(200, bad, RATE_HEADERS)), realm: 'tw' as const, latencySeconds: 0, accountName: '' }
+      await expect(requestTradeResultList(ctx, { query: { status: { option: 'available' }, stats: [{ type: 'and', filters: [] }] }, sort: { price: 'asc' } } as any, '+league+'))
+        .rejects.toThrow(/HTTP 200.*沒有結果清單/)
+    }
+    const fetchCtx = { http: fakeHttp(() => response(503, { message: 'down' })), realm: 'intl' as const, latencySeconds: 0, accountName: '' }
+    await expect(requestResults(fetchCtx, 'q', ['a'])).rejects.toThrow(/HTTP 503.*沒有結果清單/)
+  })
+
   it('requestResults 的快取鍵含 realm', async () => {
     const log: Recorded[] = []
     const http = fakeHttp((url) => response(200, fetchBody(url.match(/fetch\/([^?]+)/)![1].split(','))), log)

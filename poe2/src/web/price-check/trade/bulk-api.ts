@@ -68,6 +68,7 @@ export function useBulkApi() {
       }
     } catch (err) {
       error.value = (err as Error).message;
+      console.error(`[trade] 大宗查價失敗:${(err as Error)?.stack ?? String(err)}`); // exile-appraiser: GitHub issue #97
     }
   }
 

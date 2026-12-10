@@ -19,6 +19,7 @@ import {
 } from "./common";
 import type { TradeContext } from "@exile-appraiser/core/games/adapter";
 import { tradeApiBase } from "@exile-appraiser/core/realm";
+import { tradeListError } from "@exile-appraiser/core/http"; // exile-appraiser: GitHub issue #97
 import { STAT_BY_REF, CLIENT_STRINGS as _$ } from "@/assets/data";
 import { RateLimiter } from "./RateLimiter";
 import { ModifierType } from "@/parser/modifiers";
@@ -1336,6 +1337,9 @@ export async function requestTradeResultList(
     if (_data.error) {
       throw new Error(_data.error.message);
     } else {
+      // exile-appraiser: GitHub issue #97 —— 沒有 error 也沒有 result 清單時說清楚
+      const bad = tradeListError("search", response.status, _data);
+      if (bad) throw bad;
       data = _data;
     }
 
@@ -1376,6 +1380,8 @@ export async function requestResults(
     if (_data.error) {
       throw new Error(_data.error.message);
     } else {
+      const bad = tradeListError("fetch", response.status, _data); // exile-appraiser: GitHub issue #97
+      if (bad) throw bad;
       data = _data.result.filter((res) => res != null);
     }
 

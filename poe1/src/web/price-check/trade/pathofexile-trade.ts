@@ -5,6 +5,7 @@ import { DateTime } from 'luxon'
 import { TradeResponse, Account, adjustRateLimits, preventQueueCreation, tradeSession } from './common'
 import type { TradeContext } from '@exile-appraiser/core/games/adapter'
 import { apiBase } from '@exile-appraiser/core/realm'
+import { tradeListError } from '@exile-appraiser/core/http' // exile-appraiser: GitHub issue #97
 import { stat, STAT_BY_REF_V2, pseudoStatByRef } from '@/assets/data'
 import { decodeFamilyFromSource as decodeMercenarySupports, SearchMode as MercSearchMode } from '../filters/pseudo/mercenary'
 import { RateLimiter } from './RateLimiter'
@@ -944,6 +945,9 @@ export async function requestTradeResultList (ctx: TradeContext, body: TradeRequ
     if (_data.error) {
       throw new Error(_data.error.message)
     } else {
+      // exile-appraiser: GitHub issue #97 —— 沒有 error 也沒有 result 清單時說清楚,不讓 TradeListing 讀 result.length 拋看不懂的錯
+      const bad = tradeListError('search', response.status, _data)
+      if (bad) throw bad
       data = _data
     }
 
@@ -972,6 +976,8 @@ export async function requestResults (
     if (_data.error) {
       throw new Error(_data.error.message)
     } else {
+      const bad = tradeListError('fetch', response.status, _data) // exile-appraiser: GitHub issue #97
+      if (bad) throw bad
       data = _data.result.filter(res => res != null)
     }
 

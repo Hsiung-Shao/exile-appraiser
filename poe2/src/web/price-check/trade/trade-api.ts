@@ -128,6 +128,8 @@ export function useTradeApi() {
       await fetchMore();
     } catch (err) {
       error.value = (err as Error).message;
+      // exile-appraiser: GitHub issue #97 —— 物件在記錄裡只剩 [object Object],堆疊另印一行
+      console.error(`[trade] 查價失敗:${(err as Error)?.stack ?? String(err)}`);
       // Dump everything needed to reproduce the failure offline: the item
       // text as copied from the game, the request body that was (or could
       // not be) built, and the error. Visible in DevTools; the zh-TW fork

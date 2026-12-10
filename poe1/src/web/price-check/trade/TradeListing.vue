@@ -201,6 +201,8 @@ function useTradeApi () {
       return fetchMore()
     } catch (err) {
       error.value = (err as Error).message
+      // exile-appraiser: GitHub issue #97 —— 錯誤框只有訊息;堆疊進記錄,回報才查得到是哪一行
+      console.error(`[trade] 查價失敗:${(err as Error)?.stack ?? String(err)}`)
     }
   }
 

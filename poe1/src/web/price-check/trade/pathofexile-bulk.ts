@@ -2,6 +2,7 @@ import { DateTime } from 'luxon'
 import { TradeResponse, Account, adjustRateLimits, tradeTag, preventQueueCreation, tradeSession } from './common'
 import type { TradeContext } from '@exile-appraiser/core/games/adapter'
 import { apiBase } from '@exile-appraiser/core/realm'
+import { tradeListError } from '@exile-appraiser/core/http' // exile-appraiser: GitHub issue #97
 import { RateLimiter } from './RateLimiter'
 import { ItemFilters } from '../filters/interfaces'
 import { ParsedItem } from '@/parser'
@@ -84,6 +85,8 @@ async function requestTradeResultList (ctx: TradeContext, body: TradeRequest, le
     if (_data.error) {
       throw new Error(_data.error.message)
     } else {
+      const bad = tradeListError('exchange', response.status, _data) // exile-appraiser: GitHub issue #97
+      if (bad) throw bad
       data = _data
     }
 
