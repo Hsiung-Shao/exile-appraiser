@@ -1,5 +1,6 @@
 # PoE2 章節地圖節點(mappins)與區域的傳送點旗標 → JSON(stdout)。
-# 給 scripts/sync-campaign-guide-poe2.mjs 用(2026-12-11 章節助手地名懸停小視窗):
+# 給 scripts/sync-campaign-guide-poe2.mjs 用(2026-12-11 章節助手地名懸停小視窗;同日 1.0 起另帶區域的章節 / 區域等級 /
+# 頭目(monstervarieties 列號,名稱由同步腳本查 out/poe2/tables/monstervarieties.json)):
 #   python -X utf8 scripts/poe2-campaign/dump_mappins.py <tools/ggpk2_zh 目錄>
 # 讀 <目錄>/cache/data/balance/{,traditional chinese/}{mappins,worldareas}.datc64,版面取 <目錄>/schema/poe2_schema.json
 # (解析器 = 同目錄的 poe2_dat.py)。PoE2 的 mappins 沒有座標(世界地圖是 3D 場景),這裡只取名稱 / 說明 / 頭目。
@@ -54,7 +55,9 @@ def norm(s):
 
 wa, wal = reader('worldareas', 'worldareas')
 area_ids = [cell(wa, wal, r, 'Id') for r in range(wa.rows)]
-areas = {area_ids[r]: {'wp': cell(wa, wal, r, 'HasWaypoint'), 'town': cell(wa, wal, r, 'IsTown')} for r in range(wa.rows)}
+areas = {area_ids[r]: {'wp': cell(wa, wal, r, 'HasWaypoint'), 'town': cell(wa, wal, r, 'IsTown'),
+                      'act': cell(wa, wal, r, 'Act'), 'lv': cell(wa, wal, r, 'AreaLevel'),
+                      'bosses': cell(wa, wal, r, 'Bosses_MonsterVarietiesKeys')} for r in range(wa.rows)}
 
 mp, mpl = reader('mappins', 'mappins')
 mz, mzl = reader('mappins', 'mappins', zh=True)

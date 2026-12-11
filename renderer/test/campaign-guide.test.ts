@@ -268,12 +268,15 @@ describe('PoE2 路線(真資料 data/poe2/campaign/guide.json)', () => {
   const d2 = JSON.parse(read('data/poe2/campaign/guide.json')) as GuideData
   const d1 = JSON.parse(read('data/poe1/campaign/guide.json')) as GuideData
 
-  it('P1 資料:四章 + 三個間章,區域 / 章名取自 GGPK(繁中都有),每步有文字、步驟區域都查得到', () => {
+  it('P1 資料:六章(1.0 起沒有間章),區域 / 章名取自 GGPK(繁中都有),每步有文字、步驟區域都查得到', () => {
     expect(d2.game).toBe('poe2')
-    expect(d2.acts.map(a => a.act)).toEqual([1, 2, 3, 4, 5, 6, 7])
+    expect(d2.acts.map(a => a.act)).toEqual([1, 2, 3, 4, 5, 6])
     expect(actName(d2, 1, 'cmn-Hant')).toBe('第一章')
-    expect(actName(d2, 5, 'cmn-Hant')).toBe('幕間章(卡里市集)')
-    expect(actName(d2, 6, 'en')).toBe('Interlude (The Refuge)')
+    expect(actName(d2, 5, 'cmn-Hant')).toBe('第五章')
+    expect(actName(d2, 6, 'en')).toBe('Act 6')
+    // 1.0 拿掉的間章區域不能再出現
+    expect(Object.keys(d2.areas).filter(a => /^P\d_/.test(a))).toEqual([])
+    expect(d2.acts.flatMap(a => a.steps.map(s => s.area)).filter(a => !a.startsWith(`G`))).toEqual([])
     expect(actName(d1, 1, 'cmn-Hant')).toBeNull() // PoE1 用介面字串「第 N 章」
     for (const a of d2.acts) {
       for (const s of a.steps) {
@@ -345,7 +348,7 @@ describe('PoE2 路線(真資料 data/poe2/campaign/guide.json)', () => {
     expect(c.campaignGuide.poe2Step).toBeNull()
     expect(guidePointer.value).toBe(0)
     setGuideProgress({ act: 5, i: 0 })
-    expect(guideBlock.value[0].step.area).toBe('P2_1')
+    expect(guideBlock.value[0].step.area).toBe('G5_1') // 1.0 第五章(原本是間章)
     c.game = 'poe1'
     expect(guideProgress()).toEqual({ act: 3, i: 4 })
     c.campaignGuide = defaultGuideConfig()
@@ -374,9 +377,9 @@ describe('PoE2 路線(真資料 data/poe2/campaign/guide.json)', () => {
   it('P5 區域等級(2026-12-11 使用者提供的試算表):第 1–4 章路線上的區域都有等級;同名前後版本也查得到;城鎮沒有建議等級', () => {
     const lv = d2.areaLevels!
     expect(lv).toBeTruthy()
-    // 第 1–4 章路線上每個非城鎮區域都有區域等級(試算表沒有的列在這裡,資料更新時看過再改)
-    const missing = d2.acts.filter(a => a.act <= 4).flatMap(a => a.steps.map(s => s.area)).filter(a => !d2.towns!.includes(a) && !areaLevel(d2, a))
-    expect([...new Set(missing)]).toEqual(['G2_11']) // 無畏隊的軌跡:試算表沒列
+    // 第 1–4 章路線上試算表沒有建議等級的(資料更新時看過再改)
+    const noRec = d2.acts.filter(a => a.act <= 4).flatMap(a => a.steps.map(s => s.area)).filter(a => !d2.towns!.includes(a) && areaLevel(d2, a)?.rec == null)
+    expect([...new Set(noRec)]).toEqual(['G2_11', 'G4_4_3']) // 無畏隊的軌跡:試算表沒列;祖靈的試煉:沒有建議等級
     expect(lv.G1_1).toEqual({ lv: 1, min: 1, rec: 1 })
     expect(lv.G2_13).toEqual({ lv: 22, min: 18, rec: 19 }) // 試算表寫「絲克馬試煉」,GGPK 是「絲克瑪試煉」
     expect(areaLevel(d2, 'G2_3a')).toEqual(areaLevel(d2, 'G2_3'))
@@ -388,6 +391,13 @@ describe('PoE2 路線(真資料 data/poe2/campaign/guide.json)', () => {
     expect(levelTone(lv.G1_8, 5)).toBe('low') // 最低 6
     expect(levelTone(lv.G1_8, 6)).toBe('under') // 建議 7
     expect(levelTone(lv.G1_8, 7)).toBe('ok')
+    // 1.0:試算表沒有的路線區域(無畏隊的軌跡、第 5、6 章)只有 GGPK 區域等級
+    const all = d2.acts.flatMap(a => a.steps.map(s => s.area)).filter(a => !d2.towns!.includes(a))
+    expect(all.filter(a => !areaLevel(d2, a))).toEqual([])
+    expect(lv.G2_11).toEqual({ lv: 30 })
+    expect(lv.G5_1).toEqual({ lv: 54 })
+    expect(lv.G6_6_2).toEqual({ lv: 64 })
+    expect(levelTone(lv.G5_1, 1)).toBe('ok')
   })
 
   it('P6 PoE2 流派計畫:寶石資料(顏色 / 輔助 / 階級)、清單與使用中與 PoE1 分開、換階段、分享碼帶遊戲', async () => {
@@ -475,7 +485,11 @@ describe('地名懸停小視窗(2026-12-11,1 / 2 代)', () => {
     expect(c.bosses).toEqual([{ en: 'Beira of the Rotten Pack', zh: '腐敗獸群．貝伊拉' }])
     expect(c.flavour?.zh).toMatch(/[㐀-鿿]/)
     expect(areaInfoOf(poe2, 'G1_1')?.wp).toBeUndefined()
-    expect(areaInfoOf(poe2, 'G1_8')?.bosses?.map(b => b.en)).toEqual(['Draven, the Eternal Praetor'])
+    expect(areaInfoOf(poe2, 'G1_8')?.bosses?.map(b => b.en)).toEqual(['Draven, the Eternal Praetor']) // 1.0 征服者支線「鮮血儀式」不算頭目
+    // 1.0 起頭目取 worldareas(血條上的名字);mappins 的頭目節點是地點名(第五章「宴會廳」)
+    expect(areaInfoOf(poe2, 'G5_11')?.bosses).toEqual([{ en: 'Siro, the Tortured Beast', zh: '受折磨的野獸．席洛' }])
+    expect(areaInfoOf(poe2, 'G1_12')?.bosses?.map(b => b.zh)).toEqual(['迷霧之王']) // worldareas 沒有 → 退回 mappins
+    expect(areaInfoOf(poe2, 'G6_6_2')?.bosses?.map(b => b.zh)).toEqual(['巨獸'])
     expect(areaInfoOf(poe1, '1_1_2')).toBeNull()
   })
   it('H2 PoE1「➞ 前往 X」的區域參數對到區域 id:同名的前後兩版取路線上接下來先到的', async () => {

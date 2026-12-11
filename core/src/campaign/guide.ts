@@ -49,7 +49,7 @@ export interface GuideData {
   areaAlias?: Record<string, string>
   /** 章名(GGPK);沒有 = 介面字串「第 N 章」 */
   actNames?: Record<string, GuideText>
-  /** 2026-12-11 PoE2:區域等級 / 最低等級 / 建議等級(使用者提供的試算表,第 1–4 章);沒有 = 不顯示 */
+  /** 2026-12-11 PoE2:區域等級 / 最低等級 / 建議等級(使用者提供的試算表,第 1–4 章;1.0 起其餘路線區域只有 GGPK 區域等級);沒有 = 不顯示 */
   areaLevels?: Record<string, AreaLevel>
   /** 2026-12-11 PoE2:區域資訊(GGPK mappins / worldareas:傳送點 / 頭目 / 世界地圖說明);小卡地名懸停小視窗用 */
   areaInfo?: Record<string, AreaInfo>

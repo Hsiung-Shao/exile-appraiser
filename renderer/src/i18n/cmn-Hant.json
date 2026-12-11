@@ -1759,7 +1759,7 @@
       "min_level": "最低 Lv {n}",
       "rec_short": "(建議 Lv {n})",
       "peek": { "waypoint": "有傳送點", "boss": "頭目" },
-      "show_area_level": "顯示區域等級與建議等級(目前只有 2 代第 1–4 章)"
+      "show_area_level": "顯示區域等級與建議等級(2 代;建議等級只有第 1–4 章)"
     },
     "overlay_resize": "拖曳縮放(雙擊還原)"
   }

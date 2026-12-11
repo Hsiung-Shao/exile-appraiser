@@ -146,7 +146,7 @@ const nextRec = computed(() => {
   const lv = g && n && config.campaignGuide.areaLevel ? areaLevel(g, n.area) : null
   return lv?.rec != null ? t('ppz.guide.rec_short', { n: lv.rec }) : ''
 })
-/** 目前區域的等級列(PoE2 第 1–4 章;沒有資料 / 關掉 = null) */
+/** 目前區域的等級列(PoE2;建議 / 最低等級只有第 1–4 章;沒有資料 / 關掉 = null) */
 const lvLine = computed(() => {
   const g = guideData.value
   const a = block.value[0]?.step.area

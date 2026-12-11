@@ -8,7 +8,9 @@
 // 輸入:<from>/tools/ggpk2_zh/out/poe2/tables/worldareas.json(維護者本機 GGPK 抽取,不在版控)+ 同目錄上一層 meta.json(game_version)。
 // 輸出格式 = PoE1 guide.json 的 GuideData(core/src/campaign/guide.ts),另帶:
 //   game 'poe2'、startArea(新角色起點)、towns(城鎮:路線外也不算「不在路線上」)、areaAlias(同名的劇情前後版本 → 路線用的 id)、
-//   actNames(章名:GGPK `G{n}_WorldMap` 名稱;間章 = `G6_WorldMap` +(城鎮名))。
+//   actNames(章名:GGPK `G{n}_WorldMap` 名稱)。
+// 2026-12-11 PoE2 1.0:GGPK 拿掉三個間章(P1 / P2 / P3 區域),改成第五章(奧瑞亞)與第六章(夢境);第 5、6 章的步驟由 GGPK
+//   (worldareas 連線 / 區域等級 / 頭目、mappins 獎勵)整理,不是攻略原文。路線上沒有 area-levels.tsv 的區域,區域等級取 GGPK AreaLevel。
 // 步驟文字是攻略原文(只有繁中),`en` 也放同一句(英文介面照樣顯示原文);區域名 / 章名一律取 GGPK。
 // 2026-12-07(使用者要求像 PoE1 一樣分色):步驟裡的天賦點 / 精魂 / 技能·輔助寶石切成參數 `{n}` + `p[n].k`
 //   (`passive` / `spirit` / `gem`),小卡照 PoE1 的參數分色畫;`stepText` 串回來 = 原文。補充說明維持純文字。
@@ -29,7 +31,7 @@ if (!from) {
 }
 const ROUTE = path.join(ROOT, 'scripts/poe2-campaign/route.txt')
 const OUT = flag('--out') ?? path.join(ROOT, 'data/poe2/campaign/guide.json')
-const OUT_DIR = path.join(from, 'tools/ggpk2_zh/out/poe2')
+const OUT_DIR = path.join(path.resolve(from), 'tools/ggpk2_zh/out/poe2')
 const AREAS_FILE = path.join(OUT_DIR, 'tables/worldareas.json')
 const META_FILE = path.join(OUT_DIR, 'meta.json')
 /** PoB2 portable 的 Data(寶石顏色 / 輔助 / 階級;GGPK 寶石表沒有抽出來) */
@@ -58,7 +60,7 @@ const isTown = (/** @type {string} */ id) => /_[Tt]own$/.test(id)
 // 分色關鍵字(順序 = 優先序:「精魂技能寶石」算精魂、不算技能寶石;「紅寶石」這類不帶「技能 / 輔助 / N 等」的不算)
 const MARKS = /** @type {const} */ ([
   ['spirit', String.raw`(?:\d+ ?)?精魂(?:技能寶石|技能|寶石)?(?: ?\+\d+)?`],
-  ['passive', String.raw`(?:[0-9一二兩三]+ ?點)?天賦點`],
+  ['passive', String.raw`(?:[0-9一二兩三]+ ?點)?(?:武器套裝)?天賦點`],
   ['gem', String.raw`(?:(?:\d+|高) ?等)?(?:技能|輔助)寶石|\d+ ?等寶石`]
 ])
 const MARK_RE = new RegExp(MARKS.map(([, r]) => `(${r})`).join('|'), 'g')
@@ -73,7 +75,7 @@ function markStep (/** @type {string} */ text) {
   })
   return { t, p }
 }
-/** @type {Array<{ act: number, town: string | null, steps: Step[] }>} */
+/** @type {Array<{ act: number, steps: Step[] }>} */
 const acts = []
 let area = /** @type {string | null} */ (null)
 const errors = []
@@ -82,8 +84,8 @@ fs.readFileSync(ROUTE, 'utf8').split(/\r?\n/).forEach((raw, n) => {
   const at = `route.txt:${n + 1}`
   if (!line || line.startsWith('//')) return
   let m
-  if ((m = /^@act (\d+)(?: (P\d))?$/.exec(line))) {
-    acts.push({ act: Number(m[1]), town: m[2] ? `${m[2]}_Town` : null, steps: [] })
+  if ((m = /^@act (\d+)$/.exec(line))) {
+    acts.push({ act: Number(m[1]), steps: [] })
     area = null
   } else if ((m = /^@area (\S+)$/.exec(line))) {
     if (!ggpk.has(m[1])) errors.push(`${at} GGPK 沒有區域 ${m[1]}`)
@@ -108,20 +110,13 @@ fs.readFileSync(ROUTE, 'utf8').split(/\r?\n/).forEach((raw, n) => {
 for (const a of acts) if (!a.steps.length) errors.push(`第 ${a.act} 章沒有步驟`)
 if (errors.length) { console.error(errors.join('\n')); process.exit(1) }
 
-// ---- 章名(GGPK 世界地圖名;間章加城鎮名) ----
+// ---- 章名(GGPK 世界地圖名) ----
 /** @type {Record<string, Txt>} */
 const actNames = {}
 for (const a of acts) {
-  if (!a.town) {
-    const w = ggpk.get(`G${a.act}_WorldMap`)
-    if (!w?.zh) throw new Error(`GGPK 沒有 G${a.act}_WorldMap`)
-    actNames[a.act] = { en: w.en, zh: w.zh }
-  } else {
-    const w = ggpk.get('G6_WorldMap')
-    const t = ggpk.get(a.town)
-    if (!w?.zh || !t?.zh) throw new Error(`GGPK 沒有 G6_WorldMap / ${a.town}`)
-    actNames[a.act] = { en: `${w.en} (${t.en})`, zh: `${w.zh}(${t.zh})` }
-  }
+  const w = ggpk.get(`G${a.act}_WorldMap`)
+  if (!w?.zh) throw new Error(`GGPK 沒有 G${a.act}_WorldMap`)
+  actNames[a.act] = { en: w.en, zh: w.zh }
 }
 
 // ---- 同名區域(劇情前後版本):不在路線上的 id → 路線上同英文名、同章節前綴的 id ----
@@ -199,27 +194,47 @@ for (const r of /** @type {Array<{ id: string, column: string, en: string, tc: s
 const sortedClasses = Object.fromEntries(CLASS_IDS.filter(c => classes[c]).map(c => [c, classes[c]]))
 
 // ---- 區域資訊(2026-12-11,小卡地名懸停小視窗):GGPK mappins / worldareas ----
-// 節點 = 沒有上層節點且帶區域的 mappins(劇情前後同名的地區各自一個節點);頭目 = 子節點裡的頭目類(沒打 / 打完各一列,只取沒打的那列)。
+// 節點 = 沒有上層節點且帶區域的 mappins(劇情前後同名的地區各自一個節點)。
+// 頭目(1.0 起):worldareas 的頭目(monstervarieties 名稱 = 血條上的名字);那一區沒有才退回 mappins 子節點裡的頭目類
+//   (沒打 / 打完各一列,只取沒打的那列;mappins 的頭目節點常是地點名,例:第五章「宴會廳」「盛大典禮」)。
+//   1.0 的征服者支線節點(id 含 Conquerors)也用頭目圖示,不算。
 const BOSS_KIND = /^WorldMapContent(Boss|ActBoss)(Upgrade|Sanctum|Ultimatum)?$/
 const PY = process.env.PYTHON ?? 'python'
-const pinsRaw = execFileSync(PY, ['-X', 'utf8', path.join(ROOT, 'scripts/poe2-campaign/dump_mappins.py'), path.join(from, 'tools/ggpk2_zh')], { maxBuffer: 64 << 20 })
-/** @type {{ areas: Record<string, { wp: boolean, town: boolean }>, pins: Array<{ row: number, id: string, act: number, areas: string[], parent: number | null, kind: string, done: boolean, name: { en: string, zh: string }, flavour: { en: string, zh: string } }> }} */
+const pinsRaw = execFileSync(PY, ['-X', 'utf8', path.join(ROOT, 'scripts/poe2-campaign/dump_mappins.py'), path.join(path.resolve(from), 'tools/ggpk2_zh')], { maxBuffer: 64 << 20 })
+/** @type {{ areas: Record<string, { wp: boolean, town: boolean, act: number, lv: number, bosses: number[] }>, pins: Array<{ row: number, id: string, act: number, areas: string[], parent: number | null, kind: string, done: boolean, name: { en: string, zh: string }, flavour: { en: string, zh: string } }> }} */
 const pinData = JSON.parse(pinsRaw.toString('utf8'))
 const txt = (/** @type {{ en: string, zh: string }} */ v) => ({ en: v.en, zh: hasCjk(v.zh) ? v.zh : null })
+/** @type {Map<number, { en: string, zh: string }>} */
+const monsters = new Map()
+for (const r of /** @type {Array<{ row: number, column: string, en: string, tc: string | null }>} */ (JSON.parse(fs.readFileSync(path.join(OUT_DIR, 'tables/monstervarieties.json'), 'utf8')))) {
+  if (r.column === 'Name') monsters.set(r.row, { en: r.en.trim(), zh: (r.tc ?? '').trim() })
+}
+/** worldareas 的頭目(同英文名只留一個) */
+const areaBosses = (/** @type {string} */ id) => {
+  /** @type {Array<{ en: string, zh: string | null }>} */
+  const out = []
+  for (const k of pinData.areas[id]?.bosses ?? []) {
+    const m = monsters.get(k)
+    if (m?.en && !out.some(b => b.en === m.en)) out.push(txt(m))
+  }
+  return out
+}
 /** @type {Record<string, { wp?: true, bosses?: Array<{ en: string, zh: string | null }>, flavour?: { en: string, zh: string | null } }>} */
 const areaInfo = {}
 for (const pin of pinData.pins) {
   if (pin.parent != null || !pin.areas.length) continue
-  const bosses = []
+  const pinBosses = []
   for (const c of pinData.pins) {
-    if (c.parent !== pin.row || c.done || !BOSS_KIND.test(c.kind) || !c.name.en) continue
-    if (!bosses.some(b => b.en === c.name.en)) bosses.push(txt(c.name))
+    if (c.parent !== pin.row || c.done || !BOSS_KIND.test(c.kind) || !c.name.en || /Conquerors/.test(c.id)) continue
+    if (!pinBosses.some(b => b.en === c.name.en)) pinBosses.push(txt(c.name))
   }
   for (const id of pin.areas) {
     if (!ggpk.has(id) || /WorldMap$/.test(id)) continue
     /** @type {{ wp?: true, bosses?: Array<{ en: string, zh: string | null }>, flavour?: { en: string, zh: string | null } }} */
     const rec = areaInfo[id] ?? {}
     if (pinData.areas[id]?.wp) rec.wp = true
+    const wb = areaBosses(id)
+    const bosses = wb.length ? wb : pinBosses
     if (bosses.length && !rec.bosses) rec.bosses = bosses
     if (pin.flavour.en && !rec.flavour) rec.flavour = txt(pin.flavour)
     if (Object.keys(rec).length) areaInfo[id] = rec
@@ -227,6 +242,12 @@ for (const pin of pinData.pins) {
 }
 for (const [id, a] of Object.entries(pinData.areas)) {
   if (a.wp && ggpk.has(id) && !/WorldMap$/.test(id)) (areaInfo[id] ??= {}).wp = true
+}
+
+// 路線上沒有試算表等級的區域(第 5、6 章、無畏隊的軌跡):區域等級取 GGPK(沒有建議 / 最低等級)
+for (const id of routeAreas) {
+  const lv = pinData.areas[id]?.lv
+  if (!areaLevels[id] && lv > 0) areaLevels[id] = { lv }
 }
 
 /** @type {Record<string, { en: string, zh: string | null }>} */
@@ -239,7 +260,7 @@ const towns = Object.keys(areas).filter(isTown)
 const out = {
   schema: 1,
   game: 'poe2',
-  source: { route: 'scripts/poe2-campaign/route.txt(使用者提供的繁中攻略)', ggpk: `PoE2 worldareas ${meta.game_version}` },
+  source: { route: 'scripts/poe2-campaign/route.txt(第 1–4 章 = 使用者提供的繁中攻略;第 5–6 章由 GGPK 整理)', ggpk: `PoE2 worldareas ${meta.game_version}` },
   startArea: 'G1_1',
   conditions: [],
   templates: {},
@@ -264,10 +285,10 @@ console.log(`寫入 ${path.relative(ROOT, OUT)}:${acts.length} 章、${nSteps} �
 
 if (!args.includes('--no-manifest')) {
   const balance = path.join(from, 'tools/ggpk2_zh/cache/data/balance')
-  const pinsSha = sha(Buffer.concat([fs.readFileSync(path.join(balance, 'mappins.datc64')), fs.readFileSync(path.join(balance, 'traditional chinese/mappins.datc64'))]))
+  const pinsSha = sha(Buffer.concat(['mappins.datc64', 'traditional chinese/mappins.datc64', 'worldareas.datc64'].map(f => fs.readFileSync(path.join(balance, f)))))
   const routeSha = sha(fs.readFileSync(ROUTE))
   execFileSync(process.execPath, [path.join(ROOT, 'scripts/verify-data-manifest.mjs'), '--write', '--prefix', 'data/poe2/campaign',
-    '--source', `scripts/poe2-campaign/route.txt(使用者提供的繁中攻略,sha256 ${routeSha})+ area-levels.tsv(使用者提供的建議等級,sha256 ${sha(levelsRaw)})+ PoE2 GGPK worldareas / baseitemtypes / characters ${meta.game_version}(worldareas sha256 ${sha(areasRaw)})+ GGPK mappins(cache datc64,mappins 英 / 繁 sha256 ${pinsSha})+ PoB2 Data/Gems.lua(sha256 ${sha(gemsLua)});scripts/sync-campaign-guide-poe2.mjs 產生`,
+    '--source', `scripts/poe2-campaign/route.txt(第 1–4 章使用者提供的繁中攻略、第 5–6 章由 GGPK 整理,sha256 ${routeSha})+ area-levels.tsv(使用者提供的建議等級,sha256 ${sha(levelsRaw)})+ PoE2 GGPK worldareas / baseitemtypes / characters ${meta.game_version}(worldareas sha256 ${sha(areasRaw)})+ GGPK mappins / worldareas(cache datc64,mappins 英 / 繁 + worldareas sha256 ${pinsSha})+ PoB2 Data/Gems.lua(sha256 ${sha(gemsLua)});scripts/sync-campaign-guide-poe2.mjs 產生`,
     '--path', 'tools-local/ggpk-engine/tools/ggpk2_zh/out/poe2/tables/worldareas.json(維護者本機 GGPK 抽取,不進 git)',
     '--fetched-at', meta.generated_at], { stdio: 'inherit' })
 }

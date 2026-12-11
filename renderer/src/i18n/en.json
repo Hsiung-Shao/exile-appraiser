@@ -1771,7 +1771,7 @@
       "min_level": "Min Lv {n}",
       "rec_short": " (rec. Lv {n})",
       "peek": { "waypoint": "Waypoint", "boss": "Boss" },
-      "show_area_level": "Show area level and recommended level (PoE2 Acts 1–4 for now)"
+      "show_area_level": "Show area level and recommended level (PoE2; recommended level for Acts 1–4 only)"
     },
     "overlay_resize": "Drag to resize (double-click to reset)"
   }
