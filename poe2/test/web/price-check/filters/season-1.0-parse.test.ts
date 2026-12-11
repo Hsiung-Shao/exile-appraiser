@@ -29,10 +29,11 @@ const statIds = (it: ParsedItem) => {
   return { rows: preset.stats, ids: q.stats.flatMap((g: any) => g.filters.map((f: any) => f.id)), groups: q.stats }
 }
 const GRENADE = 'explicit.stat_1365232741'
+const HRIMNOR = 'explicit.stat_2940260479'
 
-for (const [lang, head, withered, grenadeNew, grenadeOld] of [
-  ['cmn-Hant', ZH_HEAD, '你施加的凋零同時增加受到的火焰傷害', '增加20%擲彈技能的持續時間', '增加20%擲彈持續時間'],
-  ['en', EN_HEAD, 'Withered you inflict also increases Fire Damage taken', '20% increased Skill Effect Duration for Grenade Skills', '20% increased Grenade Duration']
+for (const [lang, head, withered, grenadeNew, grenadeOld, hrimnor] of [
+  ['cmn-Hant', ZH_HEAD, '你施加的凋零同時增加受到的火焰傷害', '增加20%擲彈技能的持續時間', '增加20%擲彈持續時間', '你自身使用的重擊技能會造成額外一次餘震'],
+  ['en', EN_HEAD, 'Withered you inflict also increases Fire Damage taken', '20% increased Skill Effect Duration for Grenade Skills', '20% increased Grenade Duration', 'Slam Skills you use yourself cause an additional Aftershock']
 ] as const) {
   describe(`PoE2 1.0 解析(${lang})`, () => {
     beforeAll(async () => {
@@ -56,6 +57,12 @@ for (const [lang, head, withered, grenadeNew, grenadeOld] of [
         expect(it.unknownModifiers, line).toEqual([])
         expect(statIds(it).ids, line).toContain(GRENADE)
       }
+    })
+
+    it('S3 交易站新開的詞綴(規則 P10,Hrimnor「額外一次餘震」)解析成新列、送新 id', () => {
+      const it = parse(item([hrimnor], head))
+      expect(it.unknownModifiers).toEqual([])
+      expect(statIds(it).ids).toEqual([HRIMNOR])
     })
   })
 }

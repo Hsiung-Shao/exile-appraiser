@@ -661,3 +661,99 @@ export function planPrefixedTexts ({ enStats, zhStats, tradeStats, ggpkNew, enIt
   }
   return { adds, rejects }
 }
+
+/**
+ * 繁中詞綴寫錯(對到另一條詞綴的句子)的逐條修正。只在該列有這個舊句時換掉;依據逐條寫。
+ * - Strike 技能寶石等級:資料的繁中寫成「風暴」(GGPK 1.0.0.1 strike_skill_gem_level_+ 是「打擊」,「風暴」是 storm_skill_gem_level_+),
+ *   1.0 交易站新開 Storm 的符文 id 後,繁中「#全部風暴技能寶石等級」會被認成打擊。
+ */
+export const ZH_STAT_FIXES = [
+  { ref: '# to Level of all Strike Skill Gems', from: '#全部風暴技能寶石等級', to: '#全部打擊技能寶石等級' }
+]
+/** @param {string} fileText */
+export function applyZhStatFixes (fileText, fixes = ZH_STAT_FIXES) {
+  const eol = fileText.includes('\r\n') ? '\r\n' : '\n'
+  let n = 0
+  const out = fileText.split(eol).map(line => {
+    if (!line.trim()) return line
+    const stat = JSON.parse(line)
+    let changed = false
+    for (const f of fixes) {
+      if (f.ref !== stat.ref) continue
+      for (const m of stat.matchers ?? []) if (m.string === f.from) { m.string = f.to; changed = true; n++ }
+    }
+    return changed ? pyDumps(stat) : line
+  }).join(eol)
+  return { text: out, changed: n }
+}
+
+/**
+ * 規則 P10(2026-12-11,1.0.0.1 交易站重新調查):交易站有、資料完全沒有的詞綴 → 新增一列(兩語)。
+ * 先用 PoE1 規則 4 `planNewStats`(GGPK 新版有同文字、繁中不與既有句同形;PoE2 不分新舊 stat:舊 stat 這季才給 rune / explicit id 的也收),
+ * 再補它擋掉的三種:
+ * - 英文逐字等於別列的固定值寫法(帶 value 的 matcher;1.0 Hrimnor 的「Slam Skills you use yourself cause an additional Aftershock」
+ *   原本是機率詞綴 100% 的寫法,1.0 那條只剩 Surpassing 句)→ 新增並把舊列那個固定值寫法刪掉(`drops`);
+ * - 只差寫死數字的同形句(Recover 4 Life / 舊的 Recover 1 Life;解析器先試保留原數字,精確句先比中);
+ * - 「Small Passive Skills in Radius also grant <子句>」:子句在 GGPK 新版 → 繁中「範圍內小型天賦也會賦予 <子句>」(資料既有句型)。
+ * 選項型 id(`id|N`)不收;繁中不唯一 / 逐字撞到既有句的拒收。
+ * @param {{ enStats: any[], zhStats: any[], ggpkNew: any[], tradeStats: any[], planNewStats: Function, toMatcherText: (t: string) => string, cmpKey: (t: string) => string, betterOf: (t: string) => number }} o
+ */
+export function planNewTradeStats ({ enStats, zhStats, ggpkNew, tradeStats, planNewStats, toMatcherText, cmpKey, betterOf }) {
+  const base = planNewStats({ enStats, zhStats, ggpkOld: [], ggpkNew, tradeStats }).filter((/** @type {any} */ r) => !Object.values(r.ids).flat().some(id => String(id).includes('|')))
+  const used = new Set(enStats.flatMap(s => Object.values(s.trade?.ids ?? {}).flat()))
+  for (const r of base) for (const id of Object.values(r.ids).flat()) used.add(id)
+  /** @type {Map<string, Set<string>>} */ const zhOf = new Map()
+  for (const r of ggpkNew) {
+    if (!r.zh || !r.en) continue
+    const k = cmpKey(r.en)
+    ;(zhOf.get(k) ?? zhOf.set(k, new Set()).get(k)).add(toMatcherText(r.zh).trim())
+  }
+  const zhExact = new Set(zhStats.flatMap(s => (s.matchers ?? []).map((/** @type {any} */ m) => m.string)))
+  /** @type {Map<string, { ref: string, m: any }>} */ const enExact = new Map()
+  for (const s of enStats) for (const m of s.matchers ?? []) if (!m.superseded) enExact.set(m.string, { ref: s.ref, m })
+  const PREFIX = { en: 'Small Passive Skills in Radius also grant ', zh: '範圍內小型天賦也會賦予 ' }
+  const rows = [...base]
+  const drops = []
+  const rejects = []
+  for (const e of tradeStats) {
+    if (e.id.includes('|') || e.id.startsWith('pseudo.') || used.has(e.id)) continue
+    const text = e.text.replace(/ \(Local\)$/, '')
+    const pre = text.startsWith(PREFIX.en)
+    const zhs = [...(zhOf.get(cmpKey(pre ? text.slice(PREFIX.en.length) : text)) ?? [])].map(z => pre ? PREFIX.zh + z : z)
+    if (!zhs.length) continue
+    if (zhs.length !== 1) { rejects.push(`${e.id} ${text}:繁中不唯一 ${zhs.join(' / ')}`); continue }
+    if (zhExact.has(zhs[0])) { rejects.push(`${e.id} ${text}:繁中「${zhs[0]}」已是別列的寫法`); continue }
+    const clash = enExact.get(text)
+    if (clash && clash.m.value === undefined) { rejects.push(`${e.id} ${text}:英文已是「${clash.ref}」的寫法`); continue }
+    if (clash) drops.push({ ref: clash.ref, string: text, value: clash.m.value })
+    used.add(e.id)
+    rows.push({ ref: text, better: betterOf(text), en: [{ string: text }], zh: [{ string: zhs[0] }], ids: { [e.id.slice(0, e.id.indexOf('.'))]: [e.id] } })
+  }
+  return { rows, drops, rejects }
+}
+
+/**
+ * 套用 planNewTradeStats:新列接在檔尾(索引由 make-index-files 重建);drops 只動英文(繁中寫法本來就不同)。
+ * @param {string} fileText
+ * @param {string} lang
+ * @param {{ rows?: any[], drops?: any[] }} plan
+ */
+export function applyNewTradeStats (fileText, lang, { rows = [], drops = [] }) {
+  const eol = fileText.includes('\r\n') ? '\r\n' : '\n'
+  const have = new Set()
+  const lines = fileText.split(eol).map(line => {
+    if (!line.trim()) return line
+    const stat = JSON.parse(line)
+    have.add(stat.ref)
+    const mine = lang === 'en' ? drops.filter(d => d.ref === stat.ref) : []
+    if (!mine.length) return line
+    const keep = stat.matchers.filter((/** @type {any} */ m) => !mine.some(d => d.string === m.string && d.value === m.value))
+    if (keep.length === stat.matchers.length || !keep.length) return line
+    stat.matchers = keep
+    return pyDumps(stat)
+  })
+  const add = rows.filter(r => !have.has(r.ref)).map(r => pyDumps({ ref: r.ref, better: r.better, matchers: lang === 'en' ? r.en : r.zh, trade: { ids: r.ids } }))
+  if (!add.length) return lines.join(eol)
+  while (lines.length && !lines[lines.length - 1].trim()) lines.pop()
+  return [...lines, ...add, ''].join(eol)
+}

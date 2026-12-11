@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { planItemNames, planNewItems, applyItemPlan, renameItemDropIds, planAllocates, planSameHashIds, stripGgpkMarkup, planGeneric, pyDumps, planPrefixedTexts } from '../../scripts/poe2-season/lib.mjs'
-import { toMatcherText } from '../../scripts/poe1-season/lib.mjs'
+import { planItemNames, planNewItems, applyItemPlan, renameItemDropIds, planAllocates, planSameHashIds, stripGgpkMarkup, planGeneric, pyDumps, planPrefixedTexts, planNewTradeStats, applyNewTradeStats, applyZhStatFixes } from '../../scripts/poe2-season/lib.mjs'
+import { toMatcherText, cmpKey, betterOf, planNewStats } from '../../scripts/poe1-season/lib.mjs'
 
 /** 2026-12-11 PoE2 1.0.0.1 開季加的賽季規則(P6 / P7 / P8、同雜湊補 id、GGPK 標記、相關物品改名),合成輸入。 */
 const item = (refName: string, extra: any = {}) => ({ name: refName, refName, namespace: 'ITEM', icon: 'x', tags: [], craftable: { category: 'Boots' }, w: 2, h: 2, ...extra })
@@ -143,5 +143,50 @@ describe('planPrefixedTexts(規則 P9:命定 / 賦予技能組合句改字)', ()
       { lang: 'cmn-Hant', ref: 'Grants Skill: Level # Old Gem', matcher: { string: '賦予技能: 等級 # 新寶石' }, supersedes: '賦予技能: 等級 # 舊寶石' }
     ])
     expect(r.rejects).toEqual(['Bonded: #% Unknown:#% Nowhere 的繁中找不到'])
+  })
+})
+
+describe('planNewTradeStats(規則 P10:交易站有、資料沒有的詞綴)與 ZH_STAT_FIXES', () => {
+  const st = (ref: string, ms: any[], ids: Record<string, string[]>) => ({ ref, better: 1, matchers: ms, trade: { ids } })
+  const deps = { planNewStats, toMatcherText, cmpKey, betterOf }
+  it('固定值寫法撞到 → 新列 + 刪舊固定值;只差寫死數字的同形句照收;小型天賦組合句;選項 id 與繁中撞句拒收', () => {
+    const enStats = [
+      st('#% chance for Slam', [{ string: '#% chance for Slam' }, { string: 'Slam Always', value: 100 }], { explicit: ['explicit.a'] }),
+      st('Recover 1 Life per #', [{ string: 'Recover 1 Life per #' }], { explicit: [] }),
+      st('Taken Zh', [{ string: 'Taken Zh' }], { explicit: ['explicit.t'] })
+    ]
+    const zhStats = [st('#% chance for Slam', [{ string: '重擊#%' }], {}), st('Recover 1 Life per #', [{ string: '每#恢復1生命' }], {}), st('Taken Zh', [{ string: '撞句' }], {})]
+    const ggpkNew = [
+      { key: 'k1|#|stat_descriptions.csd|0', en: 'Slam Always', zh: '重擊必定' },
+      { key: 'k2|#|stat_descriptions.csd|0', en: 'Recover 4 Life per {0}', zh: '每{0}恢復4生命' },
+      { key: 'k3|#|stat_descriptions.csd|0', en: 'Gain {0} Thing', zh: '獲得{0}東西' },
+      { key: 'k4|#|stat_descriptions.csd|0', en: 'Other Text', zh: '撞句' }
+    ]
+    const tradeStats = [
+      { id: 'explicit.new1', text: 'Slam Always' }, { id: 'explicit.new2', text: 'Recover 4 Life per #' },
+      { id: 'explicit.new3', text: 'Small Passive Skills in Radius also grant Gain # Thing' },
+      { id: 'explicit.opt|3', text: 'Gain # Thing' }, { id: 'explicit.new4', text: 'Other Text' }
+    ]
+    const r = planNewTradeStats({ enStats, zhStats, ggpkNew, tradeStats, ...deps })
+    expect(r.rows.map((x: any) => [x.ref, x.zh[0].string, Object.values(x.ids).flat()])).toEqual([
+      ['Slam Always', '重擊必定', ['explicit.new1']],
+      ['Recover 4 Life per #', '每#恢復4生命', ['explicit.new2']],
+      ['Small Passive Skills in Radius also grant Gain # Thing', '範圍內小型天賦也會賦予 獲得#東西', ['explicit.new3']]
+    ])
+    expect(r.drops).toEqual([{ ref: '#% chance for Slam', string: 'Slam Always', value: 100 }])
+    expect(r.rejects).toEqual(['explicit.new4 Other Text:繁中「撞句」已是別列的寫法'])
+    const file = enStats.map(s => pyDumps(s)).join('\r\n') + '\r\n'
+    const out = applyNewTradeStats(file, 'en', r).split('\r\n').filter(Boolean).map((l: string) => JSON.parse(l))
+    expect(out[0].matchers).toEqual([{ string: '#% chance for Slam' }])
+    expect(out.slice(3).map((x: any) => x.ref)).toEqual(r.rows.map((x: any) => x.ref))
+    expect(applyNewTradeStats(applyNewTradeStats(file, 'en', r), 'en', r)).toBe(applyNewTradeStats(file, 'en', r))
+  })
+
+  it('ZH_STAT_FIXES 只換指定列的舊句;已修好不再動', () => {
+    const line = pyDumps(st('# to Level of all Strike Skill Gems', [{ string: '#全部風暴技能寶石等級' }], { rune: ['rune.x'] }))
+    const once = applyZhStatFixes(line)
+    expect(once.changed).toBe(1)
+    expect(JSON.parse(once.text).matchers[0].string).toBe('#全部打擊技能寶石等級')
+    expect(applyZhStatFixes(once.text).changed).toBe(0)
   })
 })

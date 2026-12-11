@@ -14,8 +14,8 @@ import os from 'node:os'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { planStatText, planTradeText, toMatcherText } from '../poe1-season/lib.mjs'
-import { applyAppI18nFixes, applyGenericReplace, applyItemPlan, applyStatPlan, applyTradeIdPlan, dropStaleUniqueSpellings, planExtraZh, renameItemDropIds, planGeneric, planItemNames, planLeadingNumber, planNewItems, planTradeIds, planAllocates, planPrefixedTexts, staleUniqueKeys } from './lib.mjs'
+import { planStatText, planTradeText, toMatcherText, planNewStats, cmpKey, betterOf } from '../poe1-season/lib.mjs'
+import { applyAppI18nFixes, applyGenericReplace, applyItemPlan, applyStatPlan, applyTradeIdPlan, dropStaleUniqueSpellings, planExtraZh, renameItemDropIds, planGeneric, planItemNames, planLeadingNumber, planNewItems, planTradeIds, planAllocates, planPrefixedTexts, staleUniqueKeys, applyZhStatFixes, planNewTradeStats, applyNewTradeStats } from './lib.mjs'
 import { setGameVersion } from '../season/lib.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
@@ -25,6 +25,9 @@ const LANGS = /** @type {const} */ (['en', 'cmn-Hant'])
 const file = (/** @type {string} */ lang) => path.join(ROOT, 'data/poe2', lang, 'stats.ndjson')
 const text = Object.fromEntries(LANGS.map(lang => [lang, fs.readFileSync(file(lang), 'utf8')]))
 const rows = (/** @type {string} */ t) => t.split(/\r?\n/).filter(l => l.trim()).map(l => JSON.parse(l))
+// 繁中寫錯的詞綴逐條修正(ZH_STAT_FIXES;先修,後面的規則看修好的文字)
+const zhFix = applyZhStatFixes(text['cmn-Hant'])
+text['cmn-Hant'] = zhFix.text
 
 const zhStats = rows(text['cmn-Hant'])
 const leading = planLeadingNumber({ zhStats })
@@ -86,6 +89,11 @@ const ids = planTradeIds({ enStats: rows(text.en), tradeStats: intlTradeStats })
 // 規則 P8:「Allocates X」新天賦的選項(要 --from:繁中名取 GGPK passiveskills)
 const allocates = itemsGgpk ? planAllocates({ enStats: rows(text.en), tradeStats: intlTradeStats, passives: itemsGgpk.passives ?? {} }) : { adds: [], rejects: [] }
 adds.push(...allocates.adds)
+// 規則 P10:交易站有、資料完全沒有的詞綴 → 新增一列(要 --from:句子與繁中取 GGPK 新版)
+const filled = new Set(Object.values(ids.fill).flatMap(t => Object.values(t).flat()))
+const newStats = ggpk
+  ? planNewTradeStats({ enStats: rows(text.en), zhStats: rows(text['cmn-Hant']), ggpkNew: ggpk.stats.new, tradeStats: intlTradeStats.filter((/** @type {any} */ e) => !filled.has(e.id)), planNewStats, toMatcherText, cmpKey, betterOf })
+  : { rows: [], drops: [], rejects: [] }
 
 // 規則 P5:繁中介面字串的譯文修正(GitHub issue #96)
 const i18nFile = path.join(ROOT, 'data/poe2/cmn-Hant/app_i18n.json')
@@ -96,6 +104,7 @@ const summary = [
   `另一種繁中寫法(規則 P2):繁中 +${extra.adds.length} 個 matcher`,
   `交易站沒有的舊拼法傳奇(規則 P3):兩語各刪 ${stale.size} 列${stale.size ? `(${[...stale].join('、')})` : ''}`,
   `交易站 id(規則 P4):失效替換 ${Object.keys(ids.replace).length} / 移除 ${ids.remove.length}(判不準 ${ids.rejects.length})、補 id ${Object.keys(ids.fill).length} 條`,
+  `繁中詞綴寫錯修正(ZH_STAT_FIXES):${zhFix.changed} 處`,
   `繁中介面字串譯文(規則 P5):改 ${i18n.applied.length} 處(已是新譯文 ${i18n.already.length}、對不上 ${i18n.rejects.length})`,
   ...(ggpk
     ? [`GGPK ${ggpk.old.gameVersion}(v${ggpk.old.id})→ ${ggpk.new.gameVersion}(v${ggpk.new.id})${ggpk.old.id === ggpk.new.id ? ':只有一個版本,通用規則不動' : ''}`,
@@ -106,12 +115,15 @@ const summary = [
   ...(itemsGgpk
     ? [`物品名稱(規則 P6):改名 ${renameCount}、繁中名 / 底材 ${itemNames.edits.size - renameCount}、撞名不換 ${itemNames.merged.length}、判不準 ${itemNames.rejects.length}`,
         `交易站有、資料沒有的物品(規則 P7):補 ${newItems.rows.length} 列、拒收 ${newItems.rejects.length}`,
+        `交易站有、資料沒有的詞綴(規則 P10):新增 ${newStats.rows.length} 列、刪掉被新列取代的固定值寫法 ${newStats.drops.length}、拒收 ${newStats.rejects.length}`,
         `配置天賦選項(規則 P8):兩語各 +${allocates.adds.length / 2} 個 matcher、判不準 ${allocates.rejects.length}`]
     : [])
 ]
 console.log(summary.join('\n'))
 if (ids.remove.length) console.log('失效 id 移除:', ids.remove.join(' '))
 if (ids.rejects.length) console.log('失效 id 判不準(移除,候選不唯一):', JSON.stringify(ids.rejects, null, 1))
+if (newStats.rows.length) console.log('新增詞綴:', newStats.rows.map((/** @type {any} */ r) => r.ref).join(';'))
+if (newStats.rejects.length) console.log('新增詞綴拒收:', newStats.rejects.join(';'))
 if (prefixed.rejects.length) console.log('組合句判不準:', prefixed.rejects.join(';'))
 if (shared.a.rejects.length + shared.b.rejects.length) console.log('規則 A / B 拒收:', JSON.stringify([...shared.a.rejects, ...shared.b.rejects]))
 if (generic.replace.length) console.log('英文換句:', JSON.stringify(generic.replace))
@@ -126,7 +138,7 @@ if (!args.includes('--write')) {
   process.exit(0)
 }
 if (generic.remove.length) console.log('GGPK 拿掉的句子(matcher 只加不刪,請人工看):', JSON.stringify(generic.remove, null, 1))
-for (const lang of LANGS) fs.writeFileSync(file(lang), applyTradeIdPlan(applyGenericReplace(applyStatPlan(text[lang], lang, { adds }), lang, generic.replace), ids))
+for (const lang of LANGS) fs.writeFileSync(file(lang), applyNewTradeStats(applyTradeIdPlan(applyGenericReplace(applyStatPlan(text[lang], lang, { adds }), lang, generic.replace), ids), lang, newStats))
 for (const lang of LANGS) fs.writeFileSync(itemsFile(lang), dropStaleUniqueSpellings(applyItemPlan(fs.readFileSync(itemsFile(lang), 'utf8'), lang, { edits: itemNames.edits, rows: newItems.rows }), tradeUniques, stale))
 // 相關物品(item-drop.json)的 id 跟著改名(規則 P6;id 用英文 refName,所以只看英文資料的同一列)
 {
