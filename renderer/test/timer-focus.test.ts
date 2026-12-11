@@ -134,14 +134,14 @@ describe('PoE1 舊城鎮分段清單的設定遷移', () => {
     attempts: 5
   })
 
-  it('T7 configVersion 2 + 舊內建清單 → 區域換新、紀錄清空、場次保留,存檔版本為 3', () => {
+  it('T7 configVersion 2 + 舊內建清單 → 區域換新、紀錄清空、場次保留,存檔版本為 4', () => {
     const { config, serialized } = rt({ configVersion: 2, speedrun: { poe1: oldRoute() } })
     const r = config.speedrun.poe1 as Route
     expect(areasOf(r)).toEqual(NEW_POE1)
     expect(r.pb).toBeNull()
     expect(r.golds).toEqual(Array(10).fill(null))
     expect(r.attempts).toBe(5)
-    expect(JSON.parse(serialized).configVersion).toBe(3)
+    expect(JSON.parse(serialized).configVersion).toBe(4)
   })
 
   it('T8 configVersion 2 + 某段區域被使用者改過 → 區域與紀錄原樣', () => {
@@ -169,5 +169,29 @@ describe('PoE1 舊城鎮分段清單的設定遷移', () => {
     expect(r.pb).toEqual(poe2.pb)
     expect(r.golds).toEqual(poe2.golds)
     expect(r.attempts).toBe(3)
+  })
+
+  // 2026-12-11 PoE2 1.0 拿掉三個間章
+  const OLD_POE2 = ['G2_town', 'G3_town', 'G4_town', 'P1_Town', 'P2_Town', 'P3_Town', 'G_Endgame_Town']
+  const oldPoe2 = (): Route => ({
+    ...presetRoute('poe2', 'cmn-Hant'),
+    splits: OLD_POE2.map((area, i) => ({ name: `段 ${i + 1}`, area })),
+    pb: OLD_POE2.map((_, i) => (i + 1) * 1000),
+    golds: OLD_POE2.map(() => 1000),
+    attempts: 4
+  })
+  it('T9 configVersion 3 + PoE2 舊內建清單(間章)→ 換成 1.0 六章、紀錄清空、場次保留', () => {
+    const r = rt({ configVersion: 3, speedrun: { poe2: oldPoe2() } }).config.speedrun.poe2 as Route
+    expect(areasOf(r)).toEqual(areasOf(presetRoute('poe2', 'cmn-Hant')))
+    expect(r.splits.map(s => s.name)).toEqual(presetRoute('poe2', 'cmn-Hant').splits.map(s => s.name))
+    expect(r.pb).toBeNull()
+    expect(r.golds).toEqual(Array(6).fill(null))
+    expect(r.attempts).toBe(4)
+  })
+  it('T10 PoE2 舊清單被使用者改過 / configVersion 4 → 不轉換', () => {
+    const custom = oldPoe2()
+    custom.splits[0] = { ...custom.splits[0], area: 'G1_town' }
+    expect(areasOf(rt({ configVersion: 3, speedrun: { poe2: custom } }).config.speedrun.poe2 as Route)).toEqual(['G1_town', ...OLD_POE2.slice(1)])
+    expect(areasOf(rt({ configVersion: 4, speedrun: { poe2: oldPoe2() } }).config.speedrun.poe2 as Route)).toEqual(OLD_POE2)
   })
 })
