@@ -89,10 +89,19 @@ const ids = planTradeIds({ enStats: rows(text.en), tradeStats: intlTradeStats })
 // 規則 P8:「Allocates X」新天賦的選項(要 --from:繁中名取 GGPK passiveskills)
 const allocates = itemsGgpk ? planAllocates({ enStats: rows(text.en), tradeStats: intlTradeStats, passives: itemsGgpk.passives ?? {} }) : { adds: [], rejects: [] }
 adds.push(...allocates.adds)
+// 技能英文名 → 繁中(資料的寶石列優先,再補 GGPK activeskills 英文唯一對到一個繁中的;P10 的「Grants Skill」用)
+function skillNames () {
+  /** @type {Map<string, Set<string>>} */ const ggpkZh = new Map()
+  for (const k of ggpk?.skills ?? []) if (k.en && k.zh) (ggpkZh.get(k.en) ?? ggpkZh.set(k.en, new Set()).get(k.en)).add(k.zh)
+  const out = new Map([...ggpkZh].filter(([, z]) => z.size === 1).map(([en, z]) => [en, [...z][0]]))
+  const zhItems = rows(fs.readFileSync(itemsFile('cmn-Hant'), 'utf8'))
+  enItems.forEach((r, i) => { if (r.namespace === 'GEM' && zhItems[i]?.refName === r.refName) out.set(r.refName, zhItems[i].name) })
+  return out
+}
 // 規則 P10:交易站有、資料完全沒有的詞綴 → 新增一列(要 --from:句子與繁中取 GGPK 新版)
 const filled = new Set(Object.values(ids.fill).flatMap(t => Object.values(t).flat()))
 const newStats = ggpk
-  ? planNewTradeStats({ enStats: rows(text.en), zhStats: rows(text['cmn-Hant']), ggpkNew: ggpk.stats.new, tradeStats: intlTradeStats.filter((/** @type {any} */ e) => !filled.has(e.id)), planNewStats, toMatcherText, cmpKey, betterOf })
+  ? planNewTradeStats({ enStats: rows(text.en), zhStats: rows(text['cmn-Hant']), ggpkNew: ggpk.stats.new, tradeStats: intlTradeStats.filter((/** @type {any} */ e) => !filled.has(e.id)), names: skillNames(), planNewStats, toMatcherText, cmpKey, betterOf })
   : { rows: [], drops: [], rejects: [] }
 
 // 規則 P5:繁中介面字串的譯文修正(GitHub issue #96)

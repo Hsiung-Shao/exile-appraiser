@@ -190,3 +190,22 @@ describe('planNewTradeStats(規則 P10:交易站有、資料沒有的詞綴)與 
     expect(applyZhStatFixes(once.text).changed).toBe(0)
   })
 })
+
+describe('planNewTradeStats 1.0.0.2 補充', () => {
+  const deps = { planNewStats, toMatcherText, cmpKey, betterOf }
+  it('命定 / 賦予技能組合句;同一句的其他類型 id 併進同一列(不重複新增)', () => {
+    const ggpkNew = [{ key: 'k|#|stat_descriptions.csd|0', en: '{0}% increased Rage', zh: '增加{0}%盛怒' }]
+    const tradeStats = [
+      { id: 'rune.r1', text: 'Bonded: #% increased Rage' },
+      { id: 'skill.s1', text: 'Grants Skill: Level # Sand Blink' },
+      { id: 'explicit.e1', text: 'Small Passive Skills in Radius also grant #% increased Rage' },
+      { id: 'fractured.e1', text: 'Small Passive Skills in Radius also grant #% increased Rage' }
+    ]
+    const r = planNewTradeStats({ enStats: [], zhStats: [], ggpkNew, tradeStats, names: new Map([['Sand Blink', '沙影之瞬']]), ...deps })
+    expect(r.rows.map((x: any) => [x.ref, x.zh[0].string, x.ids])).toEqual([
+      ['Bonded: #% increased Rage', '命定: 增加#%盛怒', { rune: ['rune.r1'] }],
+      ['Grants Skill: Level # Sand Blink', '賦予技能: 等級 # 沙影之瞬', { skill: ['skill.s1'] }],
+      ['Small Passive Skills in Radius also grant #% increased Rage', '範圍內小型天賦也會賦予 增加#%盛怒', { explicit: ['explicit.e1'], fractured: ['fractured.e1'] }]
+    ])
+  })
+})

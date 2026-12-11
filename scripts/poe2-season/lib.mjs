@@ -694,11 +694,13 @@ export function applyZhStatFixes (fileText, fixes = ZH_STAT_FIXES) {
  * - 英文逐字等於別列的固定值寫法(帶 value 的 matcher;1.0 Hrimnor 的「Slam Skills you use yourself cause an additional Aftershock」
  *   原本是機率詞綴 100% 的寫法,1.0 那條只剩 Surpassing 句)→ 新增並把舊列那個固定值寫法刪掉(`drops`);
  * - 只差寫死數字的同形句(Recover 4 Life / 舊的 Recover 1 Life;解析器先試保留原數字,精確句先比中);
- * - 「Small Passive Skills in Radius also grant <子句>」:子句在 GGPK 新版 → 繁中「範圍內小型天賦也會賦予 <子句>」(資料既有句型)。
+ * - 組合句(GGPK 沒有整句,前綴另外接):「Small Passive Skills in Radius also grant <子句>」→「範圍內小型天賦也會賦予 <子句>」、
+ *   「Bonded: <子句>」→「命定: <子句>」(子句在 GGPK 新版),「Grants Skill: Level # <技能>」→「賦予技能: 等級 # <技能>」
+ *   (技能名查 `names`:資料的寶石列 + GGPK activeskills,英文唯一對到一個繁中才收;1.0.0.2 Sand Blink)。
  * 選項型 id(`id|N`)不收;繁中不唯一 / 逐字撞到既有句的拒收。
- * @param {{ enStats: any[], zhStats: any[], ggpkNew: any[], tradeStats: any[], planNewStats: Function, toMatcherText: (t: string) => string, cmpKey: (t: string) => string, betterOf: (t: string) => number }} o
+ * @param {{ enStats: any[], zhStats: any[], ggpkNew: any[], tradeStats: any[], names?: Map<string, string>, planNewStats: Function, toMatcherText: (t: string) => string, cmpKey: (t: string) => string, betterOf: (t: string) => number }} o
  */
-export function planNewTradeStats ({ enStats, zhStats, ggpkNew, tradeStats, planNewStats, toMatcherText, cmpKey, betterOf }) {
+export function planNewTradeStats ({ enStats, zhStats, ggpkNew, tradeStats, names = new Map(), planNewStats, toMatcherText, cmpKey, betterOf }) {
   const base = planNewStats({ enStats, zhStats, ggpkOld: [], ggpkNew, tradeStats }).filter((/** @type {any} */ r) => !Object.values(r.ids).flat().some(id => String(id).includes('|')))
   const used = new Set(enStats.flatMap(s => Object.values(s.trade?.ids ?? {}).flat()))
   for (const r of base) for (const id of Object.values(r.ids).flat()) used.add(id)
@@ -711,15 +713,30 @@ export function planNewTradeStats ({ enStats, zhStats, ggpkNew, tradeStats, plan
   const zhExact = new Set(zhStats.flatMap(s => (s.matchers ?? []).map((/** @type {any} */ m) => m.string)))
   /** @type {Map<string, { ref: string, m: any }>} */ const enExact = new Map()
   for (const s of enStats) for (const m of s.matchers ?? []) if (!m.superseded) enExact.set(m.string, { ref: s.ref, m })
-  const PREFIX = { en: 'Small Passive Skills in Radius also grant ', zh: '範圍內小型天賦也會賦予 ' }
+  const PREFIXES = [
+    { en: 'Small Passive Skills in Radius also grant ', zh: '範圍內小型天賦也會賦予 ' },
+    { en: 'Bonded: ', zh: '命定: ' },
+    { en: 'Grants Skill: Level # ', zh: '賦予技能: 等級 # ', name: true }
+  ]
   const rows = [...base]
   const drops = []
   const rejects = []
   for (const e of tradeStats) {
     if (e.id.includes('|') || e.id.startsWith('pseudo.') || used.has(e.id)) continue
     const text = e.text.replace(/ \(Local\)$/, '')
-    const pre = text.startsWith(PREFIX.en)
-    const zhs = [...(zhOf.get(cmpKey(pre ? text.slice(PREFIX.en.length) : text)) ?? [])].map(z => pre ? PREFIX.zh + z : z)
+    // 同一句的另一種類型 id(explicit / fractured / desecrated)→ 併進已規劃的那一列
+    const same = rows.find(r => r.ref === text)
+    if (same) {
+      const type = e.id.slice(0, e.id.indexOf('.'))
+      if (!(same.ids[type] ??= []).includes(e.id)) same.ids[type].push(e.id)
+      used.add(e.id)
+      continue
+    }
+    const pre = PREFIXES.find(p => text.startsWith(p.en))
+    const rest = pre ? text.slice(pre.en.length) : text
+    const zhs = pre?.name
+      ? (names.get(rest) ? [pre.zh + names.get(rest)] : [])
+      : [...(zhOf.get(cmpKey(rest)) ?? [])].map(z => pre ? pre.zh + z : z)
     if (!zhs.length) continue
     if (zhs.length !== 1) { rejects.push(`${e.id} ${text}:繁中不唯一 ${zhs.join(' / ')}`); continue }
     if (zhExact.has(zhs[0])) { rejects.push(`${e.id} ${text}:繁中「${zhs[0]}」已是別列的寫法`); continue }
