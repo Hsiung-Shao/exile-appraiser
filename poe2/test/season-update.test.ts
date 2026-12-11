@@ -112,11 +112,11 @@ describe('planTradeIds / applyTradeIdPlan(規則 P4:交易站 id 跟著國際服
     expect(p.fill).toEqual({ 'Fresh # text': { rune: ['rune.stat_fill'] } })
   })
 
-  it('寫入:只重寫有變動的列、清空的類型拿掉鍵;跑到計畫為空後檔案不變', () => {
+  it('寫入:只重寫有變動的列、清空的類型留下空清單(解析器靠鍵認詞綴);跑到計畫為空後檔案不變', () => {
     const file = toFile(en())
     const out = applyTradeIdPlan(file, planTradeIds({ enStats: en(), tradeStats: trade }))
     const rows = parseRows(out)
-    expect(rows.map(r => r.trade.ids)).toEqual([{ explicit: ['explicit.stat_new'] }, { explicit: ['explicit.stat_opt'] }, {}, { explicit: ['explicit.stat_live'] }, { rune: ['rune.stat_fill'] }])
+    expect(rows.map(r => r.trade.ids)).toEqual([{ explicit: ['explicit.stat_new'] }, { explicit: ['explicit.stat_opt'] }, { explicit: [] }, { explicit: ['explicit.stat_live'] }, { rune: ['rune.stat_fill'] }])
     expect(out.split('\r\n')[3]).toBe(file.split('\r\n')[3])
     // 第二輪:被移除的同文雙 id 由補 id 兩個都掛上(同 PoE1「跑到摘要全 0」),第三輪起計畫為空、檔案不變
     const out2 = applyTradeIdPlan(out, planTradeIds({ enStats: rows, tradeStats: trade }))

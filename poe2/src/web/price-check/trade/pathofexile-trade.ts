@@ -1235,6 +1235,8 @@ export function createTradeRequest(
       continue;
     }
 
+    // exile-appraiser(2026-12-11):沒有交易站 id 的篩選列(見 create-stat-filters.ts hasTradeIds)不送
+    if (!stat.tradeId.length) continue;
     if (stat.tradeId.length === 1) {
       qAnd.filters.push(tradeIdToQuery(stat.tradeId[0], stat));
     } else {

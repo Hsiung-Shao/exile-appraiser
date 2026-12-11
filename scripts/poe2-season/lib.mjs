@@ -306,7 +306,8 @@ export function planSameHashIds ({ enStats, tradeStats }) {
 
 /**
  * 套用 planTradeIds 到一份 stats.ndjson 文字(兩語 trade.ids 相同,同一份計畫兩語各套一次)。只改有變動的列(PoE2 格式重新序列化),保留行尾。
- * 替換後與同類型既有 id 重複的去重;某類型清空就拿掉那個鍵。
+ * 替換後與同類型既有 id 重複的去重;某類型清空時**留下空清單**(2026-12-11:解析器看「這個類型的鍵在不在」決定認不認得,
+ * 拿掉鍵 = 詞綴變成未解析;空清單 = 認得但不送查詢,同 PoE1 規則 34)。
  * @param {string} fileText
  * @param {{ replace?: Record<string, string>, remove?: string[], fill?: Record<string, Record<string, string[]>> }} plan
  */
@@ -323,8 +324,7 @@ export function applyTradeIdPlan (fileText, { replace = {}, remove = [], fill = 
         const next = [...new Set(/** @type {string[]} */ (list).filter(id => !gone.has(id)).map(id => replace[id] ?? id))]
         if (next.length !== /** @type {string[]} */ (list).length || next.some((id, i) => id !== /** @type {string[]} */ (list)[i])) {
           changed = true
-          if (next.length) ids[type] = next
-          else delete ids[type]
+          ids[type] = next
         }
       }
     }
@@ -609,4 +609,55 @@ export function renameItemDropIds (text, pairs) {
     return JSON.stringify(to)
   })
   return { text: out, renamed }
+}
+
+/**
+ * 規則 P9(2026-12-11,1.0.0.1):組合句的交易站文字變了、資料還是舊寫法 → 兩語補新寫法、舊句標 superseded。
+ * GGPK 裡沒有整句(前綴是另外接上的),規則 A / B 都比不到:
+ * - `Bonded: <子句>`(繁中「命定: <子句>」):子句在 GGPK 新版有一句(轉成 matcher 寫法)等於交易站子句 → 繁中子句取同一列;
+ * - `Grants Skill: Level # <技能>`(繁中「賦予技能: 等級 # <技能>」):技能名是資料裡的寶石(GEM)英文名 → 繁中取同一列的寶石名;
+ *   不是寶石的(傳奇專屬技能 Spiralling Conspiracy)取 GGPK activeskills 顯示名(英文唯一對到一個繁中才收)。
+ * 只看交易站 id 在這一列、交易站文字(去 (Local))不在這一列英文 matcher 裡的;判不準不動。
+ * @param {{ enStats: any[], zhStats: any[], tradeStats: Array<{id:string,text:string}>, ggpkNew: Array<{en:string,zh:string}>, enItems: any[], zhItems: any[], skills?: Array<{en:string,zh:string}>, toMatcherText: (t: string) => string }} o
+ */
+export function planPrefixedTexts ({ enStats, zhStats, tradeStats, ggpkNew, enItems, zhItems, skills = [], toMatcherText }) {
+  const PREFIX = [
+    { en: 'Bonded: ', zh: '命定: ', kind: 'ggpk' },
+    { en: 'Grants Skill: Level # ', zh: '賦予技能: 等級 # ', kind: 'gem' }
+  ]
+  /** @type {Map<string, string[]>} */ const zhByEn = new Map()
+  for (const r of ggpkNew) {
+    if (!r.en || !r.zh) continue
+    const k = toMatcherText(r.en)
+    zhByEn.set(k, [...new Set([...(zhByEn.get(k) ?? []), toMatcherText(r.zh)])])
+  }
+  /** @type {Map<string, string>} */ const gemZh = new Map()
+  /** @type {Map<string, Set<string>>} */ const skillZh = new Map()
+  for (const k of skills) if (k.en && k.zh) skillZh.set(k.en, new Set([...(skillZh.get(k.en) ?? []), k.zh]))
+  for (const [en, zh] of skillZh) if (zh.size === 1) gemZh.set(en, [...zh][0])
+  enItems.forEach((r, i) => { if (r.namespace === 'GEM' && zhItems[i]?.refName === r.refName) gemZh.set(r.refName, zhItems[i].name) })
+  const byId = new Map()
+  for (const e of tradeStats) if (!e.id.includes('|')) byId.set(e.id, e.text.replace(/ \(Local\)$/, ''))
+  const adds = []
+  const rejects = []
+  for (const stat of enStats) {
+    const p = PREFIX.find(x => stat.ref.startsWith(x.en))
+    if (!p) continue
+    const have = new Set(stat.matchers.map((/** @type {any} */ m) => m.string))
+    const texts = [...new Set(Object.values(stat.trade?.ids ?? {}).flat().map(id => byId.get(id)).filter(Boolean))]
+    if (!texts.length || texts.some(t => have.has(t))) continue
+    if (texts.length !== 1 || !texts[0].startsWith(p.en)) { rejects.push(`${stat.ref}:交易站文字 ${JSON.stringify(texts)}`); continue }
+    const sub = texts[0].slice(p.en.length)
+    const zhSub = p.kind === 'gem' ? (gemZh.get(sub) ? [gemZh.get(sub)] : []) : (zhByEn.get(sub) ?? [])
+    if (zhSub.length !== 1) { rejects.push(`${stat.ref}:${sub} 的繁中${zhSub.length ? '不唯一' : '找不到'}`); continue }
+    const zhRow = zhStats.find(s => s.ref === stat.ref)
+    const liveEn = stat.matchers.filter((/** @type {any} */ m) => !m.superseded && m.value === undefined && !m.negate)
+    const liveZh = (zhRow?.matchers ?? []).filter((/** @type {any} */ m) => !m.superseded && m.value === undefined && !m.negate)
+    adds.push({ lang: 'en', ref: stat.ref, matcher: { string: texts[0] }, ...(liveEn.length === 1 ? { supersedes: liveEn[0].string } : {}) })
+    const zh = p.zh + zhSub[0]
+    if (!zhRow?.matchers.some((/** @type {any} */ m) => m.string === zh)) {
+      adds.push({ lang: 'cmn-Hant', ref: stat.ref, matcher: { string: zh }, ...(liveZh.length === 1 ? { supersedes: liveZh[0].string } : {}) })
+    }
+  }
+  return { adds, rejects }
 }

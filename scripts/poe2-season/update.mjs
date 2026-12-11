@@ -14,7 +14,8 @@ import os from 'node:os'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { applyAppI18nFixes, applyGenericReplace, applyItemPlan, applyStatPlan, applyTradeIdPlan, dropStaleUniqueSpellings, planExtraZh, renameItemDropIds, planGeneric, planItemNames, planLeadingNumber, planNewItems, planTradeIds, planAllocates, staleUniqueKeys } from './lib.mjs'
+import { planStatText, planTradeText, toMatcherText } from '../poe1-season/lib.mjs'
+import { applyAppI18nFixes, applyGenericReplace, applyItemPlan, applyStatPlan, applyTradeIdPlan, dropStaleUniqueSpellings, planExtraZh, renameItemDropIds, planGeneric, planItemNames, planLeadingNumber, planNewItems, planTradeIds, planAllocates, planPrefixedTexts, staleUniqueKeys } from './lib.mjs'
 import { setGameVersion } from '../season/lib.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
@@ -34,6 +35,8 @@ const adds = [...leading.adds, ...extra.adds]
 let ggpk = null
 /** @type {any} */ let itemsGgpk = null
 let generic = { adds: [], replace: [], remove: [] }
+/** @type {{ adds: any[], rejects: string[] }} */ let prefixed = { adds: [], rejects: [] }
+/** @type {{ a: { adds: any[], rejects: any[] }, b: { adds: any[], rejects: any[] } }} */ let shared = { a: { adds: [], rejects: [] }, b: { adds: [], rejects: [] } }
 if (flag('--from')) {
   const db = path.join(path.resolve(String(flag('--from'))), 'tools/ggpk2_zh/db/ggpk2_zh.sqlite')
   const tmp = path.join(os.tmpdir(), `poe2-season-${process.pid}.json`)
@@ -43,6 +46,17 @@ if (flag('--from')) {
   const tradeStats = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/poe2/trade/intl/stats.json'), 'utf8')).result.flatMap((/** @type {any} */ g) => g.entries)
   if (ggpk.old.id !== ggpk.new.id) generic = planGeneric({ enStats: rows(text.en), zhStats, ggpkOld: ggpk.stats.old, ggpkNew: ggpk.stats.new, tradeStats })
   adds.push(...generic.adds)
+  // PoE1 的規則 A(GGPK 同鍵改字)/ B(交易站另一句、GGPK 新版有)直接用在 PoE2(2026-12-11 1.0.0.1:planGeneric 拿含 {0} 的
+  // GGPK 原文逐字比 matcher,帶數值的句子一句都比不到;PoE1 的版本先轉成 matcher 寫法再比)。新句與舊句 superseded 的寫法相同
+  if (ggpk.old.id !== ggpk.new.id) {
+    shared = {
+      a: planStatText({ enStats: rows(text.en), zhStats, ggpkOld: ggpk.stats.old, ggpkNew: ggpk.stats.new }),
+      b: planTradeText({ enStats: rows(text.en), zhStats, tradeStats, ggpkNew: ggpk.stats.new, ggpkOld: ggpk.stats.old })
+    }
+    adds.push(...shared.a.adds, ...shared.b.adds)
+    prefixed = planPrefixedTexts({ enStats: rows(text.en), zhStats, tradeStats, ggpkNew: ggpk.stats.new, enItems: rows(fs.readFileSync(path.join(ROOT, 'data/poe2/en/items.ndjson'), 'utf8')), zhItems: rows(fs.readFileSync(path.join(ROOT, 'data/poe2/cmn-Hant/items.ndjson'), 'utf8')), skills: ggpk.skills ?? [], toMatcherText })
+    adds.push(...prefixed.adds)
+  }
   // 物品規則 P6 / P7(2026-12-11):dump_items.py 讀版本庫兩個版本的名字 + 新版抽取快取的種類 / 格子 / 標籤
   const tmpItems = path.join(os.tmpdir(), `poe2-season-items-${process.pid}.json`)
   execFileSync(flag('--python') ?? 'python', ['-X', 'utf8', path.join(ROOT, 'scripts/poe2-season/dump_items.py'), path.join(path.resolve(String(flag('--from'))), 'tools/ggpk2_zh'), tmpItems], { stdio: 'inherit' })
@@ -85,7 +99,9 @@ const summary = [
   `繁中介面字串譯文(規則 P5):改 ${i18n.applied.length} 處(已是新譯文 ${i18n.already.length}、對不上 ${i18n.rejects.length})`,
   ...(ggpk
     ? [`GGPK ${ggpk.old.gameVersion}(v${ggpk.old.id})→ ${ggpk.new.gameVersion}(v${ggpk.new.id})${ggpk.old.id === ggpk.new.id ? ':只有一個版本,通用規則不動' : ''}`,
-        `通用規則(與 PoE1 共用):改字 +${generic.adds.length} 個 matcher、英文換句 ${generic.replace.length}、GGPK 拿掉的句子 ${generic.remove.length}(只報告,不刪)`]
+        `通用規則(與 PoE1 共用):改字 +${generic.adds.length} 個 matcher、英文換句 ${generic.replace.length}、GGPK 拿掉的句子 ${generic.remove.length}(只報告,不刪)`,
+        `組合句(規則 P9:Bonded / Grants Skill):+${prefixed.adds.length} 個 matcher、判不準 ${prefixed.rejects.length}`,
+        `PoE1 規則 A / B(GGPK 同鍵改字 / 交易站另一句):候選 ${shared.a.adds.length} / ${shared.b.adds.length}(已有的不重複加)、拒收 ${shared.a.rejects.length + shared.b.rejects.length}`]
     : []),
   ...(itemsGgpk
     ? [`物品名稱(規則 P6):改名 ${renameCount}、繁中名 / 底材 ${itemNames.edits.size - renameCount}、撞名不換 ${itemNames.merged.length}、判不準 ${itemNames.rejects.length}`,
@@ -96,6 +112,8 @@ const summary = [
 console.log(summary.join('\n'))
 if (ids.remove.length) console.log('失效 id 移除:', ids.remove.join(' '))
 if (ids.rejects.length) console.log('失效 id 判不準(移除,候選不唯一):', JSON.stringify(ids.rejects, null, 1))
+if (prefixed.rejects.length) console.log('組合句判不準:', prefixed.rejects.join(';'))
+if (shared.a.rejects.length + shared.b.rejects.length) console.log('規則 A / B 拒收:', JSON.stringify([...shared.a.rejects, ...shared.b.rejects]))
 if (generic.replace.length) console.log('英文換句:', JSON.stringify(generic.replace))
 if (itemNames.merged.length) console.log('改名撞名(沒換):', itemNames.merged.join(';'))
 if (itemNames.rejects.length) console.log('物品名稱判不準:', itemNames.rejects.join(';'))

@@ -56,6 +56,7 @@ export function createExactStatFilters(
 
     return statsByType
       .filter((mod) => mod.type === ModifierType.Implicit)
+      .filter(hasTradeIds) // exile-appraiser: 見 hasTradeIds
       .map((mod) => calculatedStatToFilter(mod, searchInRange, item))
       .map((filter) => ({
         ...filter,
@@ -113,9 +114,10 @@ export function createExactStatFilters(
   // filterBasePercentile(ctx);
 
   ctx.filters.push(
-    ...ctx.statsByType.map((mod) =>
-      calculatedStatToFilter(mod, ctx.searchInRange, item),
-    ),
+    // exile-appraiser: 見 hasTradeIds
+    ...ctx.statsByType
+      .filter(hasTradeIds)
+      .map((mod) => calculatedStatToFilter(mod, ctx.searchInRange, item)),
   );
 
   if (item.info.refName === "Chronicle of Atzoatl") {
@@ -301,9 +303,10 @@ export function initUiModFilters(
   }
 
   ctx.filters.push(
-    ...ctx.statsByType.map((mod) =>
-      calculatedStatToFilter(mod, ctx.searchInRange, item),
-    ),
+    // exile-appraiser: 見 hasTradeIds
+    ...ctx.statsByType
+      .filter(hasTradeIds)
+      .map((mod) => calculatedStatToFilter(mod, ctx.searchInRange, item)),
   );
 
   if (item.isVeiled) {
@@ -386,6 +389,17 @@ export function shortRollToFilter(
   // NOTE: currently only for ele rolls so we know better is 1
   filterFillMinMax(filterRoll, 1);
   return filterRoll;
+}
+
+/**
+ * exile-appraiser(2026-12-11,PoE2 1.0.0.1):交易站拿掉 id 的詞綴,資料留下空的 id 清單(賽季規則 P4)
+ * = 解析認得(不變成未解析)、但不產生篩選列(空 tradeId 組出的查詢是空的 count 群組)。
+ * 只擋「該類型的清單存在但是空的」;清單不存在照上游。
+ */
+function hasTradeIds(mod: StatCalculated): boolean {
+  const idType =
+    mod.type === ModifierType.AddedAugment ? ModifierType.Augment : mod.type;
+  return mod.stat.trade.ids[idType]?.length !== 0;
 }
 
 export function calculatedStatToFilter(

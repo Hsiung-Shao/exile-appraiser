@@ -110,9 +110,10 @@ describe('排除統計(資料同步後數字變了要看過再改)', () => {
       itemStats: 1825,
       // 2026-12-11 PoE2 1.0.0.1:交易站拿掉 44 個 id(規則 P4)→ 物品詞綴 1847 → 1825、收錄 1294 → 1280(decimal 30 → 29、multi_value 441 → 434)
       // 2026-10-10:同上仲裁(1198 → 1294、multi_form 135 → 33、too_long 6 → 12)
-      entries: 1280,
+      // 2026-12-11 同日:PoE1 規則 A / B 與 P9 補 1.0 改字的新寫法(舊句 superseded),遊戲兩種寫法並存的 18 條改列 multi_form(1280 → 1264)
+      entries: 1264,
       merged: 0,
-      excluded: { decimal: 29, multi_value: 434, multi_form: 33, multiline: 35, missing_lang: 2, no_unique: 0, too_long: 12 }
+      excluded: { decimal: 29, multi_value: 434, multi_form: 51, multiline: 34, missing_lang: 2, no_unique: 0, too_long: 11 }
     })
     for (const g of GAMES) {
       const d = DATA[g]

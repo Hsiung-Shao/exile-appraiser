@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { planItemNames, planNewItems, applyItemPlan, renameItemDropIds, planAllocates, planSameHashIds, stripGgpkMarkup, planGeneric, pyDumps } from '../../scripts/poe2-season/lib.mjs'
+import { planItemNames, planNewItems, applyItemPlan, renameItemDropIds, planAllocates, planSameHashIds, stripGgpkMarkup, planGeneric, pyDumps, planPrefixedTexts } from '../../scripts/poe2-season/lib.mjs'
+import { toMatcherText } from '../../scripts/poe1-season/lib.mjs'
 
 /** 2026-12-11 PoE2 1.0.0.1 開季加的賽季規則(P6 / P7 / P8、同雜湊補 id、GGPK 標記、相關物品改名),合成輸入。 */
 const item = (refName: string, extra: any = {}) => ({ name: refName, refName, namespace: 'ITEM', icon: 'x', tags: [], craftable: { category: 'Boots' }, w: 2, h: 2, ...extra })
@@ -113,5 +114,34 @@ describe('GGPK 文字標記(1.0.0.1 起句子帶 [關鍵字])', () => {
       tradeStats: [{ id: 'explicit.stat_1' }],
     })
     expect(plan).toEqual({ adds: [], replace: [], remove: [] })
+  })
+})
+
+describe('planPrefixedTexts(規則 P9:命定 / 賦予技能組合句改字)', () => {
+  const st = (ref: string, ids: string[], ms: string[] = [ref]) => ({ ref, matchers: ms.map(string => ({ string })), trade: { ids: { rune: ids } } })
+  const gem = (refName: string, name: string) => ({ name, refName, namespace: 'GEM' })
+  it('子句在 GGPK 新版 / 技能名是寶石 → 兩語補新句、舊句 superseded;已有或判不準不動', () => {
+    const enStats = [
+      st('Bonded: #% Old Plant', ['rune.a']),
+      st('Grants Skill: Level # Old Gem', ['rune.b']),
+      st('Bonded: #% Same', ['rune.c']),
+      st('Bonded: #% Unknown', ['rune.d'])
+    ]
+    const zhStats = [st('Bonded: #% Old Plant', ['rune.a'], ['命定: 舊植物#%']), st('Grants Skill: Level # Old Gem', ['rune.b'], ['賦予技能: 等級 # 舊寶石'])]
+    const tradeStats = [
+      { id: 'rune.a', text: 'Bonded: #% New Plant' }, { id: 'rune.b', text: 'Grants Skill: Level # New Gem' },
+      { id: 'rune.c', text: 'Bonded: #% Same' }, { id: 'rune.d', text: 'Bonded: #% Nowhere' }
+    ]
+    const r = planPrefixedTexts({
+      enStats, zhStats, tradeStats, ggpkNew: [{ en: '{0}% New Plant', zh: '新植物{0}%' }],
+      enItems: [gem('New Gem', 'New Gem')], zhItems: [gem('New Gem', '新寶石')], toMatcherText
+    })
+    expect(r.adds).toEqual([
+      { lang: 'en', ref: 'Bonded: #% Old Plant', matcher: { string: 'Bonded: #% New Plant' }, supersedes: 'Bonded: #% Old Plant' },
+      { lang: 'cmn-Hant', ref: 'Bonded: #% Old Plant', matcher: { string: '命定: 新植物#%' }, supersedes: '命定: 舊植物#%' },
+      { lang: 'en', ref: 'Grants Skill: Level # Old Gem', matcher: { string: 'Grants Skill: Level # New Gem' }, supersedes: 'Grants Skill: Level # Old Gem' },
+      { lang: 'cmn-Hant', ref: 'Grants Skill: Level # Old Gem', matcher: { string: '賦予技能: 等級 # 新寶石' }, supersedes: '賦予技能: 等級 # 舊寶石' }
+    ])
+    expect(r.rejects).toEqual(['Bonded: #% Unknown:#% Nowhere 的繁中找不到'])
   })
 })

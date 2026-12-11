@@ -351,8 +351,7 @@
    ],
    "stat_1083387327|#% increased Quantity of Expedition Logbooks dropped by Runic Monsters in Map": [
     "增加#%符文怪物掉落的探險日誌數量",
-    "增加#%符文怪物掉落探險日誌的數量",
-    "增加#%地圖內的探險事件所生成的符文怪物掉落的探險日誌數量"
+    "增加#%符文怪物掉落探險日誌的數量"
    ],
    "stat_1090596078|Breaches in Map spawn #% increased Magic Monsters": [
     "增加#%地圖內裂痕生成的魔法怪物"
@@ -744,9 +743,6 @@
    ],
    "stat_798469000|#% increased amount of Rare Chests": [
     "增加#%稀有寶箱數量"
-   ],
-   "stat_828533480|#% Chance to gain a Charge when you kill an enemy": [
-    "殺死敵人時有#%機率獲得一顆充能"
    ],
    "stat_944630113|Abysses in Map spawn #% increased Monsters": [
     "增加#%深淵生成的怪物數量",
