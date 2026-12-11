@@ -2234,9 +2234,10 @@ function determineAugments(
   // const augmentTradeId = statCalcs[0].stat.trade.ids[ModifierType.Augment][0];
   // const possibleAugments = AUGMENT_DATA_BY_TRADE_ID[augmentTradeId];
 
-  const allTradeIds = statCalcs.map(
-    (c) => c.stat.trade.ids[ModifierType.Augment][0],
-  );
+  // exile-appraiser: 交易站拿掉 id 的符文詞綴(1.0 刪掉的羈絆詞綴等)沒有 rune id,略過而不是整件物品解析失敗
+  const allTradeIds = statCalcs
+    .map((c) => c.stat.trade.ids[ModifierType.Augment]?.[0])
+    .filter((id): id is string => id !== undefined);
   const allPossibleAugments = allTradeIds
     .map((id) => AUGMENT_DATA_BY_TRADE_ID[id])
     .filter((v) => v !== undefined);

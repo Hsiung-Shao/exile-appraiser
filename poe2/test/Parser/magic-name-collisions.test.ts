@@ -45,10 +45,10 @@ const KNOWN_AMBIGUOUS: Record<"cmn-Hant" | "en", Record<string, string>> = {
   "cmn-Hant": {
     三相戒指: "三相戒指", // 三相 + 戒指 = 三相戒指(Prismatic Ring)
     符文短劍: "符文短劍", // 符文 + 短劍 = 符文短劍(Runic Shortsword)
-    包含一個裂痕戒指: "裂痕戒指", // …裂痕 + 戒指,結尾 = 裂痕戒指(Breach Ring)
-    碧藍裂痕戒指: "裂痕戒指",
     岩卜符文短劍: "符文短劍", // …符文 + 短劍,結尾 = 符文短劍
     風暴喚者符文短劍: "符文短劍",
+    裂痕戒指: "裂痕戒指", // 1.0.0.1 新詞綴名「裂痕」+ 戒指 = 裂痕戒指(Breach Ring)
+    吸取藥劑充能短劍: "充能短劍", // 1.0.0.1 奧術短刀改名充能短劍(Charged Dirk):…充能 + 短劍 = 充能短劍
   },
   en: {
     "Prismatic Ring": "Prismatic Ring",
@@ -56,9 +56,9 @@ const KNOWN_AMBIGUOUS: Record<"cmn-Hant" | "en", Record<string, string>> = {
     "Sapphire Ring": "Sapphire Ring",
     "Breach Ring": "Breach Ring",
     "Runic Shortsword": "Runic Shortsword",
-    "Contains a Breach Ring": "Breach Ring", // …Breach + Ring = Breach Ring
     "Essence of the Breach Ring": "Breach Ring",
     "Ring of Fire Ruby": "Ring", // 怪物詞綴名 Ring of Fire 被 `of` 規則當成前綴組句;名稱含 `of` 時 Ring 排第一
+    "- Unnamed Heartwood Shortbow": "Heartwood Shortbow", // 1.0.0.1 詞綴名「- Unnamed Heartwood」+ Shortbow = 赤木之弓的底材
   },
 };
 

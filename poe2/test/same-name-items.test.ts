@@ -7,7 +7,8 @@ import { parseClipboard } from "@/parser";
  * 2026-11-27 同類掃描:同一個繁中名對到好幾個英文物品時,名稱索引的二分搜尋只落到其中一筆,其他的查不到。
  * 改成收齊同名的每一筆,讓後面的步驟(傳奇底材、disc)有得挑。
  * 還分不出來、維持資料順序第一個的:絕望 = Despair(技能)/ Desperation(輔助)(解析器沒保留物品種類那行)、
- * 目眩 = Daze / Dazzle、湧升流 I = Upwelling I / II(GGPK 本身同字)、緊繃十字弓 = Taut / Tense Crossbow(非傳奇,缺底材數值)。
+ * 目眩 = Daze / Dazzle、緊繃十字弓 = Taut / Tense Crossbow(非傳奇,缺底材數值)。
+ * 湧升流 I = Upwelling I / II 原本 GGPK 同字,1.0.0.1 起 Upwelling II 改成「湧升流 II」(規則 P6 跟著 GGPK)。
  */
 beforeAll(async () => {
   setupTests({ language: "cmn-Hant" });
@@ -18,7 +19,8 @@ describe("同名物品查詢收齊每一筆", () => {
   for (const [ns, name, refs] of [
     ["GEM", "絕望", ["Despair", "Desperation"]],
     ["GEM", "目眩", ["Daze", "Dazzle"]],
-    ["GEM", "湧升流 I", ["Upwelling I", "Upwelling II"]],
+    ["GEM", "湧升流 I", ["Upwelling I"]],
+    ["GEM", "湧升流 II", ["Upwelling II"]],
     ["ITEM", "緊繃十字弓", ["Taut Crossbow", "Tense Crossbow"]],
   ] as const) {
     it(`${name} → ${refs.join(" / ")}`, () => {

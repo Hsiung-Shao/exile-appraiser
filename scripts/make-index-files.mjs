@@ -230,10 +230,26 @@ function makePoe2IndexFiles (DATA_DIR) {
       }
       start = end + 1
     }
+    // 名稱索引另收「同 refName、不同譯名」的列(與 PoE1 版相同的鍵):1.0.0.1 起 GGPK 有兩個英文都叫
+    // Studded Boots 的底材(FourBootsDex4 = 鉚釘長靴、FourBootsDex4Cruel = 鑲釘長靴),只收第一列的話
+    // 「鑲釘長靴」依名字永遠查不到。en 索引不變(同 refName 的列名稱也相同)。
+    /** @type{Map<string, { hash: number, start: number }>} */
+    const byName = new Map()
+    {
+      let s = 0
+      while (s !== ndjson.length) {
+        const e = ndjson.indexOf('\n', s)
+        const item = JSON.parse(ndjson.slice(s, e))
+        const nameKey = `${item.namespace}::${item.refName}::${item.name}`
+        if (!byName.has(nameKey)) {
+          byName.set(nameKey, { hash: Number(fnv1a(`${item.namespace}::${item.name}`, { size: 32 })), start: s })
+        }
+        s = e + 1
+      }
+    }
     const lineStarts = Array.from(startsByName.values())
-    lineStarts.sort((a, b) => a.hashName - b.hashName)
-    fs.writeFileSync(path.join(DATA_DIR, lang, 'items-name.index.bin'),
-      toIndex(lineStarts.map(e => ({ hash: e.hashName, start: e.start }))))
+    const nameStarts = Array.from(byName.values()).sort((a, b) => a.hash - b.hash)
+    fs.writeFileSync(path.join(DATA_DIR, lang, 'items-name.index.bin'), toIndex(nameStarts))
     lineStarts.sort((a, b) => a.hashRefName - b.hashRefName)
     fs.writeFileSync(path.join(DATA_DIR, lang, 'items-ref.index.bin'),
       toIndex(lineStarts.map(e => ({ hash: e.hashRefName, start: e.start }))))

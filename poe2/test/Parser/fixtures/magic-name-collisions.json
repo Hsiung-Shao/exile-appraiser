@@ -1,6 +1,6 @@
 {
  "source": {
-  "ggpk": "ggpk2_zh out/poe2 categories/affixes.json(game_version 4.5.5.2)",
+  "ggpk": "ggpk2_zh out/poe2 categories/affixes.json(game_version 1.0.0.1)",
   "items": "data/poe2/{en,cmn-Hant}/items.ndjson + data/poe2/trade/intl/items.json"
  },
  "note": "由 scripts/scan-magic-name-collisions.mjs 產生;不手改。組句:cmn-Hant `{affix}{base}`;en form=prefix `{affix} {base}`、form=suffix `{base} {affix}`",
@@ -20,18 +20,60 @@
  ],
  "languages": {
   "cmn-Hant": {
-   "affixNames": 2891,
-   "bases": 1574,
-   "combos": 4550434,
-   "total": 22184,
+   "affixNames": 2868,
+   "bases": 1577,
+   "combos": 4522836,
+   "total": 25303,
    "cases": [
+    {
+     "affix": "- 克拉里的巨靈之幣",
+     "form": "any",
+     "modIds": [
+      "AssassinCoinBaryaofKelari1"
+     ],
+     "baseSet": 0
+    },
+    {
+     "affix": "- 德魯伊之冠",
+     "form": "any",
+     "modIds": [
+      "AssassinCoinDruidicChampion1"
+     ],
+     "baseSet": 1
+    },
+    {
+     "affix": "- 納維拉的巨靈之幣",
+     "form": "any",
+     "modIds": [
+      "AssassinCoinBaryaofNavira1"
+     ],
+     "baseSet": 0
+    },
+    {
+     "affix": "- 變形肉體",
+     "form": "any",
+     "modIds": [
+      "AssassinCoinAlteredFleshColdToFire1",
+      "AssassinCoinAlteredFleshLightningToFire1",
+      "AssassinCoinAlteredFleshPhysToFire1"
+     ],
+     "baseSet": 2
+    },
+    {
+     "affix": "- 魯兹安的巨靈之幣",
+     "form": "any",
+     "modIds": [
+      "AssassinCoinBaryaofRhuzan1"
+     ],
+     "baseSet": 0
+    },
     {
      "affix": "三相",
      "form": "any",
      "modIds": [
       "JewelElementalDamage"
      ],
-     "baseSet": 0
+     "baseSet": 3
     },
     {
      "affix": "克洛爾的",
@@ -54,7 +96,7 @@
       "MarksmanInfluenceProjectileSpeed2",
       "MarksmanInfluenceProjectileSpeed3"
      ],
-     "baseSet": 1
+     "baseSet": 4
     },
     {
      "affix": "冰川",
@@ -64,14 +106,6 @@
       "MonsterAfflictionUniqueCold1"
      ],
      "baseSet": 2
-    },
-    {
-     "affix": "包含一個裂痕",
-     "form": "any",
-     "modIds": [
-      "Breach"
-     ],
-     "baseSet": 0
     },
     {
      "affix": "受傳說公鹿保護",
@@ -175,7 +209,7 @@
      "modIds": [
       null
      ],
-     "baseSet": 2
+     "baseSet": 5
     },
     {
      "affix": "命令精髓",
@@ -187,7 +221,7 @@
       "MonsterLesserEssenceModAlly1",
       "MonsterPerfectEssenceModAlly1"
      ],
-     "baseSet": 3
+     "baseSet": 0
     },
     {
      "affix": "啟發",
@@ -206,7 +240,7 @@
       "MonsterLesserEssenceModCold1",
       "MonsterPerfectEssenceModCold1"
      ],
-     "baseSet": 3
+     "baseSet": 0
     },
     {
      "affix": "岩卜符文",
@@ -214,7 +248,7 @@
      "modIds": [
       null
      ],
-     "baseSet": 4
+     "baseSet": 6
     },
     {
      "affix": "巨靈之幣之",
@@ -222,7 +256,7 @@
      "modIds": [
       "StrongboxChestAdditionalSanctumKey1"
      ],
-     "baseSet": 3
+     "baseSet": 0
     },
     {
      "affix": "巫術精髓",
@@ -233,7 +267,7 @@
       "MonsterLesserEssenceModCaster1",
       "MonsterPerfectEssenceModCaster1"
      ],
-     "baseSet": 3
+     "baseSet": 0
     },
     {
      "affix": "幻像異界之",
@@ -241,7 +275,7 @@
      "modIds": [
       "TowerDeliriumMonsterSplinterIncrease"
      ],
-     "baseSet": 3
+     "baseSet": 0
     },
     {
      "affix": "強化精髓",
@@ -252,7 +286,7 @@
       "MonsterLesserEssenceModDefences1",
       "MonsterPerfectEssenceModDefences1"
      ],
-     "baseSet": 3
+     "baseSet": 0
     },
     {
      "affix": "心智精髓",
@@ -263,7 +297,7 @@
       "MonsterLesserEssenceModMana1",
       "MonsterPerfectEssenceModMana1"
      ],
-     "baseSet": 3
+     "baseSet": 0
     },
     {
      "affix": "戰鬥精髓",
@@ -274,7 +308,7 @@
       "MonsterLesserEssenceModAttack1",
       "MonsterPerfectEssenceModAttack1"
      ],
-     "baseSet": 3
+     "baseSet": 0
     },
     {
      "affix": "探尋精髓",
@@ -285,7 +319,7 @@
       "MonsterLesserEssenceCritical1",
       "MonsterPerfectEssenceCritical1"
      ],
-     "baseSet": 3
+     "baseSet": 0
     },
     {
      "affix": "接地精髓",
@@ -296,7 +330,7 @@
       "MonsterLesserEssenceModLightningResist1",
       "MonsterPerfectEssenceModLightningResist1"
      ],
-     "baseSet": 3
+     "baseSet": 0
     },
     {
      "affix": "末日厄運戒指 II",
@@ -304,7 +338,7 @@
      "modIds": [
       "ExpandingDonutsDaemon2"
      ],
-     "baseSet": 5
+     "baseSet": 7
     },
     {
      "affix": "森林之",
@@ -312,7 +346,7 @@
      "modIds": [
       "FlaskFillChargesPerMinute3"
      ],
-     "baseSet": 6
+     "baseSet": 8
     },
     {
      "affix": "極恐精髓",
@@ -320,7 +354,7 @@
      "modIds": [
       "MonsterCorruptedEssenceHorror"
      ],
-     "baseSet": 3
+     "baseSet": 0
     },
     {
      "affix": "毀滅精髓",
@@ -331,7 +365,7 @@
       "MonsterLesserEssenceModChaos1",
       "MonsterPerfectEssenceModChaos1"
      ],
-     "baseSet": 3
+     "baseSet": 0
     },
     {
      "affix": "浮誇精髓",
@@ -340,7 +374,7 @@
       "EssenceDaemonHysteria1",
       "MonsterCorruptedEssenceHysteria"
      ],
-     "baseSet": 3
+     "baseSet": 0
     },
     {
      "affix": "深淵精髓",
@@ -348,7 +382,7 @@
      "modIds": [
       "MonsterEssenceAbyss"
      ],
-     "baseSet": 3
+     "baseSet": 0
     },
     {
      "affix": "烈焰精髓",
@@ -359,7 +393,7 @@
       "MonsterLesserEssenceModFire1",
       "MonsterPerfectEssenceModFire1"
      ],
-     "baseSet": 3
+     "baseSet": 0
     },
     {
      "affix": "無限精髓",
@@ -370,7 +404,7 @@
       "MonsterLesserEssenceModAttribute1",
       "MonsterPerfectEssenceModAttribute1"
      ],
-     "baseSet": 3
+     "baseSet": 0
     },
     {
      "affix": "狂熱之",
@@ -381,17 +415,7 @@
       "SpellDamageGainedAsFire3",
       "SpellDamageGainedAsFireTwoHand3"
      ],
-     "baseSet": 6
-    },
-    {
-     "affix": "碧藍裂痕",
-     "form": "any",
-     "modIds": [
-      "Azurite3_1",
-      "Azurite3_2",
-      "Azurite3_3"
-     ],
-     "baseSet": 0
+     "baseSet": 8
     },
     {
      "affix": "磨礪精髓",
@@ -402,16 +426,18 @@
       "MonsterLesserEssenceModPhysical1",
       "MonsterPerfectEssenceModPhysical1"
      ],
-     "baseSet": 3
+     "baseSet": 0
     },
     {
      "affix": "符文",
      "form": "any",
      "modIds": [
+      "MoreSpellDamageOnTwoHandWeapon8",
+      "MoreSpellDamageOnWeapon8",
       "SpellDamageOnTwoHandWeapon8",
       "SpellDamageOnWeapon8_"
      ],
-     "baseSet": 4
+     "baseSet": 6
     },
     {
      "affix": "綠寶石的",
@@ -421,13 +447,14 @@
       "IncreasedMana1",
       "IncreasedManaTwoHandWeapon1"
      ],
-     "baseSet": 7
+     "baseSet": 9
     },
     {
      "affix": "維里西姆",
      "form": "any",
      "modIds": [
       "AlloyAccuracyAttackSpeedHybrid1",
+      "AlloyAccuracyCritChanceHybrid1",
       "AlloyDamageAsExtraFireTwoHandWhileMissingRunicWard1",
       "AlloyDamageAsExtraFireWhileMissingRunicWard1",
       "AlloyEffectOfResistanceMods1",
@@ -448,7 +475,7 @@
       "ConvertedAlloyDamageAsExtraLightningTwoHandWhileMissingRunicWard1",
       "ConvertedAlloyDamageAsExtraLightningWhileMissingRunicWard1"
      ],
-     "baseSet": 3
+     "baseSet": 0
     },
     {
      "affix": "維里西姆之",
@@ -457,7 +484,7 @@
       "TowerExpeditionArtifactIncrease",
       "TowerExpeditionIncreasedVerisium"
      ],
-     "baseSet": 3
+     "baseSet": 0
     },
     {
      "affix": "肉體精髓",
@@ -468,7 +495,7 @@
       "MonsterLesserEssenceModLife1",
       "MonsterPerfectEssenceModLife1"
      ],
-     "baseSet": 3
+     "baseSet": 0
     },
     {
      "affix": "藍寶石的",
@@ -476,7 +503,21 @@
      "modIds": [
       "IncreasedManaTwoHandWeapon4"
      ],
-     "baseSet": 8
+     "baseSet": 10
+    },
+    {
+     "affix": "裂痕",
+     "form": "any",
+     "modIds": [
+      "EndgamePlayerHideoutBreachAdditionalRares",
+      "EndgamePlayerHideoutBreachBossChance",
+      "EndgamePlayerHideoutBreachHivebloodQuantity",
+      "EndgamePlayerHideoutBreachMonsterQuantity",
+      "EndgamePlayerHideoutBreachRareMonsterPotency",
+      "EndgamePlayerHideoutBreachWombgiftLevelChance",
+      "EndgamePlayerHideoutBreachWombgiftQuantity"
+     ],
+     "baseSet": 3
     },
     {
      "affix": "裂痕精髓",
@@ -484,7 +525,7 @@
      "modIds": [
       "MonsterEssenceBreach"
      ],
-     "baseSet": 3
+     "baseSet": 0
     },
     {
      "affix": "解凍精髓",
@@ -495,7 +536,7 @@
       "MonsterLesserEssenceModColdResist1",
       "MonsterPerfectEssenceModColdResist1"
      ],
-     "baseSet": 3
+     "baseSet": 0
     },
     {
      "affix": "譫妄精髓",
@@ -503,7 +544,7 @@
      "modIds": [
       "MonsterCorruptedEssenceDelirium"
      ],
-     "baseSet": 3
+     "baseSet": 0
     },
     {
      "affix": "豐裕精髓",
@@ -514,7 +555,7 @@
       "MonsterLesserEssenceModRarity1",
       "MonsterPerfectEssenceModRarity1"
      ],
-     "baseSet": 3
+     "baseSet": 0
     },
     {
      "affix": "貪婪",
@@ -523,7 +564,7 @@
       "AfflictionSplitGreed",
       "AfflictionUniqueSplitGreed"
      ],
-     "baseSet": 9
+     "baseSet": 11
     },
     {
      "affix": "輕快精髓",
@@ -534,7 +575,7 @@
       "MonsterLesserEssenceModSpeedCaster1",
       "MonsterPerfectEssenceModSpeedCaster1"
      ],
-     "baseSet": 3
+     "baseSet": 0
     },
     {
      "affix": "迅捷精髓",
@@ -545,7 +586,7 @@
       "MonsterLesserEssenceModSpeed1",
       "MonsterPerfectEssenceModSpeed1"
      ],
-     "baseSet": 3
+     "baseSet": 0
     },
     {
      "affix": "野獸的貪婪",
@@ -553,7 +594,7 @@
      "modIds": [
       "RabbitTripleExp"
      ],
-     "baseSet": 9
+     "baseSet": 11
     },
     {
      "affix": "錯亂精髓",
@@ -561,7 +602,7 @@
      "modIds": [
       "MonsterCorruptedEssenceInsanity"
      ],
-     "baseSet": 3
+     "baseSet": 0
     },
     {
      "affix": "隔絕精髓",
@@ -572,7 +613,7 @@
       "MonsterLesserEssenceModFireResist1",
       "MonsterPerfectEssenceModFireResist1"
      ],
-     "baseSet": 3
+     "baseSet": 0
     },
     {
      "affix": "雲判官之",
@@ -582,7 +623,7 @@
       "HeistContractPlayerManaReducedRegenAlertLevel2",
       "HeistContractPlayerManaReducedRegenAlertLevel3"
      ],
-     "baseSet": 6
+     "baseSet": 8
     },
     {
      "affix": "電能精髓",
@@ -593,7 +634,7 @@
       "MonsterLesserEssenceModLightning1",
       "MonsterPerfectEssenceModLightning1"
      ],
-     "baseSet": 3
+     "baseSet": 0
     },
     {
      "affix": "風暴喚者符文",
@@ -601,7 +642,7 @@
      "modIds": [
       "LightningRuneDaemon1"
      ],
-     "baseSet": 4
+     "baseSet": 6
     },
     {
      "affix": "高階崇高",
@@ -617,7 +658,7 @@
      "modIds": [
       "StrongboxChestAdditionalSanctumKey2"
      ],
-     "baseSet": 3
+     "baseSet": 0
     },
     {
      "affix": "－先祖",
@@ -625,30 +666,17 @@
      "modIds": [
       "MapTempestTotems"
      ],
-     "baseSet": 10
+     "baseSet": 12
     }
    ],
    "baseSets": [
-    [
-     "戒指"
-    ],
-    [
-     "狩獵外套",
-     "狩獵護腕",
-     "狩獵輕鞋",
-     "狩獵長矛"
-    ],
-    [
-     "符文尖叉",
-     "符文法器",
-     "符文短劍"
-    ],
     [
      "三相戒指",
      "上油外衣",
      "串珠頭環",
      "乾草便鞋",
      "五指短劍",
+     "亙古細杖",
      "亞麻便鞋",
      "亮澤護腕",
      "使徒護腿",
@@ -670,6 +698,7 @@
      "優雅脛甲",
      "優雅裹手",
      "優雅鎧甲",
+     "充能短劍",
      "兇猛巨盔",
      "先祖塔盾",
      "先祖鎖甲",
@@ -683,7 +712,6 @@
      "冷酷手套",
      "凋零法杖",
      "凱斯之衣",
-     "凸緣巨刃",
      "出血匕首",
      "刃緣輕盾",
      "刃衛輕盾",
@@ -713,17 +741,18 @@
      "升溫之錘",
      "半影戒指",
      "半影項鍊",
+     "半手劍",
+     "厚背刀",
      "原始魔符",
      "叉狀長矛",
      "反曲弓",
      "叢林頭冠",
      "古甕聖物",
      "合成弓",
+     "吸血長劍",
      "咆哮長杖",
      "啟蒙長袍",
-     "單手刀",
      "單挑法杖",
-     "嗜血之刃",
      "器皿聖物",
      "圓環鏈錘",
      "圓頂之盔",
@@ -750,8 +779,9 @@
      "奢華便鞋",
      "奢華長袍",
      "奢靡手套",
-     "奧術短刀",
+     "奧術之衣",
      "嫩枝頭環",
+     "學士法衣",
      "守護塔盾",
      "守護細杖",
      "宏偉手鐲",
@@ -784,7 +814,6 @@
      "山銅長矛",
      "岩石圓盾",
      "岩石塔盾",
-     "岩石巨劍",
      "岩石胸甲",
      "岩石脛甲",
      "岩石護符",
@@ -801,6 +830,7 @@
      "帶刃細杖",
      "帶扣裹手",
      "平滑細杖",
+     "幻影曲刃",
      "幻象鎖鏈",
      "幽暗寶冠",
      "幽暗戒指",
@@ -810,12 +840,11 @@
      "延伸細杖",
      "建構之錘",
      "建造錘",
-     "弧形長劍",
+     "弧形彎刀",
      "強化之錘",
      "強盜之錘",
      "強盜之面",
      "強盜斧",
-     "彎刃劍",
      "彩繪塔盾",
      "彩繪輕盾",
      "徵兆權杖",
@@ -875,8 +904,10 @@
      "時迭鑽石",
      "晨星",
      "暗淡手套",
+     "暮光長劍",
      "暴怒權杖",
      "月之匕首",
+     "月盈細杖",
      "月神細杖",
      "月神項鍊",
      "服裝",
@@ -900,12 +931,14 @@
      "橡木輕盾",
      "歌德細杖",
      "止血護符",
+     "武裝長劍",
      "歧路腰帶",
      "死亡之面",
      "死亡披肩",
      "死亡鎖甲",
      "死神長杖",
      "殉難之冠",
+     "殘暴之刃",
      "殘破長袍",
      "殘酷魔符",
      "毀滅重錘",
@@ -924,8 +957,7 @@
      "沙誓胸甲",
      "沙誓頭冠",
      "河流之衣",
-     "波刃刀",
-     "波紋巨劍",
+     "波紋長劍",
      "流氓外衣",
      "浮雕長靴",
      "海盜便帽",
@@ -992,7 +1024,6 @@
      "生鏽胸甲",
      "疊層鎧靴",
      "登船斧",
-     "白蠟細杖",
      "白銀護符",
      "皇冠之錘",
      "皇族塔盾",
@@ -1022,7 +1053,6 @@
      "磨難棍棒",
      "礁鋼脛甲",
      "祈喚腰帶",
-     "祝福大劍",
      "神化長杖",
      "神廟碑牌",
      "神殿權杖",
@@ -1033,6 +1063,7 @@
      "神聖法器",
      "神聖重錘",
      "神聖鏈錘",
+     "祭儀長劍",
      "祭壇長袍",
      "祭祀碑牌",
      "禍害之衣",
@@ -1070,7 +1101,6 @@
      "紗布裹手",
      "紫晶戒指",
      "紫晶護符",
-     "終極巨劍",
      "統領魔符",
      "絲絨輕鞋",
      "絲綢便鞋",
@@ -1100,6 +1130,7 @@
      "纖細之錘",
      "纖細鏈錘",
      "羊毛便帽",
+     "羽毛便帽",
      "羽毛便鞋",
      "羽毛圓盾",
      "羽毛長袍",
@@ -1115,6 +1146,7 @@
      "耀金圓盾",
      "耀金鎖甲",
      "老兵鎧靴",
+     "聖域之劍",
      "聖徒之冠",
      "聖潔之冠",
      "聖潔法器",
@@ -1132,6 +1164,7 @@
      "莊嚴重錘",
      "菁英巨盔",
      "華貴環甲",
+     "華飾長劍",
      "華麗之錘",
      "華麗脛甲",
      "華麗腕帶",
@@ -1153,7 +1186,6 @@
      "蛇鱗長靴",
      "螺旋法器",
      "螺旋長矛",
-     "蠕蟲細杖",
      "血石項鍊",
      "行軍之錘",
      "術士護腿",
@@ -1162,8 +1194,6 @@
      "裂痕戒指",
      "裂痕碑牌",
      "裂紋細杖",
-     "裝甲便帽",
-     "裝甲背心",
      "裝飾之盔",
      "裝飾裹手",
      "裹腳便鞋",
@@ -1202,7 +1232,6 @@
      "速射箭袋",
      "速行輕鞋",
      "連身鎧甲",
-     "遠古巨刃",
      "遠古腕帶",
      "遠古護腿",
      "遠古輕盾",
@@ -1216,6 +1245,7 @@
      "部落之面",
      "部落弓",
      "酋長胸甲",
+     "酋長長劍",
      "重型巨錘",
      "重型鎧甲",
      "重弓",
@@ -1229,13 +1259,14 @@
      "鈍斧",
      "鈍箭袋",
      "鈍釘木棒",
+     "鉚釘長靴",
      "鉤刺斧",
      "鉤刺護腕",
      "鉤刺長矛",
      "鉤斧",
      "銀扣輕鞋",
      "銳爪魔符",
-     "鋒利巨劍",
+     "鋸齒大劍",
      "鋸齒巨斧",
      "鋸齒箭袋",
      "鋸齒長矛",
@@ -1250,7 +1281,6 @@
      "鍛造重錘",
      "鍛造錘",
      "鍛鐵之冠",
-     "鍛鐵巨劍",
      "鍛鐵戒指",
      "鍛鐵胸甲",
      "鍛鐵輕盾",
@@ -1262,7 +1292,6 @@
      "鎖鍊頭冠",
      "鎖鏈法衣",
      "鎖鏈鏈錘",
-     "鎧甲之衣",
      "鎧甲法衣",
      "鎧甲脛甲",
      "鎧甲護手",
@@ -1277,7 +1306,6 @@
      "鐵環鎖甲",
      "鐵甲法衣",
      "鐵砧重錘",
-     "鐵趾長靴",
      "鐵鍛脛甲",
      "鐵鎖護手",
      "鑲邊脛甲",
@@ -1289,7 +1317,6 @@
      "長腰帶",
      "閃光之錘",
      "閃耀長靴",
-     "闊刃巨劍",
      "闊刃長矛",
      "闊劍",
      "陣列法器",
@@ -1314,6 +1341,7 @@
      "雙層腰帶",
      "雙層護手",
      "雙弦弓",
+     "雙手大劍",
      "雙玉戒指",
      "雙生之弓",
      "雙生鏈錘",
@@ -1337,6 +1365,7 @@
      "飛羽頭冠",
      "飾帶便鞋",
      "飾帶長靴",
+     "飾裝大衣",
      "餘燼巨斧",
      "香爐聖物",
      "騎乘外套",
@@ -1370,7 +1399,6 @@
      "黃金護符",
      "黃金面紗",
      "黃金頭環",
-     "黑暗之刃",
      "黑暗戒指",
      "黑暗項鍊",
      "黑鋼塔盾",
@@ -1378,6 +1406,913 @@
      "龍膚長靴",
      "龍鱗外套",
      "龍鱗長靴"
+    ],
+    [
+     "三相戒指",
+     "上油外衣",
+     "串珠頭環",
+     "乾草便鞋",
+     "五指短劍",
+     "亙古細杖",
+     "亞麻便鞋",
+     "亮漆十字弓",
+     "亮澤護腕",
+     "伐倒巨棍棒",
+     "使徒護腿",
+     "保衛之盔",
+     "保衛者之弓",
+     "俠客鎧甲",
+     "信仰護腿",
+     "信徒之弓",
+     "信徒之衣",
+     "信徒護腿",
+     "修士裝束",
+     "假面之盔",
+     "假面巨盔",
+     "傭兵圓盾",
+     "傭兵巨盔",
+     "傳道者裝束",
+     "儀式斧槍",
+     "儀式長袍",
+     "優雅便鞋",
+     "優雅十字弓",
+     "優雅巨盔",
+     "優雅脛甲",
+     "優雅裹手",
+     "優雅鎧甲",
+     "優雅長手套",
+     "優雅長柄刀",
+     "元素使長袍",
+     "充能短劍",
+     "兇猛巨盔",
+     "先知紋章盾",
+     "先祖塔盾",
+     "先祖鎖甲",
+     "先祖頭冠",
+     "光滑外衣",
+     "光滑長靴",
+     "內臟箭袋",
+     "冠軍胸甲",
+     "冰川堡壘",
+     "冰錐鏈錘",
+     "冷酷手套",
+     "凋零法杖",
+     "凱斯之衣",
+     "出血匕首",
+     "刃緣輕盾",
+     "刃衛輕盾",
+     "分層圓盾",
+     "分層背心",
+     "分層鎖甲",
+     "分支長矛",
+     "分段護腕",
+     "分裂巨斧",
+     "分裂鏈錘",
+     "判官之冠",
+     "刺客裝束",
+     "刺繡手套",
+     "刺鼻法杖",
+     "剃刃細杖",
+     "剛愎紋章盾",
+     "剝皮刀",
+     "劇毒箭袋",
+     "劍刃長矛",
+     "加固塔盾",
+     "加固鎧靴",
+     "加固長手套",
+     "加長砍斧",
+     "加長細杖",
+     "劫掠之錘",
+     "劫掠者便帽",
+     "勇士之盔",
+     "勇士鎧甲",
+     "動力之戒",
+     "十字刃長矛",
+     "升溫之錘",
+     "半影戒指",
+     "半影項鍊",
+     "半手劍",
+     "卡爾葛腕帶",
+     "卡瑪薩頭冠",
+     "卡賽斯之盔",
+     "厚背刀",
+     "原始魔符",
+     "叉狀長矛",
+     "反曲弓",
+     "叢林頭冠",
+     "古甕聖物",
+     "古老護衛盾",
+     "合成弓",
+     "合金十字弓",
+     "吸血長劍",
+     "咆哮長杖",
+     "咒術師長袍",
+     "啟蒙長袍",
+     "單挑法杖",
+     "器皿聖物",
+     "四分紋章盾",
+     "圓環鏈錘",
+     "圓頂之盔",
+     "圖騰巨棍棒",
+     "地脈法器",
+     "堅固之面",
+     "堅固十字弓",
+     "堅固細杖",
+     "堅堡鎧靴",
+     "堅實胸甲",
+     "堅皮披肩",
+     "堅皮護腿",
+     "堅鋼鎧甲",
+     "塔赫亞塔盾",
+     "壁壘塔盾",
+     "壁壘脛甲",
+     "士兵之盔",
+     "士兵巨盔",
+     "士兵胸甲",
+     "夢境之戒",
+     "夢境細杖",
+     "大型鏈錘",
+     "天冠頭冠",
+     "天雷魔符",
+     "天鵝絨便帽",
+     "失衡法杖",
+     "奔流之衣",
+     "奔走者背心",
+     "奢華便鞋",
+     "奢華長袍",
+     "奢靡手套",
+     "奧札爾胸甲",
+     "奧術之衣",
+     "好戰者之弓",
+     "嫩枝頭環",
+     "學士法衣",
+     "守護塔盾",
+     "守護細杖",
+     "守護者之弓",
+     "宏偉手鐲",
+     "宏偉腿甲",
+     "宏偉華服",
+     "宏偉護腕",
+     "宏偉長矛",
+     "宏偉面紗",
+     "宗派紋章盾",
+     "家傳腕帶",
+     "家徽紋章盾",
+     "家族魔符",
+     "實用腰帶",
+     "實用裹手",
+     "寬大腰帶",
+     "寬頭箭袋",
+     "寶石手套",
+     "寶箱聖物",
+     "尊敬法衣",
+     "尖刺護腕",
+     "尖刺輕盾",
+     "尖刺長矛",
+     "尖叉長矛",
+     "尖衛輕盾",
+     "尖銳重錘",
+     "尖錐魔符",
+     "尖頂巨盔",
+     "屈曲十字弓",
+     "屏障細杖",
+     "展翼長矛",
+     "層壓輕盾",
+     "層板護手",
+     "山銅長矛",
+     "岩石圓盾",
+     "岩石塔盾",
+     "岩石胸甲",
+     "岩石脛甲",
+     "岩石護符",
+     "岩石鏈錘",
+     "崩毀重錘",
+     "崩解重錘",
+     "巨型巨錘",
+     "巨型重錘",
+     "巨型長手套",
+     "巨型長矛",
+     "巫婆小刀",
+     "巫毒法器",
+     "巫術師披肩",
+     "巫術頭冠",
+     "巴洛克圓盾",
+     "巴洛克手套",
+     "帝國巨盔",
+     "帝金護身符",
+     "帶刃細杖",
+     "帶扣裹手",
+     "平滑細杖",
+     "幻影曲刃",
+     "幻象鎖鏈",
+     "幽暗寶冠",
+     "幽暗戒指",
+     "幽暗項鍊",
+     "庇護之盔",
+     "庇護細杖",
+     "延伸細杖",
+     "建構之錘",
+     "建造錘",
+     "弧形彎刀",
+     "強健十字弓",
+     "強化之錘",
+     "強盜之錘",
+     "強盜之面",
+     "強盜斧",
+     "彩繪十字弓",
+     "彩繪塔盾",
+     "彩繪紋章盾",
+     "彩繪輕盾",
+     "征服者鎧甲",
+     "徵兆權杖",
+     "德魯伊法器",
+     "德魯伊頭環",
+     "徽印紋章盾",
+     "怒火魔符",
+     "怒視紋章盾",
+     "怪異攻城錘",
+     "恆星項鍊",
+     "恆生之戒",
+     "悼亡護身符",
+     "惡兆手套",
+     "惡兆護身符",
+     "惡徒護甲",
+     "惡棍護甲",
+     "惡毒長袍",
+     "惡毒魔符",
+     "憶念之戒",
+     "成雙十字弓",
+     "戒指",
+     "戰士巨盔",
+     "戰斧",
+     "戰爭裹手",
+     "戰爭長矛",
+     "戰鎬",
+     "戰鬥鎬",
+     "打擊細杖",
+     "打蠟外衣",
+     "扭曲法杖",
+     "扭曲項鍊",
+     "抓取之戒",
+     "投機者外衣",
+     "披風鎖甲",
+     "拋光圓盾",
+     "拋光護手",
+     "拱形巨斧",
+     "拼湊背心",
+     "指揮官劍",
+     "指揮官巨盔",
+     "指揮官護手",
+     "挑腸輕盾",
+     "捕獵者之兜",
+     "捷足輕鞋",
+     "排列輕盾",
+     "探索者護甲",
+     "探險日誌",
+     "探險碑牌",
+     "接地護符",
+     "撕扯斧槍",
+     "撕裂手套",
+     "撕裂鏈錘",
+     "攻城十字弓",
+     "教士法衣",
+     "教徒之冠",
+     "教徒之弓",
+     "教徒塔盾",
+     "教徒巨錘",
+     "教徒法器",
+     "教徒護手",
+     "斗篷之盔",
+     "斗篷鎖甲",
+     "斥侯背心",
+     "斬割細杖",
+     "新月圓盾",
+     "新月斧",
+     "新月細杖",
+     "旅人外衣",
+     "旅行者輕鞋",
+     "日冕護身符",
+     "日耀項鍊",
+     "映像長杖",
+     "時迭紅寶石",
+     "時迭綠寶石",
+     "時迭藍寶石",
+     "時迭鑽石",
+     "晨星",
+     "暗淡手套",
+     "暮光長劍",
+     "暴怒權杖",
+     "月之匕首",
+     "月盈細杖",
+     "月神細杖",
+     "月神項鍊",
+     "服裝",
+     "朝聖者法衣",
+     "木製棍棒",
+     "木頭輕盾",
+     "朽木塔盾",
+     "板甲腰帶",
+     "枝條法器",
+     "枝條頭冠",
+     "柯庇斯彎刀",
+     "格子便鞋",
+     "格擋匕首",
+     "棉布裹手",
+     "棘刺護腕",
+     "森林之冠",
+     "棲羽長杖",
+     "極寒長杖",
+     "楷模巨盔",
+     "樸素裝束",
+     "樹行者輕鞋",
+     "橡木之面",
+     "橡木巨錘",
+     "橡木輕盾",
+     "歌德細杖",
+     "止血護符",
+     "武裝長劍",
+     "歧路腰帶",
+     "歪曲護身符",
+     "死亡之面",
+     "死亡披肩",
+     "死亡鎖甲",
+     "死神長杖",
+     "殉難之冠",
+     "殘暴之刃",
+     "殘破長袍",
+     "殘酷魔符",
+     "毀滅者之弓",
+     "毀滅重錘",
+     "毒蛇便帽",
+     "毛氈便帽",
+     "毛皮圓盾",
+     "毛皮鎧甲",
+     "水晶法器",
+     "永凍長杖",
+     "永恆珠寶",
+     "沉重之冠",
+     "沙漠便帽",
+     "沙漠輕盾",
+     "沙漠頭環",
+     "沙誓便鞋",
+     "沙誓胸甲",
+     "沙誓頭冠",
+     "河流之衣",
+     "法里登之面",
+     "波紋長劍",
+     "泰坦長手套",
+     "流氓外衣",
+     "流浪者護甲",
+     "浮雕長靴",
+     "海妖鱗手套",
+     "海玉護身符",
+     "海玻璃長矛",
+     "海盜便帽",
+     "海盜外套",
+     "海盜背心",
+     "海靈鱗手套",
+     "淬鍊長手套",
+     "深淵之記",
+     "深淵碑牌",
+     "深淵鏈錘",
+     "滅火護符",
+     "漫步者外衣",
+     "漫遊者護甲",
+     "漫遊者輕鞋",
+     "潛伏之面",
+     "潛獵護腕",
+     "潛獵長矛",
+     "潛能之戒",
+     "灌注箭袋",
+     "火焰箭袋",
+     "灰樹皮魔符",
+     "灰燼長杖",
+     "炎植長杖",
+     "烏鋼紋章盾",
+     "烏鋼鎧靴",
+     "烏鐵護手",
+     "烏鴉披肩",
+     "無情十字弓",
+     "焦黑短劍",
+     "熊皮披肩",
+     "熔火之錘",
+     "燼木魔符",
+     "牢固十字弓",
+     "牢固裹手",
+     "牢固護腿",
+     "犄角之冠",
+     "狂亂魔符",
+     "狂嚎魔符",
+     "狂怒砍斧",
+     "狂戰者之弓",
+     "狂戰者巨盔",
+     "狂暴魔符",
+     "狂熱之冠",
+     "狂熱巨錘",
+     "狂熱者之弓",
+     "狂熱護手",
+     "狩獵外套",
+     "狩獵護腕",
+     "狩獵輕鞋",
+     "狩獵長矛",
+     "狹窄兜帽",
+     "狼皮披肩",
+     "猛獁圓盾",
+     "獅心脛甲",
+     "獰笑之面",
+     "獵者之兜",
+     "獵跡腰帶",
+     "獵鹿者之兜",
+     "獻祭披肩",
+     "獻祭斧",
+     "獻祭法衣",
+     "玉製棍棒",
+     "王權長劍",
+     "玻璃利片",
+     "珍珠戒指",
+     "珍珠輕盾",
+     "珠光項鍊",
+     "琥珀護身符",
+     "瑪格思頭冠",
+     "環紋輕盾",
+     "環鎖護手",
+     "瓦爾塔盾",
+     "瓦爾手套",
+     "瓦爾紋章盾",
+     "瓦爾胸甲",
+     "瓦爾脛甲",
+     "瓦爾裹手",
+     "瓦爾長手套",
+     "生皮腰帶",
+     "生皮長靴",
+     "生鏽胸甲",
+     "疊層鎧靴",
+     "疾行者背心",
+     "登船斧",
+     "白銀護符",
+     "皇冠之錘",
+     "皇族塔盾",
+     "皮襯圓盾",
+     "皮革兜帽",
+     "皮革背心",
+     "皮革輕盾",
+     "盜賊之錘",
+     "盜賊之面",
+     "盜賊護甲",
+     "盤繞裹手",
+     "盤繞輕盾",
+     "盲信之弓",
+     "盲信巨錘",
+     "真菌魔符",
+     "短劍",
+     "短弓",
+     "短彎刀",
+     "砲擊十字弓",
+     "砲火弓",
+     "破爛兜帽",
+     "破舊兜帽",
+     "硬木圓盾",
+     "硬木長矛",
+     "碎顱細杖",
+     "磨損輕鞋",
+     "磨煉塔盾",
+     "磨難棍棒",
+     "礁鋼脛甲",
+     "祈喚腰帶",
+     "神化長杖",
+     "神廟碑牌",
+     "神殿權杖",
+     "神殿重錘",
+     "神禦細杖",
+     "神秘之衣",
+     "神聖之冠",
+     "神聖法器",
+     "神聖重錘",
+     "神聖鏈錘",
+     "祭儀長劍",
+     "祭壇長袍",
+     "祭祀碑牌",
+     "禍害之衣",
+     "秘術師之盔",
+     "秘術披肩",
+     "穩固護腕",
+     "穿刺十字弓",
+     "穿透箭袋",
+     "突擊長矛",
+     "符印紋章盾",
+     "符文尖叉",
+     "符文法器",
+     "符文短劍",
+     "符鍛反曲弓",
+     "符鍛合成弓",
+     "符鍛戰鎬",
+     "符鍛晨星",
+     "符鍛服裝",
+     "符鍛短弓",
+     "符鍛粗製弓",
+     "符鍛雙弦弓",
+     "笨重魔符",
+     "簡易匕首",
+     "籠罩背心",
+     "粗劣砍斧",
+     "粗糙脛甲",
+     "粗製之面",
+     "粗製弓",
+     "精妙手套",
+     "精細長手套",
+     "精美背心",
+     "精良腰帶",
+     "精良護腕",
+     "精製護腕",
+     "紅寶石",
+     "紅玉戒指",
+     "紅玉護符",
+     "紋刻之盔",
+     "紋刻十字弓",
+     "紋刻小刀",
+     "紋刻法器",
+     "紋刻紋章盾",
+     "紋刻護腕",
+     "紋章塔盾",
+     "紗布裹手",
+     "紫晶戒指",
+     "紫晶護符",
+     "結實長手套",
+     "絕命十字弓",
+     "統領魔符",
+     "絲克瑪便鞋",
+     "絲絨輕鞋",
+     "絲綢便鞋",
+     "絲質之袍",
+     "綁帶兜帽",
+     "綑綁便鞋",
+     "綑綁腕帶",
+     "綑綁護腿",
+     "綑綁長靴",
+     "綠寶石",
+     "綠寶石戒指",
+     "維生之戒",
+     "緊縛護腕",
+     "緊繃十字弓",
+     "緊閉之盔",
+     "編織便帽",
+     "編織法器",
+     "編織者護腿",
+     "編織腕帶",
+     "縫合手套",
+     "縫紉輕鞋",
+     "總督碑牌",
+     "總督胸甲",
+     "繃帶裹手",
+     "繩索腕帶",
+     "繫帶長靴",
+     "纏繞便帽",
+     "纏繞巨盔",
+     "纏繞細杖",
+     "纖細之錘",
+     "纖細鏈錘",
+     "羊毛便帽",
+     "羽毛便帽",
+     "羽毛便鞋",
+     "羽毛圓盾",
+     "羽毛長手套",
+     "羽毛長袍",
+     "羽毛頭冠",
+     "羽絨之衣",
+     "羽翅長矛",
+     "羽飾法器",
+     "翠玉護身符",
+     "翠玉頭冠",
+     "翠玉魔符",
+     "翱翔之面",
+     "翱翔圓盾",
+     "翱翔長矛",
+     "耀金圓盾",
+     "耀金鎖甲",
+     "老兵鎧靴",
+     "聖域之劍",
+     "聖徒之冠",
+     "聖潔之冠",
+     "聖潔法器",
+     "聖禮箭袋",
+     "聖禮長袍",
+     "聖經聖物",
+     "聖賢魔符",
+     "聖騎士法衣",
+     "脊狀輕盾",
+     "腐蝕巨盔",
+     "腐蝕長劍",
+     "臨時十字弓",
+     "艾古亞棍棒",
+     "艾古亞長矛",
+     "花環法器",
+     "苦行者裝束",
+     "英雄護甲",
+     "草紙聖物",
+     "荒林魔符",
+     "莊嚴重錘",
+     "菁英巨盔",
+     "華貴環甲",
+     "華飾長劍",
+     "華麗之錘",
+     "華麗脛甲",
+     "華麗腕帶",
+     "華麗腰帶",
+     "華麗護手",
+     "華麗輕盾",
+     "華麗鎧甲",
+     "華麗長手套",
+     "蒙坦特大劍",
+     "蒼涼十字弓",
+     "蒼藍項鍊",
+     "蕁麻魔符",
+     "薩滿披肩",
+     "薩滿護腿",
+     "藍寶石",
+     "藍玉戒指",
+     "藍玉護符",
+     "處刑者巨斧",
+     "虛無護身符",
+     "虹吸法杖",
+     "蛇木巨錘",
+     "蛇木短弓",
+     "蛇鱗外套",
+     "蛇鱗長靴",
+     "蜥蜴鱗外套",
+     "蜥蜴鱗長靴",
+     "螺旋法器",
+     "螺旋長矛",
+     "血石項鍊",
+     "行軍之錘",
+     "術士護腿",
+     "衛士之盔",
+     "衛者長矛",
+     "裂痕戒指",
+     "裂痕碑牌",
+     "裂紋細杖",
+     "裝飾之盔",
+     "裝飾裹手",
+     "裹腳便鞋",
+     "裹頭便帽",
+     "襯墊背心",
+     "襯墊護腿",
+     "要塞塔盾",
+     "要塞鎧靴",
+     "解凍護符",
+     "解毒護符",
+     "解脫纏帶",
+     "訓鷹者外衣",
+     "詛咒之錘",
+     "調和法杖",
+     "警惕之盔",
+     "警惕鏈錘",
+     "譫妄碑牌",
+     "護符輕鞋",
+     "護臉之面",
+     "變形魔符",
+     "豐碑巨斧",
+     "貪婪鎧甲",
+     "貪婪長杖",
+     "貴重刀刃",
+     "赤木之弓",
+     "赤紅項鍊",
+     "走私者外套",
+     "軍旅鎧靴",
+     "軍用長刃",
+     "輕巧斧槍",
+     "輕蔑之面",
+     "輝光腕帶",
+     "輪緣之錘",
+     "輻照碑牌",
+     "轟擊十字弓",
+     "迅疾護腕",
+     "迅疾長矛",
+     "追獵者外套",
+     "追獵長矛",
+     "追隨者腕帶",
+     "速射箭袋",
+     "速行輕鞋",
+     "連身鎧甲",
+     "遊歷者外衣",
+     "遠古腕帶",
+     "遠古護腿",
+     "遠古護面盔",
+     "遠古輕盾",
+     "遠古鎖甲",
+     "遠古長手套",
+     "遠見紋章盾",
+     "遮蓋鎧靴",
+     "遮蔽鎖甲",
+     "還願之衣",
+     "邊緣之盔",
+     "邪惡巨斧",
+     "邪惡細杖",
+     "部下紋章盾",
+     "部落之面",
+     "部落弓",
+     "酋長胸甲",
+     "酋長長劍",
+     "重型巨錘",
+     "重型鎧甲",
+     "重弓",
+     "重革腰帶",
+     "野性標記",
+     "野蠻人鎧甲",
+     "野蠻巨斧",
+     "野蠻細杖",
+     "金光戒指",
+     "金刺繡鎧靴",
+     "金屬塔盾",
+     "金鑄腕帶",
+     "鈍斧",
+     "鈍箭袋",
+     "鈍釘木棒",
+     "鉚接長手套",
+     "鉚釘長靴",
+     "鉤刺斧",
+     "鉤刺護腕",
+     "鉤刺長矛",
+     "鉤斧",
+     "銀扣輕鞋",
+     "銳爪魔符",
+     "鋸齒大劍",
+     "鋸齒巨斧",
+     "鋸齒箭袋",
+     "鋸齒長矛",
+     "鋼尖細杖",
+     "鋼尖輕鞋",
+     "鋼尖長矛",
+     "鋼板輕盾",
+     "鋼鎖護手",
+     "鋼鐵鏈錘",
+     "錯綜紋章盾",
+     "鍍金法衣",
+     "鍍金頭環",
+     "鍛造重錘",
+     "鍛造錘",
+     "鍛鐵之冠",
+     "鍛鐵戒指",
+     "鍛鐵胸甲",
+     "鍛鐵輕盾",
+     "鎖甲之冠",
+     "鎖甲法衣",
+     "鎖甲破壞者",
+     "鎖甲腰帶",
+     "鎖甲鎧靴",
+     "鎖鍊鎖甲",
+     "鎖鍊頭冠",
+     "鎖鏈法衣",
+     "鎖鏈鏈錘",
+     "鎧甲法衣",
+     "鎧甲脛甲",
+     "鎧甲護手",
+     "鎧甲長手套",
+     "鏽蝕巨盔",
+     "鐮劍",
+     "鐲子便鞋",
+     "鐵匠重錘",
+     "鐵木圓盾",
+     "鐵木巨錘",
+     "鐵木短弓",
+     "鐵木長矛",
+     "鐵環鎖甲",
+     "鐵甲法衣",
+     "鐵砧重錘",
+     "鐵鍛脛甲",
+     "鐵鎖護手",
+     "鑄模長手套",
+     "鑲邊脛甲",
+     "鑲釘圓盾",
+     "鑲釘巨棍棒",
+     "鑲釘背心",
+     "鑲釘長靴",
+     "鑽石",
+     "鑿刻圓盾",
+     "長腰帶",
+     "閃光之錘",
+     "閃耀長靴",
+     "開拓者護甲",
+     "闊刃長矛",
+     "闊劍",
+     "防衛者之弓",
+     "陣列法器",
+     "陳舊塔盾",
+     "陳舊腕帶",
+     "陶罐聖物",
+     "隊長護手",
+     "障壁塔盾",
+     "隱匿之面",
+     "隱士裝束",
+     "隱祕之冠",
+     "隱祕護腿",
+     "隱秘之盔",
+     "隱秘裹手",
+     "隱者裝束",
+     "隱蔽兜帽",
+     "雕刻圓盾",
+     "雕刻斧",
+     "雕刻脛甲",
+     "雕心者披肩",
+     "雙子之弓",
+     "雙子十字弓",
+     "雙尖箭袋",
+     "雙層腰帶",
+     "雙層護手",
+     "雙弦弓",
+     "雙手大劍",
+     "雙玉戒指",
+     "雙生之弓",
+     "雙生十字弓",
+     "雙生鏈錘",
+     "雜響權杖",
+     "雷霆細杖",
+     "電弧細杖",
+     "電流長杖",
+     "電能法杖",
+     "靈像塔盾",
+     "靈語者裝束",
+     "靈鹿法器",
+     "青金石戒指",
+     "青銅脛甲",
+     "韌筋腰帶",
+     "音調法器",
+     "響聲法器",
+     "響聲紋章盾",
+     "響聲輕盾",
+     "預兆紋章盾",
+     "領主鎖甲",
+     "風帽之面",
+     "飛羽之面",
+     "飛羽圓盾",
+     "飛羽長袍",
+     "飛羽頭冠",
+     "飼鷹者外衣",
+     "飾帶便鞋",
+     "飾帶長靴",
+     "飾裝大衣",
+     "餘燼巨斧",
+     "香爐聖物",
+     "騎乘外套",
+     "騎兵之弓",
+     "騎兵長靴",
+     "騎士之弓",
+     "騎士護甲",
+     "騎士長手套",
+     "驚懼符文",
+     "骸骨之衣",
+     "骸骨法杖",
+     "高貴塔盾",
+     "高貴巨盔",
+     "高貴鎧靴",
+     "鬥爭鎬",
+     "魂骨之冠",
+     "魔道權杖",
+     "鱗片鎖甲",
+     "鳴響長杖",
+     "鹿角法器",
+     "麂皮護腕",
+     "麻布腰帶",
+     "麻布裹手",
+     "麻木巨錘",
+     "麻木長杖",
+     "黃昏戒指",
+     "黃昏項鍊",
+     "黃玉戒指",
+     "黃玉護符",
+     "黃金塔盾",
+     "黃金手套",
+     "黃金護符",
+     "黃金面紗",
+     "黃金頭環",
+     "黑暗戒指",
+     "黑暗項鍊",
+     "黑曜石匕首",
+     "黑火十字弓",
+     "黑鋼塔盾",
+     "點綴手套",
+     "龍膚長靴",
+     "龍鱗外套",
+     "龍鱗長靴"
+    ],
+    [
+     "符文尖叉",
+     "符文法器",
+     "符文短劍"
+    ],
+    [
+     "戒指"
+    ],
+    [
+     "狩獵外套",
+     "狩獵護腕",
+     "狩獵輕鞋",
+     "狩獵長矛"
+    ],
+    [
+     "短劍",
+     "符文尖叉",
+     "符文法器",
+     "符文短劍"
     ],
     [
      "尖叉長矛",
@@ -1402,12 +2337,12 @@
     ],
     [
      "剝皮刀",
+     "半手劍",
+     "厚背刀",
      "反曲弓",
      "合成弓",
-     "單手刀",
      "建造錘",
      "強盜斧",
-     "彎刃劍",
      "戒指",
      "戰斧",
      "戰鎬",
@@ -1415,7 +2350,6 @@
      "新月斧",
      "晨星",
      "服裝",
-     "波刃刀",
      "獻祭斧",
      "登船斧",
      "短劍",
@@ -1442,12 +2376,12 @@
     ],
     [
      "剝皮刀",
+     "半手劍",
+     "厚背刀",
      "反曲弓",
      "合成弓",
-     "單手刀",
      "建造錘",
      "強盜斧",
-     "彎刃劍",
      "戒指",
      "戰斧",
      "戰鎬",
@@ -1455,7 +2389,6 @@
      "新月斧",
      "晨星",
      "服裝",
-     "波刃刀",
      "獻祭斧",
      "登船斧",
      "短劍",
@@ -1481,7 +2414,6 @@
      "鬥爭鎬"
     ],
     [
-     "鎧甲之衣",
      "鎧甲法衣",
      "鎧甲脛甲",
      "鎧甲護手"
@@ -1495,18 +2427,51 @@
    ]
   },
   "en": {
-   "affixNames": 2894,
-   "bases": 1575,
-   "combos": 4558050,
-   "total": 26885,
+   "affixNames": 2871,
+   "bases": 1576,
+   "combos": 4524696,
+   "total": 27173,
    "cases": [
+    {
+     "affix": "- Quicksand Hourglass",
+     "form": "prefix",
+     "modIds": [
+      "AssassinCoinQuicksandHourglass1"
+     ],
+     "baseSet": 0
+    },
+    {
+     "affix": "- Sacred Flow",
+     "form": "prefix",
+     "modIds": [
+      "AssassinCoinSacredFlow1"
+     ],
+     "baseSet": 1
+    },
+    {
+     "affix": "- Sunder the Flesh",
+     "form": "prefix",
+     "modIds": [
+      "AssassinCoinSundertheFlesh1"
+     ],
+     "baseSet": 2
+    },
+    {
+     "affix": "- Unnamed Heartwood",
+     "form": "prefix",
+     "modIds": [
+      "AssassinCoinUnnammedHeartwoodMaximumTotem1",
+      "AssassinCoinUnnammedHeartwoodTotemCostEfficiency1"
+     ],
+     "baseSet": 3
+    },
     {
      "affix": "Ancestral",
      "form": "prefix",
      "modIds": [
       "LocalIncreasedArmourAndMana6"
      ],
-     "baseSet": 0
+     "baseSet": 4
     },
     {
      "affix": "Berserk Fury",
@@ -1514,15 +2479,30 @@
      "modIds": [
       "MonsterNemesisTransformed"
      ],
-     "baseSet": 1
+     "baseSet": 5
+    },
+    {
+     "affix": "Bounty of the Hunt",
+     "form": "prefix",
+     "modIds": [
+      "RabbitDoubleQuant"
+     ],
+     "baseSet": 2
     },
     {
      "affix": "Breach",
      "form": "prefix",
      "modIds": [
+      "EndgamePlayerHideoutBreachAdditionalRares",
+      "EndgamePlayerHideoutBreachBossChance",
+      "EndgamePlayerHideoutBreachHivebloodQuantity",
+      "EndgamePlayerHideoutBreachMonsterQuantity",
+      "EndgamePlayerHideoutBreachRareMonsterPotency",
+      "EndgamePlayerHideoutBreachWombgiftLevelChance",
+      "EndgamePlayerHideoutBreachWombgiftQuantity",
       "StrongboxDropsAdditionalTowerAugmentBreach"
      ],
-     "baseSet": 2
+     "baseSet": 6
     },
     {
      "affix": "Burning Ground on Death",
@@ -1530,7 +2510,7 @@
      "modIds": [
       null
      ],
-     "baseSet": 3
+     "baseSet": 7
     },
     {
      "affix": "Celestial",
@@ -1538,7 +2518,7 @@
      "modIds": [
       "LocalIncreasedEnergyShieldAndMana4"
      ],
-     "baseSet": 4
+     "baseSet": 8
     },
     {
      "affix": "Chilled Ground on Death",
@@ -1546,7 +2526,7 @@
      "modIds": [
       null
      ],
-     "baseSet": 3
+     "baseSet": 7
     },
     {
      "affix": "Cold Explosion on Death",
@@ -1554,15 +2534,7 @@
      "modIds": [
       null
      ],
-     "baseSet": 3
-    },
-    {
-     "affix": "Contains a Breach",
-     "form": "prefix",
-     "modIds": [
-      "Breach"
-     ],
-     "baseSet": 2
+     "baseSet": 7
     },
     {
      "affix": "Dauntless",
@@ -1572,7 +2544,7 @@
       "IncreasedEnergyShieldPercent5",
       "LocalIncreasedEnergyShieldPercent5"
      ],
-     "baseSet": 5
+     "baseSet": 0
     },
     {
      "affix": "Despair",
@@ -1581,7 +2553,7 @@
       "AfflictionSplitDespair",
       "AfflictionUniqueSplitDespair"
      ],
-     "baseSet": 1
+     "baseSet": 5
     },
     {
      "affix": "Divine",
@@ -1590,7 +2562,7 @@
       "LocalIncreasedEnergyShieldAndBase6",
       "UltimatumWagerCurrencyModValues"
      ],
-     "baseSet": 6
+     "baseSet": 9
     },
     {
      "affix": "Essence of Abrasion",
@@ -1601,7 +2573,7 @@
       "MonsterLesserEssenceModPhysical1",
       "MonsterPerfectEssenceModPhysical1"
      ],
-     "baseSet": 7
+     "baseSet": 10
     },
     {
      "affix": "Essence of Alacrity",
@@ -1612,7 +2584,7 @@
       "MonsterLesserEssenceModSpeedCaster1",
       "MonsterPerfectEssenceModSpeedCaster1"
      ],
-     "baseSet": 7
+     "baseSet": 10
     },
     {
      "affix": "Essence of Battle",
@@ -1623,7 +2595,7 @@
       "MonsterLesserEssenceModAttack1",
       "MonsterPerfectEssenceModAttack1"
      ],
-     "baseSet": 8
+     "baseSet": 11
     },
     {
      "affix": "Essence of Command",
@@ -1635,7 +2607,7 @@
       "MonsterLesserEssenceModAlly1",
       "MonsterPerfectEssenceModAlly1"
      ],
-     "baseSet": 9
+     "baseSet": 12
     },
     {
      "affix": "Essence of Delirium",
@@ -1643,7 +2615,7 @@
      "modIds": [
       "MonsterCorruptedEssenceDelirium"
      ],
-     "baseSet": 7
+     "baseSet": 10
     },
     {
      "affix": "Essence of Electricity",
@@ -1654,7 +2626,7 @@
       "MonsterLesserEssenceModLightning1",
       "MonsterPerfectEssenceModLightning1"
      ],
-     "baseSet": 10
+     "baseSet": 13
     },
     {
      "affix": "Essence of Enhancement",
@@ -1665,7 +2637,7 @@
       "MonsterLesserEssenceModDefences1",
       "MonsterPerfectEssenceModDefences1"
      ],
-     "baseSet": 10
+     "baseSet": 13
     },
     {
      "affix": "Essence of Flames",
@@ -1676,7 +2648,7 @@
       "MonsterLesserEssenceModFire1",
       "MonsterPerfectEssenceModFire1"
      ],
-     "baseSet": 8
+     "baseSet": 11
     },
     {
      "affix": "Essence of Grounding",
@@ -1687,7 +2659,7 @@
       "MonsterLesserEssenceModLightningResist1",
       "MonsterPerfectEssenceModLightningResist1"
      ],
-     "baseSet": 11
+     "baseSet": 14
     },
     {
      "affix": "Essence of Haste",
@@ -1698,7 +2670,7 @@
       "MonsterLesserEssenceModSpeed1",
       "MonsterPerfectEssenceModSpeed1"
      ],
-     "baseSet": 12
+     "baseSet": 15
     },
     {
      "affix": "Essence of Horror",
@@ -1706,7 +2678,7 @@
      "modIds": [
       "MonsterCorruptedEssenceHorror"
      ],
-     "baseSet": 8
+     "baseSet": 11
     },
     {
      "affix": "Essence of Hysteria",
@@ -1715,7 +2687,7 @@
       "EssenceDaemonHysteria1",
       "MonsterCorruptedEssenceHysteria"
      ],
-     "baseSet": 7
+     "baseSet": 10
     },
     {
      "affix": "Essence of Ice",
@@ -1726,7 +2698,7 @@
       "MonsterLesserEssenceModCold1",
       "MonsterPerfectEssenceModCold1"
      ],
-     "baseSet": 13
+     "baseSet": 16
     },
     {
      "affix": "Essence of Insanity",
@@ -1734,7 +2706,7 @@
      "modIds": [
       "MonsterCorruptedEssenceInsanity"
      ],
-     "baseSet": 7
+     "baseSet": 10
     },
     {
      "affix": "Essence of Insulation",
@@ -1745,7 +2717,7 @@
       "MonsterLesserEssenceModFireResist1",
       "MonsterPerfectEssenceModFireResist1"
      ],
-     "baseSet": 14
+     "baseSet": 17
     },
     {
      "affix": "Essence of Opulence",
@@ -1756,7 +2728,7 @@
       "MonsterLesserEssenceModRarity1",
       "MonsterPerfectEssenceModRarity1"
      ],
-     "baseSet": 7
+     "baseSet": 10
     },
     {
      "affix": "Essence of Ruin",
@@ -1767,7 +2739,7 @@
       "MonsterLesserEssenceModChaos1",
       "MonsterPerfectEssenceModChaos1"
      ],
-     "baseSet": 15
+     "baseSet": 18
     },
     {
      "affix": "Essence of Seeking",
@@ -1778,7 +2750,7 @@
       "MonsterLesserEssenceCritical1",
       "MonsterPerfectEssenceCritical1"
      ],
-     "baseSet": 9
+     "baseSet": 12
     },
     {
      "affix": "Essence of Sorcery",
@@ -1789,7 +2761,7 @@
       "MonsterLesserEssenceModCaster1",
       "MonsterPerfectEssenceModCaster1"
      ],
-     "baseSet": 9
+     "baseSet": 12
     },
     {
      "affix": "Essence of Thawing",
@@ -1800,7 +2772,7 @@
       "MonsterLesserEssenceModColdResist1",
       "MonsterPerfectEssenceModColdResist1"
      ],
-     "baseSet": 9
+     "baseSet": 12
     },
     {
      "affix": "Essence of the Abyss",
@@ -1808,7 +2780,7 @@
      "modIds": [
       "MonsterEssenceAbyss"
      ],
-     "baseSet": 11
+     "baseSet": 14
     },
     {
      "affix": "Essence of the Body",
@@ -1819,7 +2791,7 @@
       "MonsterLesserEssenceModLife1",
       "MonsterPerfectEssenceModLife1"
      ],
-     "baseSet": 7
+     "baseSet": 10
     },
     {
      "affix": "Essence of the Breach",
@@ -1827,7 +2799,7 @@
      "modIds": [
       "MonsterEssenceBreach"
      ],
-     "baseSet": 14
+     "baseSet": 17
     },
     {
      "affix": "Essence of the Infinite",
@@ -1838,7 +2810,7 @@
       "MonsterLesserEssenceModAttribute1",
       "MonsterPerfectEssenceModAttribute1"
      ],
-     "baseSet": 16
+     "baseSet": 19
     },
     {
      "affix": "Essence of the Mind",
@@ -1849,7 +2821,7 @@
       "MonsterLesserEssenceModMana1",
       "MonsterPerfectEssenceModMana1"
      ],
-     "baseSet": 7
+     "baseSet": 10
     },
     {
      "affix": "Fire Explosion on Death",
@@ -1857,7 +2829,7 @@
      "modIds": [
       null
      ],
-     "baseSet": 3
+     "baseSet": 7
     },
     {
      "affix": "Hallowed",
@@ -1893,7 +2865,7 @@
       "MapMonsterAdditionalPacksVaal2",
       "MapMonsterAdditionalPacksVaal3"
      ],
-     "baseSet": 6
+     "baseSet": 9
     },
     {
      "affix": "Heavy",
@@ -1901,7 +2873,7 @@
      "modIds": [
       "LocalIncreasedPhysicalDamagePercent1"
      ],
-     "baseSet": 17
+     "baseSet": 20
     },
     {
      "affix": "Hinder Aura",
@@ -1909,7 +2881,7 @@
      "modIds": [
       null
      ],
-     "baseSet": 18
+     "baseSet": 2
     },
     {
      "affix": "Icicle Wreath",
@@ -1918,7 +2890,7 @@
       "MonsterAfflictionRareCold3",
       "MonsterAfflictionUniqueCold3"
      ],
-     "baseSet": 18
+     "baseSet": 2
     },
     {
      "affix": "Impending Doom",
@@ -1926,7 +2898,7 @@
      "modIds": [
       "ExpandingDonutsDaemon1"
      ],
-     "baseSet": 13
+     "baseSet": 16
     },
     {
      "affix": "Impending Doom II",
@@ -1934,7 +2906,23 @@
      "modIds": [
       "ExpandingDonutsDaemon2"
      ],
-     "baseSet": 13
+     "baseSet": 16
+    },
+    {
+     "affix": "Inferno Bolt",
+     "form": "prefix",
+     "modIds": [
+      "MonsterNemesisFireProjectiles"
+     ],
+     "baseSet": 5
+    },
+    {
+     "affix": "Inferno Caller",
+     "form": "prefix",
+     "modIds": [
+      "MonsterFlameCallMapBoss"
+     ],
+     "baseSet": 5
     },
     {
      "affix": "Kurgal's Last Gasp",
@@ -1942,7 +2930,7 @@
      "modIds": [
       null
      ],
-     "baseSet": 5
+     "baseSet": 0
     },
     {
      "affix": "Lightning Explosion on Death",
@@ -1950,7 +2938,7 @@
      "modIds": [
       null
      ],
-     "baseSet": 3
+     "baseSet": 7
     },
     {
      "affix": "Magma Barrier",
@@ -1958,7 +2946,7 @@
      "modIds": [
       null
      ],
-     "baseSet": 19
+     "baseSet": 21
     },
     {
      "affix": "Mnemonic",
@@ -1966,7 +2954,7 @@
      "modIds": [
       "MaximumManaIncrease3"
      ],
-     "baseSet": 2
+     "baseSet": 6
     },
     {
      "affix": "Prismatic",
@@ -1975,7 +2963,7 @@
       "JewelElementalDamage",
       "JewelRadiusElementalDamage"
      ],
-     "baseSet": 20
+     "baseSet": 22
     },
     {
      "affix": "Profane",
@@ -1993,7 +2981,7 @@
       "MapMonsterDamageAsChaos3",
       "MapMonsterDamageAsChaos4"
      ],
-     "baseSet": 21
+     "baseSet": 23
     },
     {
      "affix": "Protective",
@@ -2008,7 +2996,7 @@
       "IncreasedEnergyShieldPercent1",
       "LocalIncreasedEnergyShieldPercent1"
      ],
-     "baseSet": 4
+     "baseSet": 8
     },
     {
      "affix": "Rime Pulseblood",
@@ -2016,7 +3004,7 @@
      "modIds": [
       "MonsterBloodlinesRimePulseblood"
      ],
-     "baseSet": 22
+     "baseSet": 1
     },
     {
      "affix": "Ring of Fire",
@@ -2025,17 +3013,19 @@
       "MonsterAfflictionRareFire3",
       "MonsterAfflictionUniqueFire3_"
      ],
-     "baseSet": 23
+     "baseSet": 24
     },
     {
      "affix": "Runic",
      "form": "prefix",
      "modIds": [
+      "MoreSpellDamageOnTwoHandWeapon8",
+      "MoreSpellDamageOnWeapon8",
       "SpellDamageOnTwoHandWeapon8",
       "SpellDamageOnWeapon8_",
       "SpellDamageRing8"
      ],
-     "baseSet": 24
+     "baseSet": 25
     },
     {
      "affix": "Ruthless",
@@ -2044,7 +3034,7 @@
       "SpellDamageGainedAsCold5",
       "SpellDamageGainedAsColdTwoHand5"
      ],
-     "baseSet": 25
+     "baseSet": 26
     },
     {
      "affix": "Sacrificial",
@@ -2054,7 +3044,7 @@
       "JewelOfferingLife",
       "JewelRadiusOfferingLife"
      ],
-     "baseSet": 26
+     "baseSet": 27
     },
     {
      "affix": "Saintly",
@@ -2062,7 +3052,7 @@
      "modIds": [
       "LocalBaseArmourAndEnergyShield7"
      ],
-     "baseSet": 6
+     "baseSet": 9
     },
     {
      "affix": "Sapphire",
@@ -2070,7 +3060,7 @@
      "modIds": [
       "IncreasedManaTwoHandWeapon4"
      ],
-     "baseSet": 27
+     "baseSet": 28
     },
     {
      "affix": "Shocked Ground on Death",
@@ -2078,7 +3068,7 @@
      "modIds": [
       null
      ],
-     "baseSet": 3
+     "baseSet": 7
     },
     {
      "affix": "Shrouded",
@@ -2090,7 +3080,7 @@
       "PlayerMonsterShroudWalker1",
       "PlayerMonsterShroudWalker2"
      ],
-     "baseSet": 28
+     "baseSet": 29
     },
     {
      "affix": "Skeletal",
@@ -2100,7 +3090,7 @@
       "MapMonsterPacksSkeletonsMap2Tier",
       "MapMonsterPacksSkeletonsMapWorlds_"
      ],
-     "baseSet": 29
+     "baseSet": 30
     },
     {
      "affix": "Spectral Stampede",
@@ -2108,7 +3098,7 @@
      "modIds": [
       "BestiaryModStampede1"
      ],
-     "baseSet": 25
+     "baseSet": 26
     },
     {
      "affix": "Uhtred's",
@@ -2122,7 +3112,7 @@
       "TimeInfluenceSprintSpeed1",
       "TimeInfluenceSprintSpeed2"
      ],
-     "baseSet": 30
+     "baseSet": 31
     },
     {
      "affix": "Untouchable",
@@ -2130,7 +3120,7 @@
      "modIds": [
       "HeistNPCHitResistance4"
      ],
-     "baseSet": 31
+     "baseSet": 32
     },
     {
      "affix": "Unyielding",
@@ -2138,13 +3128,14 @@
      "modIds": [
       "LocalBlockChance7"
      ],
-     "baseSet": 32
+     "baseSet": 33
     },
     {
      "affix": "Verisium",
      "form": "prefix",
      "modIds": [
       "AlloyAccuracyAttackSpeedHybrid1",
+      "AlloyAccuracyCritChanceHybrid1",
       "AlloyDamageAsExtraFireTwoHandWhileMissingRunicWard1",
       "AlloyDamageAsExtraFireWhileMissingRunicWard1",
       "AlloyEffectOfResistanceMods1",
@@ -2165,7 +3156,7 @@
       "ConvertedAlloyDamageAsExtraLightningTwoHandWhileMissingRunicWard1",
       "ConvertedAlloyDamageAsExtraLightningWhileMissingRunicWard1"
      ],
-     "baseSet": 25
+     "baseSet": 26
     },
     {
      "affix": "Vorana's",
@@ -2186,7 +3177,7 @@
       "BerserkInfluenceRageCostEfficiency1",
       "BerserkInfluenceRageCostEfficiency2"
      ],
-     "baseSet": 33
+     "baseSet": 34
     },
     {
      "affix": "of Blasphemy",
@@ -2194,7 +3185,26 @@
      "modIds": [
       "CurseCastSpeedJewel_"
      ],
-     "baseSet": 5
+     "baseSet": 0
+    },
+    {
+     "affix": "of Bounty",
+     "form": "suffix",
+     "modIds": [
+      "BeltIncreasedCharmChargesGained4",
+      "FishingRarity",
+      "MapCorruptedSideAreaVesselDropBuff",
+      "StrongboxChestItemQuantity1"
+     ],
+     "baseSet": 2
+    },
+    {
+     "affix": "of Bounty Hunters",
+     "form": "suffix",
+     "modIds": [
+      "MemoryLineBetrayal1"
+     ],
+     "baseSet": 2
     },
     {
      "affix": "of Convalescence",
@@ -2204,7 +3214,7 @@
       "NearbyAlliesLifeRegeneration7",
       "SanctumRestoreHonourOnFountainUse2"
      ],
-     "baseSet": 19
+     "baseSet": 21
     },
     {
      "affix": "of Desperation",
@@ -2212,7 +3222,7 @@
      "modIds": [
       "MapTempestStormBuffDurationOnLowLife"
      ],
-     "baseSet": 31
+     "baseSet": 32
     },
     {
      "affix": "of Elemental Weakness",
@@ -2231,7 +3241,7 @@
       "MapPlayerCurseElementalWeakness2MapWorldsMaven__",
       "MapPlayerCurseElementalWeaknessMapWorldsExpedition__"
      ],
-     "baseSet": 9
+     "baseSet": 12
     },
     {
      "affix": "of Ferocity",
@@ -2244,10 +3254,9 @@
       "NearbyAlliesCriticalMultiplier5",
       "SpellCriticalStrikeMultiplier5",
       "SpellCriticalStrikeMultiplierRing5",
-      "SpellCriticalStrikeMultiplierTwoHand5",
-      "TrapCriticalStrikeMultiplier5"
+      "SpellCriticalStrikeMultiplierTwoHand5"
      ],
-     "baseSet": 25
+     "baseSet": 26
     },
     {
      "affix": "of Freeze Time",
@@ -2255,7 +3264,15 @@
      "modIds": [
       "TowerDeliriumRareMonsterPause"
      ],
-     "baseSet": 18
+     "baseSet": 2
+    },
+    {
+     "affix": "of Greater Bounty",
+     "form": "suffix",
+     "modIds": [
+      "StrongboxChestItemQuantity2"
+     ],
+     "baseSet": 2
     },
     {
      "affix": "of Incision",
@@ -2264,7 +3281,25 @@
       "MonsterCriticalStrikeChance1",
       "PlayerMonsterCriticalStrikeChance1"
      ],
-     "baseSet": 25
+     "baseSet": 26
+    },
+    {
+     "affix": "of Inferno",
+     "form": "suffix",
+     "modIds": [
+      "GlobalFireSpellGemsLevelTwoHandWeapon5",
+      "GlobalFireSpellGemsLevelWeapon5"
+     ],
+     "baseSet": 5
+    },
+    {
+     "affix": "of Monstrous Bounty",
+     "form": "suffix",
+     "modIds": [
+      "StrongboxChestQuantityAndMonsterEffectiveness1",
+      "StrongboxChestQuantityAndMonsterEffectiveness2"
+     ],
+     "baseSet": 2
     },
     {
      "affix": "of Rime",
@@ -2273,7 +3308,7 @@
       "GlobalColdSpellGemsLevelTwoHandWeapon4",
       "GlobalColdSpellGemsLevelWeapon4"
      ],
-     "baseSet": 22
+     "baseSet": 1
     },
     {
      "affix": "of Sacrifice",
@@ -2284,7 +3319,7 @@
       "MapCorruptedSideAreaVesselFragmentDrop",
       "TowerRitualTributeIncrease"
      ],
-     "baseSet": 5
+     "baseSet": 0
     },
     {
      "affix": "of Temporal Chains",
@@ -2303,7 +3338,15 @@
       "MapPlayerCurseTemporalChains2MapWorldsMaven",
       "MapPlayerCurseTemporalChainsMapWorldsExpedition_"
      ],
-     "baseSet": 15
+     "baseSet": 18
+    },
+    {
+     "affix": "of Tremors",
+     "form": "suffix",
+     "modIds": [
+      "AftershockChance1"
+     ],
+     "baseSet": 5
     },
     {
      "affix": "of Unyielding",
@@ -2311,7 +3354,7 @@
      "modIds": [
       "SanctumSlowResistance1"
      ],
-     "baseSet": 32
+     "baseSet": 33
     },
     {
      "affix": "of Verisium",
@@ -2320,7 +3363,7 @@
       "TowerExpeditionArtifactIncrease",
       "TowerExpeditionIncreasedVerisium"
      ],
-     "baseSet": 25
+     "baseSet": 26
     },
     {
      "affix": "of Volatility",
@@ -2329,7 +3372,7 @@
       "JewelRadiusVolatilityOnKillChance",
       "JewelVolatilityOnKillChance"
      ],
-     "baseSet": 32
+     "baseSet": 33
     },
     {
      "affix": "of Vulnerability",
@@ -2348,7 +3391,7 @@
       "MapPlayerCurseVulnerability2MapWorldsMaven",
       "MapPlayerCurseVulnerabilityMapWorldsExpedition__"
      ],
-     "baseSet": 19
+     "baseSet": 21
     },
     {
      "affix": "of the Comet",
@@ -2356,7 +3399,15 @@
      "modIds": [
       "AllAttributes4"
      ],
-     "baseSet": 22
+     "baseSet": 2
+    },
+    {
+     "affix": "of the Earthquake",
+     "form": "suffix",
+     "modIds": [
+      "AftershockChance2"
+     ],
+     "baseSet": 33
     },
     {
      "affix": "of the Flow",
@@ -2364,7 +3415,7 @@
      "modIds": [
       "TowerBreachHivebloodQuantity"
      ],
-     "baseSet": 22
+     "baseSet": 1
     },
     {
      "affix": "of the Glacier",
@@ -2373,7 +3424,7 @@
       "FreezeDamageIncrease3",
       "FreezeDurationJewel"
      ],
-     "baseSet": 1
+     "baseSet": 5
     },
     {
      "affix": "of the Gods",
@@ -2381,7 +3432,16 @@
      "modIds": [
       "Strength9"
      ],
-     "baseSet": 34
+     "baseSet": 35
+    },
+    {
+     "affix": "of the Inferno",
+     "form": "suffix",
+     "modIds": [
+      "MonsterDamageGainedAsFire1",
+      "PlayerMonsterDamageGainedAsFire1"
+     ],
+     "baseSet": 5
     },
     {
      "affix": "of the Lightning Rod",
@@ -2389,7 +3449,7 @@
      "modIds": [
       "MaximumLightningResist3"
      ],
-     "baseSet": 19
+     "baseSet": 21
     },
     {
      "affix": "of the Simulacrum",
@@ -2397,7 +3457,7 @@
      "modIds": [
       "TowerDeliriumMonsterSplinterIncrease"
      ],
-     "baseSet": 32
+     "baseSet": 33
     },
     {
      "affix": "of the Tear",
@@ -2405,7 +3465,7 @@
      "modIds": [
       "HeistNPCChestDoubleBreach1_"
      ],
-     "baseSet": 22
+     "baseSet": 1
     },
     {
      "affix": "of the Volcano",
@@ -2416,40 +3476,14 @@
       "MonsterFireResistance1",
       "PlayerMonsterFireResistance1"
      ],
-     "baseSet": 1
+     "baseSet": 5
     }
    ],
    "baseSets": [
     [
-     "Mail Belt",
-     "Mail Breaker",
-     "Mail Sabatons",
-     "Mail Vestments"
-    ],
-    [
-     "Cutlass",
-     "Diamond",
-     "Emerald",
-     "Garment",
-     "Messer",
-     "Ring",
-     "Ruby",
-     "Warpick"
-    ],
-    [
-     "Ring",
-     "Ring Flail",
-     "Ring Mail"
-    ],
-    [
-     "Mail Belt"
-    ],
-    [
-     "Alloy Crossbow"
-    ],
-    [
      "Bone Wand",
      "Cinquedea",
+     "Claymore",
      "Crude Bow",
      "Cutlass",
      "Diamond",
@@ -2467,10 +3501,11 @@
      "Hook Axe",
      "Iron Ring",
      "Jade Club",
+     "Kopis",
      "Lace Hood",
      "Long Belt",
      "Mail Belt",
-     "Messer",
+     "Montante",
      "Oak Mask",
      "Rider Bow",
      "Ring",
@@ -2478,6 +3513,7 @@
      "Ruby",
      "Ruby Ring",
      "Sapphire",
+     "Saw Blade",
      "Scimitar",
      "Shortbow",
      "Silk Robe",
@@ -2494,6 +3530,45 @@
      "Woven Cap"
     ],
     [
+     "Ring",
+     "Ruby"
+    ],
+    [
+     "Kopis",
+     "Ring",
+     "Ruby"
+    ],
+    [
+     "Shortbow"
+    ],
+    [
+     "Mail Belt",
+     "Mail Breaker",
+     "Mail Sabatons",
+     "Mail Vestments"
+    ],
+    [
+     "Cutlass",
+     "Diamond",
+     "Emerald",
+     "Garment",
+     "Kopis",
+     "Ring",
+     "Ruby",
+     "Warpick"
+    ],
+    [
+     "Ring",
+     "Ring Flail",
+     "Ring Mail"
+    ],
+    [
+     "Mail Belt"
+    ],
+    [
+     "Alloy Crossbow"
+    ],
+    [
      "Crown Mace"
     ],
     [
@@ -2507,8 +3582,10 @@
      "Adherent Cuffs",
      "Adherent Leggings",
      "Adherent's Raiment",
+     "Adorned Coat",
      "Adorned Wraps",
      "Aegis Quarterstaff",
+     "Aeonic Quarterstaff",
      "Aged Cuffs",
      "Aged Tower Shield",
      "Akoyan Club",
@@ -2525,7 +3602,6 @@
      "Anchorite Garb",
      "Ancient Buckler",
      "Ancient Cuffs",
-     "Ancient Greatblade",
      "Ancient Leggings",
      "Ancient Mail",
      "Ancient Mitts",
@@ -2534,12 +3610,11 @@
      "Antler Focus",
      "Anvil Maul",
      "Apostle Leggings",
-     "Arcane Dirk",
-     "Arced Longsword",
+     "Arcane Raiment",
+     "Arced Blade",
      "Arched Greataxe",
      "Arcing Quarterstaff",
-     "Armoured Cap",
-     "Armoured Vest",
+     "Arming Longsword",
      "Array Buckler",
      "Arrayed Focus",
      "Artillery Bow",
@@ -2564,6 +3639,7 @@
      "Barbed Spear",
      "Baroque Gloves",
      "Baroque Targe",
+     "Bastard Sword",
      "Bastion Sabatons",
      "Battle Axe",
      "Battle Pick",
@@ -2575,10 +3651,10 @@
      "Blacksmith Maul",
      "Blacksteel Sabatons",
      "Bladed Quarterstaff",
+     "Bladed Spear",
      "Bladeguard Buckler",
      "Blazon Crest Shield",
      "Bleak Crossbow",
-     "Blessed Claymore",
      "Bloodletting Dagger",
      "Bloodstone Amulet",
      "Blunt Quiver",
@@ -2601,7 +3677,6 @@
      "Brigand Mace",
      "Brigand Mask",
      "Brimmed Helm",
-     "Broad Greatsword",
      "Broad Spear",
      "Broadhead Quiver",
      "Broadsword",
@@ -2629,14 +3704,17 @@
      "Champion Cuirass",
      "Champion Helm",
      "Changeling Talisman",
+     "Charged Dirk",
      "Charmed Shoes",
      "Charred Shortsword",
      "Chieftain Cuirass",
+     "Chieftain Sword",
      "Chiming Staff",
      "Chiseled Targe",
      "Cinched Boots",
      "Cinderbark Talisman",
      "Cinquedea",
+     "Claymore",
      "Cleric Vestments",
      "Cloaked Mail",
      "Closed Helm",
@@ -2684,7 +3762,6 @@
      "Cursespeaker's Robe",
      "Cutlass",
      "Daggerfoot Shoes",
-     "Dark Blade",
      "Dastard Armour",
      "Death Mail",
      "Death Mantle",
@@ -2772,7 +3849,6 @@
      "Fine Bracers",
      "Fire Quiver",
      "Firm Bracers",
-     "Flanged Greatblade",
      "Flanged Mace",
      "Flared Boots",
      "Flared Mace",
@@ -2886,7 +3962,6 @@
      "Iron Crown",
      "Iron Cuirass",
      "Iron Flail",
-     "Iron Greatsword",
      "Iron Greaves",
      "Iron Ring",
      "Ironclad Vestments",
@@ -2909,12 +3984,11 @@
      "Jungle Tiara",
      "Kalguuran Cuffs",
      "Kamasan Tiara",
-     "Keen Greatsword",
      "Keth Raiment",
      "Kinetic Ring",
      "Knight Armour",
      "Knightly Mitts",
-     "Kris Knife",
+     "Kopis",
      "Lace Hood",
      "Laced Boots",
      "Laced Sandals",
@@ -2969,10 +4043,10 @@
      "Medium Mana Flask",
      "Mercenary Greathelm",
      "Mercenary Targe",
-     "Messer",
      "Militant Bow",
      "Mnemonic Ring",
      "Molten Hammer",
+     "Montante",
      "Monument Greataxe",
      "Moon Dagger",
      "Morning Star",
@@ -2988,7 +4062,6 @@
      "Oak Mask",
      "Obliterator Bow",
      "Obsidian Dagger",
-     "Obsidian Greatsword",
      "Occultist Mantle",
      "Oiled Jacket",
      "Omen Crest Shield",
@@ -3027,6 +4100,7 @@
      "Penumbra Ring",
      "Perching Staff",
      "Permafrost Staff",
+     "Phantom Kris",
      "Piercing Crossbow",
      "Pilgrim Vestments",
      "Plate Belt",
@@ -3035,8 +4109,8 @@
      "Plated Greaves",
      "Plated Mace",
      "Plated Mitts",
-     "Plated Raiment",
      "Plated Vestments",
+     "Plumed Cap",
      "Plumed Focus",
      "Pointed Maul",
      "Polished Bracers",
@@ -3079,7 +4153,8 @@
      "Ring Mail",
      "Ringed Buckler",
      "Ringmail Gauntlets",
-     "Rippled Greatsword",
+     "Rippled Longsword",
+     "Ritual Sword",
      "Ritual Tablet",
      "River Raiment",
      "Riveted Mitts",
@@ -3114,6 +4189,7 @@
      "Sacrificial Regalia",
      "Saintly Crown",
      "Sanctified Staff",
+     "Sanctuary Sword",
      "Sandsworn Cuirass",
      "Sandsworn Sandals",
      "Sandsworn Tiara",
@@ -3121,8 +4197,10 @@
      "Sapphire Charm",
      "Sapphire Ring",
      "Savage Greataxe",
+     "Saw Blade",
      "Scale Mail",
      "Scalper's Jacket",
+     "Scholar's Raiment",
      "Scimitar",
      "Scoundrel Armour",
      "Scoundrel Jacket",
@@ -3160,6 +4238,7 @@
      "Skinning Knife",
      "Skulking Mask",
      "Skycrown Tiara",
+     "Slaughter Blade",
      "Sleek Boots",
      "Sleek Jacket",
      "Slender Flail",
@@ -3203,7 +4282,6 @@
      "Steelhead Spear",
      "Steelmail Gauntlets",
      "Steelpoint Shoes",
-     "Steeltoe Boots",
      "Stellar Amulet",
      "Stitched Gloves",
      "Stocky Mitts",
@@ -3211,7 +4289,6 @@
      "Stone Charm",
      "Stone Cuirass",
      "Stone Flail",
-     "Stone Greatsword",
      "Stone Greaves",
      "Stone Targe",
      "Stone Tower Shield",
@@ -3232,7 +4309,6 @@
      "Swift Bracers",
      "Swift Spear",
      "Swiftstalker Coat",
-     "Sword Spear",
      "Tapestry Relic",
      "Tasalian Focus",
      "Tasalian Greaves",
@@ -3277,6 +4353,7 @@
      "Trimmed Greaves",
      "Twig Circlet",
      "Twig Focus",
+     "Twilight Longsword",
      "Twin Bow",
      "Twin Crossbow",
      "Twin Flail",
@@ -3286,7 +4363,6 @@
      "Two-Stone Ring",
      "Ultimate Life Flask",
      "Ultimate Mana Flask",
-     "Ultra Greatsword",
      "Unset Ring",
      "Urn Relic",
      "Utility Belt",
@@ -3300,7 +4376,7 @@
      "Vaal Tower Shield",
      "Vaal Wraps",
      "Vagabond Armour",
-     "Vampiric Blade",
+     "Vampiric Longsword",
      "Varnished Crossbow",
      "Vase Relic",
      "Veiled Mask",
@@ -3373,7 +4449,6 @@
      "Wrapped Sandals",
      "Wrath Sceptre",
      "Wreath Focus",
-     "Wyrm Quarterstaff",
      "Wyrmscale Coat",
      "Zealot Bow",
      "Zealot Crown",
@@ -3390,6 +4465,7 @@
      "Adherent Bow",
      "Adherent Cuffs",
      "Adherent Leggings",
+     "Adorned Coat",
      "Adorned Wraps",
      "Aged Cuffs",
      "Aged Tower Shield",
@@ -3415,11 +4491,10 @@
      "Antler Focus",
      "Anvil Maul",
      "Apostle Leggings",
-     "Arcane Dirk",
-     "Arced Longsword",
+     "Arcane Raiment",
+     "Arced Blade",
      "Arched Greataxe",
-     "Armoured Cap",
-     "Armoured Vest",
+     "Arming Longsword",
      "Array Buckler",
      "Arrayed Focus",
      "Artillery Bow",
@@ -3444,6 +4519,7 @@
      "Barbed Spear",
      "Baroque Gloves",
      "Baroque Targe",
+     "Bastard Sword",
      "Bastion Sabatons",
      "Battle Axe",
      "Battle Pick",
@@ -3452,8 +4528,8 @@
      "Bearskin Mantle",
      "Biostatic Ring",
      "Blacksmith Maul",
+     "Bladed Spear",
      "Bleak Crossbow",
-     "Blessed Claymore",
      "Bloodstone Amulet",
      "Blunt Quiver",
      "Boarding Hatchet",
@@ -3474,7 +4550,6 @@
      "Brigand Mace",
      "Brigand Mask",
      "Brimmed Helm",
-     "Broad Greatsword",
      "Broad Spear",
      "Broadhead Quiver",
      "Broadsword",
@@ -3498,12 +4573,15 @@
      "Chain Vestments",
      "Champion Cuirass",
      "Champion Helm",
+     "Charged Dirk",
      "Charmed Shoes",
      "Chieftain Cuirass",
+     "Chieftain Sword",
      "Chiming Staff",
      "Chiseled Targe",
      "Cinched Boots",
      "Cinquedea",
+     "Claymore",
      "Cleric Vestments",
      "Cloaked Mail",
      "Closed Helm",
@@ -3542,7 +4620,6 @@
      "Cultist Gauntlets",
      "Cutlass",
      "Daggerfoot Shoes",
-     "Dark Blade",
      "Dastard Armour",
      "Death Mail",
      "Death Mantle",
@@ -3727,7 +4804,6 @@
      "Iron Crown",
      "Iron Cuirass",
      "Iron Flail",
-     "Iron Greatsword",
      "Iron Greaves",
      "Iron Ring",
      "Ironhead Spear",
@@ -3748,12 +4824,11 @@
      "Jungle Tiara",
      "Kalguuran Cuffs",
      "Kamasan Tiara",
-     "Keen Greatsword",
      "Keth Raiment",
      "Kinetic Ring",
      "Knight Armour",
      "Knightly Mitts",
-     "Kris Knife",
+     "Kopis",
      "Lace Hood",
      "Laced Boots",
      "Laced Sandals",
@@ -3801,10 +4876,10 @@
      "Medium Life Flask",
      "Medium Mana Flask",
      "Mercenary Targe",
-     "Messer",
      "Militant Bow",
      "Mnemonic Ring",
      "Molten Hammer",
+     "Montante",
      "Monument Greataxe",
      "Moon Dagger",
      "Morning Star",
@@ -3855,6 +4930,7 @@
      "Penumbra Ring",
      "Perching Staff",
      "Permafrost Staff",
+     "Phantom Kris",
      "Piercing Crossbow",
      "Pilgrim Vestments",
      "Plate Belt",
@@ -3863,8 +4939,8 @@
      "Plated Greaves",
      "Plated Mace",
      "Plated Mitts",
-     "Plated Raiment",
      "Plated Vestments",
+     "Plumed Cap",
      "Plumed Focus",
      "Pointed Maul",
      "Polished Bracers",
@@ -3904,6 +4980,8 @@
      "Ring Flail",
      "Ring Mail",
      "Ringed Buckler",
+     "Rippled Longsword",
+     "Ritual Sword",
      "Ritual Tablet",
      "River Raiment",
      "Riveted Mitts",
@@ -3931,6 +5009,7 @@
      "Sacrificial Axe",
      "Saintly Crown",
      "Sanctified Staff",
+     "Sanctuary Sword",
      "Sandsworn Cuirass",
      "Sandsworn Sandals",
      "Sandsworn Tiara",
@@ -3938,8 +5017,10 @@
      "Sapphire Charm",
      "Sapphire Ring",
      "Savage Greataxe",
+     "Saw Blade",
      "Scale Mail",
      "Scalper's Jacket",
+     "Scholar's Raiment",
      "Scimitar",
      "Scoundrel Armour",
      "Scoundrel Jacket",
@@ -3974,6 +5055,7 @@
      "Skinning Knife",
      "Skulking Mask",
      "Skycrown Tiara",
+     "Slaughter Blade",
      "Sleek Boots",
      "Sleek Jacket",
      "Slender Flail",
@@ -4012,7 +5094,6 @@
      "Steel Plate",
      "Steelhead Spear",
      "Steelpoint Shoes",
-     "Steeltoe Boots",
      "Stellar Amulet",
      "Stitched Gloves",
      "Stocky Mitts",
@@ -4020,7 +5101,6 @@
      "Stone Charm",
      "Stone Cuirass",
      "Stone Flail",
-     "Stone Greatsword",
      "Stone Greaves",
      "Stone Targe",
      "Stout Crossbow",
@@ -4040,7 +5120,6 @@
      "Swift Bracers",
      "Swift Spear",
      "Swiftstalker Coat",
-     "Sword Spear",
      "Tapestry Relic",
      "Tasalian Focus",
      "Tasalian Greaves",
@@ -4090,7 +5169,6 @@
      "Twisted Wand",
      "Two-Point Quiver",
      "Two-Stone Ring",
-     "Ultra Greatsword",
      "Unset Ring",
      "Urn Relic",
      "Utility Belt",
@@ -4104,7 +5182,6 @@
      "Vaal Tower Shield",
      "Vaal Wraps",
      "Vagabond Armour",
-     "Vampiric Blade",
      "Vase Relic",
      "Veiled Mask",
      "Velour Shoes",
@@ -4166,7 +5243,6 @@
      "Wrapped Sandals",
      "Wrath Sceptre",
      "Wreath Focus",
-     "Wyrm Quarterstaff",
      "Wyrmscale Coat",
      "Zealot Bow",
      "Zealot Crown",
@@ -4183,6 +5259,7 @@
      "Adherent Cuffs",
      "Adherent Leggings",
      "Adherent's Raiment",
+     "Adorned Coat",
      "Adorned Wraps",
      "Aegis Quarterstaff",
      "Aged Cuffs",
@@ -4201,7 +5278,6 @@
      "Anchorite Garb",
      "Ancient Buckler",
      "Ancient Cuffs",
-     "Ancient Greatblade",
      "Ancient Leggings",
      "Ancient Mail",
      "Ancient Mitts",
@@ -4210,11 +5286,10 @@
      "Antler Focus",
      "Anvil Maul",
      "Apostle Leggings",
-     "Arcane Dirk",
-     "Arced Longsword",
+     "Arcane Raiment",
+     "Arced Blade",
      "Arched Greataxe",
-     "Armoured Cap",
-     "Armoured Vest",
+     "Arming Longsword",
      "Array Buckler",
      "Arrayed Focus",
      "Artillery Bow",
@@ -4239,6 +5314,7 @@
      "Barbed Spear",
      "Baroque Gloves",
      "Baroque Targe",
+     "Bastard Sword",
      "Bastion Sabatons",
      "Battle Axe",
      "Battle Pick",
@@ -4248,9 +5324,9 @@
      "Biostatic Ring",
      "Blackfire Crossbow",
      "Blacksmith Maul",
+     "Bladed Spear",
      "Bladeguard Buckler",
      "Bleak Crossbow",
-     "Blessed Claymore",
      "Bloodstone Amulet",
      "Blunt Quiver",
      "Boarding Hatchet",
@@ -4271,7 +5347,6 @@
      "Brigand Mace",
      "Brigand Mask",
      "Brimmed Helm",
-     "Broad Greatsword",
      "Broad Spear",
      "Broadhead Quiver",
      "Broadsword",
@@ -4297,13 +5372,16 @@
      "Chain Vestments",
      "Champion Cuirass",
      "Champion Helm",
+     "Charged Dirk",
      "Charmed Shoes",
      "Charred Shortsword",
      "Chieftain Cuirass",
+     "Chieftain Sword",
      "Chiming Staff",
      "Chiseled Targe",
      "Cinched Boots",
      "Cinquedea",
+     "Claymore",
      "Cleric Vestments",
      "Cloaked Mail",
      "Closed Helm",
@@ -4345,7 +5423,6 @@
      "Cultist Gauntlets",
      "Cutlass",
      "Daggerfoot Shoes",
-     "Dark Blade",
      "Dastard Armour",
      "Death Mail",
      "Death Mantle",
@@ -4429,7 +5506,6 @@
      "Fine Bracers",
      "Fire Quiver",
      "Firm Bracers",
-     "Flanged Greatblade",
      "Flanged Mace",
      "Flared Boots",
      "Flared Mace",
@@ -4541,7 +5617,6 @@
      "Iron Crown",
      "Iron Cuirass",
      "Iron Flail",
-     "Iron Greatsword",
      "Iron Greaves",
      "Iron Ring",
      "Ironclad Vestments",
@@ -4564,12 +5639,11 @@
      "Jungle Tiara",
      "Kalguuran Cuffs",
      "Kamasan Tiara",
-     "Keen Greatsword",
      "Keth Raiment",
      "Kinetic Ring",
      "Knight Armour",
      "Knightly Mitts",
-     "Kris Knife",
+     "Kopis",
      "Lace Hood",
      "Laced Boots",
      "Laced Sandals",
@@ -4622,10 +5696,10 @@
      "Medium Life Flask",
      "Medium Mana Flask",
      "Mercenary Targe",
-     "Messer",
      "Militant Bow",
      "Mnemonic Ring",
      "Molten Hammer",
+     "Montante",
      "Monument Greataxe",
      "Moon Dagger",
      "Morning Star",
@@ -4679,6 +5753,7 @@
      "Penumbra Ring",
      "Perching Staff",
      "Permafrost Staff",
+     "Phantom Kris",
      "Piercing Crossbow",
      "Pilgrim Vestments",
      "Plate Belt",
@@ -4687,8 +5762,8 @@
      "Plated Greaves",
      "Plated Mace",
      "Plated Mitts",
-     "Plated Raiment",
      "Plated Vestments",
+     "Plumed Cap",
      "Plumed Focus",
      "Pointed Maul",
      "Polished Bracers",
@@ -4730,7 +5805,8 @@
      "Ring Mail",
      "Ringed Buckler",
      "Ringmail Gauntlets",
-     "Rippled Greatsword",
+     "Rippled Longsword",
+     "Ritual Sword",
      "Ritual Tablet",
      "River Raiment",
      "Riveted Mitts",
@@ -4762,6 +5838,7 @@
      "Sacrificial Mantle",
      "Saintly Crown",
      "Sanctified Staff",
+     "Sanctuary Sword",
      "Sandsworn Cuirass",
      "Sandsworn Sandals",
      "Sandsworn Tiara",
@@ -4769,8 +5846,10 @@
      "Sapphire Charm",
      "Sapphire Ring",
      "Savage Greataxe",
+     "Saw Blade",
      "Scale Mail",
      "Scalper's Jacket",
+     "Scholar's Raiment",
      "Scimitar",
      "Scoundrel Armour",
      "Scoundrel Jacket",
@@ -4807,6 +5886,7 @@
      "Skinning Knife",
      "Skulking Mask",
      "Skycrown Tiara",
+     "Slaughter Blade",
      "Sleek Boots",
      "Sleek Jacket",
      "Slender Flail",
@@ -4847,7 +5927,6 @@
      "Steel Plate",
      "Steelhead Spear",
      "Steelpoint Shoes",
-     "Steeltoe Boots",
      "Stellar Amulet",
      "Stitched Gloves",
      "Stocky Mitts",
@@ -4855,7 +5934,6 @@
      "Stone Charm",
      "Stone Cuirass",
      "Stone Flail",
-     "Stone Greatsword",
      "Stone Greaves",
      "Stone Targe",
      "Stone Tower Shield",
@@ -4876,7 +5954,6 @@
      "Swift Bracers",
      "Swift Spear",
      "Swiftstalker Coat",
-     "Sword Spear",
      "Tapestry Relic",
      "Tasalian Focus",
      "Tasalian Greaves",
@@ -4921,6 +5998,7 @@
      "Trimmed Greaves",
      "Twig Circlet",
      "Twig Focus",
+     "Twilight Longsword",
      "Twin Bow",
      "Twin Crossbow",
      "Twin Flail",
@@ -4928,7 +6006,6 @@
      "Twisted Wand",
      "Two-Point Quiver",
      "Two-Stone Ring",
-     "Ultra Greatsword",
      "Unset Ring",
      "Urn Relic",
      "Utility Belt",
@@ -4942,7 +6019,7 @@
      "Vaal Tower Shield",
      "Vaal Wraps",
      "Vagabond Armour",
-     "Vampiric Blade",
+     "Vampiric Longsword",
      "Varnished Crossbow",
      "Vase Relic",
      "Veiled Mask",
@@ -5013,7 +6090,6 @@
      "Wrapped Sandals",
      "Wrath Sceptre",
      "Wreath Focus",
-     "Wyrm Quarterstaff",
      "Wyrmscale Coat",
      "Zealot Bow",
      "Zealot Crown",
@@ -5031,8 +6107,10 @@
      "Adherent Cuffs",
      "Adherent Leggings",
      "Adherent's Raiment",
+     "Adorned Coat",
      "Adorned Wraps",
      "Aegis Quarterstaff",
+     "Aeonic Quarterstaff",
      "Aged Cuffs",
      "Aged Tower Shield",
      "Akoyan Club",
@@ -5050,7 +6128,6 @@
      "Anchorite Garb",
      "Ancient Buckler",
      "Ancient Cuffs",
-     "Ancient Greatblade",
      "Ancient Leggings",
      "Ancient Mail",
      "Ancient Mitts",
@@ -5059,12 +6136,11 @@
      "Antler Focus",
      "Anvil Maul",
      "Apostle Leggings",
-     "Arcane Dirk",
-     "Arced Longsword",
+     "Arcane Raiment",
+     "Arced Blade",
      "Arched Greataxe",
      "Arcing Quarterstaff",
-     "Armoured Cap",
-     "Armoured Vest",
+     "Arming Longsword",
      "Array Buckler",
      "Arrayed Focus",
      "Artillery Bow",
@@ -5092,6 +6168,7 @@
      "Baroque Targe",
      "Barricade Tower Shield",
      "Barrier Quarterstaff",
+     "Bastard Sword",
      "Bastion Sabatons",
      "Battle Axe",
      "Battle Pick",
@@ -5104,10 +6181,10 @@
      "Blacksteel Gauntlets",
      "Blacksteel Sabatons",
      "Bladed Quarterstaff",
+     "Bladed Spear",
      "Bladeguard Buckler",
      "Blazon Crest Shield",
      "Bleak Crossbow",
-     "Blessed Claymore",
      "Bloodletting Dagger",
      "Bloodstone Amulet",
      "Blunt Quiver",
@@ -5131,7 +6208,6 @@
      "Brigand Mace",
      "Brigand Mask",
      "Brimmed Helm",
-     "Broad Greatsword",
      "Broad Spear",
      "Broadhead Quiver",
      "Broadsword",
@@ -5160,14 +6236,17 @@
      "Champion Cuirass",
      "Champion Helm",
      "Changeling Talisman",
+     "Charged Dirk",
      "Charmed Shoes",
      "Charred Shortsword",
      "Chieftain Cuirass",
+     "Chieftain Sword",
      "Chiming Staff",
      "Chiseled Targe",
      "Cinched Boots",
      "Cinderbark Talisman",
      "Cinquedea",
+     "Claymore",
      "Cleric Vestments",
      "Cloaked Mail",
      "Closed Helm",
@@ -5219,7 +6298,6 @@
      "Cursespeaker's Robe",
      "Cutlass",
      "Daggerfoot Shoes",
-     "Dark Blade",
      "Dastard Armour",
      "Death Mail",
      "Death Mantle",
@@ -5312,12 +6390,12 @@
      "Fine Bracers",
      "Fire Quiver",
      "Firm Bracers",
-     "Flanged Greatblade",
      "Flanged Mace",
      "Flared Boots",
      "Flared Mace",
      "Flax Sandals",
      "Flexed Crossbow",
+     "Flourished Longsword",
      "Flowing Raiment",
      "Flying Spear",
      "Forest Crown",
@@ -5433,7 +6511,6 @@
      "Iron Crown",
      "Iron Cuirass",
      "Iron Flail",
-     "Iron Greatsword",
      "Iron Greaves",
      "Iron Ring",
      "Ironclad Vestments",
@@ -5459,12 +6536,11 @@
      "Kalguuran Cuffs",
      "Kalguuran Forgehammer",
      "Kamasan Tiara",
-     "Keen Greatsword",
      "Keth Raiment",
      "Kinetic Ring",
      "Knight Armour",
      "Knightly Mitts",
-     "Kris Knife",
+     "Kopis",
      "Lace Hood",
      "Laced Boots",
      "Laced Sandals",
@@ -5519,10 +6595,10 @@
      "Medium Mana Flask",
      "Mercenary Greathelm",
      "Mercenary Targe",
-     "Messer",
      "Militant Bow",
      "Mnemonic Ring",
      "Molten Hammer",
+     "Montante",
      "Monument Greataxe",
      "Moon Dagger",
      "Morning Star",
@@ -5538,7 +6614,6 @@
      "Oak Mask",
      "Obliterator Bow",
      "Obsidian Dagger",
-     "Obsidian Greatsword",
      "Occultist Mantle",
      "Oiled Jacket",
      "Omen Crest Shield",
@@ -5579,6 +6654,7 @@
      "Penumbra Ring",
      "Perching Staff",
      "Permafrost Staff",
+     "Phantom Kris",
      "Piercing Crossbow",
      "Pilgrim Vestments",
      "Plate Belt",
@@ -5587,8 +6663,8 @@
      "Plated Greaves",
      "Plated Mace",
      "Plated Mitts",
-     "Plated Raiment",
      "Plated Vestments",
+     "Plumed Cap",
      "Plumed Focus",
      "Pointed Maul",
      "Polished Bracers",
@@ -5634,7 +6710,8 @@
      "Ring Mail",
      "Ringed Buckler",
      "Ringmail Gauntlets",
-     "Rippled Greatsword",
+     "Rippled Longsword",
+     "Ritual Sword",
      "Ritual Tablet",
      "River Raiment",
      "Riveted Mitts",
@@ -5727,6 +6804,7 @@
      "Runemastered Face Mask",
      "Runemastered Felt Cap",
      "Runemastered Hewn Mask",
+     "Runemastered Lace Hood",
      "Runemastered Silk Robe",
      "Runemastered Viper Cap",
      "Runic Fork",
@@ -5743,6 +6821,7 @@
      "Sacrificial Regalia",
      "Saintly Crown",
      "Sanctified Staff",
+     "Sanctuary Sword",
      "Sandsworn Cuirass",
      "Sandsworn Sandals",
      "Sandsworn Tiara",
@@ -5750,8 +6829,10 @@
      "Sapphire Charm",
      "Sapphire Ring",
      "Savage Greataxe",
+     "Saw Blade",
      "Scale Mail",
      "Scalper's Jacket",
+     "Scholar's Raiment",
      "Scimitar",
      "Scoundrel Armour",
      "Scoundrel Jacket",
@@ -5793,6 +6874,7 @@
      "Skinning Knife",
      "Skulking Mask",
      "Skycrown Tiara",
+     "Slaughter Blade",
      "Sleek Boots",
      "Sleek Jacket",
      "Slender Flail",
@@ -5838,7 +6920,6 @@
      "Steelhead Spear",
      "Steelmail Gauntlets",
      "Steelpoint Shoes",
-     "Steeltoe Boots",
      "Stellar Amulet",
      "Stitched Gloves",
      "Stocky Mitts",
@@ -5846,7 +6927,6 @@
      "Stone Charm",
      "Stone Cuirass",
      "Stone Flail",
-     "Stone Greatsword",
      "Stone Greaves",
      "Stone Targe",
      "Stone Tower Shield",
@@ -5868,7 +6948,6 @@
      "Swift Bracers",
      "Swift Spear",
      "Swiftstalker Coat",
-     "Sword Spear",
      "Tapestry Relic",
      "Tasalian Focus",
      "Tasalian Greaves",
@@ -5914,6 +6993,7 @@
      "Trimmed Greaves",
      "Twig Circlet",
      "Twig Focus",
+     "Twilight Longsword",
      "Twin Bow",
      "Twin Crossbow",
      "Twin Flail",
@@ -5923,7 +7003,6 @@
      "Two-Stone Ring",
      "Ultimate Life Flask",
      "Ultimate Mana Flask",
-     "Ultra Greatsword",
      "Unset Ring",
      "Urn Relic",
      "Utility Belt",
@@ -5937,7 +7016,7 @@
      "Vaal Tower Shield",
      "Vaal Wraps",
      "Vagabond Armour",
-     "Vampiric Blade",
+     "Vampiric Longsword",
      "Varnished Crossbow",
      "Vase Relic",
      "Veiled Mask",
@@ -6013,7 +7092,6 @@
      "Wrapped Sandals",
      "Wrath Sceptre",
      "Wreath Focus",
-     "Wyrm Quarterstaff",
      "Wyrmscale Coat",
      "Zealot Bow",
      "Zealot Crown",
@@ -6031,8 +7109,10 @@
      "Adherent Cuffs",
      "Adherent Leggings",
      "Adherent's Raiment",
+     "Adorned Coat",
      "Adorned Wraps",
      "Aegis Quarterstaff",
+     "Aeonic Quarterstaff",
      "Aged Cuffs",
      "Aged Tower Shield",
      "Akoyan Club",
@@ -6049,7 +7129,6 @@
      "Anchorite Garb",
      "Ancient Buckler",
      "Ancient Cuffs",
-     "Ancient Greatblade",
      "Ancient Leggings",
      "Ancient Mail",
      "Ancient Mitts",
@@ -6058,12 +7137,11 @@
      "Antler Focus",
      "Anvil Maul",
      "Apostle Leggings",
-     "Arcane Dirk",
-     "Arced Longsword",
+     "Arcane Raiment",
+     "Arced Blade",
      "Arched Greataxe",
      "Arcing Quarterstaff",
-     "Armoured Cap",
-     "Armoured Vest",
+     "Arming Longsword",
      "Array Buckler",
      "Arrayed Focus",
      "Artillery Bow",
@@ -6089,6 +7167,7 @@
      "Baroque Gloves",
      "Baroque Targe",
      "Barrier Quarterstaff",
+     "Bastard Sword",
      "Bastion Sabatons",
      "Battle Axe",
      "Battle Pick",
@@ -6101,10 +7180,10 @@
      "Blacksteel Gauntlets",
      "Blacksteel Sabatons",
      "Bladed Quarterstaff",
+     "Bladed Spear",
      "Bladeguard Buckler",
      "Blazon Crest Shield",
      "Bleak Crossbow",
-     "Blessed Claymore",
      "Bloodletting Dagger",
      "Bloodstone Amulet",
      "Blunt Quiver",
@@ -6128,7 +7207,6 @@
      "Brigand Mace",
      "Brigand Mask",
      "Brimmed Helm",
-     "Broad Greatsword",
      "Broad Spear",
      "Broadhead Quiver",
      "Broadsword",
@@ -6157,14 +7235,17 @@
      "Champion Cuirass",
      "Champion Helm",
      "Changeling Talisman",
+     "Charged Dirk",
      "Charmed Shoes",
      "Charred Shortsword",
      "Chieftain Cuirass",
+     "Chieftain Sword",
      "Chiming Staff",
      "Chiseled Targe",
      "Cinched Boots",
      "Cinderbark Talisman",
      "Cinquedea",
+     "Claymore",
      "Cleric Vestments",
      "Cloaked Mail",
      "Closed Helm",
@@ -6213,7 +7294,6 @@
      "Cursespeaker's Robe",
      "Cutlass",
      "Daggerfoot Shoes",
-     "Dark Blade",
      "Dastard Armour",
      "Death Mail",
      "Death Mantle",
@@ -6302,12 +7382,12 @@
      "Fine Bracers",
      "Fire Quiver",
      "Firm Bracers",
-     "Flanged Greatblade",
      "Flanged Mace",
      "Flared Boots",
      "Flared Mace",
      "Flax Sandals",
      "Flexed Crossbow",
+     "Flourished Longsword",
      "Flowing Raiment",
      "Flying Spear",
      "Forest Crown",
@@ -6416,7 +7496,6 @@
      "Iron Crown",
      "Iron Cuirass",
      "Iron Flail",
-     "Iron Greatsword",
      "Iron Greaves",
      "Iron Ring",
      "Ironclad Vestments",
@@ -6440,12 +7519,11 @@
      "Jungle Tiara",
      "Kalguuran Cuffs",
      "Kamasan Tiara",
-     "Keen Greatsword",
      "Keth Raiment",
      "Kinetic Ring",
      "Knight Armour",
      "Knightly Mitts",
-     "Kris Knife",
+     "Kopis",
      "Lace Hood",
      "Laced Boots",
      "Laced Sandals",
@@ -6500,10 +7578,10 @@
      "Medium Mana Flask",
      "Mercenary Greathelm",
      "Mercenary Targe",
-     "Messer",
      "Militant Bow",
      "Mnemonic Ring",
      "Molten Hammer",
+     "Montante",
      "Monument Greataxe",
      "Moon Dagger",
      "Morning Star",
@@ -6519,7 +7597,6 @@
      "Oak Mask",
      "Obliterator Bow",
      "Obsidian Dagger",
-     "Obsidian Greatsword",
      "Occultist Mantle",
      "Oiled Jacket",
      "Omen Crest Shield",
@@ -6560,6 +7637,7 @@
      "Penumbra Ring",
      "Perching Staff",
      "Permafrost Staff",
+     "Phantom Kris",
      "Piercing Crossbow",
      "Pilgrim Vestments",
      "Plate Belt",
@@ -6568,8 +7646,8 @@
      "Plated Greaves",
      "Plated Mace",
      "Plated Mitts",
-     "Plated Raiment",
      "Plated Vestments",
+     "Plumed Cap",
      "Plumed Focus",
      "Pointed Maul",
      "Polished Bracers",
@@ -6613,7 +7691,8 @@
      "Ring Mail",
      "Ringed Buckler",
      "Ringmail Gauntlets",
-     "Rippled Greatsword",
+     "Rippled Longsword",
+     "Ritual Sword",
      "Ritual Tablet",
      "River Raiment",
      "Riveted Mitts",
@@ -6660,6 +7739,7 @@
      "Sacrificial Regalia",
      "Saintly Crown",
      "Sanctified Staff",
+     "Sanctuary Sword",
      "Sandsworn Cuirass",
      "Sandsworn Sandals",
      "Sandsworn Tiara",
@@ -6667,8 +7747,10 @@
      "Sapphire Charm",
      "Sapphire Ring",
      "Savage Greataxe",
+     "Saw Blade",
      "Scale Mail",
      "Scalper's Jacket",
+     "Scholar's Raiment",
      "Scimitar",
      "Scoundrel Armour",
      "Scoundrel Jacket",
@@ -6707,6 +7789,7 @@
      "Skinning Knife",
      "Skulking Mask",
      "Skycrown Tiara",
+     "Slaughter Blade",
      "Sleek Boots",
      "Sleek Jacket",
      "Slender Flail",
@@ -6751,7 +7834,6 @@
      "Steelhead Spear",
      "Steelmail Gauntlets",
      "Steelpoint Shoes",
-     "Steeltoe Boots",
      "Stellar Amulet",
      "Stitched Gloves",
      "Stocky Mitts",
@@ -6759,7 +7841,6 @@
      "Stone Charm",
      "Stone Cuirass",
      "Stone Flail",
-     "Stone Greatsword",
      "Stone Greaves",
      "Stone Targe",
      "Stone Tower Shield",
@@ -6780,7 +7861,6 @@
      "Swift Bracers",
      "Swift Spear",
      "Swiftstalker Coat",
-     "Sword Spear",
      "Tapestry Relic",
      "Tasalian Focus",
      "Tasalian Greaves",
@@ -6826,6 +7906,7 @@
      "Trimmed Greaves",
      "Twig Circlet",
      "Twig Focus",
+     "Twilight Longsword",
      "Twin Bow",
      "Twin Crossbow",
      "Twin Flail",
@@ -6835,7 +7916,6 @@
      "Two-Stone Ring",
      "Ultimate Life Flask",
      "Ultimate Mana Flask",
-     "Ultra Greatsword",
      "Unset Ring",
      "Urn Relic",
      "Utility Belt",
@@ -6849,7 +7929,7 @@
      "Vaal Tower Shield",
      "Vaal Wraps",
      "Vagabond Armour",
-     "Vampiric Blade",
+     "Vampiric Longsword",
      "Varnished Crossbow",
      "Vase Relic",
      "Veiled Mask",
@@ -6925,7 +8005,6 @@
      "Wrapped Sandals",
      "Wrath Sceptre",
      "Wreath Focus",
-     "Wyrm Quarterstaff",
      "Wyrmscale Coat",
      "Zealot Bow",
      "Zealot Crown",
@@ -6941,6 +8020,7 @@
      "Acrid Wand",
      "Adherent Bow",
      "Adherent Cuffs",
+     "Adorned Coat",
      "Adorned Wraps",
      "Aged Cuffs",
      "Akoyan Club",
@@ -6965,11 +8045,10 @@
      "Antler Focus",
      "Anvil Maul",
      "Apostle Leggings",
-     "Arcane Dirk",
-     "Arced Longsword",
+     "Arcane Raiment",
+     "Arced Blade",
      "Arched Greataxe",
-     "Armoured Cap",
-     "Armoured Vest",
+     "Arming Longsword",
      "Array Buckler",
      "Arrayed Focus",
      "Artillery Bow",
@@ -6994,6 +8073,7 @@
      "Barbed Spear",
      "Baroque Gloves",
      "Baroque Targe",
+     "Bastard Sword",
      "Bastion Sabatons",
      "Battle Axe",
      "Battle Pick",
@@ -7002,8 +8082,8 @@
      "Bearskin Mantle",
      "Biostatic Ring",
      "Blacksmith Maul",
+     "Bladed Spear",
      "Bleak Crossbow",
-     "Blessed Claymore",
      "Blunt Quiver",
      "Boarding Hatchet",
      "Bolstered Mitts",
@@ -7023,7 +8103,6 @@
      "Brigand Mace",
      "Brigand Mask",
      "Brimmed Helm",
-     "Broad Greatsword",
      "Broad Spear",
      "Broadhead Quiver",
      "Broadsword",
@@ -7046,11 +8125,14 @@
      "Chain Vestments",
      "Champion Cuirass",
      "Champion Helm",
+     "Charged Dirk",
      "Charmed Shoes",
+     "Chieftain Sword",
      "Chiming Staff",
      "Chiseled Targe",
      "Cinched Boots",
      "Cinquedea",
+     "Claymore",
      "Cleric Vestments",
      "Cloaked Mail",
      "Closed Helm",
@@ -7088,7 +8170,6 @@
      "Cultist Focus",
      "Cutlass",
      "Daggerfoot Shoes",
-     "Dark Blade",
      "Dastard Armour",
      "Death Mail",
      "Death Mantle",
@@ -7256,7 +8337,6 @@
      "Iron Crown",
      "Iron Cuirass",
      "Iron Flail",
-     "Iron Greatsword",
      "Iron Greaves",
      "Iron Ring",
      "Ironhead Spear",
@@ -7275,12 +8355,11 @@
      "Jungle Tiara",
      "Kalguuran Cuffs",
      "Kamasan Tiara",
-     "Keen Greatsword",
      "Keth Raiment",
      "Kinetic Ring",
      "Knight Armour",
      "Knightly Mitts",
-     "Kris Knife",
+     "Kopis",
      "Lace Hood",
      "Laced Boots",
      "Laced Sandals",
@@ -7319,10 +8398,10 @@
      "Massive Mitts",
      "Massive Spear",
      "Mercenary Targe",
-     "Messer",
      "Militant Bow",
      "Mnemonic Ring",
      "Molten Hammer",
+     "Montante",
      "Moon Dagger",
      "Morning Star",
      "Moulded Mitts",
@@ -7370,14 +8449,15 @@
      "Penumbra Ring",
      "Perching Staff",
      "Permafrost Staff",
+     "Phantom Kris",
      "Plate Belt",
      "Plate Gauntlets",
      "Plated Buckler",
      "Plated Greaves",
      "Plated Mace",
      "Plated Mitts",
-     "Plated Raiment",
      "Plated Vestments",
+     "Plumed Cap",
      "Plumed Focus",
      "Pointed Maul",
      "Polished Bracers",
@@ -7414,6 +8494,7 @@
      "Ring Flail",
      "Ring Mail",
      "Ringed Buckler",
+     "Ritual Sword",
      "Ritual Tablet",
      "River Raiment",
      "Riveted Mitts",
@@ -7441,11 +8522,13 @@
      "Sacrificial Axe",
      "Saintly Crown",
      "Sanctified Staff",
+     "Sanctuary Sword",
      "Sandsworn Tiara",
      "Sapphire",
      "Sapphire Charm",
      "Sapphire Ring",
      "Savage Greataxe",
+     "Saw Blade",
      "Scale Mail",
      "Scalper's Jacket",
      "Scimitar",
@@ -7478,6 +8561,7 @@
      "Skinning Knife",
      "Skulking Mask",
      "Skycrown Tiara",
+     "Slaughter Blade",
      "Sleek Boots",
      "Sleek Jacket",
      "Slender Flail",
@@ -7514,7 +8598,6 @@
      "Steel Plate",
      "Steelhead Spear",
      "Steelpoint Shoes",
-     "Steeltoe Boots",
      "Stellar Amulet",
      "Stitched Gloves",
      "Stocky Mitts",
@@ -7522,7 +8605,6 @@
      "Stone Charm",
      "Stone Cuirass",
      "Stone Flail",
-     "Stone Greatsword",
      "Stone Greaves",
      "Stone Targe",
      "Stout Crossbow",
@@ -7539,7 +8621,6 @@
      "Swathed Cap",
      "Swift Bracers",
      "Swift Spear",
-     "Sword Spear",
      "Tapestry Relic",
      "Tasalian Focus",
      "Tasalian Greaves",
@@ -7584,7 +8665,6 @@
      "Twisted Wand",
      "Two-Point Quiver",
      "Two-Stone Ring",
-     "Ultra Greatsword",
      "Unset Ring",
      "Urn Relic",
      "Utility Belt",
@@ -7596,7 +8676,6 @@
      "Vaal Mitts",
      "Vaal Wraps",
      "Vagabond Armour",
-     "Vampiric Blade",
      "Vase Relic",
      "Veiled Mask",
      "Velour Shoes",
@@ -7658,6 +8737,7 @@
      "Acrid Wand",
      "Adherent Bow",
      "Adherent Cuffs",
+     "Adorned Coat",
      "Adorned Wraps",
      "Aged Cuffs",
      "Akoyan Club",
@@ -7678,9 +8758,8 @@
      "Antidote Charm",
      "Antler Focus",
      "Anvil Maul",
-     "Arcane Dirk",
-     "Armoured Cap",
-     "Armoured Vest",
+     "Arcane Raiment",
+     "Arced Blade",
      "Array Buckler",
      "Arrayed Focus",
      "Artillery Bow",
@@ -7702,11 +8781,13 @@
      "Barbed Spear",
      "Baroque Gloves",
      "Baroque Targe",
+     "Bastard Sword",
      "Battle Axe",
      "Battle Pick",
      "Beaded Circlet",
      "Bearded Axe",
      "Biostatic Ring",
+     "Bladed Spear",
      "Bleak Crossbow",
      "Blunt Quiver",
      "Bone Raiment",
@@ -7738,11 +8819,13 @@
      "Chain Mail",
      "Chain Tiara",
      "Champion Helm",
+     "Charged Dirk",
      "Charmed Shoes",
      "Chiming Staff",
      "Chiseled Targe",
      "Cinched Boots",
      "Cinquedea",
+     "Claymore",
      "Cloaked Mail",
      "Closed Helm",
      "Coffer Relic",
@@ -7771,7 +8854,6 @@
      "Cultist Crown",
      "Cultist Focus",
      "Cutlass",
-     "Dark Blade",
      "Dastard Armour",
      "Death Mail",
      "Death Mantle",
@@ -7915,7 +8997,7 @@
      "Kinetic Ring",
      "Knight Armour",
      "Knightly Mitts",
-     "Kris Knife",
+     "Kopis",
      "Lace Hood",
      "Laced Boots",
      "Laced Sandals",
@@ -7947,10 +9029,10 @@
      "Martyr Crown",
      "Massive Mitts",
      "Massive Spear",
-     "Messer",
      "Militant Bow",
      "Mnemonic Ring",
      "Molten Hammer",
+     "Montante",
      "Moon Dagger",
      "Morning Star",
      "Moulded Mitts",
@@ -7979,12 +9061,13 @@
      "Pelt Mantle",
      "Penumbra Ring",
      "Perching Staff",
+     "Phantom Kris",
      "Plate Belt",
      "Plated Buckler",
      "Plated Greaves",
      "Plated Mace",
      "Plated Mitts",
-     "Plated Raiment",
+     "Plumed Cap",
      "Plumed Focus",
      "Pointed Maul",
      "Polished Targe",
@@ -8011,6 +9094,7 @@
      "Ring Flail",
      "Ring Mail",
      "Ringed Buckler",
+     "Ritual Sword",
      "Ritual Tablet",
      "River Raiment",
      "Riveted Mitts",
@@ -8035,6 +9119,7 @@
      "Sapphire",
      "Sapphire Charm",
      "Sapphire Ring",
+     "Saw Blade",
      "Scale Mail",
      "Scimitar",
      "Scout's Vest",
@@ -8084,7 +9169,6 @@
      "Stalking Belt",
      "Stalking Spear",
      "Steel Plate",
-     "Steeltoe Boots",
      "Stellar Amulet",
      "Stocky Mitts",
      "Stoic Sceptre",
@@ -8105,7 +9189,6 @@
      "Swathed Cap",
      "Swift Bracers",
      "Swift Spear",
-     "Sword Spear",
      "Tapestry Relic",
      "Tasalian Focus",
      "Tattered Robe",
@@ -8149,7 +9232,6 @@
      "Vaal Greaves",
      "Vaal Mitts",
      "Vaal Wraps",
-     "Vampiric Blade",
      "Vase Relic",
      "Veiled Mask",
      "Velour Shoes",
@@ -8201,8 +9283,10 @@
      "Adherent Cuffs",
      "Adherent Leggings",
      "Adherent's Raiment",
+     "Adorned Coat",
      "Adorned Wraps",
      "Aegis Quarterstaff",
+     "Aeonic Quarterstaff",
      "Aged Cuffs",
      "Aged Tower Shield",
      "Akoyan Club",
@@ -8220,7 +9304,6 @@
      "Anchorite Garb",
      "Ancient Buckler",
      "Ancient Cuffs",
-     "Ancient Greatblade",
      "Ancient Leggings",
      "Ancient Mail",
      "Ancient Mitts",
@@ -8229,12 +9312,11 @@
      "Antler Focus",
      "Anvil Maul",
      "Apostle Leggings",
-     "Arcane Dirk",
-     "Arced Longsword",
+     "Arcane Raiment",
+     "Arced Blade",
      "Arched Greataxe",
      "Arcing Quarterstaff",
-     "Armoured Cap",
-     "Armoured Vest",
+     "Arming Longsword",
      "Array Buckler",
      "Arrayed Focus",
      "Artillery Bow",
@@ -8260,6 +9342,7 @@
      "Baroque Gloves",
      "Baroque Targe",
      "Barrier Quarterstaff",
+     "Bastard Sword",
      "Bastion Sabatons",
      "Battle Axe",
      "Battle Pick",
@@ -8272,10 +9355,10 @@
      "Blacksteel Gauntlets",
      "Blacksteel Sabatons",
      "Bladed Quarterstaff",
+     "Bladed Spear",
      "Bladeguard Buckler",
      "Blazon Crest Shield",
      "Bleak Crossbow",
-     "Blessed Claymore",
      "Bloodletting Dagger",
      "Bloodstone Amulet",
      "Blunt Quiver",
@@ -8299,7 +9382,6 @@
      "Brigand Mace",
      "Brigand Mask",
      "Brimmed Helm",
-     "Broad Greatsword",
      "Broad Spear",
      "Broadhead Quiver",
      "Broadsword",
@@ -8328,14 +9410,17 @@
      "Champion Cuirass",
      "Champion Helm",
      "Changeling Talisman",
+     "Charged Dirk",
      "Charmed Shoes",
      "Charred Shortsword",
      "Chieftain Cuirass",
+     "Chieftain Sword",
      "Chiming Staff",
      "Chiseled Targe",
      "Cinched Boots",
      "Cinderbark Talisman",
      "Cinquedea",
+     "Claymore",
      "Cleric Vestments",
      "Cloaked Mail",
      "Closed Helm",
@@ -8386,7 +9471,6 @@
      "Cursespeaker's Robe",
      "Cutlass",
      "Daggerfoot Shoes",
-     "Dark Blade",
      "Dastard Armour",
      "Death Mail",
      "Death Mantle",
@@ -8479,12 +9563,12 @@
      "Fine Bracers",
      "Fire Quiver",
      "Firm Bracers",
-     "Flanged Greatblade",
      "Flanged Mace",
      "Flared Boots",
      "Flared Mace",
      "Flax Sandals",
      "Flexed Crossbow",
+     "Flourished Longsword",
      "Flowing Raiment",
      "Flying Spear",
      "Forest Crown",
@@ -8597,7 +9681,6 @@
      "Iron Crown",
      "Iron Cuirass",
      "Iron Flail",
-     "Iron Greatsword",
      "Iron Greaves",
      "Iron Ring",
      "Ironclad Vestments",
@@ -8623,12 +9706,11 @@
      "Kalguuran Cuffs",
      "Kalguuran Forgehammer",
      "Kamasan Tiara",
-     "Keen Greatsword",
      "Keth Raiment",
      "Kinetic Ring",
      "Knight Armour",
      "Knightly Mitts",
-     "Kris Knife",
+     "Kopis",
      "Lace Hood",
      "Laced Boots",
      "Laced Sandals",
@@ -8683,10 +9765,10 @@
      "Medium Mana Flask",
      "Mercenary Greathelm",
      "Mercenary Targe",
-     "Messer",
      "Militant Bow",
      "Mnemonic Ring",
      "Molten Hammer",
+     "Montante",
      "Monument Greataxe",
      "Moon Dagger",
      "Morning Star",
@@ -8702,7 +9784,6 @@
      "Oak Mask",
      "Obliterator Bow",
      "Obsidian Dagger",
-     "Obsidian Greatsword",
      "Occultist Mantle",
      "Oiled Jacket",
      "Omen Crest Shield",
@@ -8743,6 +9824,7 @@
      "Penumbra Ring",
      "Perching Staff",
      "Permafrost Staff",
+     "Phantom Kris",
      "Piercing Crossbow",
      "Pilgrim Vestments",
      "Plate Belt",
@@ -8751,8 +9833,8 @@
      "Plated Greaves",
      "Plated Mace",
      "Plated Mitts",
-     "Plated Raiment",
      "Plated Vestments",
+     "Plumed Cap",
      "Plumed Focus",
      "Pointed Maul",
      "Polished Bracers",
@@ -8797,7 +9879,8 @@
      "Ring Mail",
      "Ringed Buckler",
      "Ringmail Gauntlets",
-     "Rippled Greatsword",
+     "Rippled Longsword",
+     "Ritual Sword",
      "Ritual Tablet",
      "River Raiment",
      "Riveted Mitts",
@@ -8864,6 +9947,7 @@
      "Sacrificial Regalia",
      "Saintly Crown",
      "Sanctified Staff",
+     "Sanctuary Sword",
      "Sandsworn Cuirass",
      "Sandsworn Sandals",
      "Sandsworn Tiara",
@@ -8871,8 +9955,10 @@
      "Sapphire Charm",
      "Sapphire Ring",
      "Savage Greataxe",
+     "Saw Blade",
      "Scale Mail",
      "Scalper's Jacket",
+     "Scholar's Raiment",
      "Scimitar",
      "Scoundrel Armour",
      "Scoundrel Jacket",
@@ -8913,6 +9999,7 @@
      "Skinning Knife",
      "Skulking Mask",
      "Skycrown Tiara",
+     "Slaughter Blade",
      "Sleek Boots",
      "Sleek Jacket",
      "Slender Flail",
@@ -8958,7 +10045,6 @@
      "Steelhead Spear",
      "Steelmail Gauntlets",
      "Steelpoint Shoes",
-     "Steeltoe Boots",
      "Stellar Amulet",
      "Stitched Gloves",
      "Stocky Mitts",
@@ -8966,7 +10052,6 @@
      "Stone Charm",
      "Stone Cuirass",
      "Stone Flail",
-     "Stone Greatsword",
      "Stone Greaves",
      "Stone Targe",
      "Stone Tower Shield",
@@ -8988,7 +10073,6 @@
      "Swift Bracers",
      "Swift Spear",
      "Swiftstalker Coat",
-     "Sword Spear",
      "Tapestry Relic",
      "Tasalian Focus",
      "Tasalian Greaves",
@@ -9034,6 +10118,7 @@
      "Trimmed Greaves",
      "Twig Circlet",
      "Twig Focus",
+     "Twilight Longsword",
      "Twin Bow",
      "Twin Crossbow",
      "Twin Flail",
@@ -9043,7 +10128,6 @@
      "Two-Stone Ring",
      "Ultimate Life Flask",
      "Ultimate Mana Flask",
-     "Ultra Greatsword",
      "Unset Ring",
      "Urn Relic",
      "Utility Belt",
@@ -9057,7 +10141,7 @@
      "Vaal Tower Shield",
      "Vaal Wraps",
      "Vagabond Armour",
-     "Vampiric Blade",
+     "Vampiric Longsword",
      "Varnished Crossbow",
      "Vase Relic",
      "Veiled Mask",
@@ -9133,7 +10217,6 @@
      "Wrapped Sandals",
      "Wrath Sceptre",
      "Wreath Focus",
-     "Wyrm Quarterstaff",
      "Wyrmscale Coat",
      "Zealot Bow",
      "Zealot Crown",
@@ -9149,6 +10232,7 @@
      "Acrid Wand",
      "Adherent Bow",
      "Adherent Cuffs",
+     "Adorned Coat",
      "Adorned Wraps",
      "Aged Cuffs",
      "Akoyan Club",
@@ -9171,11 +10255,9 @@
      "Antidote Charm",
      "Antler Focus",
      "Anvil Maul",
-     "Arcane Dirk",
-     "Arced Longsword",
+     "Arcane Raiment",
+     "Arced Blade",
      "Arched Greataxe",
-     "Armoured Cap",
-     "Armoured Vest",
      "Array Buckler",
      "Arrayed Focus",
      "Artillery Bow",
@@ -9199,6 +10281,7 @@
      "Barbed Spear",
      "Baroque Gloves",
      "Baroque Targe",
+     "Bastard Sword",
      "Battle Axe",
      "Battle Pick",
      "Beaded Circlet",
@@ -9206,6 +10289,7 @@
      "Bearskin Mantle",
      "Biostatic Ring",
      "Blacksmith Maul",
+     "Bladed Spear",
      "Bleak Crossbow",
      "Blunt Quiver",
      "Bolstered Mitts",
@@ -9243,11 +10327,14 @@
      "Chain Tiara",
      "Chain Vestments",
      "Champion Helm",
+     "Charged Dirk",
      "Charmed Shoes",
+     "Chieftain Sword",
      "Chiming Staff",
      "Chiseled Targe",
      "Cinched Boots",
      "Cinquedea",
+     "Claymore",
      "Cloaked Mail",
      "Closed Helm",
      "Coffer Relic",
@@ -9279,7 +10366,6 @@
      "Cultist Crown",
      "Cultist Focus",
      "Cutlass",
-     "Dark Blade",
      "Dastard Armour",
      "Death Mail",
      "Death Mantle",
@@ -9425,7 +10511,6 @@
      "Iron Crown",
      "Iron Cuirass",
      "Iron Flail",
-     "Iron Greatsword",
      "Iron Greaves",
      "Iron Ring",
      "Ironhead Spear",
@@ -9441,12 +10526,11 @@
      "Jungle Tiara",
      "Kalguuran Cuffs",
      "Kamasan Tiara",
-     "Keen Greatsword",
      "Keth Raiment",
      "Kinetic Ring",
      "Knight Armour",
      "Knightly Mitts",
-     "Kris Knife",
+     "Kopis",
      "Lace Hood",
      "Laced Boots",
      "Laced Sandals",
@@ -9481,10 +10565,10 @@
      "Massive Mitts",
      "Massive Spear",
      "Mercenary Targe",
-     "Messer",
      "Militant Bow",
      "Mnemonic Ring",
      "Molten Hammer",
+     "Montante",
      "Moon Dagger",
      "Morning Star",
      "Moulded Mitts",
@@ -9525,13 +10609,14 @@
      "Penumbra Amulet",
      "Penumbra Ring",
      "Perching Staff",
+     "Phantom Kris",
      "Plate Belt",
      "Plate Gauntlets",
      "Plated Buckler",
      "Plated Greaves",
      "Plated Mace",
      "Plated Mitts",
-     "Plated Raiment",
+     "Plumed Cap",
      "Plumed Focus",
      "Pointed Maul",
      "Polished Targe",
@@ -9565,6 +10650,7 @@
      "Ring Flail",
      "Ring Mail",
      "Ringed Buckler",
+     "Ritual Sword",
      "Ritual Tablet",
      "River Raiment",
      "Riveted Mitts",
@@ -9588,11 +10674,13 @@
      "Sacred Maul",
      "Sacrificial Axe",
      "Saintly Crown",
+     "Sanctuary Sword",
      "Sandsworn Tiara",
      "Sapphire",
      "Sapphire Charm",
      "Sapphire Ring",
      "Savage Greataxe",
+     "Saw Blade",
      "Scale Mail",
      "Scimitar",
      "Scout's Vest",
@@ -9621,6 +10709,7 @@
      "Skinning Knife",
      "Skulking Mask",
      "Skycrown Tiara",
+     "Slaughter Blade",
      "Sleek Boots",
      "Sleek Jacket",
      "Slender Flail",
@@ -9650,7 +10739,6 @@
      "Stalking Spear",
      "Steel Plate",
      "Steelhead Spear",
-     "Steeltoe Boots",
      "Stellar Amulet",
      "Stitched Gloves",
      "Stocky Mitts",
@@ -9673,7 +10761,6 @@
      "Swathed Cap",
      "Swift Bracers",
      "Swift Spear",
-     "Sword Spear",
      "Tapestry Relic",
      "Tasalian Focus",
      "Tattered Robe",
@@ -9724,7 +10811,6 @@
      "Vaal Mitts",
      "Vaal Wraps",
      "Vagabond Armour",
-     "Vampiric Blade",
      "Vase Relic",
      "Veiled Mask",
      "Velour Shoes",
@@ -9785,8 +10871,10 @@
      "Adherent Cuffs",
      "Adherent Leggings",
      "Adherent's Raiment",
+     "Adorned Coat",
      "Adorned Wraps",
      "Aegis Quarterstaff",
+     "Aeonic Quarterstaff",
      "Aged Cuffs",
      "Aged Tower Shield",
      "Akoyan Club",
@@ -9804,7 +10892,6 @@
      "Anchorite Garb",
      "Ancient Buckler",
      "Ancient Cuffs",
-     "Ancient Greatblade",
      "Ancient Leggings",
      "Ancient Mail",
      "Ancient Mitts",
@@ -9813,12 +10900,11 @@
      "Antler Focus",
      "Anvil Maul",
      "Apostle Leggings",
-     "Arcane Dirk",
-     "Arced Longsword",
+     "Arcane Raiment",
+     "Arced Blade",
      "Arched Greataxe",
      "Arcing Quarterstaff",
-     "Armoured Cap",
-     "Armoured Vest",
+     "Arming Longsword",
      "Array Buckler",
      "Arrayed Focus",
      "Artillery Bow",
@@ -9846,6 +10932,7 @@
      "Baroque Targe",
      "Barricade Tower Shield",
      "Barrier Quarterstaff",
+     "Bastard Sword",
      "Bastion Sabatons",
      "Battle Axe",
      "Battle Pick",
@@ -9860,10 +10947,10 @@
      "Blacksteel Sabatons",
      "Blacksteel Tower Shield",
      "Bladed Quarterstaff",
+     "Bladed Spear",
      "Bladeguard Buckler",
      "Blazon Crest Shield",
      "Bleak Crossbow",
-     "Blessed Claymore",
      "Bloodletting Dagger",
      "Bloodstone Amulet",
      "Blunt Quiver",
@@ -9887,7 +10974,6 @@
      "Brigand Mace",
      "Brigand Mask",
      "Brimmed Helm",
-     "Broad Greatsword",
      "Broad Spear",
      "Broadhead Quiver",
      "Broadsword",
@@ -9916,14 +11002,17 @@
      "Champion Cuirass",
      "Champion Helm",
      "Changeling Talisman",
+     "Charged Dirk",
      "Charmed Shoes",
      "Charred Shortsword",
      "Chieftain Cuirass",
+     "Chieftain Sword",
      "Chiming Staff",
      "Chiseled Targe",
      "Cinched Boots",
      "Cinderbark Talisman",
      "Cinquedea",
+     "Claymore",
      "Cleric Vestments",
      "Cloaked Mail",
      "Closed Helm",
@@ -9975,7 +11064,6 @@
      "Cursespeaker's Robe",
      "Cutlass",
      "Daggerfoot Shoes",
-     "Dark Blade",
      "Dastard Armour",
      "Death Mail",
      "Death Mantle",
@@ -10068,12 +11156,12 @@
      "Fine Bracers",
      "Fire Quiver",
      "Firm Bracers",
-     "Flanged Greatblade",
      "Flanged Mace",
      "Flared Boots",
      "Flared Mace",
      "Flax Sandals",
      "Flexed Crossbow",
+     "Flourished Longsword",
      "Flowing Raiment",
      "Flying Spear",
      "Forest Crown",
@@ -10190,7 +11278,6 @@
      "Iron Crown",
      "Iron Cuirass",
      "Iron Flail",
-     "Iron Greatsword",
      "Iron Greaves",
      "Iron Ring",
      "Ironclad Vestments",
@@ -10216,12 +11303,11 @@
      "Kalguuran Cuffs",
      "Kalguuran Forgehammer",
      "Kamasan Tiara",
-     "Keen Greatsword",
      "Keth Raiment",
      "Kinetic Ring",
      "Knight Armour",
      "Knightly Mitts",
-     "Kris Knife",
+     "Kopis",
      "Lace Hood",
      "Laced Boots",
      "Laced Sandals",
@@ -10276,10 +11362,10 @@
      "Medium Mana Flask",
      "Mercenary Greathelm",
      "Mercenary Targe",
-     "Messer",
      "Militant Bow",
      "Mnemonic Ring",
      "Molten Hammer",
+     "Montante",
      "Monument Greataxe",
      "Moon Dagger",
      "Morning Star",
@@ -10295,7 +11381,6 @@
      "Oak Mask",
      "Obliterator Bow",
      "Obsidian Dagger",
-     "Obsidian Greatsword",
      "Occultist Mantle",
      "Oiled Jacket",
      "Omen Crest Shield",
@@ -10336,6 +11421,7 @@
      "Penumbra Ring",
      "Perching Staff",
      "Permafrost Staff",
+     "Phantom Kris",
      "Piercing Crossbow",
      "Pilgrim Vestments",
      "Plate Belt",
@@ -10344,8 +11430,8 @@
      "Plated Greaves",
      "Plated Mace",
      "Plated Mitts",
-     "Plated Raiment",
      "Plated Vestments",
+     "Plumed Cap",
      "Plumed Focus",
      "Pointed Maul",
      "Polished Bracers",
@@ -10391,7 +11477,8 @@
      "Ring Mail",
      "Ringed Buckler",
      "Ringmail Gauntlets",
-     "Rippled Greatsword",
+     "Rippled Longsword",
+     "Ritual Sword",
      "Ritual Tablet",
      "River Raiment",
      "Riveted Mitts",
@@ -10554,6 +11641,8 @@
      "Runemastered Hewn Mask",
      "Runemastered Iron Crown",
      "Runemastered Jade Tiara",
+     "Runemastered Lace Hood",
+     "Runemastered Plumed Cap",
      "Runemastered Rope Cuffs",
      "Runemastered Runic Fork",
      "Runemastered Scale Mail",
@@ -10576,6 +11665,7 @@
      "Sacrificial Regalia",
      "Saintly Crown",
      "Sanctified Staff",
+     "Sanctuary Sword",
      "Sandsworn Cuirass",
      "Sandsworn Sandals",
      "Sandsworn Tiara",
@@ -10583,8 +11673,10 @@
      "Sapphire Charm",
      "Sapphire Ring",
      "Savage Greataxe",
+     "Saw Blade",
      "Scale Mail",
      "Scalper's Jacket",
+     "Scholar's Raiment",
      "Scimitar",
      "Scoundrel Armour",
      "Scoundrel Jacket",
@@ -10626,6 +11718,7 @@
      "Skinning Knife",
      "Skulking Mask",
      "Skycrown Tiara",
+     "Slaughter Blade",
      "Sleek Boots",
      "Sleek Jacket",
      "Slender Flail",
@@ -10673,7 +11766,6 @@
      "Steelmail Gauntlets",
      "Steelpoint Quarterstaff",
      "Steelpoint Shoes",
-     "Steeltoe Boots",
      "Stellar Amulet",
      "Stitched Gloves",
      "Stocky Mitts",
@@ -10681,7 +11773,6 @@
      "Stone Charm",
      "Stone Cuirass",
      "Stone Flail",
-     "Stone Greatsword",
      "Stone Greaves",
      "Stone Targe",
      "Stone Tower Shield",
@@ -10703,7 +11794,6 @@
      "Swift Bracers",
      "Swift Spear",
      "Swiftstalker Coat",
-     "Sword Spear",
      "Tapestry Relic",
      "Tasalian Focus",
      "Tasalian Greaves",
@@ -10751,6 +11841,7 @@
      "Trimmed Greaves",
      "Twig Circlet",
      "Twig Focus",
+     "Twilight Longsword",
      "Twin Bow",
      "Twin Crossbow",
      "Twin Flail",
@@ -10760,7 +11851,6 @@
      "Two-Stone Ring",
      "Ultimate Life Flask",
      "Ultimate Mana Flask",
-     "Ultra Greatsword",
      "Unset Ring",
      "Urn Relic",
      "Utility Belt",
@@ -10774,7 +11864,7 @@
      "Vaal Tower Shield",
      "Vaal Wraps",
      "Vagabond Armour",
-     "Vampiric Blade",
+     "Vampiric Longsword",
      "Varnished Crossbow",
      "Vase Relic",
      "Veiled Mask",
@@ -10850,7 +11940,6 @@
      "Wrapped Sandals",
      "Wrath Sceptre",
      "Wreath Focus",
-     "Wyrm Quarterstaff",
      "Wyrmscale Coat",
      "Zealot Bow",
      "Zealot Crown",
@@ -10862,16 +11951,12 @@
      "Plate Belt"
     ],
     [
-     "Messer",
-     "Ring",
-     "Ruby"
-    ],
-    [
      "Absent Amulet",
      "Abyss Tablet",
      "Abyssal Flail",
      "Acrid Wand",
      "Adherent Bow",
+     "Adorned Coat",
      "Adorned Wraps",
      "Aged Cuffs",
      "Akoyan Club",
@@ -10886,9 +11971,7 @@
      "Ancient Visor",
      "Antler Focus",
      "Anvil Maul",
-     "Arcane Dirk",
-     "Armoured Cap",
-     "Armoured Vest",
+     "Arced Blade",
      "Array Buckler",
      "Arrayed Focus",
      "Artillery Bow",
@@ -10907,9 +11990,11 @@
      "Bandit Mask",
      "Barbed Spear",
      "Baroque Targe",
+     "Bastard Sword",
      "Battle Axe",
      "Battle Pick",
      "Bearded Axe",
+     "Bladed Spear",
      "Blunt Quiver",
      "Bone Raiment",
      "Bone Wand",
@@ -10936,10 +12021,12 @@
      "Chain Mail",
      "Chain Tiara",
      "Champion Helm",
+     "Charged Dirk",
      "Charmed Shoes",
      "Chiming Staff",
      "Cinched Boots",
      "Cinquedea",
+     "Claymore",
      "Cloaked Mail",
      "Closed Helm",
      "Coffer Relic",
@@ -10962,7 +12049,6 @@
      "Cultist Crown",
      "Cultist Focus",
      "Cutlass",
-     "Dark Blade",
      "Death Mail",
      "Death Mantle",
      "Death Mask",
@@ -11080,7 +12166,7 @@
      "Keth Raiment",
      "Kinetic Ring",
      "Knight Armour",
-     "Kris Knife",
+     "Kopis",
      "Lace Hood",
      "Laced Boots",
      "Laced Sandals",
@@ -11109,10 +12195,10 @@
      "Martyr Crown",
      "Massive Mitts",
      "Massive Spear",
-     "Messer",
      "Militant Bow",
      "Mnemonic Ring",
      "Molten Hammer",
+     "Montante",
      "Moon Dagger",
      "Morning Star",
      "Moulded Mitts",
@@ -11133,9 +12219,11 @@
      "Pelt Leggings",
      "Pelt Mantle",
      "Penumbra Ring",
+     "Phantom Kris",
      "Plate Belt",
      "Plated Mace",
      "Plated Mitts",
+     "Plumed Cap",
      "Plumed Focus",
      "Pointed Maul",
      "Primed Quiver",
@@ -11154,6 +12242,7 @@
      "Ring",
      "Ring Flail",
      "Ring Mail",
+     "Ritual Sword",
      "Ritual Tablet",
      "River Raiment",
      "Riveted Mitts",
@@ -11174,6 +12263,7 @@
      "Saintly Crown",
      "Sapphire",
      "Sapphire Ring",
+     "Saw Blade",
      "Scale Mail",
      "Scimitar",
      "Scout's Vest",
@@ -11228,7 +12318,6 @@
      "Swathed Cap",
      "Swift Bracers",
      "Swift Spear",
-     "Sword Spear",
      "Tattered Robe",
      "Taut Crossbow",
      "Tearing Flail",
@@ -11303,11 +12392,8 @@
      "Ring Mail"
     ],
     [
+     "Ritual Sword",
      "Ritual Tablet"
-    ],
-    [
-     "Ring",
-     "Ruby"
     ],
     [
      "Ruby"
@@ -11316,6 +12402,7 @@
      "Shortsword"
     ],
     [
+     "Claymore",
      "Cutlass",
      "Diamond",
      "Emerald",
@@ -11323,7 +12410,8 @@
      "Felt Cap",
      "Garment",
      "Hook Axe",
-     "Messer",
+     "Kopis",
+     "Montante",
      "Oak Mask",
      "Ring",
      "Ruby",
@@ -11338,6 +12426,7 @@
      "Regalia Longsword"
     ],
     [
+     "Claymore",
      "Cutlass",
      "Diamond",
      "Emerald",
@@ -11345,7 +12434,8 @@
      "Felt Cap",
      "Garment",
      "Hook Axe",
-     "Messer",
+     "Kopis",
+     "Montante",
      "Oak Mask",
      "Ring",
      "Ring Flail",
@@ -11374,7 +12464,7 @@
      "Akoyan Club",
      "Altar Robe",
      "Anvil Maul",
-     "Arcane Dirk",
+     "Arced Blade",
      "Ashen Staff",
      "Avian Mask",
      "Avian Robe",
@@ -11397,6 +12487,7 @@
      "Chain Mail",
      "Chain Tiara",
      "Cinquedea",
+     "Claymore",
      "Closed Helm",
      "Corsair Cap",
      "Covert Hood",
@@ -11406,7 +12497,6 @@
      "Crude Bow",
      "Cultist Bow",
      "Cutlass",
-     "Dark Blade",
      "Death Mail",
      "Death Mask",
      "Desert Cap",
@@ -11457,7 +12547,7 @@
      "Jade Amulet",
      "Jade Club",
      "Jade Tiara",
-     "Kris Knife",
+     "Kopis",
      "Lace Hood",
      "Laced Boots",
      "Lazuli Ring",
@@ -11466,7 +12556,7 @@
      "Long Belt",
      "Magus Tiara",
      "Mail Belt",
-     "Messer",
+     "Montante",
      "Moon Dagger",
      "Narrow Hood",
      "Oak Buckler",
@@ -11477,6 +12567,7 @@
      "Pelt Mantle",
      "Plate Belt",
      "Plated Mace",
+     "Plumed Cap",
      "Recurve Bow",
      "Rider Bow",
      "Riding Coat",
@@ -11493,6 +12584,7 @@
      "Runner Vest",
      "Sacred Maul",
      "Sapphire",
+     "Saw Blade",
      "Scale Mail",
      "Scimitar",
      "Seal Relic",
@@ -11513,7 +12605,6 @@
      "Strife Pick",
      "Swathed Cap",
      "Swift Spear",
-     "Sword Spear",
      "Temple Maul",
      "Thane Mail",
      "Titan Mitts",
@@ -11562,10 +12653,10 @@
      "Broadsword",
      "Chain Mail",
      "Cinquedea",
+     "Claymore",
      "Crown Mace",
      "Crude Bow",
      "Cutlass",
-     "Dark Blade",
      "Death Mail",
      "Death Mask",
      "Desert Cap",
@@ -11595,15 +12686,16 @@
      "Iron Ring",
      "Jade Club",
      "Jade Tiara",
-     "Kris Knife",
+     "Kopis",
      "Lace Hood",
      "Linen Belt",
      "Long Belt",
      "Mail Belt",
-     "Messer",
+     "Montante",
      "Oak Mask",
      "Pearl Ring",
      "Plate Belt",
+     "Plumed Cap",
      "Rider Bow",
      "Ring",
      "Ring Flail",
@@ -11614,6 +12706,7 @@
      "Ruby Ring",
      "Runic Fork",
      "Sapphire",
+     "Saw Blade",
      "Scale Mail",
      "Scimitar",
      "Seal Relic",

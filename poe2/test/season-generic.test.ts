@@ -87,12 +87,14 @@ describe('planGeneric 規則細節', () => {
     expect(plan).toEqual({ adds: [], replace: [], remove: [] })
   })
 
-  it('A1 applyGenericReplace:英文換字串;新字串已存在時舊句改標 superseded', () => {
+  it('A1 applyGenericReplace:新句放在舊句前面、舊句標 superseded(2026-12-11 起不刪舊句);新字串已存在時只標舊句', () => {
     const line = (matchers: any[]) => JSON.stringify({ ref: 'Old # text', better: 1, matchers, trade: { ids: { explicit: ['explicit.stat_1'] } } })
     const text = [line([{ string: 'Old # text' }]), line([{ string: 'Old # text' }, { string: 'New # text' }])].join('\n') + '\n'
     const out = lib.applyGenericReplace(text, 'en', [{ lang: 'en', ref: 'Old # text', from: 'Old # text', to: 'New # text' }])
     const [a, b] = out.trim().split('\n').map((l: string) => JSON.parse(l))
-    expect(a.matchers).toEqual([{ string: 'New # text' }])
+    expect(a.matchers).toEqual([{ string: 'New # text' }, { string: 'Old # text', superseded: true }])
+    // 重跑不再變
+    expect(lib.applyGenericReplace(out, 'en', [{ lang: 'en', ref: 'Old # text', from: 'Old # text', to: 'New # text' }])).toBe(out)
     expect(b.matchers).toEqual([{ string: 'Old # text', superseded: true }, { string: 'New # text' }])
   })
 })

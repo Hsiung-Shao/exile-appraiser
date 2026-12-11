@@ -115,7 +115,7 @@ exports[`懸停浮窗繁中(display-zh) > 錄製回應逐行結果(快照)與覆
   [ok] explicit stat.explicit.stat_3639275092 "35% reduced Attribute Requirements" → "減少35%能力值需求"
   [ok] explicit stat.explicit.stat_1263695895 "15% increased Light Radius" → "增加15%照亮範圍"
   [ok] explicit stat.desecrated.stat_2250681686 "Grenade Skills have +1 Cooldown Use" → "擲彈技能有+1次冷卻使用次數"
-  [ok] explicit stat.crafted.stat_3035140377 "+3 to Level of all Attack Skills" → "全部攻擊技能等級+3"
+  [ok] explicit stat.crafted.stat_3035140377 "+3 to Level of all Attack Skills" → "+3全部攻擊技能等級"
   [ok] pseudo pseudo.pseudo_number_of_crafted_mods "1 Crafted Modifiers" → "1 工藝詞綴"
   [ok] pseudo pseudo.pseudo_number_of_enchant_mods "1 Enchant Modifiers" → "1 附魔詞綴"
   [ok] pseudo pseudo.pseudo_number_of_desecrated_mods "1 Desecrated Modifiers" → "1褻瀆詞綴"

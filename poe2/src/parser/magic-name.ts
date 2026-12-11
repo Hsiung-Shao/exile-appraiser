@@ -38,6 +38,11 @@ export function magicBasetype(name: string) {
           tradeItem: false,
         };
       }
+      // exile-appraiser:交易站資料以名稱查、forceCraftable 會把技能寶石名也當成底材;資料裡是寶石的名稱略過
+      // (1.0.0.1 輔助寶石「Bounty I」改名「Bounty」,詞綴名「Bounty of the Hunt」的 Bounty 緊接 of → 被當成底材)
+      if (ITEM_BY_REF("GEM", name) ?? ITEM_BY_TRANSLATED("GEM", name)) {
+        return { name, rank, found: undefined, tradeItem: true };
+      }
       const tradeResult = TRADE_ITEM_BY_REF({ name }, true);
       return {
         name,

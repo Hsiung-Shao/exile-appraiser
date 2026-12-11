@@ -197,8 +197,10 @@ describe("determineAugments", () => {
     expect(result[0].refName).toEqual("Greater Storm Rune");
   });
 
+  // 1.0.0.1:交易站拿掉了「Idols socketed in this item gain the benefits of their Bonded modifiers」的 rune id
+  // (規則 P4 跟著移除)→ 認不出是哪個神像,但不能讓整件物品解析失敗(原本 trade.ids.rune[0] 直接丟例外)
   it("works for bonded augments", () => {
-    const expectedRef = ["Fox Idol"];
+    const expectedRef: string[] = [];
 
     const result = __testExports.determineAugments(
       {
@@ -512,12 +514,9 @@ describe("applyAugmentSockets", () => {
       },
     ];
 
-    __testExports.applyAugmentSockets(item);
-    expect(item.augmentSockets.empty).toEqual(1);
-    expect(item.augmentSockets.current).toEqual(1);
+    // 1.0.0.1 起 nonBonded 那條沒有 rune id(見上一段的 works for bonded augments):不丟例外,神像認不出來
+    expect(() => __testExports.applyAugmentSockets(item)).not.toThrow();
     expect(item.augmentSockets.normal).toEqual(2);
     expect(item.augmentSockets.augments).toHaveLength(2);
-    expect(item.augmentSockets.augments[0]?.refName).toBe("Fox Idol");
-    expect(item.augmentSockets.augments[1]).toBeNull();
   });
 });

@@ -1,0 +1,80 @@
+"""PoE2 物品名稱的 GGPK 匯出(2026-12-11,1.0 開季):給 scripts/poe2-season/update.mjs 的物品規則用。
+
+    python dump_items.py <tools/ggpk2_zh> <out.json>
+
+讀兩個來源:
+- 版本庫 <ggpk2_zh>/db/ggpk2_zh.sqlite 最新兩個完整版本(與 poe1-season/dump_ggpk.py 同樣的選法):
+  baseitemtypes 每個 Metadata Id 的英文 / 繁中名、words(傳奇名)以內部名 Text 為鍵的顯示名 Text2。
+- 抽取快取 <ggpk2_zh>/cache(SOURCE.json 的 game_version 必須等於新版):新版底材的物品種類、格子大小、標籤,
+  新增列用。版面取 layout_poe2.FULL_LAYOUT(ItemClass / Width / Height / Tags 皆有逐列證據)。
+- 新版 passiveskills 的英文 → 繁中名(規則 P8「Allocates X」新天賦用;同一個英文有兩種繁中 = null,判不準)。
+"""
+import json
+import sqlite3
+import struct
+import sys
+from pathlib import Path
+
+root, out = Path(sys.argv[1]), Path(sys.argv[2])
+sys.path.insert(0, str(root))
+import layout_poe2  # noqa: E402
+import poe2_dat  # noqa: E402
+
+con = sqlite3.connect(root / "db" / "ggpk2_zh.sqlite")
+vers = con.execute("select id, game_version from version where complete = 1 order by id desc limit 2").fetchall()
+new, old = vers[0], vers[-1]
+
+
+def bases(vid):
+    return {i: {"en": en, "zh": zh} for i, en, zh in con.execute(
+        "select ident, en, zh_tw from cell where version_id = ? and tbl = 'baseitemtypes' and col = 'Name'", (vid,))}
+
+
+def words(vid):
+    rows = {}
+    for row, col, en, zh in con.execute(
+            "select row, col, en, zh_tw from cell where version_id = ? and tbl = 'words' and col in ('Text2', 'Text2<-Text')", (vid,)):
+        rows.setdefault(row, {})[col] = (en, zh)
+    res = {}
+    for r in rows.values():
+        if "Text2" in r and "Text2<-Text" in r:
+            res[r["Text2<-Text"][0]] = {"en": r["Text2"][0], "zh": r["Text2"][1]}
+    return res
+
+
+def passives(vid):
+    res = {}
+    for en, zh in con.execute(
+            "select en, zh_tw from cell where version_id = ? and tbl = 'passiveskills' and col = 'Name'", (vid,)):
+        if not en:
+            continue
+        res[en] = zh if res.get(en, zh) == zh else None
+    return res
+
+
+stamp = json.loads((root / "cache" / "SOURCE.json").read_text(encoding="utf-8"))
+if stamp.get("game_version") != new[1]:
+    sys.exit(f"cache 是 {stamp.get('game_version')},版本庫最新是 {new[1]}:先跑 snapshot.py")
+bal = root / "cache" / "data" / "balance"
+full = layout_poe2.FULL_LAYOUT["baseitemtypes"]["columns"]
+b, ic, tg = (poe2_dat.Table(bal / f"{t}.datc64") for t in ("baseitemtypes", "itemclasses", "tags"))
+assert b.row_size == layout_poe2.FULL_LAYOUT["baseitemtypes"]["row_size"], "baseitemtypes 列寬變了:先重驗 layout_poe2"
+ic_id = [ic.read_string(r, 0) for r in range(ic.rows)]
+tag_id = [tg.read_string(r, 0) for r in range(tg.rows)]
+info = {}
+for r in range(b.rows):
+    o = lambda c: b.cell_offset(r, full[c]["offset"])  # noqa: E731
+    (k,) = struct.unpack_from("<Q", b.data, o("ItemClass"))
+    (w,) = struct.unpack_from("<i", b.data, o("Width"))
+    (h,) = struct.unpack_from("<i", b.data, o("Height"))
+    cnt, off = struct.unpack_from("<QQ", b.data, o("Tags"))
+    tags = [tag_id[struct.unpack_from("<Q", b.var, off + i * 16)[0]] for i in range(cnt)]
+    info[b.read_string(r, 0)] = {"cls": ic_id[k] if k < len(ic_id) else None, "w": w, "h": h, "tags": tags}
+
+out.write_text(json.dumps({
+    "old": {"id": old[0], "gameVersion": old[1]}, "new": {"id": new[0], "gameVersion": new[1]},
+    "bases": {"old": bases(old[0]), "new": bases(new[0])},
+    "words": {"old": words(old[0]), "new": words(new[0])},
+    "info": info,
+    "passives": passives(new[0]),
+}, ensure_ascii=False), encoding="utf-8")

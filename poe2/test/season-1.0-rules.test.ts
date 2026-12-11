@@ -1,0 +1,117 @@
+import { describe, expect, it } from 'vitest'
+import { planItemNames, planNewItems, applyItemPlan, renameItemDropIds, planAllocates, planSameHashIds, stripGgpkMarkup, planGeneric, pyDumps } from '../../scripts/poe2-season/lib.mjs'
+
+/** 2026-12-11 PoE2 1.0.0.1 開季加的賽季規則(P6 / P7 / P8、同雜湊補 id、GGPK 標記、相關物品改名),合成輸入。 */
+const item = (refName: string, extra: any = {}) => ({ name: refName, refName, namespace: 'ITEM', icon: 'x', tags: [], craftable: { category: 'Boots' }, w: 2, h: 2, ...extra })
+const zh = (r: any, name: string) => ({ ...r, name })
+const ggpk = (old: Record<string, [string, string]>, now: Record<string, [string, string]>, extra: any = {}) => {
+  const m = (o: Record<string, [string, string]>) => Object.fromEntries(Object.entries(o).map(([k, [en, z]]) => [k, { en, zh: z }]))
+  return { bases: { old: m(old), new: m(now) }, words: { old: {}, new: {} }, info: {}, ...extra }
+}
+
+describe('planItemNames(規則 P6:物品名稱跟著 GGPK)', () => {
+  it('同一個 Metadata Id 改名 → 兩語改名;已是新版名字(含同英文名的第二個譯名)不動', () => {
+    const g = ggpk(
+      { A: ['Steeltoe Boots', '鐵趾長靴'], B: ['Studded Boots', '鑲釘長靴'] },
+      { A: ['Studded Boots', '鉚釘長靴'], B: ['Studded Boots', '鑲釘長靴'] })
+    const items = [item('Steeltoe Boots'), item('Studded Boots')]
+    const r = planItemNames({ items, zhItems: [zh(items[0], '鐵趾長靴'), zh(items[1], '鑲釘長靴')], ggpk: g, tradeUniques: new Set() })
+    expect([...r.edits]).toEqual([[0, { refName: 'Studded Boots', zh: '鉚釘長靴' }]])
+    // 改完重跑不再動(互換 / 同名兩譯名不會來回翻)
+    const after = [item('Studded Boots'), item('Studded Boots')]
+    expect(planItemNames({ items: after, zhItems: [zh(after[0], '鉚釘長靴'), zh(after[1], '鑲釘長靴')], ggpk: g, tradeUniques: new Set() }).edits.size).toBe(0)
+  })
+
+  it('改名後撞到既有的列 → 不換、列在 merged', () => {
+    const g = ggpk({ A: ['Fire Penetration I', '火焰穿透 I'], B: ['Elemental Penetration', '元素穿透'] },
+      { A: ['Elemental Penetration', '元素穿透'], B: ['Elemental Penetration', '元素穿透'] })
+    const items = [item('Elemental Penetration'), item('Fire Penetration I')]
+    const r = planItemNames({ items, zhItems: [zh(items[0], '元素穿透'), zh(items[1], '火焰穿透 I')], ggpk: g, tradeUniques: new Set() })
+    expect(r.edits.size).toBe(0)
+    expect(r.merged).toHaveLength(1)
+  })
+})
+
+describe('planNewItems(規則 P7:交易站有、資料沒有的底材)', () => {
+  it('英文在 GGPK 新版唯一 → 補一列,category 由同物品種類的既有列投票', () => {
+    const g = ggpk({}, { A: ['Old Boots', '舊靴'], N: ['New Boots', '新靴'] },
+      { info: { A: { cls: 'Boots', w: 2, h: 2, tags: ['t'] }, N: { cls: 'Boots', w: 2, h: 2, tags: ['t'] } } })
+    const r = planNewItems({ items: [item('Old Boots')], ggpk: g, tradeItems: [{ id: 'armour', entries: [{ type: 'Old Boots' }, { type: 'New Boots' }] }] })
+    expect(r.rows.map(x => [x.en.refName, x.zh.name, x.en.craftable])).toEqual([['New Boots', '新靴', { category: 'Boots' }]])
+    expect(r.rows[0].en.icon).toBe('%NOT_FOUND%')
+  })
+})
+
+describe('applyItemPlan / renameItemDropIds', () => {
+  it('只改 name / refName / base 三個欄位,其餘位元組(含 Python 浮點 4.0)不動;新列接在最後', () => {
+    const line = '{"name": "鐵趾長靴", "refName": "Steeltoe Boots", "namespace": "ITEM", "w": 4.0}'
+    const out = applyItemPlan(line + '\r\n', 'cmn-Hant', { edits: new Map([[0, { refName: 'Studded Boots', zh: '鉚釘長靴' }]]), rows: [{ en: { name: 'X' }, zh: { name: '新' } }] })
+    expect(out).toBe('{"name": "鉚釘長靴", "refName": "Studded Boots", "namespace": "ITEM", "w": 4.0}\r\n' + pyDumps({ name: '新' }) + '\r\n')
+  })
+
+  it('相關物品的 id 跟著改名(含傳奇的「名稱 // 底材」),只換完全相同的字串', () => {
+    const text = '[\r\n  "UNIQUE::Kingsguard // Full Plate",\r\n  "ITEM::Kingsguard Fragment",\r\n  "GEM::A"\r\n]'
+    const r = renameItemDropIds(text, [
+      [{ namespace: 'UNIQUE', refName: 'Kingsguard', unique: { base: 'Full Plate' } }, { namespace: 'UNIQUE', refName: 'The Biting Gale', unique: { base: 'Full Plate' } }],
+      [{ namespace: 'GEM', refName: 'A' }, { namespace: 'GEM', refName: 'A' }],
+    ])
+    expect(r.text).toBe(text.replace('Kingsguard // Full Plate', 'The Biting Gale // Full Plate'))
+    expect(r.renamed).toHaveLength(1)
+  })
+})
+
+describe('planAllocates(規則 P8:「Allocates X」新天賦選項)', () => {
+  const stats = [{ ref: 'Allocates #', matchers: [{ string: 'Allocates Void', value: 3492 }], trade: { ids: { explicit: ['explicit.stat_2954116742'], enchant: ['enchant.stat_2954116742'] } } }]
+  it('交易站有、資料沒有的圖 id → 兩語各一個帶 value 的 matcher;同一天賦的別種類型只加一次;GGPK 同名兩種繁中 = 判不準', () => {
+    const r = planAllocates({
+      enStats: stats,
+      tradeStats: [
+        { id: 'explicit.stat_2954116742|3492', text: 'Allocates Void' },
+        { id: 'explicit.stat_2954116742|56366', text: 'Allocates Perandus Heirloom' },
+        { id: 'enchant.stat_2954116742|56366', text: 'Allocates Perandus Heirloom' },
+        { id: 'explicit.stat_2954116742|1', text: 'Allocates Twin' },
+      ],
+      passives: { 'Perandus Heirloom': '普蘭德斯傳家寶', Twin: null },
+    })
+    expect(r.adds).toEqual([
+      { lang: 'en', ref: 'Allocates #', matcher: { string: 'Allocates Perandus Heirloom', value: 56366 } },
+      { lang: 'cmn-Hant', ref: 'Allocates #', matcher: { string: '配置普蘭德斯傳家寶', value: 56366 } },
+    ])
+    expect(r.rejects).toHaveLength(1)
+  })
+})
+
+describe('planSameHashIds(同雜湊的另一種類型 id)', () => {
+  it('文字相同、雜湊只屬於一條詞綴、沒被用過 → 掛上;選項型、文字不同不收', () => {
+    const enStats = [
+      { ref: 'Flasks gain # charges per Second', matchers: [{ string: 'Flasks gain # charges per Second' }], trade: { ids: { explicit: ['explicit.stat_7'] } } },
+      { ref: 'Other', matchers: [{ string: 'Other' }], trade: { ids: { explicit: ['explicit.stat_8'] } } },
+    ]
+    expect(planSameHashIds({ enStats, tradeStats: [
+      { id: 'fractured.stat_7', text: 'Flasks gain # charges per Second' },
+      { id: 'rune.stat_8', text: 'Something else' },
+      { id: 'enchant.stat_8|1', text: 'Other' },
+      { id: 'explicit.stat_7', text: 'Flasks gain # charges per Second' },
+    ] })).toEqual({ 'Flasks gain # charges per Second': { fractured: ['fractured.stat_7'] } })
+  })
+})
+
+describe('GGPK 文字標記(1.0.0.1 起句子帶 [關鍵字])', () => {
+  it('stripGgpkMarkup:[A|顯示] → 顯示、[A] → A、字面 \\n → 換行', () => {
+    expect(stripGgpkMarkup('[Projectile|投射物][Attack|攻擊]會額外[Chain|連鎖]一次')).toBe('投射物攻擊會額外連鎖一次')
+    expect(stripGgpkMarkup('You cannot [Sprint]')).toBe('You cannot Sprint')
+    expect(stripGgpkMarkup('a that\\nstay')).toBe('a that\nstay')
+  })
+
+  it('planGeneric:只差標記的句子不算改字', () => {
+    const enStats = [{ ref: 'You cannot Sprint', matchers: [{ string: 'You cannot Sprint' }], trade: { ids: { explicit: ['explicit.stat_1'] } } }]
+    const zhStats = [{ ref: 'You cannot Sprint', matchers: [{ string: '你無法衝刺' }], trade: { ids: { explicit: ['explicit.stat_1'] } } }]
+    const plan = planGeneric({
+      enStats, zhStats,
+      ggpkOld: [{ key: 'k', en: 'You cannot Sprint', zh: '你無法衝刺' }],
+      ggpkNew: [{ key: 'k', en: 'You cannot [Sprint]', zh: '你無法[Sprint|衝刺]' }],
+      tradeStats: [{ id: 'explicit.stat_1' }],
+    })
+    expect(plan).toEqual({ adds: [], replace: [], remove: [] })
+  })
+})

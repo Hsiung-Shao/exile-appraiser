@@ -117,7 +117,7 @@
       "UNIQUE::Megalomaniac // Diamond",
       "UNIQUE::Strugglescream // Stellar Amulet",
       "UNIQUE::Melting Maelstrom // Ultimate Mana Flask",
-      "UNIQUE::Collapsing Horizon // Wyrm Quarterstaff",
+      "UNIQUE::Collapsing Horizon // Aeonic Quarterstaff",
       "UNIQUE::Perfidy // Knight Armour",
       "UNIQUE::Assailum // Closed Helm"
     ]
@@ -215,7 +215,7 @@
       "UNIQUE::Megalomaniac // Diamond",
       "UNIQUE::Strugglescream // Stellar Amulet",
       "UNIQUE::Melting Maelstrom // Ultimate Mana Flask",
-      "UNIQUE::Collapsing Horizon // Wyrm Quarterstaff",
+      "UNIQUE::Collapsing Horizon // Aeonic Quarterstaff",
       "UNIQUE::Perfidy // Knight Armour",
       "UNIQUE::Assailum // Closed Helm"
     ]
@@ -609,7 +609,7 @@
   {
     "query": [
       "ITEM::Legacy of Kingsguard",
-      "UNIQUE::Kingsguard // Full Plate"
+      "UNIQUE::The Biting Gale // Full Plate"
     ],
     "items": [
       "ITEM::Aldur's Legacy"
@@ -662,8 +662,8 @@
   },
   {
     "query": [
-      "ITEM::Legacy of Horns of Bynden",
-      "UNIQUE::Horns of Bynden // Rusted Greathelm"
+      "ITEM::Legacy of Horns of Brynden",
+      "UNIQUE::Horns of Brynden // Rusted Greathelm"
     ],
     "items": [
       "ITEM::Aldur's Legacy"
@@ -1110,7 +1110,7 @@
   },
   {
     "query": [
-      "ITEM::Legacy of A Worthy Foe"
+      "ITEM::Legacy of Eyes of the Runefather"
     ],
     "items": [
       "ITEM::Aldur's Legacy"

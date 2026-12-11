@@ -423,7 +423,7 @@ UncutSupportGem.sectionCount = 3;
 
 // #region MetaSkillGem
 export const MetaSkillGem = new TestItem(`Rarity: Gem
-Mirage Archer
+Projected Mirage
 --------
 Buff, Persistent, Trigger, Duration, Meta
 Level: 14
@@ -452,8 +452,8 @@ Place one or more Skill Gems into this Meta Gem's sockets in the Skills Panel. T
 MetaSkillGem.category = ItemCategory.Gem;
 MetaSkillGem.gemLevel = 14;
 MetaSkillGem.info = {
-  name: "Mirage Archer",
-  refName: "Mirage Archer",
+  name: "Projected Mirage",
+  refName: "Projected Mirage",
   namespace: "GEM",
   icon: "test",
   tags: [],

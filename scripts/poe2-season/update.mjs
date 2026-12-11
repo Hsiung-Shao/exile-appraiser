@@ -14,7 +14,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { applyAppI18nFixes, applyGenericReplace, applyStatPlan, applyTradeIdPlan, dropStaleUniqueSpellings, planExtraZh, planGeneric, planLeadingNumber, planTradeIds, staleUniqueKeys } from './lib.mjs'
+import { applyAppI18nFixes, applyGenericReplace, applyItemPlan, applyStatPlan, applyTradeIdPlan, dropStaleUniqueSpellings, planExtraZh, renameItemDropIds, planGeneric, planItemNames, planLeadingNumber, planNewItems, planTradeIds, planAllocates, staleUniqueKeys } from './lib.mjs'
 import { setGameVersion } from '../season/lib.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
@@ -32,6 +32,7 @@ const adds = [...leading.adds, ...extra.adds]
 
 // 通用規則(--from,與 PoE1 共用的設計):2026-12-06 補回 —— 合併 fac5bbf 時這段被丟掉,`generic` / `ggpk` 沒定義,--write 會 ReferenceError
 let ggpk = null
+/** @type {any} */ let itemsGgpk = null
 let generic = { adds: [], replace: [], remove: [] }
 if (flag('--from')) {
   const db = path.join(path.resolve(String(flag('--from'))), 'tools/ggpk2_zh/db/ggpk2_zh.sqlite')
@@ -42,6 +43,11 @@ if (flag('--from')) {
   const tradeStats = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/poe2/trade/intl/stats.json'), 'utf8')).result.flatMap((/** @type {any} */ g) => g.entries)
   if (ggpk.old.id !== ggpk.new.id) generic = planGeneric({ enStats: rows(text.en), zhStats, ggpkOld: ggpk.stats.old, ggpkNew: ggpk.stats.new, tradeStats })
   adds.push(...generic.adds)
+  // 物品規則 P6 / P7(2026-12-11):dump_items.py 讀版本庫兩個版本的名字 + 新版抽取快取的種類 / 格子 / 標籤
+  const tmpItems = path.join(os.tmpdir(), `poe2-season-items-${process.pid}.json`)
+  execFileSync(flag('--python') ?? 'python', ['-X', 'utf8', path.join(ROOT, 'scripts/poe2-season/dump_items.py'), path.join(path.resolve(String(flag('--from'))), 'tools/ggpk2_zh'), tmpItems], { stdio: 'inherit' })
+  itemsGgpk = JSON.parse(fs.readFileSync(tmpItems, 'utf8'))
+  fs.rmSync(tmpItems)
 }
 
 // 規則 P3:交易站沒有的舊拼法傳奇列(交易站 items 快照 data/poe2/trade/intl/items.json)
@@ -50,9 +56,22 @@ const tradeItems = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/poe2/trade/i
 const tradeUniques = new Set(tradeItems.flatMap((/** @type {any} */ g) => g.entries).filter((/** @type {any} */ e) => e.flags?.unique).map((/** @type {any} */ e) => `${e.name}|${e.type}`))
 const stale = staleUniqueKeys(fs.readFileSync(itemsFile('cmn-Hant'), 'utf8'), tradeUniques)
 
+// 規則 P6 / P7:物品名稱跟著 GGPK、交易站有而資料沒有的物品補列(要 --from)
+const enItems = rows(fs.readFileSync(itemsFile('en'), 'utf8'))
+const itemNames = itemsGgpk ? planItemNames({ items: enItems, zhItems: rows(fs.readFileSync(itemsFile('cmn-Hant'), 'utf8')), ggpk: itemsGgpk, tradeUniques }) : { edits: new Map(), merged: [], rejects: [] }
+const renamedItems = enItems.map((r, i) => {
+  const e = itemNames.edits.get(i)
+  return e ? { ...r, refName: e.refName ?? r.refName, ...(e.base ? { unique: { ...r.unique, base: e.base } } : {}) } : r
+})
+const newItems = itemsGgpk ? planNewItems({ items: renamedItems, ggpk: itemsGgpk, tradeItems }) : { rows: [], rejects: [] }
+const renameCount = [...itemNames.edits.values()].filter(e => e.refName).length
+
 // 規則 P4:交易站 id 跟著國際服快照(開季先跑 scripts/fetch-poe2-trade-data.mjs 更新快照)
 const intlTradeStats = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/poe2/trade/intl/stats.json'), 'utf8')).result.flatMap((/** @type {any} */ g) => g.entries)
 const ids = planTradeIds({ enStats: rows(text.en), tradeStats: intlTradeStats })
+// 規則 P8:「Allocates X」新天賦的選項(要 --from:繁中名取 GGPK passiveskills)
+const allocates = itemsGgpk ? planAllocates({ enStats: rows(text.en), tradeStats: intlTradeStats, passives: itemsGgpk.passives ?? {} }) : { adds: [], rejects: [] }
+adds.push(...allocates.adds)
 
 // 規則 P5:繁中介面字串的譯文修正(GitHub issue #96)
 const i18nFile = path.join(ROOT, 'data/poe2/cmn-Hant/app_i18n.json')
@@ -67,11 +86,21 @@ const summary = [
   ...(ggpk
     ? [`GGPK ${ggpk.old.gameVersion}(v${ggpk.old.id})→ ${ggpk.new.gameVersion}(v${ggpk.new.id})${ggpk.old.id === ggpk.new.id ? ':只有一個版本,通用規則不動' : ''}`,
         `通用規則(與 PoE1 共用):改字 +${generic.adds.length} 個 matcher、英文換句 ${generic.replace.length}、GGPK 拿掉的句子 ${generic.remove.length}(只報告,不刪)`]
+    : []),
+  ...(itemsGgpk
+    ? [`物品名稱(規則 P6):改名 ${renameCount}、繁中名 / 底材 ${itemNames.edits.size - renameCount}、撞名不換 ${itemNames.merged.length}、判不準 ${itemNames.rejects.length}`,
+        `交易站有、資料沒有的物品(規則 P7):補 ${newItems.rows.length} 列、拒收 ${newItems.rejects.length}`,
+        `配置天賦選項(規則 P8):兩語各 +${allocates.adds.length / 2} 個 matcher、判不準 ${allocates.rejects.length}`]
     : [])
 ]
 console.log(summary.join('\n'))
 if (ids.remove.length) console.log('失效 id 移除:', ids.remove.join(' '))
 if (ids.rejects.length) console.log('失效 id 判不準(移除,候選不唯一):', JSON.stringify(ids.rejects, null, 1))
+if (generic.replace.length) console.log('英文換句:', JSON.stringify(generic.replace))
+if (itemNames.merged.length) console.log('改名撞名(沒換):', itemNames.merged.join(';'))
+if (itemNames.rejects.length) console.log('物品名稱判不準:', itemNames.rejects.join(';'))
+if (allocates.rejects.length) console.log('配置天賦判不準:', allocates.rejects.join(';'))
+if (newItems.rejects.length) console.log('補物品拒收:', newItems.rejects.join(';'))
 if (i18n.rejects.length) console.log('介面字串目前值既不是舊譯文也不是新譯文(不動,請人工看):', JSON.stringify(i18n.rejects))
 
 if (!args.includes('--write')) {
@@ -80,7 +109,16 @@ if (!args.includes('--write')) {
 }
 if (generic.remove.length) console.log('GGPK 拿掉的句子(matcher 只加不刪,請人工看):', JSON.stringify(generic.remove, null, 1))
 for (const lang of LANGS) fs.writeFileSync(file(lang), applyTradeIdPlan(applyGenericReplace(applyStatPlan(text[lang], lang, { adds }), lang, generic.replace), ids))
-for (const lang of LANGS) fs.writeFileSync(itemsFile(lang), dropStaleUniqueSpellings(fs.readFileSync(itemsFile(lang), 'utf8'), tradeUniques, stale))
+for (const lang of LANGS) fs.writeFileSync(itemsFile(lang), dropStaleUniqueSpellings(applyItemPlan(fs.readFileSync(itemsFile(lang), 'utf8'), lang, { edits: itemNames.edits, rows: newItems.rows }), tradeUniques, stale))
+// 相關物品(item-drop.json)的 id 跟著改名(規則 P6;id 用英文 refName,所以只看英文資料的同一列)
+{
+  const dropFile = path.join(ROOT, 'data/poe2/item-drop.json')
+  const drop = renameItemDropIds(fs.readFileSync(dropFile, 'utf8'), enItems.map((r, i) => /** @type {[any, any]} */ ([r, renamedItems[i]])))
+  if (drop.renamed.length) {
+    fs.writeFileSync(dropFile, drop.text)
+    console.log(`相關物品 id 跟著改名 ${drop.renamed.length}:`, drop.renamed.join(';'))
+  }
+}
 if (i18n.applied.length) fs.writeFileSync(i18nFile, i18n.text)
 const node = (/** @type {string[]} */ a) => execFileSync(process.execPath, a, { cwd: ROOT, stdio: 'inherit' })
 node(['scripts/make-index-files.mjs', '--game', 'poe2'])

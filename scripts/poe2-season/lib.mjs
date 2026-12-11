@@ -109,15 +109,62 @@ export function staleUniqueKeys (fileText, trade) {
 }
 
 /**
+ * 規則 P8(2026-12-11,1.0.0.1):「Allocates X」(配置 X)天賦的選項。交易站把每個天賦列成 `<類型>.stat_H|<圖 id>`,
+ * 資料以帶 `value` = 圖 id 的 matcher 表示一個選項(`{"string": "Allocates Void", "value": 3492}` / 繁中「配置虛空」)。
+ * 交易站有、資料沒有這個 value 的選項 → 兩語各補一個 matcher;繁中名取 GGPK 新版 passiveskills(英文唯一對到一個繁中名才收)。
+ * 只處理資料裡已掛了這個 stat_H 的那一列(找不到或不只一列 = 不動)。
+ * @param {{ enStats: any[], tradeStats: Array<{ id: string, text: string }>, passives: Record<string, string | null> }} o
+ */
+export function planAllocates ({ enStats, tradeStats, passives }) {
+  /** @type {any[]} */
+  const adds = []
+  /** @type {string[]} */
+  const rejects = []
+  /** @type {Set<string>} */
+  const seen = new Set()
+  for (const e of tradeStats) {
+    const bar = e.id.indexOf('|')
+    const m = /^Allocates (.+)$/.exec(e.text)
+    if (bar < 0 || !m) continue
+    const base = e.id.slice(0, bar)
+    const value = Number(e.id.slice(bar + 1))
+    const own = enStats.filter(s => Object.values(s.trade?.ids ?? {}).flat().includes(base))
+    if (own.length !== 1 || !/^Allocates #$/.test(own[0].ref)) continue
+    const stat = own[0]
+    const key = `${stat.ref}|${value}`
+    if (seen.has(key) || stat.matchers.some((/** @type {any} */ x) => x.value === value)) continue
+    seen.add(key)
+    const zh = passives[m[1]]
+    if (!zh) { rejects.push(`${m[1]}(${value}):GGPK ${zh === null ? '同名有兩種繁中' : '找不到'}`); continue }
+    adds.push({ lang: 'en', ref: stat.ref, matcher: { string: `Allocates ${m[1]}`, value } })
+    adds.push({ lang: 'cmn-Hant', ref: stat.ref, matcher: { string: `配置${zh}`, value } })
+  }
+  return { adds, rejects }
+}
+
+/**
+ * 去掉 GGPK 文字的關鍵字標記:`[Attack|攻擊]` → `攻擊`、`[Sprint]` → `Sprint`;字面的 `\\n` 換成真的換行(資料的多行詞綴存真換行)。
+ * @param {string} t
+ */
+export function stripGgpkMarkup (t) {
+  return typeof t === 'string' ? t.replace(/\[([^\]|]*)\|([^\]]*)\]/g, '$2').replace(/\[([^\]|]*)\]/g, '$1').replace(/\\n/g, '\n') : t
+}
+
+/**
  * 通用規則 planGeneric(S13,PoE1 / PoE2 共用的設計):新舊兩版 GGPK 同一個 key 的文字變了,資料要跟著。
  * - 繁中變了(zh):新句**加**進同一條詞綴,舊句標 superseded(只加不刪,同 planExtraZh 的寫法)。
- * - 英文變了(en):英文是 GGPK 的比對鍵,舊句要**換掉** → replace(from → to)。
+ * - 英文變了(en):英文是 GGPK 的比對鍵 → replace(from → to):新句放在舊句前面,舊句留著標 superseded
+ *   (2026-12-11 1.0.0.1 起,原本是直接換掉;舊版剪貼簿樣本與中英成對測試靠舊句,留著沒有壞處)。
  * - key 只在舊版出現(GGPK 拿掉了):列在 remove。只報告、不自動刪(matcher 只加不刪是專案規則)。
  * 只處理有交易站 id 的詞綴(id 在 tradeStats 找得到):沒有 id 搜不到,改了也沒有用。新舊版相同 → 全部空。
  * @param {{ enStats: any[], zhStats: any[], ggpkOld: Array<{key:string,en:string,zh:string}>, ggpkNew: Array<{key:string,en:string,zh:string}>, tradeStats: Array<{id:string}> }} o
  * @returns {{ adds: any[], replace: any[], remove: any[] }}
  */
 export function planGeneric ({ enStats, zhStats, ggpkOld, ggpkNew, tradeStats }) {
+  // 1.0.0.1 起 GGPK 句子帶關鍵字標記「[Sprint]」「[Projectile|投射物]」,剪貼簿印的是去掉標記的字 → 比對前先去掉
+  const plain = (/** @type {{key:string,en:string,zh:string}} */ r) => ({ ...r, en: stripGgpkMarkup(r.en), zh: stripGgpkMarkup(r.zh) })
+  ggpkOld = ggpkOld.map(plain)
+  ggpkNew = ggpkNew.map(plain)
   const plan = { adds: [], replace: [], remove: [] }
   const tradeIds = new Set(tradeStats.map(t => t.id))
   const newByKey = new Map(ggpkNew.map(r => [r.key, r]))
@@ -137,7 +184,9 @@ export function planGeneric ({ enStats, zhStats, ggpkOld, ggpkNew, tradeStats })
         if (zh) plan.remove.push({ lang: 'cmn-Hant', ref, string: o.zh })
         continue
       }
-      if (o.en !== n.en) plan.replace.push({ lang: 'en', ref, from: o.en, to: n.en })
+      // 已換過(新句在、舊句標 superseded)不再列
+      const done = enStats.some(s => s.ref === ref && s.matchers.some((/** @type {any} */ m) => m.string === n.en) && s.matchers.some((/** @type {any} */ m) => m.string === o.en && m.superseded))
+      if (o.en !== n.en && !done) plan.replace.push({ lang: 'en', ref, from: o.en, to: n.en })
       if (o.zh !== n.zh) {
         const zh = zhStats.find(s => s.ref === ref && s.matchers.some((/** @type {any} */ m) => m.string === o.zh))
         if (zh && !zh.matchers.some((/** @type {any} */ m) => m.string === n.zh)) plan.adds.push({ lang: 'cmn-Hant', ref, matcher: { string: n.zh }, supersedes: o.zh })
@@ -165,8 +214,12 @@ export function applyGenericReplace (fileText, lang, replace) {
     for (const r of mine.filter(r => r.ref === stat.ref)) {
       const from = stat.matchers.find((/** @type {any} */ m) => m.string === r.from)
       if (!from) continue
-      if (stat.matchers.some((/** @type {any} */ m) => m.string === r.to)) from.superseded = true
-      else from.string = r.to
+      if (!stat.matchers.some((/** @type {any} */ m) => m.string === r.to)) {
+        const { superseded, ...rest } = from
+        stat.matchers.splice(stat.matchers.indexOf(from), 0, { ...rest, string: r.to })
+      }
+      if (from.superseded) continue
+      from.superseded = true
       changed = true
     }
     return changed ? pyDumps(stat) : line
@@ -211,7 +264,44 @@ export function planTradeIds ({ enStats, tradeStats }) {
       }
     }
   }
-  return { replace, remove: [...remove], rejects, fill: planFillIds({ enStats, tradeStats: tradeStats.filter(e => !e.id.includes('|')) }) }
+  const fill = planFillIds({ enStats, tradeStats: tradeStats.filter(e => !e.id.includes('|')) })
+  for (const [ref, byType] of Object.entries(planSameHashIds({ enStats, tradeStats }))) {
+    fill[ref] ??= {}
+    for (const [type, ids] of Object.entries(byType)) fill[ref][type] = [...new Set([...(fill[ref][type] ?? []), ...ids])]
+  }
+  return { replace, remove: [...remove], rejects, fill }
+}
+
+/**
+ * 補 id(同雜湊另一種類型):詞綴已有 `<類型>.stat_H`,交易站另有同一個 stat_H 的別種類型
+ * (1.0.0.1:`fractured.stat_731781020` 藥劑每秒充能、`rune.stat_1992191903` 標記技能等級),文字與詞綴相同、
+ * 沒被任何詞綴用掉,且這個雜湊只屬於這一條詞綴 → 掛上。選項型 id(`|N`)不收。
+ * @param {{ enStats: any[], tradeStats: Array<{ id: string, text: string }> }} input
+ * @returns {Record<string, Record<string, string[]>>} ref → 類型 → 要加的 id
+ */
+export function planSameHashIds ({ enStats, tradeStats }) {
+  const hashOf = (/** @type {string} */ id) => id.slice(id.indexOf('.') + 1)
+  const typeOf = (/** @type {string} */ id) => id.slice(0, id.indexOf('.'))
+  const used = new Set(enStats.flatMap(s => Object.values(s.trade?.ids ?? {}).flat().map(id => String(id).split('|')[0])))
+  /** @type {Map<string, any[]>} */
+  const owners = new Map()
+  for (const s of enStats) {
+    for (const h of new Set(Object.values(s.trade?.ids ?? {}).flat().map(id => hashOf(String(id).split('|')[0])))) {
+      owners.set(h, [...(owners.get(h) ?? []), s])
+    }
+  }
+  /** @type {Record<string, Record<string, string[]>>} */
+  const out = {}
+  for (const e of tradeStats) {
+    if (e.id.includes('|') || e.id.startsWith('pseudo.') || used.has(e.id)) continue
+    const own = owners.get(hashOf(e.id))
+    if (own?.length !== 1) continue
+    const stat = own[0]
+    const texts = new Set([cmpKey(stat.ref), ...(stat.matchers ?? []).map((/** @type {any} */ m) => cmpKey(m.string))])
+    if (!texts.has(cmpKey(e.text.replace(/ \(Local\)$/, '')))) continue
+    ;((out[stat.ref] ??= {})[typeOf(e.id)] ??= []).push(e.id)
+  }
+  return out
 }
 
 /**
@@ -299,4 +389,224 @@ export function applyAppI18nFixes (text, fixes = APP_I18N_FIXES) {
   const already = fixes.filter(f => found.get(f.key) === f.to).map(f => f.key)
   const rejects = fixes.filter(f => !applied.includes(f.key) && !already.includes(f.key)).map(f => ({ key: f.key, found: found.get(f.key) }))
   return { text: out, applied, already, rejects }
+}
+
+// ---------------------------------------------------------------------------
+// 物品規則(2026-12-11,PoE2 1.0 開季):items.ndjson 的名稱跟著 GGPK,交易站有、資料沒有的物品補列。
+// GGPK = scripts/poe2-season/dump_items.py 的輸出(版本庫最新兩個完整版本 + 新版抽取快取)。
+
+const DNT = (/** @type {string} */ s) => /^\[DNT/.test(s)
+/** 交易站物品群組(查價會遇到的;sanctum / wombgift / map 另有處理,不在這裡補) */
+export const TRADE_ITEM_GROUPS = ['accessory', 'armour', 'weapon', 'flask', 'jewel', 'currency', 'gem']
+/** GGPK 物品種類 → 資料的 craftable.category,資料本身推不出來時用(寶石類資料用的名字與 GGPK 不同) */
+const CATEGORY_FALLBACK = { 'Meta Skill Gem': 'MetaSkillGem', 'Active Skill Gem': 'Active Skill Gem', 'Support Skill Gem': 'Support Skill Gem' }
+const GEM_CATEGORIES = new Set(['Active Skill Gem', 'Support Skill Gem', 'MetaSkillGem'])
+
+/**
+ * 規則 P6:物品改名與繁中名(依 GGPK 的語言無關鍵)。
+ * - 底材 / 寶石(ITEM、GEM):資料的英文名 = 舊版某個 Metadata Id 的名字 → 換成同一個 Id 新版的英文與繁中名
+ *   (1.0 雙手劍、輔助寶石大量改名;名字互換的(Falchion ↔ Dark Blade)照 Id 各自換,不會亂)。
+ *   舊版找不到時,英文名等於新版某個 Id 的名字 → 只對齊繁中名。同名多個 Id 但新名不一致 → 不動。
+ * - 傳奇(UNIQUE):words 以內部名 Text 為鍵,顯示名 Text2 改了就跟著換(Kingsguard → The Biting Gale)。
+ *   unique.base 跟著底材改名。
+ * - 改名後與既有列撞名(三種穿透輔助併成 Elemental Penetration)→ 只換第一列,其餘不動、列進 merged。
+ * - [DNT 開頭的新名一律不換(遊戲裡拿不到)。
+ * @param {{ items: any[], zhItems: any[], ggpk: any, tradeUniques: Set<string> }} o  items / zhItems = 英文 / 繁中 items.ndjson 的列(逐列對應);
+ *   tradeUniques = 交易站傳奇的「名字|底材」
+ * @returns {{ edits: Map<number, { refName?: string, zh?: string, base?: string }>, merged: string[], rejects: string[] }}
+ */
+export function planItemNames ({ items, zhItems, ggpk, tradeUniques }) {
+  const { bases, words } = ggpk
+  /** @param {Record<string, {en:string,zh:string}>} m */
+  const byEn = m => {
+    /** @type {Map<string, string[]>} */ const r = new Map()
+    for (const [id, v] of Object.entries(m)) { if (!r.has(v.en)) r.set(v.en, []); r.get(v.en)?.push(id) }
+    return r
+  }
+  const oldBy = byEn(bases.old); const newBy = byEn(bases.new)
+  const oldWord = byEn(words.old); const newWord = byEn(words.new)
+  /** @param {string[]} ids @param {Record<string, {en:string,zh:string}>} to */
+  const same = (ids, to) => {
+    const v = ids.map(i => to[i]).filter(Boolean)
+    return v.length && v.every(x => x.en === v[0].en && x.zh === v[0].zh) ? v[0] : null
+  }
+  /** 底材英文名 → 新版名(給 unique.base 用) */
+  /** @type {Map<string, string>} */ const baseRename = new Map()
+  for (const [en, ids] of oldBy) {
+    const n = same(ids.filter(i => bases.new[i]), bases.new)
+    if (n && n.en !== en && !DNT(n.en)) baseRename.set(en, n.en)
+  }
+  const rejects = []
+  // 第一輪:每列的目標名字
+  const targets = items.map((r, i) => {
+    if (!r.refName) return null
+    if (r.namespace === 'UNIQUE') {
+      // 已是新版名字 → 只看繁中;否則找舊版顯示名,再退回內部名(The Immortan 在 0.5.5.10 已顯示 The Road Warrior)
+      const key = newWord.get(r.refName) ?? oldWord.get(r.refName) ?? (words.new[r.refName] ? [r.refName] : null)
+      return key && key.length === 1 ? (words.new[key[0]] ?? null) : null
+    }
+    if (r.namespace !== 'ITEM' && r.namespace !== 'GEM') return null
+    // 已是新版名字(繁中也對得上)→ 不動:名字互換時(Falchion ↔ Dark Blade)舊版名會指到另一個 Id,重跑會換回去
+    // (同一個英文名在新版可以有兩個繁中名:Studded Boots = 鉚釘長靴 / 鑲釘長靴,任一個對得上就算)
+    const cur = (newBy.get(r.refName) ?? []).map(id => bases.new[id]).find(v => v.zh === zhItems[i].name)
+    if (cur) return cur
+    const old = (oldBy.get(r.refName) ?? []).filter(id => bases.new[id])
+    const t = old.length ? same(old, bases.new) : same(newBy.get(r.refName) ?? [], bases.new)
+    if (old.length && !t) rejects.push(`${r.refName}:舊版同名的 Id 在新版名字不一致`)
+    return t && !DNT(t.en) ? t : null
+  })
+  // 第二輪:改名後的最終名字撞在一起(三種穿透 → Elemental Penetration)只留第一列;名字互換(Falchion ↔ Dark Blade)不算撞
+  const keyOf = (/** @type {any} */ r, /** @type {string} */ name) => `${r.namespace}|${name}|${r.unique?.base ?? ''}`
+  /** @type {Map<string, number>} */ const final = new Map()
+  const merged = []
+  items.forEach((r, i) => {
+    if (!r.refName) return
+    const t = targets[i]
+    const k = keyOf(r, t?.en ?? r.refName)
+    if (!final.has(k)) { final.set(k, i); return }
+    if (t && t.en !== r.refName) { merged.push(`${r.refName} → ${t.en}(已有同名列,不換)`); targets[i] = null; final.set(keyOf(r, r.refName), i) }
+  })
+  /** @type {Map<number, any>} */ const edits = new Map()
+  items.forEach((r, i) => {
+    const t = targets[i]; const e = {}
+    if (t) {
+      if (t.en !== r.refName) { e.refName = t.en; e.zh = t.zh } else if (zhItems[i].name !== t.zh) e.zh = t.zh
+    }
+    // 傳奇的底材:同樣有互換,以交易站為準 —— 現在的「名字|底材」交易站沒有、改名後的有才換
+    const nb = r.unique?.base && baseRename.get(r.unique.base)
+    const name = e.refName ?? r.refName
+    if (nb && !tradeUniques.has(`${name}|${r.unique.base}`) && tradeUniques.has(`${name}|${nb}`)) e.base = nb
+    if (Object.keys(e).length) edits.set(i, e)
+  })
+  return { edits, merged, rejects }
+}
+
+/**
+ * 規則 P7:交易站(國際服 /api/trade2/data/items)列出、資料沒有的物品補一列(P6 改名之後再看)。
+ * - 底材 / 寶石:英文名 = 交易站 type,在 GGPK 新版唯一(排除 [DNT)→ 繁中名、物品種類、格子、標籤取 GGPK;
+ *   物品種類 → craftable.category 由資料現有列推(同一種類的列用的名字),推不出就拒收。圖示沒有來源(%NOT_FOUND%)。
+ * - 傳奇:名字在 words 新版唯一 → 繁中名;底材 = 交易站 type,標籤 / 格子抄資料裡的那個底材列;底材沒有就拒收。
+ * @param {{ items: any[], ggpk: any, tradeItems: Array<{id:string, entries:Array<{name?:string,type:string}>}> }} o
+ * @returns {{ rows: Array<{ en: any, zh: any }>, rejects: string[] }}
+ */
+export function planNewItems ({ items, ggpk, tradeItems }) {
+  const { bases, words, info } = ggpk
+  const refs = new Set(items.filter(r => r.namespace !== 'UNIQUE').map(r => r.refName))
+  const uniq = new Set(items.filter(r => r.namespace === 'UNIQUE').map(r => `${r.refName}|${r.unique.base}`))
+  /** @type {Map<string, any>} */ const baseRow = new Map(items.filter(r => r.namespace === 'ITEM').map(r => [r.refName, r]))
+  // 物品種類 → category:資料列的英文名在 GGPK 新版唯一時投票
+  /** @type {Map<string, Map<string, number>>} */ const votes = new Map()
+  const newBy = new Map()
+  for (const [id, v] of Object.entries(bases.new)) { if (!newBy.has(v.en)) newBy.set(v.en, []); newBy.get(v.en).push(id) }
+  for (const r of items) {
+    const ids = r.craftable && newBy.get(r.refName)
+    if (!ids || ids.length !== 1) continue
+    const cls = info[ids[0]]?.cls
+    if (!cls) continue
+    if (!votes.has(cls)) votes.set(cls, new Map())
+    const m = votes.get(cls); m?.set(r.craftable.category, (m.get(r.craftable.category) ?? 0) + 1)
+  }
+  /** @param {string} cls */
+  const category = cls => {
+    const m = votes.get(cls)
+    if (m) return [...m].sort((a, b) => b[1] - a[1])[0][0]
+    return CATEGORY_FALLBACK[/** @type {keyof typeof CATEGORY_FALLBACK} */ (cls)] ?? null
+  }
+  const wordBy = new Map()
+  for (const v of Object.values(words.new)) { if (!wordBy.has(v.en)) wordBy.set(v.en, []); wordBy.get(v.en).push(v) }
+  const rows = []; const rejects = []
+  const entries = tradeItems.filter(g => TRADE_ITEM_GROUPS.includes(g.id)).flatMap(g => g.entries)
+  // 先補底材、再補傳奇(傳奇的底材可能是這一輪才補的,例:Radiant Grief 的 Runemastered Lace Hood)
+  for (const e of [...entries.filter(e => !e.name), ...entries.filter(e => e.name)]) {
+    {
+      if (e.name) {
+        if (uniq.has(`${e.name}|${e.type}`)) continue
+        const w = wordBy.get(e.name) ?? []
+        const base = baseRow.get(e.type)
+        if (w.length !== 1 || new Set(w.map(x => x.zh)).size !== 1) { rejects.push(`傳奇 ${e.name}:words 找不到唯一的名字`); continue }
+        if (!base) { rejects.push(`傳奇 ${e.name}:資料沒有底材 ${e.type}`); continue }
+        const row = { namespace: 'UNIQUE', unique: { base: e.type }, icon: '%NOT_FOUND%', tags: base.tags, w: base.w, h: base.h }
+        rows.push({ en: { name: e.name, refName: e.name, ...row }, zh: { name: w[0].zh, refName: e.name, ...row } })
+        uniq.add(`${e.name}|${e.type}`)
+        continue
+      }
+      if (refs.has(e.type)) continue
+      const ids = (newBy.get(e.type) ?? []).filter(id => !DNT(bases.new[id].en) && info[id])
+      const zhs = new Set(ids.map(id => bases.new[id].zh))
+      if (!ids.length || zhs.size !== 1) { rejects.push(`${e.type}:GGPK 找不到唯一的底材(${ids.length} 個 Id)`); continue }
+      const it = info[ids[0]]
+      const cat = category(it.cls)
+      if (!cat) { rejects.push(`${e.type}:物品種類 ${it.cls} 對不到資料的 category`); continue }
+      const gem = GEM_CATEGORIES.has(cat)
+      const row = { namespace: gem ? 'GEM' : 'ITEM', icon: '%NOT_FOUND%', tags: it.tags, craftable: { category: cat }, w: it.w, h: it.h, ...(gem ? { gem: { awakened: false, transfigured: false } } : {}) }
+      rows.push({ en: { name: e.type, refName: e.type, ...row }, zh: { name: bases.new[ids[0]].zh, refName: e.type, ...row } })
+      refs.add(e.type)
+      if (!gem) baseRow.set(e.type, row)
+    }
+  }
+  return { rows, rejects }
+}
+
+/**
+ * 把 P6 / P7 寫進 items.ndjson。改名只動 name / refName / unique.base 三個字串(逐字替換,不重新序列化:
+ * 列裡有 Python 浮點 `4.0`,JSON.parse 再寫回會變 4);新列以 pyDumps 接在檔尾(索引由 make-index-files 重建)。
+ * @param {string} fileText @param {'en'|'cmn-Hant'} lang
+ * @param {{ edits: Map<number, { refName?: string, zh?: string, base?: string }>, rows: Array<{ en: any, zh: any }> }} plan
+ */
+export function applyItemPlan (fileText, lang, { edits, rows }) {
+  const eol = fileText.includes('\r\n') ? '\r\n' : '\n'
+  const lines = fileText.split(eol)
+  let i = -1
+  const out = lines.map(l => {
+    if (!l.trim()) return l
+    i++
+    const e = edits.get(i)
+    if (!e) return l
+    const r = JSON.parse(l)
+    const sub = (/** @type {string} */ s, /** @type {string} */ field, /** @type {string} */ from, /** @type {string} */ to) => {
+      const a = `${JSON.stringify(field)}: ${pyDumps(from)}`
+      if (!s.includes(a)) throw new Error(`items 第 ${i} 列找不到 ${a}`)
+      return s.replace(a, `${JSON.stringify(field)}: ${pyDumps(to)}`)
+    }
+    let s = l
+    const name = lang === 'en' ? e.refName : e.zh
+    if (name && name !== r.name) s = sub(s, 'name', r.name, name)
+    if (e.refName) s = sub(s, 'refName', r.refName, e.refName)
+    if (e.base) s = sub(s, 'base', r.unique.base, e.base)
+    return s
+  })
+  const tail = rows.map(r => pyDumps(lang === 'en' ? r.en : r.zh))
+  while (out.length && !out[out.length - 1].trim()) out.pop()
+  return [...out, ...tail].join(eol) + eol
+}
+
+/**
+ * 物品改名後跟著改 `data/poe2/item-drop.json`(相關物品)的 id。
+ * id 格式:`ITEM::<refName>`、`GEM::<refName>`、`UNIQUE::<refName> // <底材>`。
+ * `pairs` = 同一列改名前後(`applyItemPlan` 原地改列,所以英文資料同一個列號就是同一個物品)。
+ * 只換整個字串完全相同的 id,檔案其餘位元組不動。
+ * @param {string} text item-drop.json 原文
+ * @param {Array<[any, any]>} pairs [改名前的列, 改名後的列]
+ * @returns {{ text: string, renamed: string[] }}
+ */
+export function renameItemDropIds (text, pairs) {
+  /** @param {any} r */
+  const idOf = r => r.namespace === 'UNIQUE' ? `UNIQUE::${r.refName} // ${r.unique?.base}` : `${r.namespace}::${r.refName}`
+  /** @type {Map<string, string>} */
+  const map = new Map()
+  for (const [a, b] of pairs) {
+    const from = idOf(a)
+    const to = idOf(b)
+    if (from !== to && !map.has(from)) map.set(from, to)
+  }
+  /** @type {string[]} */
+  const renamed = []
+  const out = text.replace(/"((?:ITEM|GEM|UNIQUE)::(?:[^"\\]|\\.)*)"/g, (m, id) => {
+    const key = JSON.parse(`"${id}"`)
+    const to = map.get(key)
+    if (to === undefined) return m
+    renamed.push(`${key} → ${to}`)
+    return JSON.stringify(to)
+  })
+  return { text: out, renamed }
 }

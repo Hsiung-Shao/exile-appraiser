@@ -110,7 +110,8 @@ describe("真實截圖回歸:runeshape-rewards-02(符形組合,Nx 數量)", () =
   const REWARDS = [
     ["item", "遠古控制符文", "Ancient Rune of Control", 1, null, "currency|Ancient Rune of Control", true],
     ["item", "崇敬積累符文", "Rune of Accumulation", 1, null, "currency|Rune of Accumulation", true],
-    ["item", "崇敬巧技符文", "Rune of Acrobatics", 1, null, "currency|Rune of Acrobatics", true],
+    // 1.0.0.1 崇敬巧技符文(Rune of Acrobatics)改名崇敬解放符文(Rune of Liberation):舊截圖上的舊名對不上,不畫價格
+    ["item", "崇敬巧技符文", null, 1, null, "-", false],
     ["item", "崇敬狩獵符文", "Rune of the Hunt", 1, null, "currency|Rune of the Hunt", true],
     // poe.ninja Expedition 類錄製時(2026-09-30 Forbidden Rites)有等級 13~20 → 等級 18 有自己的價格(沒有的等級不拿別的頂替)
     ["item", "奇術熔劑(等級18)", "Thaumaturgic Flux (Level 18)", 1, 18, "currency|Thaumaturgic Flux (Level 18)", true],
@@ -138,7 +139,8 @@ describe("真實截圖回歸:runeshape-rewards-02(符形組合,Nx 數量)", () =
 
   it("類別:符文 = SoulCore、合金 / 富豪石 / 熔劑 = Currency", () => {
     const rows = matchRunesRows(detailRows(fixture("runeshape-rewards-02")));
-    expect(rows.map((r) => r.category)).toEqual(["SoulCore", "SoulCore", "SoulCore", "SoulCore", "Currency", "Currency", "Currency"]);
+    // 第三列是 1.0.0.1 改名前的舊名(見上),對不上 → 沒有類別
+    expect(rows.map((r) => r.category)).toEqual(["SoulCore", "SoulCore", undefined, "SoulCore", "Currency", "Currency", "Currency"]);
   });
 });
 

@@ -107,11 +107,12 @@ describe('排除統計(資料同步後數字變了要看過再改)', () => {
       excluded: { decimal: 149, multi_value: 2470, multi_form: 29, multiline: 170, missing_lang: 0, no_unique: 4, too_long: 237 } // multi_form -1 同上
     })
     expect(summary(DATA.poe2)).toEqual({
-      itemStats: 1847,
+      itemStats: 1825,
+      // 2026-12-11 PoE2 1.0.0.1:交易站拿掉 44 個 id(規則 P4)→ 物品詞綴 1847 → 1825、收錄 1294 → 1280(decimal 30 → 29、multi_value 441 → 434)
       // 2026-10-10:同上仲裁(1198 → 1294、multi_form 135 → 33、too_long 6 → 12)
-      entries: 1294,
+      entries: 1280,
       merged: 0,
-      excluded: { decimal: 30, multi_value: 441, multi_form: 33, multiline: 35, missing_lang: 2, no_unique: 0, too_long: 12 }
+      excluded: { decimal: 29, multi_value: 434, multi_form: 33, multiline: 35, missing_lang: 2, no_unique: 0, too_long: 12 }
     })
     for (const g of GAMES) {
       const d = DATA[g]

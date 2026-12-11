@@ -141,7 +141,7 @@ describe("觀鳥者 The Auspex:渡鴉所觸 Raven-Touched", () => {
   it("沒有 Item Class 行、稀有度是寶石時仍照上游當成寶石(meta 技能寶石)", async () => {
     await useLang("en");
     const res = parseClipboard(
-      "Rarity: Gem\nMirage Archer\n--------\nBuff, Persistent, Trigger, Duration, Meta\nLevel: 14\n",
+      "Rarity: Gem\nProjected Mirage\n--------\nBuff, Persistent, Trigger, Duration, Meta\nLevel: 14\n",
     );
     expect(res.isOk()).toBe(true);
     expect(res._unsafeUnwrap().category).toBe(ItemCategory.Gem);
