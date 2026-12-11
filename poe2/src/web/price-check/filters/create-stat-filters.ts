@@ -399,6 +399,8 @@ export function shortRollToFilter(
 function hasTradeIds(mod: StatCalculated): boolean {
   const idType =
     mod.type === ModifierType.AddedAugment ? ModifierType.Augment : mod.type;
+  // exile-appraiser(2026-12-12):ids 是 null(只解析的固定技能列:盾牌舉盾、陷阱賦予技能)→ 不產生篩選列(GitHub issue #103)
+  if (!mod.stat.trade.ids) return false;
   return mod.stat.trade.ids[idType]?.length !== 0;
 }
 

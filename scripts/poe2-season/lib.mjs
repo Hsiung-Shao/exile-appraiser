@@ -399,7 +399,8 @@ const DNT = (/** @type {string} */ s) => /^\[DNT/.test(s)
 /** 交易站物品群組(查價會遇到的;sanctum / wombgift / map 另有處理,不在這裡補) */
 export const TRADE_ITEM_GROUPS = ['accessory', 'armour', 'weapon', 'flask', 'jewel', 'currency', 'gem']
 /** GGPK 物品種類 → 資料的 craftable.category,資料本身推不出來時用(寶石類資料用的名字與 GGPK 不同) */
-const CATEGORY_FALLBACK = { 'Meta Skill Gem': 'MetaSkillGem', 'Active Skill Gem': 'Active Skill Gem', 'Support Skill Gem': 'Support Skill Gem' }
+// TrapTool:1.0.0.2 新武器種類「陷阱」,資料還沒有任何一列可投票(交易站類別 weapon.trap,parser ItemCategory.Trap)
+const CATEGORY_FALLBACK = { 'Meta Skill Gem': 'MetaSkillGem', 'Active Skill Gem': 'Active Skill Gem', 'Support Skill Gem': 'Support Skill Gem', TrapTool: 'Trap' }
 const GEM_CATEGORIES = new Set(['Active Skill Gem', 'Support Skill Gem', 'MetaSkillGem'])
 
 /**
@@ -698,6 +699,7 @@ export function applyZhStatFixes (fileText, fixes = ZH_STAT_FIXES) {
  *   「Bonded: <子句>」→「命定: <子句>」(子句在 GGPK 新版),「Grants Skill: Level # <技能>」→「賦予技能: 等級 # <技能>」
  *   (技能名查 `names`:資料的寶石列 + GGPK activeskills,英文唯一對到一個繁中才收;1.0.0.2 Sand Blink)。
  * 選項型 id(`id|N`)不收;繁中不唯一 / 逐字撞到既有句的拒收。
+ * 英文逐字等於既有詞綴現行寫法的另一個 id(雜湊不同、遊戲文字相同,解析分不出來)→ `twins` 掛到那一列(兩語都掛,查詢成 count 群組)。
  * @param {{ enStats: any[], zhStats: any[], ggpkNew: any[], tradeStats: any[], names?: Map<string, string>, planNewStats: Function, toMatcherText: (t: string) => string, cmpKey: (t: string) => string, betterOf: (t: string) => number }} o
  */
 export function planNewTradeStats ({ enStats, zhStats, ggpkNew, tradeStats, names = new Map(), planNewStats, toMatcherText, cmpKey, betterOf }) {
@@ -719,6 +721,7 @@ export function planNewTradeStats ({ enStats, zhStats, ggpkNew, tradeStats, name
     { en: 'Grants Skill: Level # ', zh: '賦予技能: 等級 # ', name: true }
   ]
   const rows = [...base]
+  /** @type {Record<string, Record<string, string[]>>} */ const twins = {}
   const drops = []
   const rejects = []
   for (const e of tradeStats) {
@@ -729,6 +732,14 @@ export function planNewTradeStats ({ enStats, zhStats, ggpkNew, tradeStats, name
     if (same) {
       const type = e.id.slice(0, e.id.indexOf('.'))
       if (!(same.ids[type] ??= []).includes(e.id)) same.ids[type].push(e.id)
+      used.add(e.id)
+      continue
+    }
+    // 英文逐字等於既有詞綴的現行寫法、雜湊不同(1.0.0.2:同一句「#% increased Critical Hit Chance」兩個 stat)→ 掛在那一列、查詢兩個都送
+    const twin = enExact.get(text)
+    if (twin && twin.m.value === undefined && !twin.m.negate) {
+      const type = e.id.slice(0, e.id.indexOf('.'))
+      ;((twins[twin.ref] ??= {})[type] ??= []).push(e.id)
       used.add(e.id)
       continue
     }
@@ -746,7 +757,7 @@ export function planNewTradeStats ({ enStats, zhStats, ggpkNew, tradeStats, name
     used.add(e.id)
     rows.push({ ref: text, better: betterOf(text), en: [{ string: text }], zh: [{ string: zhs[0] }], ids: { [e.id.slice(0, e.id.indexOf('.'))]: [e.id] } })
   }
-  return { rows, drops, rejects }
+  return { rows, twins, drops, rejects }
 }
 
 /**
@@ -773,4 +784,26 @@ export function applyNewTradeStats (fileText, lang, { rows = [], drops = [] }) {
   if (!add.length) return lines.join(eol)
   while (lines.length && !lines[lines.length - 1].trim()) lines.pop()
   return [...lines, ...add, ''].join(eol)
+}
+
+/**
+ * 規則 P11:陷阱底材(1.0.0.2 新武器種類)的固定「賦予技能: <陷阱技能>」(不帶等級)。
+ * 交易站沒有這種 id(同盾牌的「賦予技能: 舉盾」)→ 只解析、不送查詢(`ids: null`)。
+ * 技能名取 GGPK 技能表英文以 Trap / Traps 結尾、繁中唯一的(GitHub issue #103 破片陷阱)。
+ * @param {{ skills: { en: string, zh: string }[], have: Set<string> }} p
+ */
+export function planTrapGrants ({ skills, have }) {
+  const zhOf = new Map()
+  for (const s of skills) {
+    if (!/ Traps?$/.test(s.en) || /DNT/.test(s.en) || !s.zh) continue
+    if (!zhOf.has(s.en)) zhOf.set(s.en, new Set())
+    zhOf.get(s.en).add(s.zh.trim())
+  }
+  const rows = []
+  for (const [en, zhs] of [...zhOf].sort((a, b) => a[0].localeCompare(b[0]))) {
+    const ref = `Grants Skill: ${en}`
+    if (zhs.size !== 1 || have.has(ref)) continue
+    rows.push({ ref, better: 0, en: [{ string: ref }], zh: [{ string: `賦予技能: ${[...zhs][0]}` }], ids: null })
+  }
+  return rows
 }

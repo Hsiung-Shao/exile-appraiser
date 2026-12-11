@@ -204,6 +204,9 @@
           "tradeIds": {
             "explicit": [
               "explicit.stat_3314057862"
+            ],
+            "implicit": [
+              "implicit.stat_3314057862"
             ]
           },
           "translation": "Ignites you inflict spread to other Enemies that stay within 1.5 metres for 1 second"

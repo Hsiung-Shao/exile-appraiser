@@ -20,6 +20,8 @@ export enum ItemCategory {
   Sceptre = "Sceptre",
   Wand = "Wand",
   FishingRod = "Fishing Rod",
+  // exile-appraiser: 1.0.0.2 新武器種類「陷阱」(GGPK 物品種類 TrapTool,交易站類別 weapon.trap)
+  Trap = "Trap",
   Staff = "Staff",
   Warstaff = "Warstaff",
   Dagger = "Dagger",
@@ -102,6 +104,7 @@ export const MARTIAL_WEAPON = new Set([
 export const WEAPON = new Set([
   ItemCategory.Staff,
   ItemCategory.FishingRod,
+  ItemCategory.Trap, // exile-appraiser: 1.0.0.2 陷阱
   ...WEAPON_ONE_HANDED,
   ...MARTIAL_WEAPON,
 ]);

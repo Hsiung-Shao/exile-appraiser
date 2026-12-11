@@ -4072,3 +4072,106 @@
 {"name": "威索瑪靈魂核心", "refName": "Soul Core of Vizoma", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["soul_core", "soul_core_tier2"], "craftable": {"category": "SoulCore"}, "w": 1, "h": 1}
 {"name": "暮光長劍", "refName": "Twilight Longsword", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["oriath_basetype"], "craftable": {"category": "Two Hand Sword"}, "w": 2, "h": 4}
 {"name": "聖光哀痛", "refName": "Radiant Grief", "namespace": "UNIQUE", "unique": {"base": "Runemastered Lace Hood"}, "icon": "%NOT_FOUND%", "tags": ["dex_armour", "maraketh_basetype", "runeforged"], "w": 2, "h": 2}
+{"name": "帝國長袍", "refName": "Imperial Robe", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["int_armour", "oriath_basetype"], "craftable": {"category": "Body Armour"}, "w": 2, "h": 3}
+{"name": "決鬥之鎧", "refName": "Colosseum Plate", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["str_armour", "oriath_basetype"], "craftable": {"category": "Body Armour"}, "w": 2, "h": 3}
+{"name": "榮耀戰鎧", "refName": "Glorious Plate", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["str_armour", "thebeast_basetype"], "craftable": {"category": "Body Armour"}, "w": 2, "h": 3}
+{"name": "衛士護甲", "refName": "Gladiator Armour", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["str_dex_armour", "oriath_basetype"], "craftable": {"category": "Body Armour"}, "w": 2, "h": 3}
+{"name": "皮甲長靴", "refName": "Leatherplate Boots", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["dex_armour", "oriath_basetype"], "craftable": {"category": "Boots"}, "w": 2, "h": 2}
+{"name": "刺繡長靴", "refName": "Embroidered Boots", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["dex_armour", "thebeast_basetype"], "craftable": {"category": "Boots"}, "w": 2, "h": 2}
+{"name": "徽印腕帶", "refName": "Signet Cuffs", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["str_int_armour", "thebeast_basetype"], "craftable": {"category": "Gloves"}, "w": 2, "h": 2}
+{"name": "貴族頭環", "refName": "Noble Circlet", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["int_armour", "oriath_basetype"], "craftable": {"category": "Helmet"}, "w": 2, "h": 2}
+{"name": "鮮紅皮革", "refName": "Scarlet Hide", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Currency"}, "w": 1, "h": 1}
+{"name": "腥紅皮革", "refName": "Crimson Leather", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Currency"}, "w": 1, "h": 1}
+{"name": "朱紅金錠", "refName": "Vermilion Gold", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Currency"}, "w": 1, "h": 1}
+{"name": "腥紅銀錠", "refName": "Crimson Silver", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Currency"}, "w": 1, "h": 1}
+{"name": "腥紅鐵錠", "refName": "Crimson Iron", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Currency"}, "w": 1, "h": 1}
+{"name": "腥紅銅錠", "refName": "Crimson Copper", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Currency"}, "w": 1, "h": 1}
+{"name": "旋風斬", "refName": "Cyclone", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Active Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "炎火熔爐", "refName": "Molten Forge", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Active Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "碎屑回收", "refName": "Scrap Collector", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Active Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "潛影突襲", "refName": "Shadow Assault", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Active Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "夜刃", "refName": "Blade of Night", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Active Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "浴血之刃", "refName": "Bloodied Blade", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Active Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "充能斬", "refName": "Charged Slash", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Active Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "毒蛇鞭笞", "refName": "Cobra Lash", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Active Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "震盪陷阱", "refName": "Concussive Trap", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Active Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "裂地斬", "refName": "Earthrend", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Active Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "無畏突刺", "refName": "Engage", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Active Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "虛空匕首", "refName": "Ethereal Knives", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Active Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "火焰陷阱", "refName": "Fire Trap", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Active Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "急凍陷阱", "refName": "Freezing Trap", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Active Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "弒血連斬", "refName": "Haemorrhage", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Active Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "威嚇", "refName": "Intimidate", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Active Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "裂碎刺刃", "refName": "Jagged Edge", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Active Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "裂地刺穿", "refName": "Perforate", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Active Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "染疫齊射", "refName": "Pestilent Volley", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Active Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "劇毒陷阱", "refName": "Poison Trap", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Active Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "風切突刺", "refName": "Rending Dash", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Active Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "沙塵斬", "refName": "Sand Scour", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Active Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "狂躁金屬", "refName": "Seething Metal", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Active Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "暗影斗篷", "refName": "Shroud", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Active Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "索拉萊之魂", "refName": "Spirits of Solerai", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Active Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "毒蛇打擊", "refName": "Viper Strike", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Active Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "詛亡低語", "refName": "Whispers of the Damned", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Active Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "破土刀刃", "refName": "Blade Eruption", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "雷導利刃 I", "refName": "Galvanising Blades I", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "穿刺利刃 I", "refName": "Impaling Blade I", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "煉獄強化", "refName": "Infernal Empowerment", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "開放性傷口", "refName": "Open Wound", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "吸血主義", "refName": "Vampirism", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "幽影爆炸", "refName": "Volatile Shades", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "隱藏", "refName": "Conceal", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "華麗獵刀", "refName": "Ornate Knife", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["maraketh_basetype"], "craftable": {"category": "Dagger"}, "w": 1, "h": 3}
+{"name": "儀式匕首", "refName": "Ritual Dagger", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["vaal_basetype"], "craftable": {"category": "Dagger"}, "w": 1, "h": 3}
+{"name": "流明之錘", "refName": "Lumen Mace", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["oriath_basetype"], "craftable": {"category": "One Hand Mace"}, "w": 2, "h": 3}
+{"name": "卡爾葛短劍", "refName": "Kalguuran Shortsword", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["karui_basetype"], "craftable": {"category": "One Hand Sword"}, "w": 2, "h": 3}
+{"name": "歌德長劍", "refName": "Gothic Sword", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "One Hand Sword"}, "w": 2, "h": 3}
+{"name": "黑暗劍", "refName": "Dark Blade", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["thebeast_basetype"], "craftable": {"category": "One Hand Sword"}, "w": 2, "h": 3}
+{"name": "軍刀", "refName": "Sabre", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "One Hand Sword"}, "w": 2, "h": 3}
+{"name": "握扣權杖", "refName": "Clasped Sceptre", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["cold_implicit_skill"], "craftable": {"category": "Sceptre"}, "w": 2, "h": 3}
+{"name": "冰冷法杖", "refName": "Frigid Wand", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["no_fire_spell_mods", "no_lightning_spell_mods", "no_chaos_spell_mods", "no_physical_spell_mods", "cold_implicit_skill"], "craftable": {"category": "Wand"}, "w": 1, "h": 3}
+{"name": "巨弓", "refName": "Double Limb Bow", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["oriath_basetype"], "craftable": {"category": "Bow"}, "w": 2, "h": 4}
+{"name": "笨重十字弓", "refName": "Cumbrous Crossbow", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["oriath_basetype"], "craftable": {"category": "Crossbow"}, "w": 2, "h": 4}
+{"name": "德魯伊長杖", "refName": "Druidic Staff", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["no_fire_spell_mods", "no_cold_spell_mods", "no_lightning_spell_mods", "no_chaos_spell_mods", "physical_implicit_skill"], "craftable": {"category": "Staff"}, "w": 1, "h": 4}
+{"name": "撕裂長杖", "refName": "Rending Staff", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["no_fire_spell_mods", "no_cold_spell_mods", "no_lightning_spell_mods", "no_physical_spell_mods", "chaos_implicit_skill"], "craftable": {"category": "Staff"}, "w": 1, "h": 4}
+{"name": "巨釘錘", "refName": "Greatmace", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["oriath_basetype"], "craftable": {"category": "Two Hand Mace"}, "w": 2, "h": 4}
+{"name": "先祖之劍", "refName": "Ancestral Sword", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["karui_basetype"], "craftable": {"category": "Two Hand Sword"}, "w": 2, "h": 4}
+{"name": "華貴長劍", "refName": "Ornate Longsword", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["oriath_basetype"], "craftable": {"category": "Two Hand Sword"}, "w": 2, "h": 4}
+{"name": "恐懼長劍", "refName": "Dread Longsword", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["thebeast_basetype"], "craftable": {"category": "Two Hand Sword"}, "w": 2, "h": 4}
+{"name": "宏偉巨劍", "refName": "Greatsword", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["thebeast_basetype"], "craftable": {"category": "Two Hand Sword"}, "w": 2, "h": 4}
+{"name": "焰形巨劍", "refName": "Flamberge", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Two Hand Sword"}, "w": 2, "h": 4}
+{"name": "骨融", "refName": "Bonemeld", "namespace": "UNIQUE", "unique": {"base": "Gold Amulet"}, "icon": "%NOT_FOUND%", "tags": [], "w": 1, "h": 1}
+{"name": "午夜護鏈", "refName": "Midnight Braid", "namespace": "UNIQUE", "unique": {"base": "Linen Belt"}, "icon": "%NOT_FOUND%", "tags": [], "w": 2, "h": 1}
+{"name": "突圍", "refName": "Siegebreaker", "namespace": "UNIQUE", "unique": {"base": "Ornate Belt"}, "icon": "%NOT_FOUND%", "tags": [], "w": 2, "h": 1}
+{"name": "不朽繫命", "refName": "Umbilicus Immortalis", "namespace": "UNIQUE", "unique": {"base": "Rawhide Belt"}, "icon": "%NOT_FOUND%", "tags": [], "w": 2, "h": 1}
+{"name": "甲蟲噬咬", "refName": "Beetlebite", "namespace": "UNIQUE", "unique": {"base": "Threaded Shoes"}, "icon": "%NOT_FOUND%", "tags": ["dex_int_armour", "maraketh_basetype"], "w": 2, "h": 2}
+{"name": "德瑞索的衛衣", "refName": "Daresso's Defiance", "namespace": "UNIQUE", "unique": {"base": "Gladiator Armour"}, "icon": "%NOT_FOUND%", "tags": ["str_dex_armour", "oriath_basetype"], "w": 2, "h": 3}
+{"name": "幻夢者之賜福", "refName": "Dreamer's Benediction", "namespace": "UNIQUE", "unique": {"base": "Spiral Wraps"}, "icon": "%NOT_FOUND%", "tags": ["dex_int_armour", "vaal_basetype"], "w": 2, "h": 2}
+{"name": "夜行者", "refName": "Nightwalker", "namespace": "UNIQUE", "unique": {"base": "Frayed Shoes"}, "icon": "%NOT_FOUND%", "tags": ["dex_int_armour", "ezomyte_basetype"], "w": 2, "h": 2}
+{"name": "堅毅頌歌", "refName": "Stalwart Ode", "namespace": "UNIQUE", "unique": {"base": "Laminate Buckler"}, "icon": "%NOT_FOUND%", "tags": ["dex_armour", "dex_shield", "karui_basetype"], "w": 2, "h": 2}
+{"name": "艾格納", "refName": "Agnar", "namespace": "UNIQUE", "unique": {"base": "Vampiric Longsword"}, "icon": "%NOT_FOUND%", "tags": ["ezomyte_basetype"], "w": 2, "h": 4}
+{"name": "死神之手", "refName": "Death's Hand", "namespace": "UNIQUE", "unique": {"base": "Clasped Sceptre"}, "icon": "%NOT_FOUND%", "tags": ["cold_implicit_skill"], "w": 2, "h": 3}
+{"name": "匯流之刃", "refName": "Edge of Confluence", "namespace": "UNIQUE", "unique": {"base": "Arced Blade"}, "icon": "%NOT_FOUND%", "tags": ["maraketh_basetype"], "w": 2, "h": 4}
+{"name": "至福樂土", "refName": "Elysium", "namespace": "UNIQUE", "unique": {"base": "Sickle Sword"}, "icon": "%NOT_FOUND%", "tags": ["maraketh_basetype"], "w": 2, "h": 3}
+{"name": "厄維格之杖", "refName": "Ervig's Cane", "namespace": "UNIQUE", "unique": {"base": "Druidic Staff"}, "icon": "%NOT_FOUND%", "tags": ["no_fire_spell_mods", "no_cold_spell_mods", "no_lightning_spell_mods", "no_chaos_spell_mods", "physical_implicit_skill"], "w": 1, "h": 4}
+{"name": "不死之握", "refName": "Grasp of Undeath", "namespace": "UNIQUE", "unique": {"base": "Galvanic Wand"}, "icon": "%NOT_FOUND%", "tags": ["no_fire_spell_mods", "no_cold_spell_mods", "no_chaos_spell_mods", "no_physical_spell_mods", "lightning_implicit_skill"], "w": 1, "h": 3}
+{"name": "綠獠牙", "refName": "Greentusk", "namespace": "UNIQUE", "unique": {"base": "Sanctuary Sword"}, "icon": "%NOT_FOUND%", "tags": ["ezomyte_basetype"], "w": 2, "h": 3}
+{"name": "潸黯之手", "refName": "Hand of Weeping Black", "namespace": "UNIQUE", "unique": {"base": "Rattling Sceptre"}, "icon": "%NOT_FOUND%", "tags": ["physical_implicit_skill"], "w": 2, "h": 3}
+{"name": "長卷", "refName": "Hiltless", "namespace": "UNIQUE", "unique": {"base": "Arced Blade"}, "icon": "%NOT_FOUND%", "tags": ["maraketh_basetype"], "w": 2, "h": 4}
+{"name": "捕嘯者", "refName": "Screamcatcher", "namespace": "UNIQUE", "unique": {"base": "Roaring Staff"}, "icon": "%NOT_FOUND%", "tags": [], "w": 1, "h": 4}
+{"name": "瑟絲可的湯匙", "refName": "Seske's Spoon", "namespace": "UNIQUE", "unique": {"base": "Crone Knife"}, "icon": "%NOT_FOUND%", "tags": ["ezomyte_basetype"], "w": 1, "h": 3}
+{"name": "寒光劍", "refName": "Shiversting", "namespace": "UNIQUE", "unique": {"base": "Bastard Sword"}, "icon": "%NOT_FOUND%", "tags": ["ezomyte_basetype"], "w": 2, "h": 4}
+{"name": "毒蛇之誓", "refName": "Viper's Pledge", "namespace": "UNIQUE", "unique": {"base": "Bloodletting Dagger"}, "icon": "%NOT_FOUND%", "tags": ["vaal_basetype"], "w": 1, "h": 3}
+{"name": "編籠陷阱", "refName": "Basket Trap", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["ezomyte_basetype"], "craftable": {"category": "Trap"}, "w": 2, "h": 2}
+{"name": "誘導陷阱", "refName": "Lead Trap", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["karui_basetype"], "craftable": {"category": "Trap"}, "w": 2, "h": 2}
+{"name": "發條陷阱", "refName": "Clockwork Trap", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["oriath_basetype"], "craftable": {"category": "Trap"}, "w": 2, "h": 2}
+{"name": "傑作陷阱", "refName": "Masterwork Trap", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["thebeast_basetype"], "craftable": {"category": "Trap"}, "w": 2, "h": 2}
+{"name": "陶泥陷阱", "refName": "Clay Trap", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["ezomyte_basetype"], "craftable": {"category": "Trap"}, "w": 2, "h": 2}
+{"name": "鉗咬陷阱", "refName": "Clamping Trap", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["ezomyte_basetype"], "craftable": {"category": "Trap"}, "w": 2, "h": 2}
+{"name": "甕陷阱", "refName": "Urn Trap", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["maraketh_basetype"], "craftable": {"category": "Trap"}, "w": 2, "h": 2}
+{"name": "火盆陷阱", "refName": "Brazier Trap", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["maraketh_basetype"], "craftable": {"category": "Trap"}, "w": 2, "h": 2}
+{"name": "刀刃陷阱", "refName": "Bladed Trap", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["maraketh_basetype"], "craftable": {"category": "Trap"}, "w": 2, "h": 2}
+{"name": "尖刺陷阱", "refName": "Spike Trap", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["vaal_basetype"], "craftable": {"category": "Trap"}, "w": 2, "h": 2}
+{"name": "導能陷阱", "refName": "Conduit Trap", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["vaal_basetype"], "craftable": {"category": "Trap"}, "w": 2, "h": 2}
+{"name": "絆索陷阱", "refName": "Snare Trap", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["karui_basetype"], "craftable": {"category": "Trap"}, "w": 2, "h": 2}
+{"name": "鉤索陷阱", "refName": "Hook Trap", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["karui_basetype"], "craftable": {"category": "Trap"}, "w": 2, "h": 2}

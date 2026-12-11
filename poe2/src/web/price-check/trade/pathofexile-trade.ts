@@ -47,6 +47,7 @@ export const CATEGORY_TO_TRADE_ID = new Map([
   [ItemCategory.Claw, "weapon.claw"],
   [ItemCategory.Dagger, "weapon.dagger"],
   [ItemCategory.FishingRod, "weapon.rod"],
+  [ItemCategory.Trap, "weapon.trap"], // exile-appraiser: 1.0.0.2 陷阱
   [ItemCategory.Flask, "flask"],
   [ItemCategory.Gloves, "armour.gloves"],
   [ItemCategory.Helmet, "armour.helmet"],

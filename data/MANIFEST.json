@@ -63,8 +63,8 @@
     "data/poe2": {
       "repo": "ExileAppraiser 自己維護(底 = ee2-patched fc7de73;scripts/poe2-season/update.mjs 依實機樣本更新)",
       "path": "data/poe2",
-      "generatedAt": "2026-12-11T19:00:11.852Z",
-      "fetchedAt": "2026-12-11T19:00:11.800Z"
+      "generatedAt": "2026-12-11T22:47:15.156Z",
+      "fetchedAt": "2026-12-11T22:47:15.096Z"
     },
     "data/poe2/campaign": {
       "repo": "scripts/poe2-campaign/route.txt(第 1–4 章使用者提供的繁中攻略、第 5–6 章只列區域,sha256 a8d6e3fac9d5e5ed6893fe2d703a0e17a9b40a8bc57d2da974e8e96e762ee64f)+ area-levels.tsv(使用者提供的建議等級,sha256 9f343bacd3a75f8d0bd45a4b33ae5989b0b0121eca3a8b950fc2688400d950ad)+ PoE2 GGPK worldareas / baseitemtypes / characters 1.0.0.1(worldareas sha256 44456844980b463478c9a30f877aa0d90cde283c861c8443dbb293420336bb6a)+ GGPK mappins / worldareas(cache datc64,mappins 英 / 繁 + worldareas sha256 806cb5304dfb6934b3940e13451bcee281fe5daf383da42c8e83bfc30ea00d13)+ PoB2 Data/Gems.lua(sha256 9c748de5622b2e52d90f15b13277d7d5440a69b673dd57042ead49c23072765a);scripts/sync-campaign-guide-poe2.mjs 產生",
@@ -93,8 +93,8 @@
     "data/poe2/trade": {
       "repo": "GGG trade2 data API(www.pathofexile.com / pathofexile.tw)",
       "path": "/api/trade2/data/{stats,items}",
-      "fetchedAt": "2026-12-11T18:58:02.161Z",
-      "generatedAt": "2026-12-11T18:58:14.632Z"
+      "fetchedAt": "2026-12-11T22:41:50.479Z",
+      "generatedAt": "2026-12-11T22:42:02.969Z"
     },
     "data/regex": {
       "repo": "regex/gen/gen_regex_data{,2}.py 產生(GGPK 抽取:poe1 game_version 3.30.0(build 3.30.0.1,stats.json sha256 463418c674ff272ff4161ac3ec9cb2bc9c8ea87e1d31989fdd3102d76b82bd60);poe2 game_version 0.5.5e(build 0.5.5.4.2,stats.json sha256 5babaab12e62c813f0103eec9b727e514d89f54284e647119a79457c4ca72531))",
@@ -341,36 +341,36 @@
       "bytes": 148005
     },
     "data/poe2/cmn-Hant/app_i18n.json": {
-      "sha256": "0360969c458e20f7ceda59420a4f1a645298d4298336d2a04607bc9bef1455c1",
-      "bytes": 20757
+      "sha256": "1b6af5a96358d4676c05055506ac1b4ce2db738069a102b21ea144cc6cf7aa69",
+      "bytes": 20787
     },
     "data/poe2/cmn-Hant/client_strings.js": {
       "sha256": "804a972718bd82e3ae277456e55401c4d8e0eb7f6e1f2f374de9ace6dbfa5a50",
       "bytes": 7114
     },
     "data/poe2/cmn-Hant/items-name.index.bin": {
-      "sha256": "0593c1f08fe6e0bbb3c82c7fba815c43b35a12d16effc84a5104ab05d2d1fcde",
-      "bytes": 28808
+      "sha256": "8b08e31bdfe52da482cb7050a56323075995aef630e4d92faf40495ea65eb65e",
+      "bytes": 29608
     },
     "data/poe2/cmn-Hant/items-ref.index.bin": {
-      "sha256": "7d1c1bc9c877eb553e5b7bf4dfa92b46ddf88020fcc4a4a6222f59e6f26f1556",
-      "bytes": 28768
+      "sha256": "a50dbfdc9611100442a8bad9f08279643a4b0afd2b80975508a18e69fa31e177",
+      "bytes": 29568
     },
     "data/poe2/cmn-Hant/items.ndjson": {
-      "sha256": "d5203095929eb2fac4e04825d60ddd8f29b00b4a20d661311c45770a117f5ac2",
-      "bytes": 1658786
+      "sha256": "f44c28645b2e04f21811ac4f2267e28ca18168c6ed83c31719abf6c58c26fd91",
+      "bytes": 1679430
     },
     "data/poe2/cmn-Hant/stats-matcher.index.bin": {
-      "sha256": "52edb058ac9a235f68d5be44e7d4cd2f7f94b9d5cc76e2482a76c2b742e8708b",
-      "bytes": 40024
+      "sha256": "62cedf5dff88bd1c4b135a713dff66bbc59a4a900677a8a05b5bc1e96f9f6d7b",
+      "bytes": 41912
     },
     "data/poe2/cmn-Hant/stats-ref.index.bin": {
-      "sha256": "421a30c87770262937179d50ba2f1797d4dbf5ffc3891e2d612d8b186b244b0c",
-      "bytes": 20448
+      "sha256": "e4c24dd616488f9a8bf397509a03169785809ed981e97c2d5d8d0a3079cd0bb3",
+      "bytes": 22288
     },
     "data/poe2/cmn-Hant/stats.ndjson": {
-      "sha256": "b74706d40914919a40d824ac70cda8d601d6c25f84dd285c3589888a0f73dbb3",
-      "bytes": 881201
+      "sha256": "96fa6504406f51eb8bf72a229d4bd2ec110de8205ba53569af9f9fdd19a5e918",
+      "bytes": 929498
     },
     "data/poe2/desecration/base_profiles.json": {
       "sha256": "10ab08180ffe7ee324eb2402fff57885412793d1716322f5060b3449d65e29e5",
@@ -381,36 +381,36 @@
       "bytes": 1619794
     },
     "data/poe2/en/app_i18n.json": {
-      "sha256": "921236c1d64d21e849c0270d7a6357574c3ac02c30a273b74cab0db2baf43314",
-      "bytes": 23883
+      "sha256": "0382d914895c8211ac82db4f251305afd0cb2a6dbde261939a8ccb72ebdcd2c1",
+      "bytes": 23911
     },
     "data/poe2/en/client_strings.js": {
       "sha256": "ebe0e00ccc3e9691f96ee9cc91fd87306e5dac36aab9ce347fa49543aeb108c2",
       "bytes": 7231
     },
     "data/poe2/en/items-name.index.bin": {
-      "sha256": "1a424d427932c03d8b49099d431fda12700448278f63daa9f621459e6234d4e6",
-      "bytes": 28768
+      "sha256": "36c2e582eda8a1f2bcd6310ec8fcb8df41c94caad20f57c334132018aec2a40f",
+      "bytes": 29568
     },
     "data/poe2/en/items-ref.index.bin": {
-      "sha256": "1a424d427932c03d8b49099d431fda12700448278f63daa9f621459e6234d4e6",
-      "bytes": 28768
+      "sha256": "36c2e582eda8a1f2bcd6310ec8fcb8df41c94caad20f57c334132018aec2a40f",
+      "bytes": 29568
     },
     "data/poe2/en/items.ndjson": {
-      "sha256": "cd6a11eceef0bacfd60eb49652089b63357e04add4455fc20c6b6138743fcadb",
-      "bytes": 1678860
+      "sha256": "1aaf741f235d3715425dbbc5fa6d291f133308a58c2d2263fbd0e8d223539a65",
+      "bytes": 1699618
     },
     "data/poe2/en/stats-matcher.index.bin": {
-      "sha256": "d7a85c7b285831569757ca6fd6ee1b9a792c43b89d276916bf359bdcc2784db2",
-      "bytes": 39712
+      "sha256": "a661e66d917420e1f2042a9c36424fc0f5bacd9bf87fa1477b63177733a4c6a8",
+      "bytes": 41544
     },
     "data/poe2/en/stats-ref.index.bin": {
-      "sha256": "c2a9987fdcfca3cc62bece7e3f33b856226d29131c15833b350441ebbc7f4605",
-      "bytes": 20472
+      "sha256": "67a0e015d6ad57b5c3e70e8c52378033efa0c0299bc90df19cae48239e55259a",
+      "bytes": 22312
     },
     "data/poe2/en/stats.ndjson": {
-      "sha256": "978729f1aabe060ab043342f26dcbee31d61147f82e7da36dfc66b4e50f92d74",
-      "bytes": 913972
+      "sha256": "22d7eef73db8556027dda654cabf16aa9fcea43aee240690a07e00de33e65a52",
+      "bytes": 963122
     },
     "data/poe2/item-classes/item-classes.json": {
       "sha256": "2e204a721a1691a314d7078ffdaf509a90b694caf0bcd6206e1ce47022b51323",
@@ -429,19 +429,19 @@
       "bytes": 5873
     },
     "data/poe2/trade/intl/items.json": {
-      "sha256": "7ee21c125071974d6936dab11764a44249cc436cc89e355c33657fd49dd501fe",
-      "bytes": 186896
+      "sha256": "215d54c4e0c6ba2f0626b93ff31b34fdd81a8452a14757aec91fb2c2b652d0fd",
+      "bytes": 191357
     },
     "data/poe2/trade/intl/stats.json": {
-      "sha256": "f36d96db7068d97556a2cc8b956873d94dd781f7ed92e44769245b7cf36d2ffa",
-      "bytes": 849853
+      "sha256": "7d45d8bdeadf24bf9b75fe02c4c97b794c9ca404374d24d8382204094bf1a78c",
+      "bytes": 877055
     },
     "data/poe2/trade/tw/items.json": {
       "sha256": "01211143c20105fd350126042b4c8326d235b2ea0f0fffa94306f32e4a9c975c",
       "bytes": 297501
     },
     "data/poe2/trade/tw/stats.json": {
-      "sha256": "d906187136983055f8fa35d19e560240b75087ac34b65ae6dfdde6c1a9013095",
+      "sha256": "abde37fb80334040193e98616fdec5b93866b563d2cba5dbff4ed54125ef93c5",
       "bytes": 786525
     },
     "data/regex/item-mod-forms.json": {

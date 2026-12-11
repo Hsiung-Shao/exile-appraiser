@@ -15,7 +15,7 @@ import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { planStatText, planTradeText, toMatcherText, planNewStats, cmpKey, betterOf } from '../poe1-season/lib.mjs'
-import { applyAppI18nFixes, applyGenericReplace, applyItemPlan, applyStatPlan, applyTradeIdPlan, dropStaleUniqueSpellings, planExtraZh, renameItemDropIds, planGeneric, planItemNames, planLeadingNumber, planNewItems, planTradeIds, planAllocates, planPrefixedTexts, staleUniqueKeys, applyZhStatFixes, planNewTradeStats, applyNewTradeStats } from './lib.mjs'
+import { applyAppI18nFixes, applyGenericReplace, applyItemPlan, applyStatPlan, applyTradeIdPlan, dropStaleUniqueSpellings, planExtraZh, renameItemDropIds, planGeneric, planItemNames, planLeadingNumber, planNewItems, planTradeIds, planAllocates, planPrefixedTexts, staleUniqueKeys, applyZhStatFixes, planNewTradeStats, applyNewTradeStats, planTrapGrants } from './lib.mjs'
 import { setGameVersion } from '../season/lib.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
@@ -102,7 +102,11 @@ function skillNames () {
 const filled = new Set(Object.values(ids.fill).flatMap(t => Object.values(t).flat()))
 const newStats = ggpk
   ? planNewTradeStats({ enStats: rows(text.en), zhStats: rows(text['cmn-Hant']), ggpkNew: ggpk.stats.new, tradeStats: intlTradeStats.filter((/** @type {any} */ e) => !filled.has(e.id)), names: skillNames(), planNewStats, toMatcherText, cmpKey, betterOf })
-  : { rows: [], drops: [], rejects: [] }
+  : { rows: [], twins: {}, drops: [], rejects: [] }
+const trapGrants = ggpk ? planTrapGrants({ skills: ggpk.skills, have: new Set(rows(text.en).map((/** @type {any} */ r) => r.ref)) }) : []
+newStats.rows.push(...trapGrants)
+console.log(`陷阱固定賦予技能(規則 P11,只解析):新增 ${trapGrants.length} 列`)
+for (const [ref, types] of Object.entries(newStats.twins)) for (const [type, list] of Object.entries(types)) ((ids.fill[ref] ??= {})[type] ??= []).push(...list)
 
 // 規則 P5:繁中介面字串的譯文修正(GitHub issue #96)
 const i18nFile = path.join(ROOT, 'data/poe2/cmn-Hant/app_i18n.json')
@@ -124,7 +128,7 @@ const summary = [
   ...(itemsGgpk
     ? [`物品名稱(規則 P6):改名 ${renameCount}、繁中名 / 底材 ${itemNames.edits.size - renameCount}、撞名不換 ${itemNames.merged.length}、判不準 ${itemNames.rejects.length}`,
         `交易站有、資料沒有的物品(規則 P7):補 ${newItems.rows.length} 列、拒收 ${newItems.rejects.length}`,
-        `交易站有、資料沒有的詞綴(規則 P10):新增 ${newStats.rows.length} 列、刪掉被新列取代的固定值寫法 ${newStats.drops.length}、拒收 ${newStats.rejects.length}`,
+        `交易站有、資料沒有的詞綴(規則 P10):新增 ${newStats.rows.length} 列、同文雙 id 掛上 ${Object.values(newStats.twins).flatMap(t => Object.values(t).flat()).length} 個、刪掉被新列取代的固定值寫法 ${newStats.drops.length}、拒收 ${newStats.rejects.length}`,
         `配置天賦選項(規則 P8):兩語各 +${allocates.adds.length / 2} 個 matcher、判不準 ${allocates.rejects.length}`]
     : [])
 ]
@@ -132,6 +136,7 @@ console.log(summary.join('\n'))
 if (ids.remove.length) console.log('失效 id 移除:', ids.remove.join(' '))
 if (ids.rejects.length) console.log('失效 id 判不準(移除,候選不唯一):', JSON.stringify(ids.rejects, null, 1))
 if (newStats.rows.length) console.log('新增詞綴:', newStats.rows.map((/** @type {any} */ r) => r.ref).join(';'))
+if (Object.keys(newStats.twins).length) console.log('同文雙 id:', JSON.stringify(newStats.twins))
 if (newStats.rejects.length) console.log('新增詞綴拒收:', newStats.rejects.join(';'))
 if (prefixed.rejects.length) console.log('組合句判不準:', prefixed.rejects.join(';'))
 if (shared.a.rejects.length + shared.b.rejects.length) console.log('規則 A / B 拒收:', JSON.stringify([...shared.a.rejects, ...shared.b.rejects]))

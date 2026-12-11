@@ -48,4 +48,21 @@ describe('PoE2 GitHub issue 的實機文字', () => {
     expect(unknownOf(item)).toEqual([])
     expect(item.statsByType.map(s => s.stat.ref)).toContain('Grants Skill: Level # Cast on Block')
   })
+  it('#101 骸骨法杖 / #102 艾尼尊的衝鋒「#%更多法術傷害」(1.0 新詞綴,三個 stat 同一句)解析得到、交易站 id 三個都掛', () => {
+    for (const [name, rolls] of [['issue-101.cmn-Hant.txt', [9, 21]], ['issue-102.cmn-Hant.txt', [38]]] as const) {
+      const item = read(name)
+      expect(unknownOf(item)).toEqual([])
+      expect(rollsOf(item, '#% more Spell Damage').sort((a, b) => a - b)).toEqual(rolls)
+      const ids = item.statsByType.find(s => s.stat.ref === '#% more Spell Damage')!.stat.trade.ids as Record<string, string[]>
+      expect(ids.explicit).toEqual(expect.arrayContaining(['explicit.stat_586295982', 'explicit.stat_2886964002', 'explicit.stat_3217704906']))
+    }
+  })
+
+  it('#103 鉗咬陷阱(1.0.0.2 新武器種類陷阱):認得底材與類別、「賦予技能: 破片陷阱」只解析不進篩選', () => {
+    const item = read('issue-103.cmn-Hant.txt')
+    expect(item.info.refName).toBe('Clamping Trap')
+    expect(item.category).toBe('Trap')
+    expect(unknownOf(item)).toEqual([])
+    expect(item.statsByType.map(s => s.stat.ref)).toContain('Grants Skill: Shrapnel Trap')
+  })
 })

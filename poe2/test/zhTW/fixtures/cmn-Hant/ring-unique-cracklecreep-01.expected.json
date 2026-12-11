@@ -200,6 +200,9 @@
           "tradeIds": {
             "explicit": [
               "explicit.stat_3314057862"
+            ],
+            "implicit": [
+              "implicit.stat_3314057862"
             ]
           },
           "translation": "你造成的點燃會散播至停留於1.5公尺內達1秒的其他敵人"

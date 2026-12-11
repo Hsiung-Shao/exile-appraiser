@@ -1,4 +1,7 @@
 {
+ "explicit.forgemarked|16": "Upgrading Forgemark",
+ "explicit.forgemarked|17": "Upgrading Forgemark (Weapons)",
+ "explicit.forgemarked|18": "Upgrading Forgemark (Armour)",
  "explicit.stat_3076483222|136": "Sacrifice up to 20 Glassblower's Baubles to receive double on Trial completion",
  "explicit.stat_3076483222|19846": "Sacrifice up to 20 Artificer's Orbs to receive double on Trial completion",
  "explicit.stat_3076483222|19854": "Sacrifice up to 3 Orb of Annulments to receive double on Trial completion",
@@ -18,5 +21,7 @@
  "explicit.stat_3076483222|62634": "Sacrifice up to 20 Exalted Orbs to receive double on Trial completion",
  "explicit.stat_3076483222|64921": "Sacrifice up to 10 Vaal Orbs to receive double on Trial completion",
  "explicit.stat_3076483222|6774": "Sacrifice up to 3 Perfect Exalted Orbs to receive double on Trial completion",
- "explicit.stat_3076483222|8084": "Sacrifice up to 10 Greater Exalted Orbs to receive double on Trial completion"
+ "explicit.stat_3076483222|8084": "Sacrifice up to 10 Greater Exalted Orbs to receive double on Trial completion",
+ "explicit.stat_4290456298": "Storm Skills have +# to Limit",
+ "skill.poison_coating": "Grants Skill: Level # DNT Poison Coating"
 }

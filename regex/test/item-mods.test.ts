@@ -107,13 +107,13 @@ describe('排除統計(資料同步後數字變了要看過再改)', () => {
       excluded: { decimal: 149, multi_value: 2470, multi_form: 29, multiline: 170, missing_lang: 0, no_unique: 4, too_long: 237 } // multi_form -1 同上
     })
     expect(summary(DATA.poe2)).toEqual({
-      itemStats: 1844, // 2026-12-12 1.0.0.2 開季:規則 P10 新增 20 條(物品詞綴 +12:收錄 +8、multi_value +3、multiline +1); 2026-12-11 交易站重新調查:規則 P10 新增 12 條(物品詞綴 +7:收錄 +5、沒有數字 → multi_value +2)
+      itemStats: 2029, // 2026-12-12 同日再查交易站:P10 新增 230 條(物品詞綴 +185:收錄 +115、multi_value +61、multiline +4、multi_form +3、too_long +2); 2026-12-12 1.0.0.2 開季:規則 P10 新增 20 條(物品詞綴 +12:收錄 +8、multi_value +3、multiline +1); 2026-12-11 交易站重新調查:規則 P10 新增 12 條(物品詞綴 +7:收錄 +5、沒有數字 → multi_value +2)
       // 2026-12-11 PoE2 1.0.0.1:交易站拿掉 44 個 id(規則 P4)→ 物品詞綴 1847 → 1825、收錄 1294 → 1280(decimal 30 → 29、multi_value 441 → 434)
       // 2026-10-10:同上仲裁(1198 → 1294、multi_form 135 → 33、too_long 6 → 12)
       // 2026-12-11 同日:PoE1 規則 A / B 與 P9 補 1.0 改字的新寫法(舊句 superseded),遊戲兩種寫法並存的 18 條改列 multi_form(1280 → 1264)
-      entries: 1277,
+      entries: 1392,
       merged: 0,
-      excluded: { decimal: 29, multi_value: 439, multi_form: 51, multiline: 35, missing_lang: 2, no_unique: 0, too_long: 11 }
+      excluded: { decimal: 29, multi_value: 500, multi_form: 54, multiline: 39, missing_lang: 2, no_unique: 0, too_long: 13 }
     })
     for (const g of GAMES) {
       const d = DATA[g]
