@@ -21,8 +21,10 @@
     <div v-if="offRoute" class="gd-off" data-guide="off-route">{{ t('ppz.guide.off_route', { area: offRoute }) }}</div>
     <ol class="gd-steps">
       <li v-for="s in rows" :key="`${s.act}-${s.i}`" class="gd-step" :data-step="`${s.act}-${s.i}`">
-        <div class="gd-text" :class="{ move: s.move, warn: s.warn }" :data-warn="s.warn ? '' : undefined"><span v-if="s.warn" class="gd-warn-icon" aria-hidden="true">⚠ </span><span v-for="(x, n) in s.parts" :key="n" :class="[x.k ? `k-${x.k}` : undefined, { 'gd-place': x.area }]" :data-kind="x.k" :data-area="x.area"
+        <div v-if="s.parts.some(x => x.text)" class="gd-text" :class="{ move: s.move, warn: s.warn }" :data-warn="s.warn ? '' : undefined"><span v-if="s.warn" class="gd-warn-icon" aria-hidden="true">⚠ </span><span v-for="(x, n) in s.parts" :key="n" :class="[x.k ? `k-${x.k}` : undefined, { 'gd-place': x.area }]" :data-kind="x.k" :data-area="x.area"
           @mouseenter="x.area && peekAt(x.area, $event)" @mouseleave="x.area && peekOff()">{{ x.k === 'waypoint' ? `【${x.text}】` : x.text }}</span></div>
+        <!-- 2026-12-11 PoE2 1.0 第 5、6 章還沒有攻略:空白步驟顯示「目前暫無攻略」 -->
+        <div v-else class="gd-text gd-none" data-guide="no-guide">{{ t('ppz.guide.no_guide') }}</div>
         <div v-if="s.reward" class="gd-reward" data-guide="reward">
           <span v-if="s.reward.skill" class="gd-pill gold">{{ t('ppz.guide.skill_points', { n: s.reward.skill }) }}</span>
           <span v-if="s.reward.respec" class="gd-pill">{{ t('ppz.guide.respec_points', { n: s.reward.respec }) }}</span>
@@ -146,7 +148,7 @@ const nextRec = computed(() => {
   const lv = g && n && config.campaignGuide.areaLevel ? areaLevel(g, n.area) : null
   return lv?.rec != null ? t('ppz.guide.rec_short', { n: lv.rec }) : ''
 })
-/** 目前區域的等級列(PoE2 第 1–4 章;沒有資料 / 關掉 = null) */
+/** 目前區域的等級列(PoE2;建議 / 最低等級只有第 1–4 章;沒有資料 / 關掉 = null) */
 const lvLine = computed(() => {
   const g = guideData.value
   const a = block.value[0]?.step.area
@@ -429,6 +431,7 @@ onUnmounted(() => {
 .gd-lv.low { color: #ff8f80; font-weight: 600; }
 .gd.mono .gd-lv { color: inherit; }
 .gd-off { margin-top: 0.25em; font-size: 0.85em; color: #e8b04a; }
+.gd-text.gd-none { color: #9aa4b2; font-style: italic; }
 .gd-steps { list-style: none; margin: 0.25em 0 0; padding: 0; }
 .gd-step { padding: 0.16em 0; }
 .gd-step + .gd-step { border-top: 1px solid rgb(255 255 255 / 0.06); }

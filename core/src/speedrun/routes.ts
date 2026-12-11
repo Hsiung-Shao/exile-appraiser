@@ -52,16 +52,25 @@ export function migratePoe1TownPreset (route: Route): Route {
   if (route.splits.length !== POE1_OLD_AREAS.length || route.splits.some((s, i) => s.area !== POE1_OLD_AREAS[i])) return route
   return replaceSplits(route, route.splits.map((s, i) => ({ ...s, area: POE1_SPLITS[i].area })))
 }
-// PoE2:進下一個城鎮 = 這段結束;間章順序依 GGPK 名稱推定(待使用者實機確認,清單可編輯)
+// PoE2:進下一個城鎮 = 這段結束。
+// 2026-12-11 PoE2 1.0:GGPK 拿掉三個間章(P1–P3 城鎮),改成第五章(城鎮 G5_town 藏匿處)與第六章(G6_town 留存之境);
+// 打完第六章的巨獸進終局城鎮(GGPK worldareas 連線:G6_6_2 → G_Endgame_Town)。待使用者實機確認,清單可編輯。
 const POE2_SPLITS: PresetSplit[] = [
   { area: 'G2_town', zh: '第 1 章', en: 'Act 1' },
   { area: 'G3_town', zh: '第 2 章', en: 'Act 2' },
   { area: 'G4_town', zh: '第 3 章', en: 'Act 3' },
-  { area: 'P1_Town', zh: '第 4 章', en: 'Act 4' },
-  { area: 'P2_Town', zh: '間章 1', en: 'Interlude 1' },
-  { area: 'P3_Town', zh: '間章 2', en: 'Interlude 2' },
-  { area: 'G_Endgame_Town', zh: '間章 3', en: 'Interlude 3' }
+  { area: 'G5_town', zh: '第 4 章', en: 'Act 4' },
+  { area: 'G6_town', zh: '第 5 章', en: 'Act 5' },
+  { area: 'G_Endgame_Town', zh: '第 6 章', en: 'Act 6' }
 ]
+/** 1.0 之前的 PoE2 內建路線(第四章 + 三個間章) */
+const POE2_OLD_AREAS = ['G2_town', 'G3_town', 'G4_town', 'P1_Town', 'P2_Town', 'P3_Town', 'G_Endgame_Town']
+
+/** 沒改過的 1.0 前 PoE2 內建路線 → 1.0 六章斷點(段數變了,PB / 金段作廢);改過的原物件回傳 */
+export function migratePoe2InterludePreset (route: Route, lang: 'cmn-Hant' | 'en'): Route {
+  if (route.splits.length !== POE2_OLD_AREAS.length || route.splits.some((s, i) => s.area !== POE2_OLD_AREAS[i])) return route
+  return replaceSplits(route, POE2_SPLITS.map(s => ({ name: lang === 'en' ? s.en : s.zh, area: s.area })))
+}
 const START_AREA: Record<SpeedrunGame, string> = { poe1: '1_1_1', poe2: 'G1_1' }
 
 /** 分段觸發區域下拉選單(城鎮) */
@@ -78,9 +87,8 @@ export const PRESET_TOWN_AREAS: Record<SpeedrunGame, Array<{ area: string, zh: s
     { area: 'G2_town', zh: '阿杜拉車隊', en: 'The Ardura Caravan' },
     { area: 'G3_town', zh: '高地神塔營地', en: 'Ziggurat Encampment' },
     { area: 'G4_town', zh: '金司馬區', en: 'Kingsmarch' },
-    { area: 'P1_Town', zh: '庇護所', en: 'The Refuge' },
-    { area: 'P2_Town', zh: '卡里市集', en: 'The Khari Bazaar' },
-    { area: 'P3_Town', zh: '林間空地', en: 'The Glade' },
+    { area: 'G5_town', zh: '藏匿處', en: 'The Hideaway' },
+    { area: 'G6_town', zh: '留存之境', en: 'All That Remains' },
     { area: 'G_Endgame_Town', zh: '高地神塔庇護所', en: 'The Ziggurat Refuge' }
   ]
 }

@@ -43,9 +43,13 @@ describe('劇情區域清單', () => {
     expect(list.find(a => a.area === '1_2_1')?.zh).toBe('南部森林')
   })
 
-  it('A4 PoE2 第 1–4 章與三個間章;城鎮的繁中名與舊城鎮選單相同', () => {
+  it('A4 PoE2 1.0 第 1–6 章(間章已拿掉);城鎮的繁中名與城鎮選單相同', () => {
     const list = CAMPAIGN_AREAS.poe2
-    for (const g of ['a1', 'a2', 'a3', 'a4', 'i1', 'i2', 'i3', 'end']) expect(list.some(a => a.group === g), g).toBe(true)
+    for (const g of ['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'end']) expect(list.some(a => a.group === g), g).toBe(true)
+    expect(list.filter(a => /^i/.test(a.group) || /^P\d_/.test(a.area))).toEqual([])
+    // 1.0 起來源是本機 GGPK:每個區域都有繁中
+    expect(list.filter(a => !a.zh).map(a => a.area)).toEqual([])
+    expect(list.find(a => a.area === 'G5_town')).toMatchObject({ group: 'a5', town: true, zh: '藏匿處' })
     for (const t of PRESET_TOWN_AREAS.poe2) expect(list.find(a => a.area === t.area)?.zh, t.area).toBe(t.zh)
     expect(list.some(a => a.en.startsWith('[DNT'))).toBe(false)
   })

@@ -28,7 +28,7 @@ import { normFloatMenuPos, normOverlayPos, type FloatMenuPos, type OverlayPos } 
 import { defaultGuideConfig, normGuideConfig, type CampaignGuideConfig } from './overlay/guide-config'
 import { defaultPriceTrack, normPriceTrack, type PriceTrackConfig } from './overlay/price-track'
 import { TIMER_DISPLAYS, TIMER_MODES, TIMER_SCALE_DEFAULT, TIMER_SCALE_MAX, TIMER_SCALE_MIN, clampInt, normTimerSound, type TimerDisplay, type TimerMode, type TimerSound } from './overlay/timer-display'
-import { migratePoe1TownPreset, normRoute, presetRoute, type Route } from '../../../core/src/speedrun/routes'
+import { migratePoe1TownPreset, migratePoe2InterludePreset, normRoute, presetRoute, type Route } from '../../../core/src/speedrun/routes'
 import { defaultListingLayout, normListingLayout } from './price-panel/listing-layout'
 import { DEFAULT_SHOW_MECHANISM, normShowMechanism } from './price-panel/mechanism-visibility'
 import { defaultOnlineFilterMemory, normOnlineFilterMemory } from './price-panel/online-filter-memory'
@@ -377,7 +377,7 @@ export function normRuneshapeThresholds (v: unknown, def: Readonly<RuneshapeThre
 function createConfig (): Config {
   const base = {
     // 2 = 2026-11-18 章節自動分段預設開(舊檔遷移見 applyLoaded)
-    configVersion: 3,
+    configVersion: 4,
     game: 'poe1' as Game,
     realm: 'intl' as Realm,
     language: 'cmn-Hant' as Language,
@@ -733,7 +733,11 @@ function applyLoaded (raw: string) {
   if (!(typeof loaded.configVersion === 'number' && loaded.configVersion >= 3)) {
     config.speedrun.poe1 = migratePoe1TownPreset(config.speedrun.poe1)
   }
-  config.configVersion = 3
+  // 2026-12-11 PoE2 1.0 拿掉三個間章:沒改過的舊 PoE2 內建路線換成六章斷點一次(段數變了,紀錄作廢);改過的不動
+  if (!(typeof loaded.configVersion === 'number' && loaded.configVersion >= 4)) {
+    config.speedrun.poe2 = migratePoe2InterludePreset(config.speedrun.poe2, routeLang)
+  }
+  config.configVersion = 4
   config.clientLogPath = typeof loaded.clientLogPath === 'string' ? loaded.clientLogPath : ''
   // 2026-12-06 章節助手(舊設定檔沒有 → 預設關)
   config.campaignGuide = normGuideConfig(loaded.campaignGuide)

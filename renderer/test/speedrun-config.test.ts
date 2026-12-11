@@ -33,7 +33,7 @@ describe('設定往返(S14)', () => {
       // 寫出的檔帶這些欄位
       const out = JSON.parse(serialized)
       expect(out.speedrun.poe1.splits.length).toBe(10)
-      expect(out.speedrun.poe2.splits.length).toBe(7)
+      expect(out.speedrun.poe2.splits.length).toBe(6)
       expect(out.speedrunRows).toBe(5)
     }
   })
@@ -112,7 +112,7 @@ describe('設定往返(S14)', () => {
   it('S14 golds 內有字串 → 該欄清空(全 null),不會讓字串進到計時運算', () => {
     const r = { ...presetRoute('poe2', 'en'), golds: ['abc', 1000, 1000, 1000, 1000, 1000, 1000] }
     const c = rt({ speedrun: { poe2: r } })
-    expect(c.speedrun.poe2.golds).toEqual(Array(7).fill(null))
+    expect(c.speedrun.poe2.golds).toEqual(Array(6).fill(null))
   })
 
   it('S14 speedrunRows 超出 1–20 夾回,範圍內原樣', () => {
@@ -204,7 +204,7 @@ describe('章節自動分段預設開(2026-11-18)', () => {
       const route = { ...presetRoute('poe1', 'cmn-Hant'), autoSplit: false, autoStart: true }
       const c = rt({ configVersion: v, speedrun: { poe1: route, poe2: { ...route, splits: presetRoute('poe2', 'cmn-Hant').splits, golds: presetRoute('poe2', 'cmn-Hant').golds } } })
       expect([c.speedrun.poe1.autoSplit, c.speedrun.poe2.autoSplit, c.speedrun.poe1.autoStart]).toEqual([true, true, true])
-      expect(c.configVersion).toBe(3)
+      expect(c.configVersion).toBe(4)
     }
   })
   it('configVersion 2 之後使用者關掉的照記住', () => {

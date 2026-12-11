@@ -1618,6 +1618,7 @@
       "client_log_hint": "Following zones needs the game's Client.txt (shared with the timer's auto split; set it on the Timer page).",
       "act": "Act {n}",
       "off_route": "{area} is not near the route (progress kept)",
+      "no_guide": "No guide for this area yet",
       "skill_points": "Passive +{n}",
       "respec_points": "Respec +{n}",
       "pick_one": "Pick one: ",
@@ -1771,7 +1772,7 @@
       "min_level": "Min Lv {n}",
       "rec_short": " (rec. Lv {n})",
       "peek": { "waypoint": "Waypoint", "boss": "Boss" },
-      "show_area_level": "Show area level and recommended level (PoE2 Acts 1–4 for now)"
+      "show_area_level": "Show area level and recommended level (PoE2; recommended level for Acts 1–4 only)"
     },
     "overlay_resize": "Drag to resize (double-click to reset)"
   }

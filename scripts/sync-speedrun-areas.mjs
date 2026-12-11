@@ -9,10 +9,15 @@
 //       PoE2 `G1–G4_…`、間章 `P1–P3_…` + `G_Endgame_Town`),排除名稱 `[DNT` 開頭的未使用區域。
 //       PoE2 沒有繁中匯出時,城鎮用下方 POE2_TOWN_ZH(與 routes.ts PRESET_TOWN_AREAS 相同,取自 PoE2 GGPK worldareas),其他區域 zh = null(畫面退回英文)。
 //       同一個名稱有多個 id(劇情事件前後的版本)全部保留;排序 = 章節 → 區域等級 → id 自然排序。
+// 2026-12-11 PoE2 1.0(拿掉三個間章、新增第五 / 六章;RePoE 還沒有 1.0):PoE2 改由本機 GGPK 抽取產生
+//   node scripts/sync-speedrun-areas.mjs --poe2-ggpk <GGPK 抽取工具根目錄(tools-local/ggpk-engine)絕對路徑>
+//   (區域等級 / 城鎮 = scripts/poe2-campaign/dump_mappins.py 讀 worldareas.datc64,名稱英 / 繁 = out/poe2/tables/worldareas.json;
+//   G1–G6 = 第 1–6 章)。沒給 --poe1-en / --poe1-zh 時 PoE1 段沿用目前 areas.ts 的內容。
 // 輸出不含時間戳:同一份來源重跑逐位元組相同。
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { execFileSync } from 'node:child_process'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const args = process.argv.slice(2)
@@ -36,9 +41,8 @@ const POE2_TOWN_ZH = {
   G2_town: '阿杜拉車隊',
   G3_town: '高地神塔營地',
   G4_town: '金司馬區',
-  P1_Town: '庇護所',
-  P2_Town: '卡里市集',
-  P3_Town: '林間空地',
+  G5_town: '藏匿處',
+  G6_town: '留存之境',
   G_Endgame_Town: '高地神塔庇護所'
 }
 
@@ -57,7 +61,7 @@ function poe2Group (id) {
   const m = /^(G|P)(\d)_/.exec(id)
   if (!m) return null
   const n = Number(m[2])
-  if (m[1] === 'G') return n >= 1 && n <= 4 ? `a${n}` : null
+  if (m[1] === 'G') return n >= 1 && n <= 6 ? `a${n}` : null
   return n >= 1 && n <= 3 ? `i${n}` : null
 }
 
@@ -88,14 +92,42 @@ function build (en, zh, groupOf, zhFallback) {
   return rows
 }
 
-const poe1 = build(read(need('--poe1-en')), read(need('--poe1-zh')), poe1Group, {})
+const dest = path.resolve(ROOT, flag('--out') ?? 'core/src/speedrun/areas.ts')
+/** 目前 areas.ts 某一代的列(沒給那一代的來源時沿用) */
+const keepRows = (/** @type {'poe1' | 'poe2'} */ game) => {
+  const m = new RegExp(`\\n  ${game}: \\[\\n([\\s\\S]*?)\\n  \\]`).exec(fs.readFileSync(path.resolve(ROOT, 'core/src/speedrun/areas.ts'), 'utf8'))
+  if (!m) throw new Error(`areas.ts 找不到 ${game} 段`)
+  return m[1].split(/,?\n/).map(l => JSON.parse(l.trim()))
+}
+/** PoE2 本機 GGPK → RePoE 同形狀的 { en, zh } */
+function poe2FromGgpk (/** @type {string} */ from) {
+  const base = path.join(path.resolve(from), 'tools/ggpk2_zh')
+  const PY = process.env.PYTHON ?? 'python'
+  const pins = JSON.parse(execFileSync(PY, ['-X', 'utf8', path.join(ROOT, 'scripts/poe2-campaign/dump_mappins.py'), base], { maxBuffer: 64 << 20 }).toString('utf8'))
+  /** @type {Array<{ id: string, column: string, en: string, tc: string | null }>} */
+  const names = read(path.join(base, 'out/poe2/tables/worldareas.json'))
+  /** @type {Record<string, any>} */
+  const en = {}
+  /** @type {Record<string, any>} */
+  const zh = {}
+  for (const r of names) {
+    const a = pins.areas[r.id]
+    if (r.column !== 'Name' || !a || /WorldMap$/.test(r.id) || /^WIP$/.test(r.en.trim())) continue
+    en[r.id] = { id: r.id, name: r.en, area_level: a.lv, is_town: a.town }
+    if (r.tc) zh[r.id] = { id: r.id, name: r.tc }
+  }
+  return { en, zh }
+}
+const poe1 = flag('--poe1-en') ? build(read(need('--poe1-en')), read(need('--poe1-zh')), poe1Group, {}) : keepRows('poe1')
 const poe2zh = flag('--poe2-zh')
-const poe2 = build(read(need('--poe2-en')), poe2zh ? read(poe2zh) : null, poe2Group, POE2_TOWN_ZH)
+const poe2Ggpk = flag('--poe2-ggpk')
+const g2 = poe2Ggpk ? poe2FromGgpk(poe2Ggpk) : null
+const poe2 = g2 ? build(g2.en, g2.zh, poe2Group, POE2_TOWN_ZH) : build(read(need('--poe2-en')), poe2zh ? read(poe2zh) : null, poe2Group, POE2_TOWN_ZH)
 
 // 守門:內建路線與舊城鎮選單用到的區域都要在清單裡
 const mustHave = {
   poe1: ['1_1_1', '1_1_town', '1_2_1', '1_3_1', '1_4_1', '1_5_1', '2_6_town', '2_7_town', '2_8_1', '2_9_1', '2_10_town', '2_11_endgame_town'],
-  poe2: ['G1_1', 'G2_town', 'G3_town', 'G4_town', 'P1_Town', 'P2_Town', 'P3_Town', 'G_Endgame_Town']
+  poe2: ['G1_1', 'G2_town', 'G3_town', 'G4_town', 'G5_town', 'G6_town', 'G_Endgame_Town']
 }
 for (const [game, list] of /** @type {Array<['poe1' | 'poe2', string[]]>} */ (Object.entries(mustHave))) {
   const have = new Set((game === 'poe1' ? poe1 : poe2).map(r => r.area))
@@ -104,7 +136,7 @@ for (const [game, list] of /** @type {Array<['poe1' | 'poe2', string[]]>} */ (Ob
 }
 
 const line = (/** @type {object} */ r) => `    ${JSON.stringify(r)}`
-const out = `// 本檔由 scripts/sync-speedrun-areas.mjs 產生,不要手改(來源:RePoE 匯出的 GGPK WorldAreas,見腳本檔頭)。
+const out = `// 本檔由 scripts/sync-speedrun-areas.mjs 產生,不要手改(來源:PoE1 = RePoE 匯出的 GGPK WorldAreas;PoE2 1.0 起 = 本機 GGPK worldareas,見腳本檔頭)。
 // speedrun 計時器分段觸發區域的下拉選單:劇情區域 id、章節分組、英文 / 繁中名(zh null = 沒有繁中,畫面用英文)、是否城鎮、區域等級。
 // 零依賴:main(esbuild)以相對路徑 import。
 
@@ -120,6 +152,5 @@ ${poe2.map(line).join(',\n')}
   ]
 }
 `
-const dest = path.resolve(ROOT, flag('--out') ?? 'core/src/speedrun/areas.ts')
 fs.writeFileSync(dest, out)
 console.log(`寫入 ${path.relative(ROOT, dest)}:PoE1 ${poe1.length} 個、PoE2 ${poe2.length} 個(PoE2 有繁中 ${poe2.filter(r => r.zh).length} 個)`)

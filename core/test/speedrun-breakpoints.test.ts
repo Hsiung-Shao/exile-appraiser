@@ -68,9 +68,9 @@ describe('PoE1 預設分段點', () => {
   it('T6 兩種語言的 poe1 區域依序為新清單', () => {
     for (const lang of ['cmn-Hant', 'en'] as const) expect(areasOf(presetRoute('poe1', lang)), lang).toEqual(NEW_POE1)
   })
-  it('poe2 區域維持不變', () => {
+  it('poe2 區域 = 1.0 六章(2026-12-11 拿掉間章)', () => {
     for (const lang of ['cmn-Hant', 'en'] as const) {
-      expect(areasOf(presetRoute('poe2', lang)), lang).toEqual(['G2_town', 'G3_town', 'G4_town', 'P1_Town', 'P2_Town', 'P3_Town', 'G_Endgame_Town'])
+      expect(areasOf(presetRoute('poe2', lang)), lang).toEqual(['G2_town', 'G3_town', 'G4_town', 'G5_town', 'G6_town', 'G_Endgame_Town'])
     }
   })
   it('PRESET_TOWN_AREAS.poe1 含六個新區域與原有城鎮,且中英名非空', () => {

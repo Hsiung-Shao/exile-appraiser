@@ -49,12 +49,12 @@ describe('內建路線', () => {
   // 使用者真實 log + GGPK 出現過的 id,寫死當對照
   const KNOWN = new Set([
     '1_1_1', '1_1_town', '1_2_town', '1_3_town', '1_4_town', '1_5_town', '2_6_town', '2_7_town', '2_8_town', '2_9_town',
-    '2_10_town', '2_11_endgame_town', 'G1_1', 'G1_town', 'G2_town', 'G3_town', 'G4_town', 'P1_Town', 'P2_Town', 'P3_Town',
+    '2_10_town', '2_11_endgame_town', 'G1_1', 'G1_town', 'G2_town', 'G3_town', 'G4_town', 'G5_town', 'G6_town',
     'G_Endgame_Town', '1_2_1', '1_3_1', '1_4_1', '1_5_1', '2_8_1', '2_9_1'
   ])
 
-  it('S2 兩代每段 area 與 startArea 都在實測清單,段數 10 / 7', () => {
-    for (const [game, n] of [['poe1', 10], ['poe2', 7]] as const) {
+  it('S2 兩代每段 area 與 startArea 都在實測清單,段數 10 / 6', () => {
+    for (const [game, n] of [['poe1', 10], ['poe2', 6]] as const) {
       for (const lang of ['cmn-Hant', 'en'] as const) {
         const r = presetRoute(game, lang)
         expect(r.splits.length, `${game} ${lang}`).toBe(n)
@@ -69,7 +69,7 @@ describe('內建路線', () => {
       ['1_2_1', '1_3_1', '1_4_1', '1_5_1', '2_6_town', '2_7_town', '2_8_1', '2_9_1', '2_10_town', '2_11_endgame_town'])
     expect(presetRoute('poe1', 'en').startArea).toBe('1_1_1')
     expect(presetRoute('poe2', 'en').splits.map(s => s.area)).toEqual(
-      ['G2_town', 'G3_town', 'G4_town', 'P1_Town', 'P2_Town', 'P3_Town', 'G_Endgame_Town'])
+      ['G2_town', 'G3_town', 'G4_town', 'G5_town', 'G6_town', 'G_Endgame_Town'])
     expect(presetRoute('poe2', 'en').startArea).toBe('G1_1')
   })
 
