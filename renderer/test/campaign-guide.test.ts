@@ -277,11 +277,16 @@ describe('PoE2 路線(真資料 data/poe2/campaign/guide.json)', () => {
     // 1.0 拿掉的間章區域不能再出現
     expect(Object.keys(d2.areas).filter(a => /^P\d_/.test(a))).toEqual([])
     expect(d2.acts.flatMap(a => a.steps.map(s => s.area)).filter(a => !a.startsWith(`G`))).toEqual([])
+    expect(d2.acts.find(a => a.act === 5)!.steps[0].area).toBe('G5_1')
+    expect(d2.acts.find(a => a.act === 6)!.steps.at(-1)!.area).toBe('G6_6_2')
+    expect(read('renderer/src/web/overlay/GuideCard.vue')).toContain('<div v-if="s.parts.some(x => x.text)" class="gd-text"')
     expect(actName(d1, 1, 'cmn-Hant')).toBeNull() // PoE1 用介面字串「第 N 章」
     for (const a of d2.acts) {
       for (const s of a.steps) {
         expect(d2.areas[s.area]?.zh, s.area).toBeTruthy()
-        expect(stepText(d2, s, 'cmn-Hant').length).toBeGreaterThan(1)
+        // 1.0 新章節(第 5、6 章)還沒有攻略:只列區域,每區一步空白步驟(使用者 2026-12-11 裁定)
+        if (a.act >= 5) expect(stepText(d2, s, 'cmn-Hant')).toBe('')
+        else expect(stepText(d2, s, 'cmn-Hant').length).toBeGreaterThan(1)
         expect(stepText(d2, s, 'en')).toBe(stepText(d2, s, 'cmn-Hant'))
       }
     }

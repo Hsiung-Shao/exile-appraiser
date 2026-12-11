@@ -9,8 +9,8 @@
 // 輸出格式 = PoE1 guide.json 的 GuideData(core/src/campaign/guide.ts),另帶:
 //   game 'poe2'、startArea(新角色起點)、towns(城鎮:路線外也不算「不在路線上」)、areaAlias(同名的劇情前後版本 → 路線用的 id)、
 //   actNames(章名:GGPK `G{n}_WorldMap` 名稱)。
-// 2026-12-11 PoE2 1.0:GGPK 拿掉三個間章(P1 / P2 / P3 區域),改成第五章(奧瑞亞)與第六章(夢境);第 5、6 章的步驟由 GGPK
-//   (worldareas 連線 / 區域等級 / 頭目、mappins 獎勵)整理,不是攻略原文。路線上沒有 area-levels.tsv 的區域,區域等級取 GGPK AreaLevel。
+// 2026-12-11 PoE2 1.0:GGPK 拿掉三個間章(P1 / P2 / P3 區域),改成第五章(奧瑞亞)與第六章(夢境);新章節還沒有攻略,
+//   第 5、6 章只列區域(順序依 GGPK worldareas 連線 / 區域等級),每區一步空白步驟(使用者 2026-12-11:攻略內容留空)。路線上沒有 area-levels.tsv 的區域,區域等級取 GGPK AreaLevel。
 // 步驟文字是攻略原文(只有繁中),`en` 也放同一句(英文介面照樣顯示原文);區域名 / 章名一律取 GGPK。
 // 2026-12-07(使用者要求像 PoE1 一樣分色):步驟裡的天賦點 / 精魂 / 技能·輔助寶石切成參數 `{n}` + `p[n].k`
 //   (`passive` / `spirit` / `gem`),小卡照 PoE1 的參數分色畫;`stepText` 串回來 = 原文。補充說明維持純文字。
@@ -79,17 +79,27 @@ function markStep (/** @type {string} */ text) {
 const acts = []
 let area = /** @type {string | null} */ (null)
 const errors = []
+/** 只有 `@area`、底下沒有步驟的區域塊 = 一步空白步驟(只顯示區域名 / 等級,1.0 第 5、6 章還沒有攻略) */
+let areaHasStep = true
+const closeArea = () => {
+  const cur = acts[acts.length - 1]
+  if (cur && area && !areaHasStep) cur.steps.push({ area, t: '', p: [] })
+  areaHasStep = true
+}
 fs.readFileSync(ROUTE, 'utf8').split(/\r?\n/).forEach((raw, n) => {
   const line = raw.trim()
   const at = `route.txt:${n + 1}`
   if (!line || line.startsWith('//')) return
   let m
   if ((m = /^@act (\d+)$/.exec(line))) {
+    closeArea()
     acts.push({ act: Number(m[1]), steps: [] })
     area = null
   } else if ((m = /^@area (\S+)$/.exec(line))) {
     if (!ggpk.has(m[1])) errors.push(`${at} GGPK 沒有區域 ${m[1]}`)
+    closeArea()
     area = m[1]
+    areaHasStep = false
   } else if ((m = /^([-!>]) (.+)$/.exec(line))) {
     const cur = acts[acts.length - 1]
     if (!cur || !area) { errors.push(`${at} 步驟前面沒有 @act / @area`); return }
@@ -102,11 +112,13 @@ fs.readFileSync(ROUTE, 'utf8').split(/\r?\n/).forEach((raw, n) => {
       /** @type {Step} */
       if (/[{}]/.test(text)) { errors.push(`${at} 步驟不能有大括號`); return }
       const s = { area, ...markStep(text) }
+      areaHasStep = true
       if (m[1] === '!') s.warn = true
       cur.steps.push(s)
     }
   } else errors.push(`${at} 看不懂:${line}`)
 })
+closeArea()
 for (const a of acts) if (!a.steps.length) errors.push(`第 ${a.act} 章沒有步驟`)
 if (errors.length) { console.error(errors.join('\n')); process.exit(1) }
 
@@ -260,7 +272,7 @@ const towns = Object.keys(areas).filter(isTown)
 const out = {
   schema: 1,
   game: 'poe2',
-  source: { route: 'scripts/poe2-campaign/route.txt(第 1–4 章 = 使用者提供的繁中攻略;第 5–6 章由 GGPK 整理)', ggpk: `PoE2 worldareas ${meta.game_version}` },
+  source: { route: 'scripts/poe2-campaign/route.txt(第 1–4 章 = 使用者提供的繁中攻略;第 5–6 章只列區域、沒有攻略)', ggpk: `PoE2 worldareas ${meta.game_version}` },
   startArea: 'G1_1',
   conditions: [],
   templates: {},
@@ -288,7 +300,7 @@ if (!args.includes('--no-manifest')) {
   const pinsSha = sha(Buffer.concat(['mappins.datc64', 'traditional chinese/mappins.datc64', 'worldareas.datc64'].map(f => fs.readFileSync(path.join(balance, f)))))
   const routeSha = sha(fs.readFileSync(ROUTE))
   execFileSync(process.execPath, [path.join(ROOT, 'scripts/verify-data-manifest.mjs'), '--write', '--prefix', 'data/poe2/campaign',
-    '--source', `scripts/poe2-campaign/route.txt(第 1–4 章使用者提供的繁中攻略、第 5–6 章由 GGPK 整理,sha256 ${routeSha})+ area-levels.tsv(使用者提供的建議等級,sha256 ${sha(levelsRaw)})+ PoE2 GGPK worldareas / baseitemtypes / characters ${meta.game_version}(worldareas sha256 ${sha(areasRaw)})+ GGPK mappins / worldareas(cache datc64,mappins 英 / 繁 + worldareas sha256 ${pinsSha})+ PoB2 Data/Gems.lua(sha256 ${sha(gemsLua)});scripts/sync-campaign-guide-poe2.mjs 產生`,
+    '--source', `scripts/poe2-campaign/route.txt(第 1–4 章使用者提供的繁中攻略、第 5–6 章只列區域,sha256 ${routeSha})+ area-levels.tsv(使用者提供的建議等級,sha256 ${sha(levelsRaw)})+ PoE2 GGPK worldareas / baseitemtypes / characters ${meta.game_version}(worldareas sha256 ${sha(areasRaw)})+ GGPK mappins / worldareas(cache datc64,mappins 英 / 繁 + worldareas sha256 ${pinsSha})+ PoB2 Data/Gems.lua(sha256 ${sha(gemsLua)});scripts/sync-campaign-guide-poe2.mjs 產生`,
     '--path', 'tools-local/ggpk-engine/tools/ggpk2_zh/out/poe2/tables/worldareas.json(維護者本機 GGPK 抽取,不進 git)',
     '--fetched-at', meta.generated_at], { stdio: 'inherit' })
 }

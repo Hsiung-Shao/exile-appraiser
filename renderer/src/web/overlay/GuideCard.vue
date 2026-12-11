@@ -21,7 +21,7 @@
     <div v-if="offRoute" class="gd-off" data-guide="off-route">{{ t('ppz.guide.off_route', { area: offRoute }) }}</div>
     <ol class="gd-steps">
       <li v-for="s in rows" :key="`${s.act}-${s.i}`" class="gd-step" :data-step="`${s.act}-${s.i}`">
-        <div class="gd-text" :class="{ move: s.move, warn: s.warn }" :data-warn="s.warn ? '' : undefined"><span v-if="s.warn" class="gd-warn-icon" aria-hidden="true">⚠ </span><span v-for="(x, n) in s.parts" :key="n" :class="[x.k ? `k-${x.k}` : undefined, { 'gd-place': x.area }]" :data-kind="x.k" :data-area="x.area"
+        <div v-if="s.parts.some(x => x.text)" class="gd-text" :class="{ move: s.move, warn: s.warn }" :data-warn="s.warn ? '' : undefined"><span v-if="s.warn" class="gd-warn-icon" aria-hidden="true">⚠ </span><span v-for="(x, n) in s.parts" :key="n" :class="[x.k ? `k-${x.k}` : undefined, { 'gd-place': x.area }]" :data-kind="x.k" :data-area="x.area"
           @mouseenter="x.area && peekAt(x.area, $event)" @mouseleave="x.area && peekOff()">{{ x.k === 'waypoint' ? `【${x.text}】` : x.text }}</span></div>
         <div v-if="s.reward" class="gd-reward" data-guide="reward">
           <span v-if="s.reward.skill" class="gd-pill gold">{{ t('ppz.guide.skill_points', { n: s.reward.skill }) }}</span>
