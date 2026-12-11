@@ -1606,6 +1606,7 @@
       "client_log_hint": "自動換區域需要讀取遊戲的 Client.txt(與計時器自動分段共用,設定在計時器頁)。",
       "act": "第 {n} 章",
       "off_route": "{area} 不在路線附近(維持原進度)",
+      "no_guide": "目前暫無攻略",
       "skill_points": "天賦點 +{n}",
       "respec_points": "洗點 +{n}",
       "pick_one": "可選一個:",

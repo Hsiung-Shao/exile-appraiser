@@ -280,6 +280,7 @@ describe('PoE2 路線(真資料 data/poe2/campaign/guide.json)', () => {
     expect(d2.acts.find(a => a.act === 5)!.steps[0].area).toBe('G5_1')
     expect(d2.acts.find(a => a.act === 6)!.steps.at(-1)!.area).toBe('G6_6_2')
     expect(read('renderer/src/web/overlay/GuideCard.vue')).toContain('<div v-if="s.parts.some(x => x.text)" class="gd-text"')
+    expect(read('renderer/src/web/overlay/GuideCard.vue')).toContain(`<div v-else class="gd-text gd-none" data-guide="no-guide">{{ t('ppz.guide.no_guide') }}</div>`)
     expect(actName(d1, 1, 'cmn-Hant')).toBeNull() // PoE1 用介面字串「第 N 章」
     for (const a of d2.acts) {
       for (const s of a.steps) {

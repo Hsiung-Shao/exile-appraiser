@@ -1618,6 +1618,7 @@
       "client_log_hint": "Following zones needs the game's Client.txt (shared with the timer's auto split; set it on the Timer page).",
       "act": "Act {n}",
       "off_route": "{area} is not near the route (progress kept)",
+      "no_guide": "No guide for this area yet",
       "skill_points": "Passive +{n}",
       "respec_points": "Respec +{n}",
       "pick_one": "Pick one: ",
