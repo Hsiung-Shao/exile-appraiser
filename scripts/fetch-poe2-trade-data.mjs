@@ -1,11 +1,12 @@
 // @ts-check
-// 抓 PoE2 交易站的 data 快照(兩區各 2 個 GET,間隔 3 秒),寫到 data/poe2/trade/{intl,tw}/{stats,items}.json,
+// 抓 PoE2 交易站的 data 快照(兩區各 3 個 GET,間隔 3 秒),寫到 data/poe2/trade/{intl,tw}/{stats,items,static}.json,
 // 再重寫 MANIFEST 的 data/poe2/trade 部分(記抓取時間)。
 //   node scripts/fetch-poe2-trade-data.mjs
 //
 // 用途:ee2-patched 的解析器在本地 ndjson 查不到時,會退回查交易站的 stats / items 清單
 // (`TRADE_ITEM_BY_REF` / `TRADE_STAT_BY_MATCH_STR`;上游是每次啟動線上抓 www)。本專案改成讀這份離線快照
 // (poe2/src/web/background/TradeData.ts),測試與 CLI 因此不必連網。解析器只用 intl(英文 ref),
+// static = 大宗兌換收的代碼(tradeTag)與通貨圖示,給 scripts/poe2-season 規則 P15。
 // tw 快照存檔備查(台服 id/繁中文字比對用)。遊戲改版或新賽季時重跑,跑完 `npm test` 看快照差異。
 import fs from 'node:fs'
 import path from 'node:path'
@@ -20,8 +21,10 @@ const UA = `exile-appraiser/${pkg.version} (data snapshot; +https://github.com/H
 const JOBS = /** @type {const} */ ([
   ['intl', 'www.pathofexile.com', 'stats'],
   ['intl', 'www.pathofexile.com', 'items'],
+  ['intl', 'www.pathofexile.com', 'static'],
   ['tw', 'pathofexile.tw', 'stats'],
-  ['tw', 'pathofexile.tw', 'items']
+  ['tw', 'pathofexile.tw', 'items'],
+  ['tw', 'pathofexile.tw', 'static']
 ])
 
 const fetchedAt = new Date().toISOString()
@@ -46,6 +49,6 @@ for (const [realm, host, kind] of JOBS) {
 }
 execFileSync(process.execPath, [
   path.join(ROOT, 'scripts', 'verify-data-manifest.mjs'), '--write', '--prefix', 'data/poe2/trade',
-  '--source', 'GGG trade2 data API(www.pathofexile.com / pathofexile.tw)', '--path', '/api/trade2/data/{stats,items}',
+  '--source', 'GGG trade2 data API(www.pathofexile.com / pathofexile.tw)', '--path', '/api/trade2/data/{stats,items,static}',
   '--fetched-at', fetchedAt
 ], { stdio: 'inherit' })

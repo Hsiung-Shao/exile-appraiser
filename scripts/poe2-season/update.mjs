@@ -15,7 +15,7 @@ import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { planCondForms, planZhForms, planStatText, planTradeText, toMatcherText, planNewStats, cmpKey, betterOf } from '../poe1-season/lib.mjs'
-import { applyAppI18nFixes, applyGenericReplace, applyItemPlan, applyStatPlan, applyTradeIdPlan, dropStaleUniqueSpellings, planExtraZh, renameItemDropIds, planGeneric, planItemNames, planLeadingNumber, planNewItems, planTradeIds, planAllocates, planPrefixedTexts, staleUniqueKeys, applyZhStatFixes, planNewTradeStats, applyNewTradeStats, planTrapGrants, ggpkForSharedRules, withNameRange, planUntranslated } from './lib.mjs'
+import { applyAppI18nFixes, applyGenericReplace, applyItemPlan, applyStatPlan, applyTradeIdPlan, dropStaleUniqueSpellings, planExtraZh, renameItemDropIds, planGeneric, planItemNames, planLeadingNumber, planNewItems, planTradeIds, planAllocates, planPrefixedTexts, staleUniqueKeys, applyZhStatFixes, planNewTradeStats, applyNewTradeStats, planTrapGrants, ggpkForSharedRules, withNameRange, planUntranslated, planTradeStatic, planParseOnly } from './lib.mjs'
 import { setGameVersion } from '../season/lib.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
@@ -80,8 +80,17 @@ const renamedItems = enItems.map((r, i) => {
   const e = itemNames.edits.get(i)
   return e ? { ...r, refName: e.refName ?? r.refName, ...(e.base ? { unique: { ...r.unique, base: e.base } } : {}) } : r
 })
-const newItems = itemsGgpk ? planNewItems({ items: renamedItems, ggpk: itemsGgpk, tradeItems }) : { rows: [], rejects: [] }
+// 規則 P15:大宗兌換代碼與通貨圖示跟著交易站 static 清單;清單有而資料沒有的物品併進 P7 補列
+const tradeStatic = planTradeStatic({ items: renamedItems, tradeStatic: JSON.parse(fs.readFileSync(path.join(ROOT, 'data/poe2/trade/intl/static.json'), 'utf8')).result })
+for (const [i, e] of tradeStatic.edits) itemNames.edits.set(i, { ...itemNames.edits.get(i), ...e })
+const listed = new Set(tradeItems.flatMap((/** @type {any} */ g) => g.entries).map((/** @type {any} */ e) => e.type))
+const newItems = itemsGgpk ? planNewItems({ items: renamedItems, ggpk: itemsGgpk, tradeItems: [...tradeItems, { id: 'currency', entries: tradeStatic.missing.filter(t => !listed.has(t)).map(type => ({ type })) }] }) : { rows: [], rejects: [] }
+for (const row of newItems.rows) {
+  const s = row.en.namespace !== 'UNIQUE' && row.en.craftable?.category !== 'Map' && tradeStatic.staticOf(row.en.refName)
+  if (s) for (const r of [row.en, row.zh]) Object.assign(r, { tradeTag: s.tradeTag }, s.icon ? { icon: s.icon } : {})
+}
 const renameCount = [...itemNames.edits.values()].filter(e => e.refName).length
+const nameEdits = [...itemNames.edits.values()].filter(e => e.refName || e.zh || e.base).length
 
 // 規則 P4:交易站 id 跟著國際服快照(開季先跑 scripts/fetch-poe2-trade-data.mjs 更新快照)
 const intlTradeStats = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/poe2/trade/intl/stats.json'), 'utf8')).result.flatMap((/** @type {any} */ g) => g.entries)
@@ -106,6 +115,12 @@ const newStats = ggpk
 adds.push(...newStats.adds)
 const trapGrants = ggpk ? planTrapGrants({ skills: ggpk.skills, have: new Set(rows(text.en).map((/** @type {any} */ r) => r.ref)) }) : []
 newStats.rows.push(...trapGrants)
+// 規則 P16:物品上會出現、交易站沒有 id 的詞綴(只解析)與熔爐標記
+const texts = (/** @type {string} */ lang) => new Set([...rows(text[lang]), ...newStats.rows.map((/** @type {any} */ r) => ({ matchers: lang === 'en' ? r.en : r.zh }))].flatMap((/** @type {any} */ r) => r.matchers.map((/** @type {any} */ m) => m.string)))
+const parseOnly = ggpk ? planParseOnly({ ggpkNew: ggpk.stats.new, haveEn: texts('en'), haveZh: texts('cmn-Hant'), tradeIds: new Set(intlTradeStats.map((/** @type {any} */ e) => e.id)), toMatcherText }) : { rows: [], rejects: [] }
+newStats.rows.push(...parseOnly.rows)
+console.log(`只解析的詞綴(規則 P16):新增 ${parseOnly.rows.length} 列、拒收 ${parseOnly.rejects.length}`, parseOnly.rejects.join(';'))
+console.log(`大宗兌換代碼(規則 P15):移除 ${[...tradeStatic.edits.values()].filter(e => e.tradeTag === null).length}、補上 ${[...tradeStatic.edits.values()].filter(e => e.tradeTag).length}、補圖示 ${[...tradeStatic.edits.values()].filter(e => e.icon).length}`)
 console.log(`陷阱固定賦予技能(規則 P11,只解析):新增 ${trapGrants.length} 列`)
 for (const [ref, types] of Object.entries(newStats.twins)) for (const [type, list] of Object.entries(types)) ((ids.fill[ref] ??= {})[type] ??= []).push(...list)
 
@@ -142,7 +157,7 @@ const summary = [
         `PoE1 規則 A / B(GGPK 同鍵改字 / 交易站另一句):候選 ${shared.a.adds.length} / ${shared.b.adds.length}(已有的不重複加)、拒收 ${shared.a.rejects.length + shared.b.rejects.length}`]
     : []),
   ...(itemsGgpk
-    ? [`物品名稱(規則 P6):改名 ${renameCount}、繁中名 / 底材 ${itemNames.edits.size - renameCount}、撞名不換 ${itemNames.merged.length}、判不準 ${itemNames.rejects.length}`,
+    ? [`物品名稱(規則 P6):改名 ${renameCount}、繁中名 / 底材 ${nameEdits - renameCount}、撞名不換 ${itemNames.merged.length}、判不準 ${itemNames.rejects.length}`,
         `交易站有、資料沒有的物品(規則 P7):補 ${newItems.rows.length} 列、拒收 ${newItems.rejects.length}`,
         `交易站有、資料沒有的詞綴(規則 P10):新增 ${newStats.rows.length} 列、同文雙 id 掛上 ${Object.values(newStats.twins).flatMap(t => Object.values(t).flat()).length} 個、刪掉被新列取代的固定值寫法 ${newStats.drops.length}、拒收 ${newStats.rejects.length}`,
         `繁中缺的寫法(規則 P13):繁中 +${zhForms.adds.length}、拒收 ${zhForms.rejects.length}`,

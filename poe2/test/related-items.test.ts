@@ -94,9 +94,7 @@ describe("PoE2 真實資料", () => {
     // 已知缺口(EE2 item-drop.json 與 items.ndjson 不一致;EE2 遇到會整塊顯示 Can't find,這裡只略過這幾筆)
     expect(missing).toEqual([
       "GEM::Techrod's Revenge",
-      "ITEM::Zarokh's Reliquary Key: Sandstorm Visage",
       "UNIQUE::Sekhema's Resolve // Ring",
-      "ITEM::Zarokh's Reliquary Key: Sekhema's Resolve",
       "ITEM::Legacy of Edyrns Tusks",
       "UNIQUE::Edyrns Tusks // Iron Cuirass",
     ]);

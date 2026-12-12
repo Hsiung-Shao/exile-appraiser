@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { planItemNames, planNewItems, applyItemPlan, renameItemDropIds, planAllocates, planSameHashIds, stripGgpkMarkup, planGeneric, pyDumps, planPrefixedTexts, planNewTradeStats, applyNewTradeStats, applyZhStatFixes, ggpkForSharedRules, planUntranslated, withNameRange } from '../../scripts/poe2-season/lib.mjs'
+import { planItemNames, planNewItems, applyItemPlan, renameItemDropIds, planAllocates, planSameHashIds, stripGgpkMarkup, planGeneric, pyDumps, planPrefixedTexts, planNewTradeStats, applyNewTradeStats, applyZhStatFixes, ggpkForSharedRules, planUntranslated, withNameRange, planTradeStatic, planParseOnly } from '../../scripts/poe2-season/lib.mjs'
 import { toMatcherText, cmpKey, betterOf, planNewStats } from '../../scripts/poe1-season/lib.mjs'
 
 /** 2026-12-11 PoE2 1.0.0.1 開季加的賽季規則(P6 / P7 / P8、同雜湊補 id、GGPK 標記、相關物品改名),合成輸入。 */
@@ -260,5 +260,32 @@ describe('planNewTradeStats 1.0.0.2 補充', () => {
     const r = planUntranslated({ enStats, zhStats, toMatcherText, ggpkNew: [{ key: 'p|#|stat_descriptions.txt|0', en: '{0}% Surpassing chance', zh: null }], tradeStats: [{ id: 'explicit.c', text: '#% chance to inflict Bleeding on Hit' }] })
     expect(r.zhAdds).toEqual([{ lang: 'cmn-Hant', ref: 'pierce', matcher: { string: '#% Surpassing chance', superseded: true } }])
     expect(r.fill).toEqual({ bleed: { explicit: ['explicit.c'] } })
+  })
+
+  it('P15:清單沒有的代碼拿掉、缺的補上(換界石除外)、補圖示、列出整列都沒有的', () => {
+    const items = [
+      { refName: 'Dead Gem', namespace: 'GEM', tradeTag: 'dead-gem', icon: 'x', tags: [] },
+      { refName: 'Iron', namespace: 'ITEM', icon: '%NOT_FOUND%', tags: ['a'], craftable: { category: 'Currency' } },
+      { refName: 'Waystone (Tier 1)', namespace: 'ITEM', icon: 'x', tags: [], craftable: { category: 'Map' } },
+      { refName: 'Chaos Orb', namespace: 'ITEM', icon: 'x', tags: [], tradeTag: 'chaos' }
+    ]
+    const tradeStatic = [{ id: 'c', entries: [{ id: 'sep', text: '' }, { id: 'chaos', text: 'Chaos Orb' }, { id: 'iron', text: 'Iron', image: '/i.png' }, { id: 'waystone-1', text: 'Waystone (Tier 1)' }, { id: 'new', text: 'New One' }] }]
+    const r = planTradeStatic({ items, tradeStatic })
+    expect([...r.edits]).toEqual([[0, { tradeTag: null }], [1, { tradeTag: 'iron', icon: 'https://web.poecdn.com/i.png' }]])
+    expect(r.missing).toEqual(['New One'])
+    const out = applyItemPlan(items.map(i => pyDumps(i)).join('\n') + '\n', 'en', { edits: r.edits, rows: [] }).split('\n').filter(Boolean).map((l: string) => JSON.parse(l))
+    expect(out[0].tradeTag).toBeUndefined()
+    expect(out[1]).toMatchObject({ tradeTag: 'iron', icon: 'https://web.poecdn.com/i.png', tags: ['a'] })
+    expect(planTradeStatic({ items: out, tradeStatic }).edits.size).toBe(0)
+  })
+
+  it('P16:交易站沒有 id 的詞綴只解析(空清單),已有的不重複、繁中撞句拒收', () => {
+    const ggpkNew = [
+      { key: 'a|1|#|stat_descriptions.csd|0', en: 'More {0}', zh: '更多{0}' }, { key: 'a|#|-1|stat_descriptions.csd|0', en: 'Less {0}', zh: '更少{0}' },
+      { key: 'b|#|stat_descriptions.csd|0', en: 'B', zh: '撞句' }
+    ]
+    const r = planParseOnly({ ggpkNew, haveEn: new Set(['Forgemark', 'Greater Forgemark', 'Perfect Forgemark', 'Bloodmark']), haveZh: new Set(['撞句']), tradeIds: new Set(['explicit.forgemarked|17']), toMatcherText, keys: ['a', 'b'] })
+    expect(r.rows.map((x: any) => [x.ref, x.zh.length, x.ids])).toEqual([['More #', 2, { explicit: [], implicit: [] }], ['Upgrading Forgemark', 1, { explicit: ['explicit.forgemarked|17'] }]])
+    expect(r.rejects).toHaveLength(1)
   })
 })

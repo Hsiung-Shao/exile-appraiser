@@ -532,7 +532,9 @@ export function planNewItems ({ items, ggpk, tradeItems }) {
         continue
       }
       if (refs.has(e.type)) continue
-      const ids = (newBy.get(e.type) ?? []).filter(id => !DNT(bases.new[id].en) && info[id])
+      const found = (newBy.get(e.type) ?? []).filter(id => !DNT(bases.new[id].en) && info[id])
+      // 同名的任務物品版本(瑟薇拉圖印)→ 有一般版本就用一般版本
+      const ids = found.some(id => !id.includes('/QuestItems/')) ? found.filter(id => !id.includes('/QuestItems/')) : found
       const zhs = new Set(ids.map(id => bases.new[id].zh))
       if (!ids.length || zhs.size !== 1) { rejects.push(`${e.type}:GGPK 找不到唯一的底材(${ids.length} 個 Id)`); continue }
       const it = info[ids[0]]
@@ -552,7 +554,7 @@ export function planNewItems ({ items, ggpk, tradeItems }) {
  * 把 P6 / P7 寫進 items.ndjson。改名只動 name / refName / unique.base 三個字串(逐字替換,不重新序列化:
  * 列裡有 Python 浮點 `4.0`,JSON.parse 再寫回會變 4);新列以 pyDumps 接在檔尾(索引由 make-index-files 重建)。
  * @param {string} fileText @param {'en'|'cmn-Hant'} lang
- * @param {{ edits: Map<number, { refName?: string, zh?: string, base?: string }>, rows: Array<{ en: any, zh: any }> }} plan
+ * @param {{ edits: Map<number, { refName?: string, zh?: string, base?: string, icon?: string, tradeTag?: string | null }>, rows: Array<{ en: any, zh: any }> }} plan
  */
 export function applyItemPlan (fileText, lang, { edits, rows }) {
   const eol = fileText.includes('\r\n') ? '\r\n' : '\n'
@@ -574,6 +576,11 @@ export function applyItemPlan (fileText, lang, { edits, rows }) {
     if (name && name !== r.name) s = sub(s, 'name', r.name, name)
     if (e.refName) s = sub(s, 'refName', r.refName, e.refName)
     if (e.base) s = sub(s, 'base', r.unique.base, e.base)
+    if (e.icon) s = sub(s, 'icon', r.icon, e.icon)
+    if (e.tradeTag !== undefined) {
+      s = s.replace(/, "tradeTag": "[^"]*"/, '')
+      if (e.tradeTag) s = s.replace(/"tags": \[[^\]]*\]/, m => `${m}, "tradeTag": ${pyDumps(e.tradeTag)}`)
+    }
     return s
   })
   const tail = rows.map(r => pyDumps(lang === 'en' ? r.en : r.zh))
@@ -916,4 +923,86 @@ export function planUntranslated ({ enStats, zhStats, ggpkNew, tradeStats, toMat
     ;((fill[rows[0].ref] ??= {})[e.id.slice(0, e.id.indexOf('.'))] ??= []).push(e.id)
   }
   return { zhAdds, fill }
+}
+
+/**
+ * 規則 P15(2026-12-12):大宗兌換代碼 `tradeTag` 與通貨圖示跟著國際服 `/api/trade2/data/static` 快照。
+ * 有 `tradeTag` 的物品查價走 `/exchange`,代碼不在清單裡 → HTTP 400「No valid exchange `want` tags were found.」,整件查不到:
+ * - 資料有、清單沒有(1.0 開季拿掉整組傳承輔助寶石與傳承符文)→ 移除 tradeTag,改走一般搜尋;
+ * - 清單有、資料沒有代碼(熔爐標記材料、子宮贈禮、深淵凝視…)→ 補上;換界石除外(照詞綴查);
+ * - 圖示是 %NOT_FOUND% 而清單有 → 補圖示。
+ * `missing` = 清單有、資料整列都沒有的名字(交給 planNewItems 補列,再用 `staticOf` 帶代碼與圖示)。
+ * @param {{ items: any[], tradeStatic: Array<{ id: string, entries: Array<{ id: string, text: string, image?: string }> }> }} o
+ */
+export function planTradeStatic ({ items, tradeStatic }) {
+  const entries = tradeStatic.flatMap(g => g.entries).filter(e => e.id !== 'sep')
+  const byText = new Map(entries.map(e => [e.text, e])); const ids = new Set(entries.map(e => e.id))
+  const icon = (/** @type {any} */ e) => e.image ? `https://web.poecdn.com${e.image}` : undefined
+  /** @type {Map<number, { icon?: string, tradeTag?: string | null }>} */ const edits = new Map()
+  items.forEach((r, i) => {
+    if (r.namespace === 'UNIQUE') return
+    const e = byText.get(r.refName)
+    /** @type {{ icon?: string, tradeTag?: string | null }} */ const edit = {}
+    if (r.tradeTag && !ids.has(r.tradeTag)) edit.tradeTag = e ? e.id : null
+    else if (!r.tradeTag && e && r.craftable?.category !== 'Map') edit.tradeTag = e.id
+    if (e && r.icon === '%NOT_FOUND%' && icon(e)) edit.icon = icon(e)
+    if (Object.keys(edit).length) edits.set(i, edit)
+  })
+  const have = new Set(items.filter(r => r.namespace !== 'UNIQUE').map(r => r.refName))
+  return {
+    edits,
+    missing: [...byText.keys()].filter(t => !have.has(t)),
+    staticOf: (/** @type {string} */ name) => { const e = byText.get(name); return e && { tradeTag: e.id, icon: icon(e) } }
+  }
+}
+
+/**
+ * 規則 P16(2026-12-12):物品上會出現、交易站卻沒有 id 的詞綴 → 只解析不送查詢(explicit / implicit 都是空清單),
+ * 否則整行列成「未解析」。來源 = GGPK mods 表裡骰得出來(有權重)或掛在底材固定詞綴、而資料一句都沒有的 stat
+ * (PoE1 遺留的珠寶、釣竿、地圖詞綴不收)。
+ */
+export const PARSE_ONLY_STATS = [
+  // 底材固定詞綴
+  'number_of_crossbow_bolts_+%', 'local_charm_trigger_when_cursed', 'shield_parry_mantains_readied_stance_state', 'local_hand_wraps_ward_per_2_levels',
+  'fangs_of_agnar_attacks_inflict_bleeding_on_hit', 'sand_disk_damage_+%_final_against_frozen_enemies', 'map_reliquary_set',
+  // 普洛斯彼羅之幣
+  'consume_all_power_charges_on_entering_stealth_to_gain_reapers_touch_per_power_charge_consumed',
+  'maximum_fire_resistance_+1_per_X_corresponding_support', 'maximum_lightning_resistance_+1_per_X_corresponding_support', 'maximum_cold_resistance_+1_per_X_corresponding_support',
+  'gain_a_frenzy_charge_when_you_deflect_if_you_havent_gained_a_frenzy_charge_recently', 'lightning_damage_cannot_shock', 'regenerate_mana_equal_to_x%_of_life_per_minute',
+  'skills_used_by_totem_cost_efficiency_+%', 'ascendancy_spell_deja_vu_spell_%_chance_to_reoccur_an_additional_time', 'equipped_jewellery_effect_of_bonuses_+%',
+  'real_weapon_attack_added_physical_damage_%_of_weapon_item_accuracy', 'can_gain_combo_from_any_attack_hit', 'share_combo_across_weapon_sets_and_weapon_types', 'small_passives_effect_+%',
+  // 探險日誌
+  'map_expedition2_remnants_have_at_least_x_slots', 'map_logbook_has_at_least_1_expedition2_remnant_with_at_least_x_slots',
+  'map_logbook_has_at_least_1_expedition2_remnant_with_a_power_rune', 'map_expedition2_remnant_generation_has_x_lucky_rolls', 'map_logbook_expedition_remnants_+'
+]
+/**
+ * 熔爐標記:描述不在 stat_descriptions 裡。英文 = 交易站 `explicit.forgemarked|N` 的文字與國際服掛單上印的那一行,
+ * 繁中 = GGPK keywordpopups 的詞(Forgemark / UpgradingForgemark / Bloodmark Term 與說明文字;**沒有繁中實機樣本**)。
+ * 交易站有 id 的兩種依部位分開列(武器 / 護甲 / 飾品),全部掛上、任一個成立就算。
+ */
+export const FORGEMARK_ROWS = [
+  { en: 'Forgemark', zh: '熔爐標記', options: [1, 4, 7] },
+  { en: 'Upgrading Forgemark', zh: '升級熔爐標記', options: [16, 17, 18, 19] },
+  { en: 'Greater Forgemark', zh: '高階熔爐標記', options: [] },
+  { en: 'Perfect Forgemark', zh: '完美熔爐標記', options: [] },
+  { en: 'Bloodmark', zh: '鮮血標記', options: [] }
+]
+/** @param {{ ggpkNew: any[], haveEn: Set<string>, haveZh: Set<string>, tradeIds: Set<string>, toMatcherText: (t: string) => string, keys?: string[] }} o */
+export function planParseOnly ({ ggpkNew, haveEn, haveZh, tradeIds, toMatcherText, keys = PARSE_ONLY_STATS }) {
+  const rows = []; const rejects = []
+  for (const key of keys) {
+    const group = ggpkNew.filter(r => r.en && r.key.startsWith(`${key}|`) && r.key.includes('|stat_descriptions.csd|'))
+    const en = [...new Set(group.map(r => toMatcherText(r.en).trim()))]; const zh = [...new Set(group.map(r => toMatcherText(r.zh || r.en).trim()))]
+    if (!group.length) { rejects.push(`${key}:GGPK 沒有這組`); continue }
+    if (en.some(t => haveEn.has(t))) continue
+    const clash = zh.find(t => haveZh.has(t))
+    if (clash) { rejects.push(`${key}:繁中「${clash}」已是別列的寫法`); continue }
+    const form = (/** @type {string} */ t, /** @type {number} */ i) => ({ string: t, ...(i ? { superseded: true } : {}) })
+    rows.push({ ref: en[0], better: 0, en: en.map(form), zh: zh.map(form), ids: { explicit: [], implicit: [] } })
+  }
+  for (const f of FORGEMARK_ROWS) {
+    if (haveEn.has(f.en)) continue
+    rows.push({ ref: f.en, better: 0, en: [{ string: f.en }], zh: [{ string: f.zh }], ids: { explicit: f.options.map(n => `explicit.forgemarked|${n}`).filter(id => tradeIds.has(id)) } })
+  }
+  return { rows, rejects }
 }

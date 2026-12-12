@@ -2,7 +2,7 @@ import * as fs from 'node:fs'
 import * as path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { init } from '@/assets/data'
+import { init, ITEM_BY_REF } from '@/assets/data'
 import { parseClipboard } from '@/parser'
 import type { ParsedItem } from '@/parser/ParsedItem'
 import { setupTests } from './vitest.setup'
@@ -89,5 +89,36 @@ describe('PoE2 GitHub issue 的實機文字', () => {
     expect(item.info.refName).toBe("Prospero's Coin")
     expect(item.category).toBe('AssassinCoin')
     expect(unknownOf(item)).toEqual([])
+  })
+
+  it('大宗兌換代碼都在交易站清單裡(不在 → /exchange 回 400,整件查不到;1.0 拿掉整組傳承輔助寶石與傳承符文)', () => {
+    const data = (f: string) => fs.readFileSync(path.join(HERE, '../../data/poe2', f), 'utf8')
+    const ids = new Set(JSON.parse(data('trade/intl/static.json')).result.flatMap((g: any) => g.entries).map((e: any) => e.id))
+    for (const lang of ['en', 'cmn-Hant']) {
+      const rows = data(`${lang}/items.ndjson`).split(/\r?\n/).filter(Boolean).map(l => JSON.parse(l))
+      expect(rows.filter(r => r.tradeTag && !ids.has(r.tradeTag)).map(r => r.refName)).toEqual([])
+    }
+  })
+
+  it('交易站通貨清單的每一種物品都認得(1.0 補:熔爐標記材料、瑟薇拉圖印、澤洛克寶庫鑰匙、遠古符文…)', () => {
+    const entries = JSON.parse(fs.readFileSync(path.join(HERE, '../../data/poe2/trade/intl/static.json'), 'utf8')).result.flatMap((g: any) => g.entries).filter((e: any) => e.id !== 'sep')
+    expect(entries.map((e: any) => e.text).filter((t: string) => !ITEM_BY_REF('ITEM', t) && !ITEM_BY_REF('GEM', t))).toEqual([])
+  })
+
+  it.each([
+    ['君王鐵錠', 'Sovereign Iron', 'sovereign-iron'],
+    ['澤洛克的寶庫鑰匙：祝福之絆', "Zarokh's Reliquary Key: Blessed Bonds", 'blessed-bonds'],
+    ['瑟薇拉的第一圖印', "Sevira's First Signet", 'seviras-first-signet']
+  ])('%s:認得物品、走大宗兌換', (zh, ref, tag) => {
+    const item = parseClipboard(['物品種類: 可堆疊通貨', '稀有度: 通貨', zh, '--------', '堆疊數量: 1/10', '--------', '說明', ''].join('\r\n'))._unsafeUnwrap()
+    expect(item.info.refName).toBe(ref)
+    expect(item.info.tradeTag).toBe(tag)
+  })
+
+  it('熔爐標記與交易站沒有 id 的硬幣詞綴不再列為未解析(繁中文字依 GGPK,沒有實機樣本)', () => {
+    const r = parseClipboard(['物品種類: 硬幣', '稀有度: 魔法', '普洛斯彼羅之幣 - 背刺', '--------', '物品等級: 22', '--------',
+      '{ 前綴 "測試"(階層：1) }', '所有攻擊擊中獲得連擊', '{ 後綴 "- 背刺"(階層：1) }', '升級熔爐標記', ''].join('\r\n'))
+    const unknown = unknownOf(r._unsafeUnwrap())
+    expect(unknown).not.toContain('升級熔爐標記')
   })
 })

@@ -135,7 +135,8 @@ describe("資料集不變式", () => {
     // 1.0.0.1(2026-12-11):賽季更新規則 P7 新增 5 列交易站有、資料沒有的物品(圖示要等有掛單才讀得到)→ 444 + 5
     // 1.0.0.2 開季(2026-12-12):交易站重抓後規則 P7 補 103 列(含 13 種陷阱底材)→ 449 + 103
     // 同日第三次查:交易站物品再多 145 列 → 552 + 145
-    const BASELINE = 697;
+    // 規則 P15:交易站 static 清單補 8 個通貨圖示 → 689
+    const BASELINE = 689;
     for (const lang of ["en", "cmn-Hant"]) {
       const items = fs
         .readFileSync(path.join(DATA, lang, "items.ndjson"), "utf8")
