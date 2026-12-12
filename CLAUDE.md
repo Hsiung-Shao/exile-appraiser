@@ -140,6 +140,7 @@ Path of Exile 查價工具(Electron + TypeScript)。把 `apt-patched`(Awakened P
     常駐期間每 2 小時重新檢查更新(`UpdaterCore.periodicCheck` / `shouldPeriodicCheck`;原本 16 小時)。開發模式 `install()` 一律拒絕(假 feed 的假 exe)。
     `scripts/make-fake-update-feed.mjs` 預設版號 = package.json patch + 1(原本寫死 3.29.1)。
     **桌面捷徑(2026-11-16,v0.3.11)**:設定 › 一般「建立桌面捷徑」→ IPC `desktop-shortcut-create`(`main/src/desktop-shortcut.ts`,安裝版與可攜版都能用;同檔設 `APP_USER_MODEL_ID`);安裝檔每次安裝都建立桌面與開始功能表捷徑;釘選工作列 Windows 不給程式做,只有文字說明。
+    **查價熱鍵延遲(2026-12-12,使用者要求叫出面板不能有延遲)**:① `HostClipboard` 送出複製鍵後前 100 ms 每 8 ms 讀剪貼簿(Windows 計時器實際約 16 ms),之後 48 ms(原本固定等 48 ms 才第一次讀);讀到就交出,還原剪貼簿在背景做。② `main/src/hotkey-priority.ts`:按住 Ctrl 的前 1.5 秒、查價進行中、讀到物品後 300 ms,三個掃描(`hotkeyHold`)不擷取 / 不 OCR,擷取與放大編碼之間讓一次事件迴圈(實機記錄:掃描撞上按鍵會讓複製鍵晚 62 ms)。**main 上新增同步的重工作(> 10 ms)時一律先看 `hotkeyHold`**。測試 `main/test/{hotkey-priority,host-clipboard}.test.ts`。
     **查價熱鍵偶爾沒反應(原因未明,只有診斷)**:`Shortcuts.ts` 在全域掛鉤開著時看到查價熱鍵的主鍵按下、300 ms 內全域熱鍵沒觸發 → app-log 一行 `[shortcuts] 按了 … 的按鍵但全域熱鍵沒觸發:多按 … 少按 …`;**不改行為、不另外持有掛鉤**(掛鉤沒開就沒有這行)。驗證參數(非 packaged):`--reminder-interval-ms=`、`--reminder-auto=later,skip`、`--toast-display=secondary`(docs/release-flow.md「更新提醒」)。
 13. **一鍵回報不含 accountName**(`feedback.ts` 也會遞迴剝掉 account/token/cookie 類鍵);只開預填網址,不自動上傳。
     **預填網址的長度要量「沒登入 GitHub 時被導去的登入網址」**(`issueUrlCost`:整個網址再編碼一次,中文每字 15 字元;超過約 7000 GitHub 回 500「Whoops」,2026-11-15 實測);放不下先拿掉查詢 JSON、再拿掉解析摘要,還是不行才走剪貼簿(網址仍帶不含原文的摘要:使用者常沒貼上)。

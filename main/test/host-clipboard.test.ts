@@ -119,13 +119,27 @@ describe('HostClipboard 物品文字讀取', () => {
     clear.resolve()
     await vi.advanceTimersByTimeAsync(0)
     await arm
-    await vi.advanceTimersByTimeAsync(47)
+    await vi.advanceTimersByTimeAsync(7)
     expect(got).toBeUndefined()
     await vi.advanceTimersByTimeAsync(1)
     expect(got).toBe(ITEM)
   })
 
-  it('H4 第 2 次輪詢讀到物品文字即回傳,並寫回 before', async () => {
+  it('H9 遊戲 10 ms 就複製好 → 16 ms 內拿到,不固定等 48 ms;100 ms 後放慢到每 48 ms', async () => {
+    const t0 = Date.now()
+    const a = makeIo(() => (Date.now() - t0 >= 10 ? ITEM : 'old'))
+    let got: string | undefined
+    void new HostClipboard(a.io).readItemText().then((v) => { got = v })
+    await vi.advanceTimersByTimeAsync(16)
+    expect(got).toBe(ITEM)
+    const b = makeIo(() => 'old')
+    const r = await settle(() => new HostClipboard(b.io).readItemText(), 700)
+    expect(r.ok).toBe(false)
+    // 一直讀不到(游標下沒有物品):密集期 13 次 + 之後約 9 次 + before 1 次,不會整段 500 ms 都密集讀
+    expect(b.reads()).toBeLessThanOrEqual(24)
+  })
+
+  it('H4 讀到物品文字即回傳,並寫回 before', async () => {
     const t0 = Date.now()
     const { io, writes } = makeIo(() => (Date.now() - t0 >= 96 ? ITEM : 'old'))
     const hc = new HostClipboard(io)
@@ -139,7 +153,7 @@ describe('HostClipboard 物品文字讀取', () => {
     await vi.advanceTimersByTimeAsync(47)
     // 第 95 ms:只讀過非物品內容,不能提早回傳
     expect(got).toBeUndefined()
-    await vi.advanceTimersByTimeAsync(5)
+    await vi.advanceTimersByTimeAsync(9)
     expect(err).toBeUndefined()
     expect(got).toBe(ITEM)
     // 非物品文字不清空,結束時只寫回 before
@@ -228,9 +242,9 @@ describe('審查修正(2026-10-24 bug 審查)', () => {
     let first: string | undefined
     void hc.readItemText().then((v) => { first = v })
     await vi.advanceTimersByTimeAsync(48)
-    // 第一次輪詢讀到物品文字,正在寫回 before(寫入尚未完成)
+    // 第一次輪詢讀到物品文字:立刻交出,before 還在寫回(寫入尚未完成)
     expect(writes).toEqual(['old'])
-    expect(first).toBeUndefined()
+    expect(first).toBe(ITEM)
     expect(reads()).toBe(2)
     const arm2 = hc.armItemRead()
     await vi.advanceTimersByTimeAsync(10)
@@ -239,7 +253,6 @@ describe('審查修正(2026-10-24 bug 審查)', () => {
     gate.resolve()
     await vi.advanceTimersByTimeAsync(0)
     await arm2
-    expect(first).toBe(ITEM)
     // 舊版在這段空窗沿用舊工作階段:不重新讀 before,第二次輪詢直接拿到第一件物品
     expect(reads()).toBe(3)
     let second: string | undefined

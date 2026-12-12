@@ -40,6 +40,7 @@
  */
 import type { OcrRegion, PanelScanEvent, PanelScanRow, RuneshapeStats, RuneshapeTimings, RuneshapeUiState } from '@ipc/types'
 import { hasLangText, type OcrTextLang, type OcrTextLine } from '../../../poe2/src/desecration/ocr-text'
+import { HOTKEY_HOLD_RETRY_MS, yieldToEvents } from '../hotkey-priority'
 import { ocrScale, regionSearchRect, toPhys, toRect, type PhysRect } from './strategy'
 
 // ---------------- 變化偵測(純函式) ----------------
@@ -241,7 +242,8 @@ export function isIdleBlocked (res: { kind: string, block?: string } | null | un
  */
 export function nextTickDelay (res: { kind: string, block?: string } | null | undefined, intervalMs: unknown): number | null {
   if (isIdleBlocked(res)) return IDLE_STOP_BLOCKS.has(res!.block as ScanBlock) ? null : BLOCKED_FALLBACK_MS
-  return clampScanInterval(intervalMs)
+  const ms = clampScanInterval(intervalMs)
+  return res?.kind === 'hotkey-hold' ? Math.min(ms, HOTKEY_HOLD_RETRY_MS) : ms
 }
 
 /** 含 CJK 字的 OCR 行(數字 / 符號雜訊不算);英文客戶端(第 22 步)= 含兩個連續拉丁字母 */
@@ -452,6 +454,8 @@ export interface PanelScanDeps {
    * main 的 `ScanMaskStore.pending`,逾時自動放行)。ack 到了 main 呼叫 `drawSettled()` 立刻補一個 tick。省略 = 不等(selftest / 測試)
    */
   drawPending?: () => boolean
+  /** 查價熱鍵處理中(`hotkey-priority.ts`)→ 不開始新的擷取 / OCR,把 main 讓出來;省略 = 不讓 */
+  hotkeyHold?: () => boolean
 }
 
 export type TickResult =
@@ -466,6 +470,8 @@ export type TickResult =
   | { kind: 'locate-miss', timings: RuneshapeTimings }
   /** 第 18 步:等 renderer 回報剛送出那份結果畫出來的徽章位置(遮罩),這個 tick 不擷取 */
   | { kind: 'mask-wait' }
+  /** 查價熱鍵處理中,讓出 main(差分基準 / 退避都不動,`HOTKEY_HOLD_RETRY_MS` 後再看) */
+  | { kind: 'hotkey-hold' }
   | { kind: 'unchanged', mode: 'manual' | 'auto', rect: PhysRect, timings: RuneshapeTimings }
   /** manual:區域沒有面板、畫面有變化但不大 → 退避中,這個 tick 不 OCR(差分基準不動) */
   | { kind: 'backoff', mode: 'manual', rect: PhysRect, waitMs: number, timings: RuneshapeTimings }
@@ -891,6 +897,13 @@ export class PanelScan {
     return { lines: again.lines, ms }
   }
 
+  /** 擷取與「放大 + 編碼」之間讓一次事件迴圈:排隊中的查價熱鍵先跑;熱鍵處理中 → true(這個 tick 不 OCR) */
+  private async yieldForHotkey (): Promise<boolean> {
+    if (!this.deps.hotkeyHold) return false
+    await yieldToEvents()
+    return this.deps.hotkeyHold()
+  }
+
   /** 一次掃描(計時器呼叫;測試直接呼叫)。進入即設 `ticking`,上一個還沒做完(含等 detector 資料)→ overlap */
   async tick (): Promise<TickResult> {
     if (this.ticking) return { kind: 'overlap' }
@@ -931,6 +944,7 @@ export class PanelScan {
     const eff: 'manual' | 'auto' = mode
     // auto 且沒有快取:低頻定位,沒到時間連擷取都不做
     if (eff === 'auto' && !this.auto && now() - Math.max(this.lastLocateAt, this.lastLocateCheckAt) < LOCATE_INTERVAL_MS) return { kind: 'locate-wait' }
+    if (this.deps.hotkeyHold?.()) return { kind: 'hotkey-hold' }
     // 第 18 步:剛送出的結果 renderer 還沒回報遮罩 → 先別擷取(否則會截到還沒遮的新徽章);ack 到了 drawSettled() 補 tick
     if (this.deps.drawPending?.()) {
       this.maskWaiting = true
@@ -967,6 +981,7 @@ export class PanelScan {
             this.sched.locateSkips++
             return { kind: 'locate-skip', why: skip }
           }
+          if (await this.yieldForHotkey()) return { kind: 'hotkey-hold' }
           const loc = await this.locate(cap, '尋找面板')
           timings.locateMs = loc.ms
           this.locateFp = { key: ak, fp: fpFull }
@@ -1021,6 +1036,7 @@ export class PanelScan {
           }
         }
       }
+      if (await this.yieldForHotkey()) return { kind: 'hotkey-hold' }
       // 擷取期間別的掃描開始辨識了 → 讓它先(不設基準,下一個 tick 重來)
       if (this.deps.ocrBusy()) {
         this.stats.skippedBusy++

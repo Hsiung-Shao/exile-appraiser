@@ -4,8 +4,14 @@
 // - 讀物品文字拆成 `armItemRead()`(讀 before、清空剪貼簿)與 `pollItemText()`(輪詢),呼叫端必須等 arm 完成才送複製鍵,
 //   否則晚到的清空會蓋掉遊戲剛複製的物品文字。工作階段在第一個 await 之前同步建立,同一時間重複呼叫共用同一個。
 // - `restoreShortly` 的節流旗標在第一個 await 之前同步上鎖;cb 或剪貼簿讀寫失敗一律解鎖(舊版 cb 丟例外會永久鎖死)。
+// 2026-12-12 查價熱鍵延遲:原本固定等 48 ms 才第一次讀(實機記錄按下 → 面板中位 83 ms,其中約 60 ms 在等這個)。
+// 改成前 `FAST_POLL_MS` 每 8 ms 讀一次(Windows 計時器刻度約 15.6 ms,實際約每 16 ms),之後回到 48 ms;
+// 讀一次約 0.15 ms(Electron 45 實測 p95 0.24 ms),占用剪貼簿的時間很短,不致擋到遊戲寫入。
+// 讀到物品文字就立刻交出,還原剪貼簿在背景做(下一次 arm 會等它完成)。
 import { clipboard } from 'electron'
 
+const FAST_POLL_DELAY = 8
+const FAST_POLL_MS = 100
 const POLL_DELAY = 48
 const POLL_LIMIT = 500
 
@@ -97,7 +103,7 @@ export class HostClipboard {
   }
 
   /**
-   * 等 arm 完成後輪詢(第 n 次讀取在 48×n ms),讀到物品文字回傳;逾時 reject。結束時依設定把 before 寫回。
+   * 等 arm 完成後輪詢(前 100 ms 密集讀,之後每 48 ms),讀到物品文字回傳;逾時 reject。結束時依設定把 before 寫回。
    * 沒有 arm 過就盡力輪詢,但 before 未知(結束時不寫回)。
    */
   pollItemText (): Promise<string> {
@@ -114,14 +120,15 @@ export class HostClipboard {
   private async pollLoop (s: ReadSession): Promise<string> {
     try {
       await s.armed
-      s.deadline = Date.now() + POLL_LIMIT
+      const start = Date.now()
+      s.deadline = start + POLL_LIMIT
       let reads = 0
       for (;;) {
-        await sleep(POLL_DELAY)
+        await sleep(Date.now() - start < FAST_POLL_MS ? FAST_POLL_DELAY : POLL_DELAY)
         const textAfter = await this.io.readText()
         reads++
         if (isPoeItem(textAfter)) {
-          await this.finish(s)
+          void this.finish(s) // 不等寫回(finish 不會 reject;pendingRestore 擋住下一次 arm)
           return textAfter
         }
         if (Date.now() >= s.deadline) {
