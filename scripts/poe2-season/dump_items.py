@@ -52,6 +52,17 @@ def passives(vid):
     return res
 
 
+def passive_ids(vid):
+    """圖 id → 名字。圖 id 在 offset 48(u16;2026-12-12 以交易站「Allocates X」909 個選項的 id 全數對上)。"""
+    t = poe2_dat.Table(root / "cache" / "data" / "balance" / "passiveskills.datc64")
+    zh = dict(con.execute(
+        "select ident, zh_tw from cell where version_id = ? and tbl = 'passiveskills' and col = 'Name'", (vid,)))
+    at = layout_poe2.FULL_LAYOUT["passiveskills"]["columns"] if "passiveskills" in layout_poe2.FULL_LAYOUT else {}
+    name = at.get("Name", {}).get("offset", 50)
+    return {struct.unpack_from("<H", t.data, t.cell_offset(r, 48))[0]: {"en": t.read_string(r, name), "zh": zh.get(t.read_string(r, 0))}
+            for r in range(t.rows)}
+
+
 stamp = json.loads((root / "cache" / "SOURCE.json").read_text(encoding="utf-8"))
 if stamp.get("game_version") != new[1]:
     sys.exit(f"cache 是 {stamp.get('game_version')},版本庫最新是 {new[1]}:先跑 snapshot.py")
@@ -77,4 +88,5 @@ out.write_text(json.dumps({
     "words": {"old": words(old[0]), "new": words(new[0])},
     "info": info,
     "passives": passives(new[0]),
+    "passiveIds": passive_ids(new[0]),
 }, ensure_ascii=False), encoding="utf-8")

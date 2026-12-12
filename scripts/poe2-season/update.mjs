@@ -15,7 +15,7 @@ import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { planCondForms, planZhForms, planStatText, planTradeText, toMatcherText, planNewStats, cmpKey, betterOf } from '../poe1-season/lib.mjs'
-import { applyAppI18nFixes, applyGenericReplace, applyItemPlan, applyStatPlan, applyTradeIdPlan, dropStaleUniqueSpellings, planExtraZh, renameItemDropIds, planGeneric, planItemNames, planLeadingNumber, planNewItems, planTradeIds, planAllocates, planPrefixedTexts, staleUniqueKeys, applyZhStatFixes, planNewTradeStats, applyNewTradeStats, planTrapGrants, ggpkForSharedRules, withNameRange, planUntranslated, planTradeStatic, planParseOnly } from './lib.mjs'
+import { applyAppI18nFixes, applyGenericReplace, applyItemPlan, applyStatPlan, applyTradeIdPlan, dropStaleUniqueSpellings, planExtraZh, renameItemDropIds, planGeneric, planItemNames, planLeadingNumber, planNewItems, forgedBases, planTradeIds, planAllocates, planPrefixedTexts, staleUniqueKeys, applyZhStatFixes, planNewTradeStats, applyNewTradeStats, planTrapGrants, ggpkForSharedRules, withNameRange, planUntranslated, planTradeStatic, planParseOnly } from './lib.mjs'
 import { setGameVersion } from '../season/lib.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
@@ -84,7 +84,7 @@ const renamedItems = enItems.map((r, i) => {
 const tradeStatic = planTradeStatic({ items: renamedItems, tradeStatic: JSON.parse(fs.readFileSync(path.join(ROOT, 'data/poe2/trade/intl/static.json'), 'utf8')).result })
 for (const [i, e] of tradeStatic.edits) itemNames.edits.set(i, { ...itemNames.edits.get(i), ...e })
 const listed = new Set(tradeItems.flatMap((/** @type {any} */ g) => g.entries).map((/** @type {any} */ e) => e.type))
-const newItems = itemsGgpk ? planNewItems({ items: renamedItems, ggpk: itemsGgpk, tradeItems: [...tradeItems, { id: 'currency', entries: tradeStatic.missing.filter(t => !listed.has(t)).map(type => ({ type })) }] }) : { rows: [], rejects: [] }
+const newItems = itemsGgpk ? planNewItems({ items: renamedItems, ggpk: itemsGgpk, tradeItems: [...tradeItems, { id: 'currency', entries: tradeStatic.missing.filter(t => !listed.has(t)).map(type => ({ type })) }, { id: 'armour', entries: forgedBases(itemsGgpk) }] }) : { rows: [], rejects: [] }
 for (const row of newItems.rows) {
   const s = row.en.namespace !== 'UNIQUE' && row.en.craftable?.category !== 'Map' && tradeStatic.staticOf(row.en.refName)
   if (s) for (const r of [row.en, row.zh]) Object.assign(r, { tradeTag: s.tradeTag }, s.icon ? { icon: s.icon } : {})
@@ -96,7 +96,7 @@ const nameEdits = [...itemNames.edits.values()].filter(e => e.refName || e.zh ||
 const intlTradeStats = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/poe2/trade/intl/stats.json'), 'utf8')).result.flatMap((/** @type {any} */ g) => g.entries)
 const ids = planTradeIds({ enStats: rows(text.en), tradeStats: intlTradeStats })
 // 規則 P8:「Allocates X」新天賦的選項(要 --from:繁中名取 GGPK passiveskills)
-const allocates = itemsGgpk ? planAllocates({ enStats: rows(text.en), tradeStats: intlTradeStats, passives: itemsGgpk.passives ?? {} }) : { adds: [], rejects: [] }
+const allocates = itemsGgpk ? planAllocates({ enStats: rows(text.en), tradeStats: intlTradeStats, passives: itemsGgpk.passives ?? {}, zhStats: rows(text['cmn-Hant']), passiveIds: itemsGgpk.passiveIds }) : { adds: [], rejects: [] }
 adds.push(...allocates.adds)
 // 技能英文名 → 繁中(資料的寶石列優先,再補 GGPK activeskills 英文唯一對到一個繁中的;P10 的「Grants Skill」用)
 function skillNames () {
@@ -163,7 +163,7 @@ const summary = [
         `繁中缺的寫法(規則 P13):繁中 +${zhForms.adds.length}、拒收 ${zhForms.rejects.length}`,
         `同一條詞綴的其他寫法(規則 P12):en +${cond.adds.filter(a => a.lang === 'en').length} / 繁中 +${cond.adds.filter(a => a.lang !== 'en').length}、拒收 ${cond.rejects.length}`,
         `還沒翻譯的句子(規則 P14):繁中 +${loose.zhAdds.length}、同字別列補 id ${Object.keys(loose.fill).length} 列`,
-        `配置天賦選項(規則 P8):兩語各 +${allocates.adds.length / 2} 個 matcher、判不準 ${allocates.rejects.length}`]
+        `配置天賦選項(規則 P8):en +${allocates.adds.filter(a => a.lang === 'en').length} / 繁中 +${allocates.adds.filter(a => a.lang !== 'en').length} 個 matcher、判不準 ${allocates.rejects.length}`]
     : [])
 ]
 console.log(summary.join('\n'))

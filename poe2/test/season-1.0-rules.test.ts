@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { planItemNames, planNewItems, applyItemPlan, renameItemDropIds, planAllocates, planSameHashIds, stripGgpkMarkup, planGeneric, pyDumps, planPrefixedTexts, planNewTradeStats, applyNewTradeStats, applyZhStatFixes, ggpkForSharedRules, planUntranslated, withNameRange, planTradeStatic, planParseOnly } from '../../scripts/poe2-season/lib.mjs'
+import { planItemNames, planNewItems, forgedBases, applyItemPlan, renameItemDropIds, planAllocates, planSameHashIds, stripGgpkMarkup, planGeneric, pyDumps, planPrefixedTexts, planNewTradeStats, applyNewTradeStats, applyZhStatFixes, ggpkForSharedRules, planUntranslated, withNameRange, planTradeStatic, planParseOnly } from '../../scripts/poe2-season/lib.mjs'
 import { toMatcherText, cmpKey, betterOf, planNewStats } from '../../scripts/poe1-season/lib.mjs'
 
 /** 2026-12-11 PoE2 1.0.0.1 開季加的賽季規則(P6 / P7 / P8、同雜湊補 id、GGPK 標記、相關物品改名),合成輸入。 */
@@ -40,6 +40,22 @@ describe('planNewItems(規則 P7:交易站有、資料沒有的底材)', () => {
     const r = planNewItems({ items: [item('Old Boots')], ggpk: g, tradeItems: [{ id: 'armour', entries: [{ type: 'Old Boots' }, { type: 'New Boots' }] }] })
     expect(r.rows.map(x => [x.en.refName, x.zh.name, x.en.craftable])).toEqual([['New Boots', '新靴', { category: 'Boots' }]])
     expect(r.rows[0].en.icon).toBe('%NOT_FOUND%')
+  })
+
+  it('規則 P17:符鍛 / 符煉底材不等交易站就補;同一個英文名有兩個繁中名 → 各一列;其他沒上架的底材不收', () => {
+    const info = Object.fromEntries(['A', 'F', 'V1', 'V2', 'C'].map(k => [k, { cls: 'Boots', w: 2, h: 2, tags: [] }]))
+    const g = ggpk({}, { A: ['Old Boots', '舊靴'], F: ['Runeforged Old Boots', '符鍛舊靴'], V1: ['Runemastered Old Boots', '符鍛老靴'], V2: ['Runemastered Old Boots', '符煉老靴'], C: ['Golden Caligae', '黃金纏鞋'] }, { info })
+    const entries = forgedBases(g)
+    expect(entries.map(e => e.type)).toEqual(['Runeforged Old Boots', 'Runemastered Old Boots'])
+    const r = planNewItems({ items: [item('Old Boots')], ggpk: g, tradeItems: [{ id: 'armour', entries }] })
+    expect(r.rejects).toEqual([])
+    expect(r.rows.map(x => x.zh.name)).toEqual(['符鍛舊靴', '符鍛老靴', '符煉老靴'])
+  })
+
+  it('規則 P8:同名天賦以圖 id 分辨繁中', () => {
+    const enStats = [{ ref: 'Allocates #', matchers: [], trade: { ids: { enchant: ['enchant.stat_1'] } } }]
+    const r = planAllocates({ enStats, tradeStats: [{ id: 'enchant.stat_1|7', text: 'Allocates Strike True' }], passives: { 'Strike True': null }, passiveIds: { 7: { en: 'Strike True', zh: '打的好' } } })
+    expect(r.adds.map(a => a.matcher)).toEqual([{ string: 'Allocates Strike True', value: 7 }, { string: '配置打的好', value: 7 }])
   })
 })
 
