@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { planItemNames, planNewItems, applyItemPlan, renameItemDropIds, planAllocates, planSameHashIds, stripGgpkMarkup, planGeneric, pyDumps, planPrefixedTexts, planNewTradeStats, applyNewTradeStats, applyZhStatFixes } from '../../scripts/poe2-season/lib.mjs'
+import { planItemNames, planNewItems, applyItemPlan, renameItemDropIds, planAllocates, planSameHashIds, stripGgpkMarkup, planGeneric, pyDumps, planPrefixedTexts, planNewTradeStats, applyNewTradeStats, applyZhStatFixes, ggpkForSharedRules, planUntranslated, withNameRange } from '../../scripts/poe2-season/lib.mjs'
 import { toMatcherText, cmpKey, betterOf, planNewStats } from '../../scripts/poe1-season/lib.mjs'
 
 /** 2026-12-11 PoE2 1.0.0.1 開季加的賽季規則(P6 / P7 / P8、同雜湊補 id、GGPK 標記、相關物品改名),合成輸入。 */
@@ -173,7 +173,7 @@ describe('planNewTradeStats(規則 P10:交易站有、資料沒有的詞綴)與 
       ['Recover 4 Life per #', '每#恢復4生命', ['explicit.new2']],
       ['Small Passive Skills in Radius also grant Gain # Thing', '範圍內小型天賦也會賦予 獲得#東西', ['explicit.new3']]
     ])
-    expect(r.drops).toEqual([{ ref: '#% chance for Slam', string: 'Slam Always', value: 100 }])
+    expect(r.drops).toEqual([{ lang: 'en', ref: '#% chance for Slam', string: 'Slam Always', value: 100 }])
     expect(r.rejects).toEqual(['explicit.new4 Other Text:繁中「撞句」已是別列的寫法'])
     const file = enStats.map(s => pyDumps(s)).join('\r\n') + '\r\n'
     const out = applyNewTradeStats(file, 'en', r).split('\r\n').filter(Boolean).map((l: string) => JSON.parse(l))
@@ -207,5 +207,58 @@ describe('planNewTradeStats 1.0.0.2 補充', () => {
       ['Grants Skill: Level # Sand Blink', '賦予技能: 等級 # 沙影之瞬', { skill: ['skill.s1'] }],
       ['Small Passive Skills in Radius also grant #% increased Rage', '範圍內小型天賦也會賦予 增加#%盛怒', { explicit: ['explicit.e1'], fractured: ['fractured.e1'] }]
     ])
+  })
+
+  it('繁中同字:id 已失效的舊列讓出句子、還活著的列併 id;繁中空的用英文', () => {
+    const ggpkNew = [
+      { key: 'a|#|stat_descriptions.csd|0', en: 'Storm Skills have +{0} to Limit', zh: '技能上限+{0}' },
+      { key: 'b|#|stat_descriptions.csd|0', en: 'Enemies have double Power', zh: '敵人擁有兩倍強度' }
+    ]
+    const enStats = [
+      { ref: 'Skills have +# to Limit', matchers: [{ string: 'Skills have +# to Limit' }], trade: { ids: { explicit: ['explicit.live'] } } },
+      { ref: 'old', matchers: [{ string: 'old' }, { string: 'old2' }], trade: { ids: { explicit: [] } } }
+    ]
+    const zhStats = [
+      { ...enStats[0], matchers: [{ string: '技能上限#' }] },
+      { ...enStats[1], matchers: [{ string: '舊' }, { string: '敵人擁有兩倍強度', value: 100 }] }
+    ]
+    const r = planNewTradeStats({ enStats, zhStats, ggpkNew, tradeStats: [{ id: 'explicit.s', text: 'Storm Skills have +# to Limit' }, { id: 'explicit.p', text: 'Enemies have double Power' }], ...deps })
+    expect(r.twins).toEqual({ 'Skills have +# to Limit': { explicit: ['explicit.s'] } })
+    expect(r.adds).toEqual([{ lang: 'en', ref: 'Skills have +# to Limit', matcher: { string: 'Storm Skills have +# to Limit', superseded: true } }])
+    expect(r.drops).toEqual([{ lang: 'cmn-Hant', ref: 'old', string: '敵人擁有兩倍強度', value: 100 }])
+    expect(r.rows.map((x: any) => x.ref)).toEqual(['Enemies have double Power'])
+  })
+
+  it('P12 / P13 用的 GGPK 列:副檔名改成共用規則認得的、永恆珠寶略過、整組相同只留一組', () => {
+    const rows = [
+      { key: 'x|1|#|stat_descriptions.csd|0', en: 'A', zh: '甲', handlers: [] },
+      { key: 'local_x|1|#|stat_descriptions.csd|3', en: 'A', zh: '甲', handlers: [] },
+      { key: 'm|#|endgame_map_stat_descriptions.csd|0', en: 'M', zh: '圖', handlers: [] },
+      { key: 'local_unique_jewel_alternate_tree_version z|1 #|stat_descriptions.csd|0', en: 'T', zh: '永', handlers: [] }
+    ]
+    expect(ggpkForSharedRules(rows, { skipTimeless: true }).map((r: any) => r.key)).toEqual(['x|1|#|stat_descriptions.txt|0', 'm|#|map_stat_descriptions.txt|0'])
+  })
+
+  it('P13 補充:只差正負號的不加、征服者名稱範圍搬到 advanced', () => {
+    const zhStats = [
+      { ref: 'thorns', matchers: [{ string: '最大生命#%-#%的荊棘' }] },
+      { ref: 'jewel', matchers: [{ string: '將#個靈魂獻祭給骷髏馬克（阿姆納姆-烏拉曼）以示榮耀' }] }
+    ]
+    expect(withNameRange([
+      { ref: 'thorns', matcher: { string: '最大生命#%#%的荊棘' } },
+      { ref: 'jewel', matcher: { string: '以#個靈魂榮耀骷髏馬克之名' } }
+    ], zhStats)).toEqual([{ ref: 'jewel', matcher: { string: '以#個靈魂榮耀骷髏馬克之名', advanced: '以#個靈魂榮耀骷髏馬克(阿姆納姆-烏拉曼)之名' } }])
+  })
+
+  it('P14:沒翻譯的句子補英文進繁中、改字後與別列同字的 id 掛過去', () => {
+    const enStats = [
+      { ref: 'pierce', matchers: [{ string: '#% Surpassing chance' }], trade: { ids: { explicit: ['explicit.a'] } } },
+      { ref: 'bleed', matchers: [{ string: '#% chance to inflict Bleeding on Hit' }], trade: { ids: { explicit: ['explicit.b'] } } },
+      { ref: 'local bleed', matchers: [{ string: '#% chance to cause Bleeding on Hit' }], trade: { ids: { explicit: ['explicit.c'] } } }
+    ]
+    const zhStats = enStats.map(s => ({ ...s, matchers: [{ string: `${s.ref} 中` }] }))
+    const r = planUntranslated({ enStats, zhStats, toMatcherText, ggpkNew: [{ key: 'p|#|stat_descriptions.txt|0', en: '{0}% Surpassing chance', zh: null }], tradeStats: [{ id: 'explicit.c', text: '#% chance to inflict Bleeding on Hit' }] })
+    expect(r.zhAdds).toEqual([{ lang: 'cmn-Hant', ref: 'pierce', matcher: { string: '#% Surpassing chance', superseded: true } }])
+    expect(r.fill).toEqual({ bleed: { explicit: ['explicit.c'] } })
   })
 })

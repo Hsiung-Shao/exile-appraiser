@@ -14,8 +14,8 @@ import os from 'node:os'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { planStatText, planTradeText, toMatcherText, planNewStats, cmpKey, betterOf } from '../poe1-season/lib.mjs'
-import { applyAppI18nFixes, applyGenericReplace, applyItemPlan, applyStatPlan, applyTradeIdPlan, dropStaleUniqueSpellings, planExtraZh, renameItemDropIds, planGeneric, planItemNames, planLeadingNumber, planNewItems, planTradeIds, planAllocates, planPrefixedTexts, staleUniqueKeys, applyZhStatFixes, planNewTradeStats, applyNewTradeStats, planTrapGrants } from './lib.mjs'
+import { planCondForms, planZhForms, planStatText, planTradeText, toMatcherText, planNewStats, cmpKey, betterOf } from '../poe1-season/lib.mjs'
+import { applyAppI18nFixes, applyGenericReplace, applyItemPlan, applyStatPlan, applyTradeIdPlan, dropStaleUniqueSpellings, planExtraZh, renameItemDropIds, planGeneric, planItemNames, planLeadingNumber, planNewItems, planTradeIds, planAllocates, planPrefixedTexts, staleUniqueKeys, applyZhStatFixes, planNewTradeStats, applyNewTradeStats, planTrapGrants, ggpkForSharedRules, withNameRange, planUntranslated } from './lib.mjs'
 import { setGameVersion } from '../season/lib.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
@@ -102,11 +102,27 @@ function skillNames () {
 const filled = new Set(Object.values(ids.fill).flatMap(t => Object.values(t).flat()))
 const newStats = ggpk
   ? planNewTradeStats({ enStats: rows(text.en), zhStats: rows(text['cmn-Hant']), ggpkNew: ggpk.stats.new, tradeStats: intlTradeStats.filter((/** @type {any} */ e) => !filled.has(e.id)), names: skillNames(), planNewStats, toMatcherText, cmpKey, betterOf })
-  : { rows: [], twins: {}, drops: [], rejects: [] }
+  : { rows: [], twins: {}, adds: [], drops: [], rejects: [] }
+adds.push(...newStats.adds)
 const trapGrants = ggpk ? planTrapGrants({ skills: ggpk.skills, have: new Set(rows(text.en).map((/** @type {any} */ r) => r.ref)) }) : []
 newStats.rows.push(...trapGrants)
 console.log(`陷阱固定賦予技能(規則 P11,只解析):新增 ${trapGrants.length} 列`)
 for (const [ref, types] of Object.entries(newStats.twins)) for (const [type, list] of Object.entries(types)) ((ids.fill[ref] ??= {})[type] ??= []).push(...list)
+
+// 前面各規則的結果(--write 寫這份)
+const final = Object.fromEntries(LANGS.map(lang => [lang, applyNewTradeStats(applyTradeIdPlan(applyGenericReplace(applyStatPlan(text[lang], lang, { adds }), lang, generic.replace), ids), lang, newStats)]))
+// 規則 P12(2026-12-12,以市集真實掛單比對出來的):同一條詞綴依數值有好幾種寫法(「擊中會穿刺冰凍敵人」/「…3 次」、更多 / 更少、
+// 100% 時另一句),資料只有交易站那一種 → 用 PoE1 規則 21 補齊(物品描述檔:PoE2 副檔名 .csd、地圖 = endgame_map_stat_descriptions)
+// 規則 P13:英文現行句在 GGPK 對到的繁中句,繁中資料完全沒有(= 繁中客戶端未解析)→ 補上(PoE1 規則 20)
+const zhForms = ggpk ? planZhForms({ enStats: rows(final.en), zhStats: rows(final['cmn-Hant']), ggpkNew: ggpkForSharedRules(ggpk.stats.new) }) : { adds: [], rejects: [] }
+zhForms.adds = withNameRange(zhForms.adds, rows(final['cmn-Hant']))
+final['cmn-Hant'] = applyStatPlan(final['cmn-Hant'], 'cmn-Hant', { adds: zhForms.adds })
+const cond = ggpk ? planCondForms({ enStats: rows(final.en), zhStats: rows(final['cmn-Hant']), ggpkNew: ggpkForSharedRules(ggpk.stats.new, { skipTimeless: true }) }) : { adds: [], rejects: [] }
+for (const lang of LANGS) final[lang] = applyStatPlan(final[lang], lang, { adds: cond.adds })
+// 規則 P14:還沒翻譯的句子、改字後與別列同字的 id
+const loose = ggpk ? planUntranslated({ enStats: rows(final.en), zhStats: rows(final['cmn-Hant']), ggpkNew: ggpkForSharedRules(ggpk.stats.new), tradeStats: intlTradeStats, toMatcherText }) : { zhAdds: [], fill: {} }
+for (const lang of LANGS) final[lang] = applyTradeIdPlan(applyStatPlan(final[lang], lang, { adds: loose.zhAdds }), { fill: loose.fill })
+if (args.includes('--verbose')) { for (const a of loose.zhAdds) console.log('P14 +', a.ref, '=>', JSON.stringify(a.matcher)); console.log('P14 fill', JSON.stringify(loose.fill)); for (const a of zhForms.adds) console.log('P13 +', a.ref, '=>', JSON.stringify(a.matcher)); for (const a of cond.adds) console.log('P12 +', a.lang, a.ref, '=>', JSON.stringify(a.matcher)); for (const r of cond.rejects) console.log('P12 x', r.reason, r.lang, r.ref, '=>', r.to) }
 
 // 規則 P5:繁中介面字串的譯文修正(GitHub issue #96)
 const i18nFile = path.join(ROOT, 'data/poe2/cmn-Hant/app_i18n.json')
@@ -129,6 +145,9 @@ const summary = [
     ? [`物品名稱(規則 P6):改名 ${renameCount}、繁中名 / 底材 ${itemNames.edits.size - renameCount}、撞名不換 ${itemNames.merged.length}、判不準 ${itemNames.rejects.length}`,
         `交易站有、資料沒有的物品(規則 P7):補 ${newItems.rows.length} 列、拒收 ${newItems.rejects.length}`,
         `交易站有、資料沒有的詞綴(規則 P10):新增 ${newStats.rows.length} 列、同文雙 id 掛上 ${Object.values(newStats.twins).flatMap(t => Object.values(t).flat()).length} 個、刪掉被新列取代的固定值寫法 ${newStats.drops.length}、拒收 ${newStats.rejects.length}`,
+        `繁中缺的寫法(規則 P13):繁中 +${zhForms.adds.length}、拒收 ${zhForms.rejects.length}`,
+        `同一條詞綴的其他寫法(規則 P12):en +${cond.adds.filter(a => a.lang === 'en').length} / 繁中 +${cond.adds.filter(a => a.lang !== 'en').length}、拒收 ${cond.rejects.length}`,
+        `還沒翻譯的句子(規則 P14):繁中 +${loose.zhAdds.length}、同字別列補 id ${Object.keys(loose.fill).length} 列`,
         `配置天賦選項(規則 P8):兩語各 +${allocates.adds.length / 2} 個 matcher、判不準 ${allocates.rejects.length}`]
     : [])
 ]
@@ -152,7 +171,7 @@ if (!args.includes('--write')) {
   process.exit(0)
 }
 if (generic.remove.length) console.log('GGPK 拿掉的句子(matcher 只加不刪,請人工看):', JSON.stringify(generic.remove, null, 1))
-for (const lang of LANGS) fs.writeFileSync(file(lang), applyNewTradeStats(applyTradeIdPlan(applyGenericReplace(applyStatPlan(text[lang], lang, { adds }), lang, generic.replace), ids), lang, newStats))
+for (const lang of LANGS) fs.writeFileSync(file(lang), final[lang])
 for (const lang of LANGS) fs.writeFileSync(itemsFile(lang), dropStaleUniqueSpellings(applyItemPlan(fs.readFileSync(itemsFile(lang), 'utf8'), lang, { edits: itemNames.edits, rows: newItems.rows }), tradeUniques, stale))
 // 相關物品(item-drop.json)的 id 跟著改名(規則 P6;id 用英文 refName,所以只看英文資料的同一列)
 {

@@ -78,6 +78,10 @@ export function magicBasetype(name: string) {
  * 沒有任何高優先的候選時,結果與上游相同。
  */
 function anchorRank(words: string[], end: number, separator: string): number {
+  // 1.0 硬幣的後綴是「- 背刺」(「普洛斯彼羅之幣 - 背刺」/「Prospero's Coin - Back Stab」)→ 底材緊接在「 - 」之前
+  if (words[end] === "-" || (words[end] === " " && words[end + 1] === "-")) {
+    return 2;
+  }
   if (separator === "") return end === words.length ? 1 : 0;
   if (words[end] === "of") return 2;
   return end === words.length ? 1 : 0;

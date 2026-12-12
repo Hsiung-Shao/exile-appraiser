@@ -22,6 +22,8 @@ export enum ItemCategory {
   FishingRod = "Fishing Rod",
   // exile-appraiser: 1.0.0.2 新武器種類「陷阱」(GGPK 物品種類 TrapTool,交易站類別 weapon.trap)
   Trap = "Trap",
+  // exile-appraiser: 1.0 普洛斯彼羅之幣(GGPK 物品種類 AssassinCoin;交易站沒有這個類別 → 以底材名查)
+  AssassinCoin = "AssassinCoin",
   Staff = "Staff",
   Warstaff = "Warstaff",
   Dagger = "Dagger",

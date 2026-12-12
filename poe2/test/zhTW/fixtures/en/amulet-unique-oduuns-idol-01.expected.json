@@ -223,6 +223,9 @@
               "fractured.stat_1416406066",
               "fractured.stat_3984865854"
             ],
+            "implicit": [
+              "implicit.stat_1416406066"
+            ],
             "rune": [
               "rune.stat_1416406066",
               "rune.stat_3984865854"
@@ -249,7 +252,8 @@
           },
           "tradeIds": {
             "explicit": [
-              "explicit.stat_2942704390"
+              "explicit.stat_2942704390",
+              "explicit.stat_4290456298"
             ]
           },
           "translation": "Skills have # to Limit"

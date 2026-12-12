@@ -4175,3 +4175,148 @@
 {"name": "Conduit Trap", "refName": "Conduit Trap", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["vaal_basetype"], "craftable": {"category": "Trap"}, "w": 2, "h": 2}
 {"name": "Snare Trap", "refName": "Snare Trap", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["karui_basetype"], "craftable": {"category": "Trap"}, "w": 2, "h": 2}
 {"name": "Hook Trap", "refName": "Hook Trap", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["karui_basetype"], "craftable": {"category": "Trap"}, "w": 2, "h": 2}
+{"name": "Prospero's Coin", "refName": "Prospero's Coin", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "AssassinCoin"}, "w": 1, "h": 1}
+{"name": "Hardleather Coat", "refName": "Hardleather Coat", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["dex_armour", "oriath_basetype"], "craftable": {"category": "Body Armour"}, "w": 2, "h": 3}
+{"name": "Belted Coat", "refName": "Belted Coat", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["dex_armour"], "craftable": {"category": "Body Armour"}, "w": 2, "h": 3}
+{"name": "Monastic Garb", "refName": "Monastic Garb", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["dex_int_armour", "oriath_basetype"], "craftable": {"category": "Body Armour"}, "w": 2, "h": 3}
+{"name": "Reckoner Jacket", "refName": "Reckoner Jacket", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["dex_int_armour", "thebeast_basetype"], "craftable": {"category": "Body Armour"}, "w": 2, "h": 3}
+{"name": "Umbral Garb", "refName": "Umbral Garb", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["dex_int_armour"], "craftable": {"category": "Body Armour"}, "w": 2, "h": 3}
+{"name": "Clandestine Jacket", "refName": "Clandestine Jacket", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["dex_int_armour", "oriath_basetype"], "craftable": {"category": "Body Armour"}, "w": 2, "h": 3}
+{"name": "Tournament Mail", "refName": "Tournament Mail", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["str_dex_armour"], "craftable": {"category": "Body Armour"}, "w": 2, "h": 3}
+{"name": "Overclad Armour", "refName": "Overclad Armour", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["str_dex_armour"], "craftable": {"category": "Body Armour"}, "w": 2, "h": 3}
+{"name": "Maji Platemail", "refName": "Maji Platemail", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["str_dex_armour"], "craftable": {"category": "Body Armour"}, "w": 2, "h": 3}
+{"name": "Venerated Mantle", "refName": "Venerated Mantle", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["str_int_armour", "oriath_basetype"], "craftable": {"category": "Body Armour"}, "w": 2, "h": 3}
+{"name": "Bladed Shoes", "refName": "Bladed Shoes", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["dex_int_armour", "thebeast_basetype"], "craftable": {"category": "Boots"}, "w": 2, "h": 2}
+{"name": "Studded Sandals", "refName": "Studded Sandals", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["int_armour", "oriath_basetype"], "craftable": {"category": "Boots"}, "w": 2, "h": 2}
+{"name": "Elaborate Sandals", "refName": "Elaborate Sandals", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["int_armour", "thebeast_basetype"], "craftable": {"category": "Boots"}, "w": 2, "h": 2}
+{"name": "Monument Greaves", "refName": "Monument Greaves", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["str_armour", "oriath_basetype"], "craftable": {"category": "Boots"}, "w": 2, "h": 2}
+{"name": "Totemic Greaves", "refName": "Totemic Greaves", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["str_armour", "thebeast_basetype"], "craftable": {"category": "Boots"}, "w": 2, "h": 2}
+{"name": "Flexile Sabatons", "refName": "Flexile Sabatons", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["str_dex_armour", "oriath_basetype"], "craftable": {"category": "Boots"}, "w": 2, "h": 2}
+{"name": "Bold Sabatons", "refName": "Bold Sabatons", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["str_dex_armour", "thebeast_basetype"], "craftable": {"category": "Boots"}, "w": 2, "h": 2}
+{"name": "Gilt Leggings", "refName": "Gilt Leggings", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["str_int_armour", "oriath_basetype"], "craftable": {"category": "Boots"}, "w": 2, "h": 2}
+{"name": "Pious Leggings", "refName": "Pious Leggings", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["str_int_armour", "thebeast_basetype"], "craftable": {"category": "Boots"}, "w": 2, "h": 2}
+{"name": "Attuned Focus", "refName": "Attuned Focus", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["int_armour", "oriath_basetype"], "craftable": {"category": "Focus"}, "w": 2, "h": 3}
+{"name": "Radiant Focus", "refName": "Radiant Focus", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["int_armour", "oriath_basetype"], "craftable": {"category": "Focus"}, "w": 2, "h": 3}
+{"name": "Oracular Focus", "refName": "Oracular Focus", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["int_armour", "thebeast_basetype"], "craftable": {"category": "Focus"}, "w": 2, "h": 3}
+{"name": "Hardened Bracers", "refName": "Hardened Bracers", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["dex_armour", "oriath_basetype"], "craftable": {"category": "Gloves"}, "w": 2, "h": 2}
+{"name": "Adorned Gloves", "refName": "Adorned Gloves", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["int_armour", "thebeast_basetype"], "craftable": {"category": "Gloves"}, "w": 2, "h": 2}
+{"name": "Destroyer Mitts", "refName": "Destroyer Mitts", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["str_armour", "thebeast_basetype"], "craftable": {"category": "Gloves"}, "w": 2, "h": 2}
+{"name": "Righteous Cuffs", "refName": "Righteous Cuffs", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["str_int_armour", "oriath_basetype"], "craftable": {"category": "Gloves"}, "w": 2, "h": 2}
+{"name": "Shaded Mask", "refName": "Shaded Mask", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["dex_int_armour", "oriath_basetype"], "craftable": {"category": "Helmet"}, "w": 2, "h": 2}
+{"name": "Twilight Tiara", "refName": "Twilight Tiara", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["int_armour", "oriath_basetype"], "craftable": {"category": "Helmet"}, "w": 2, "h": 2}
+{"name": "Goliath Greathelm", "refName": "Goliath Greathelm", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["str_armour", "oriath_basetype"], "craftable": {"category": "Helmet"}, "w": 2, "h": 2}
+{"name": "Guardian Greathelm", "refName": "Guardian Greathelm", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["str_armour", "thebeast_basetype"], "craftable": {"category": "Helmet"}, "w": 2, "h": 2}
+{"name": "Sentinel Greathelm", "refName": "Sentinel Greathelm", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["str_armour", "oriath_basetype"], "craftable": {"category": "Helmet"}, "w": 2, "h": 2}
+{"name": "Gallant Helm", "refName": "Gallant Helm", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["str_dex_armour", "thebeast_basetype"], "craftable": {"category": "Helmet"}, "w": 2, "h": 2}
+{"name": "Lavish Crown", "refName": "Lavish Crown", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["str_int_armour", "oriath_basetype"], "craftable": {"category": "Helmet"}, "w": 2, "h": 2}
+{"name": "Archon Crown", "refName": "Archon Crown", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["str_int_armour", "thebeast_basetype"], "craftable": {"category": "Helmet"}, "w": 2, "h": 2}
+{"name": "Aegis Buckler", "refName": "Aegis Buckler", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["dex_armour", "dex_shield", "thebeast_basetype"], "craftable": {"category": "Buckler"}, "w": 2, "h": 2}
+{"name": "Phalanx Tower Shield", "refName": "Phalanx Tower Shield", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["str_armour", "str_shield", "oriath_basetype"], "craftable": {"category": "Shield"}, "w": 2, "h": 4}
+{"name": "Defiant Tower Shield", "refName": "Defiant Tower Shield", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["str_armour", "str_shield", "oriath_basetype"], "craftable": {"category": "Shield"}, "w": 2, "h": 4}
+{"name": "Aureate Targe", "refName": "Aureate Targe", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["str_dex_armour", "str_dex_shield", "oriath_basetype"], "craftable": {"category": "Shield"}, "w": 2, "h": 3}
+{"name": "Grand Targe", "refName": "Grand Targe", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["str_dex_armour", "str_dex_shield", "thebeast_basetype"], "craftable": {"category": "Shield"}, "w": 2, "h": 3}
+{"name": "Mosaic Targe", "refName": "Mosaic Targe", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["str_dex_armour", "str_dex_shield", "oriath_basetype"], "craftable": {"category": "Shield"}, "w": 2, "h": 3}
+{"name": "Empyreal Crest Shield", "refName": "Empyreal Crest Shield", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["str_int_armour", "str_int_shield", "oriath_basetype"], "craftable": {"category": "Shield"}, "w": 2, "h": 3}
+{"name": "Deified Crest Shield", "refName": "Deified Crest Shield", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["str_int_armour", "str_int_shield", "thebeast_basetype"], "craftable": {"category": "Shield"}, "w": 2, "h": 3}
+{"name": "Stoic Crest Shield", "refName": "Stoic Crest Shield", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["str_int_armour", "str_int_shield", "oriath_basetype"], "craftable": {"category": "Shield"}, "w": 2, "h": 3}
+{"name": "Incurable Hide", "refName": "Incurable Hide", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Currency"}, "w": 1, "h": 1}
+{"name": "Sanguine Iron", "refName": "Sanguine Iron", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Currency"}, "w": 1, "h": 1}
+{"name": "Arcane Parry", "refName": "Arcane Parry", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Active Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "Blade Conduit", "refName": "Blade Conduit", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Active Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "Blade Plunge", "refName": "Blade Plunge", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Active Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "Detonate", "refName": "Detonate", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Active Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "Echoing Strikes", "refName": "Echoing Strikes", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Active Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "Electrocution Trap", "refName": "Electrocution Trap", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Active Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "Gladiator's Prowess", "refName": "Gladiator's Prowess", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Active Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "Null Trap", "refName": "Null Trap", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Active Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "Shadow Extraction", "refName": "Shadow Extraction", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Active Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "Skewer", "refName": "Skewer", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Active Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "Slicing Winds", "refName": "Slicing Winds", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Active Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "Soul Extraction", "refName": "Soul Extraction", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Active Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "Viper's Bite", "refName": "Viper's Bite", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Active Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "Weaver's Trap", "refName": "Weaver's Trap", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "MetaSkillGem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "Whirling Blades", "refName": "Whirling Blades", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Active Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "Worldcutter", "refName": "Worldcutter", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Active Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "Abundant Remnants I", "refName": "Abundant Remnants I", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "Amplification", "refName": "Amplification", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "Ancestral Advantage", "refName": "Ancestral Advantage", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "Bloodthirst", "refName": "Bloodthirst", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "Breaking Pin", "refName": "Breaking Pin", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "Calculated Traps", "refName": "Calculated Traps", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "Cloud Of Vipers", "refName": "Cloud Of Vipers", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "Decay", "refName": "Decay", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "Defensive Stance", "refName": "Defensive Stance", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "Dismember I", "refName": "Dismember I", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "Excision", "refName": "Excision", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "Explosive Retreat", "refName": "Explosive Retreat", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "Gouge", "refName": "Gouge", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "Multitrap", "refName": "Multitrap", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "Overchannel", "refName": "Overchannel", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "Pinned", "refName": "Pinned", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "Puppet Master II", "refName": "Puppet Master II", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "Resilient Shades I", "refName": "Resilient Shades I", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "Sharpened Blades", "refName": "Sharpened Blades", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "Shattering Parry", "refName": "Shattering Parry", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "Stunforged", "refName": "Stunforged", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "Armour Implosion", "refName": "Armour Implosion", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "Spectral Kris", "refName": "Spectral Kris", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["karui_basetype"], "craftable": {"category": "Dagger"}, "w": 1, "h": 3}
+{"name": "Hexed Blade", "refName": "Hexed Blade", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["ezomyte_basetype"], "craftable": {"category": "Dagger"}, "w": 1, "h": 3}
+{"name": "Honed Dagger", "refName": "Honed Dagger", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["ezomyte_basetype"], "craftable": {"category": "Dagger"}, "w": 1, "h": 3}
+{"name": "Midnight Dirk", "refName": "Midnight Dirk", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["vaal_basetype"], "craftable": {"category": "Dagger"}, "w": 1, "h": 3}
+{"name": "Imperial Sword", "refName": "Imperial Sword", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "One Hand Sword"}, "w": 2, "h": 3}
+{"name": "Vampiric Sword", "refName": "Vampiric Sword", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "One Hand Sword"}, "w": 2, "h": 3}
+{"name": "Mortuary Sword", "refName": "Mortuary Sword", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "One Hand Sword"}, "w": 2, "h": 3}
+{"name": "Machete", "refName": "Machete", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "One Hand Sword"}, "w": 2, "h": 3}
+{"name": "Messer", "refName": "Messer", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "One Hand Sword"}, "w": 2, "h": 3}
+{"name": "Chronal Sceptre", "refName": "Chronal Sceptre", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Sceptre"}, "w": 2, "h": 3}
+{"name": "Searing Wand", "refName": "Searing Wand", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["no_cold_spell_mods", "no_lightning_spell_mods", "no_chaos_spell_mods", "no_physical_spell_mods", "fire_implicit_skill"], "craftable": {"category": "Wand"}, "w": 1, "h": 3}
+{"name": "Greatbow", "refName": "Greatbow", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["oriath_basetype"], "craftable": {"category": "Bow"}, "w": 2, "h": 4}
+{"name": "Dedalian Crossbow", "refName": "Dedalian Crossbow", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["oriath_basetype"], "craftable": {"category": "Crossbow"}, "w": 2, "h": 4}
+{"name": "Esoteric Crossbow", "refName": "Esoteric Crossbow", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["thebeast_basetype"], "craftable": {"category": "Crossbow"}, "w": 2, "h": 4}
+{"name": "Intricate Crossbow", "refName": "Intricate Crossbow", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["maraketh_basetype"], "craftable": {"category": "Crossbow"}, "w": 2, "h": 4}
+{"name": "Infernal Crossbow", "refName": "Infernal Crossbow", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["karui_basetype"], "craftable": {"category": "Crossbow"}, "w": 2, "h": 4}
+{"name": "Anima Quarterstaff", "refName": "Anima Quarterstaff", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["oriath_basetype"], "craftable": {"category": "Warstaff"}, "w": 2, "h": 4}
+{"name": "Pious Quarterstaff", "refName": "Pious Quarterstaff", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["oriath_basetype"], "craftable": {"category": "Warstaff"}, "w": 2, "h": 4}
+{"name": "Graceful Quarterstaff", "refName": "Graceful Quarterstaff", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["oriath_basetype"], "craftable": {"category": "Warstaff"}, "w": 2, "h": 4}
+{"name": "Roaring Talisman", "refName": "Roaring Talisman", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["oriath_basetype"], "craftable": {"category": "Talisman"}, "w": 2, "h": 2}
+{"name": "Wingbeat Talisman", "refName": "Wingbeat Talisman", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["oriath_basetype"], "craftable": {"category": "Talisman"}, "w": 2, "h": 2}
+{"name": "Condemned Talisman", "refName": "Condemned Talisman", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["thebeast_basetype"], "craftable": {"category": "Talisman"}, "w": 2, "h": 2}
+{"name": "Heavy Trap", "refName": "Heavy Trap", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["karui_basetype"], "craftable": {"category": "Trap"}, "w": 2, "h": 2}
+{"name": "Medallion Trap", "refName": "Medallion Trap", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["oriath_basetype"], "craftable": {"category": "Trap"}, "w": 2, "h": 2}
+{"name": "Mechanised Trap", "refName": "Mechanised Trap", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["oriath_basetype"], "craftable": {"category": "Trap"}, "w": 2, "h": 2}
+{"name": "Refined Trap", "refName": "Refined Trap", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["thebeast_basetype"], "craftable": {"category": "Trap"}, "w": 2, "h": 2}
+{"name": "Jaw Trap", "refName": "Jaw Trap", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["ezomyte_basetype"], "craftable": {"category": "Trap"}, "w": 2, "h": 2}
+{"name": "Amphora Trap", "refName": "Amphora Trap", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["maraketh_basetype"], "craftable": {"category": "Trap"}, "w": 2, "h": 2}
+{"name": "Arsonist's Trap", "refName": "Arsonist's Trap", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["maraketh_basetype"], "craftable": {"category": "Trap"}, "w": 2, "h": 2}
+{"name": "Lethal Trap", "refName": "Lethal Trap", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["maraketh_basetype"], "craftable": {"category": "Trap"}, "w": 2, "h": 2}
+{"name": "Voltaic Trap", "refName": "Voltaic Trap", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["vaal_basetype"], "craftable": {"category": "Trap"}, "w": 2, "h": 2}
+{"name": "Precise Greathammer", "refName": "Precise Greathammer", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["oriath_basetype"], "craftable": {"category": "Two Hand Mace"}, "w": 2, "h": 4}
+{"name": "Holy Longsword", "refName": "Holy Longsword", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["oriath_basetype"], "craftable": {"category": "Two Hand Sword"}, "w": 2, "h": 4}
+{"name": "Tyrant Blade", "refName": "Tyrant Blade", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["thebeast_basetype"], "craftable": {"category": "Two Hand Sword"}, "w": 2, "h": 4}
+{"name": "Hungering Longsword", "refName": "Hungering Longsword", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Two Hand Sword"}, "w": 2, "h": 4}
+{"name": "Lithe Blade", "refName": "Lithe Blade", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Two Hand Sword"}, "w": 2, "h": 4}
+{"name": "Dreadroar", "refName": "Dreadroar", "namespace": "UNIQUE", "unique": {"base": "Bloodstone Amulet"}, "icon": "%NOT_FOUND%", "tags": [], "w": 1, "h": 1}
+{"name": "Fellflight", "refName": "Fellflight", "namespace": "UNIQUE", "unique": {"base": "Stellar Amulet"}, "icon": "%NOT_FOUND%", "tags": [], "w": 1, "h": 1}
+{"name": "Nighthowl", "refName": "Nighthowl", "namespace": "UNIQUE", "unique": {"base": "Lunar Amulet"}, "icon": "%NOT_FOUND%", "tags": [], "w": 1, "h": 1}
+{"name": "Solerai's Radiance", "refName": "Solerai's Radiance", "namespace": "UNIQUE", "unique": {"base": "Plate Belt"}, "icon": "%NOT_FOUND%", "tags": [], "w": 2, "h": 1}
+{"name": "Vile Communion", "refName": "Vile Communion", "namespace": "UNIQUE", "unique": {"base": "Lapis Amulet"}, "icon": "%NOT_FOUND%", "tags": [], "w": 1, "h": 1}
+{"name": "Abyssus", "refName": "Abyssus", "namespace": "UNIQUE", "unique": {"base": "Goliath Greathelm"}, "icon": "%NOT_FOUND%", "tags": ["str_armour", "oriath_basetype"], "w": 2, "h": 2}
+{"name": "Caged Mammoth", "refName": "Caged Mammoth", "namespace": "UNIQUE", "unique": {"base": "Titan Mitts"}, "icon": "%NOT_FOUND%", "tags": ["str_armour"], "w": 2, "h": 2}
+{"name": "Duskblight", "refName": "Duskblight", "namespace": "UNIQUE", "unique": {"base": "Bold Sabatons"}, "icon": "%NOT_FOUND%", "tags": ["str_dex_armour", "thebeast_basetype"], "w": 2, "h": 2}
+{"name": "Fidelio", "refName": "Fidelio", "namespace": "UNIQUE", "unique": {"base": "Shaded Mask"}, "icon": "%NOT_FOUND%", "tags": ["dex_int_armour", "oriath_basetype"], "w": 2, "h": 2}
+{"name": "Irongrasp", "refName": "Irongrasp", "namespace": "UNIQUE", "unique": {"base": "Knight Armour"}, "icon": "%NOT_FOUND%", "tags": ["str_dex_armour", "karui_basetype"], "w": 2, "h": 3}
+{"name": "Killjoy", "refName": "Killjoy", "namespace": "UNIQUE", "unique": {"base": "Buckled Wraps"}, "icon": "%NOT_FOUND%", "tags": ["dex_int_armour", "karui_basetype"], "w": 2, "h": 2}
+{"name": "Pragmatism", "refName": "Pragmatism", "namespace": "UNIQUE", "unique": {"base": "Maji Platemail"}, "icon": "%NOT_FOUND%", "tags": ["str_dex_armour"], "w": 2, "h": 3}
+{"name": "Sorrowshroud", "refName": "Sorrowshroud", "namespace": "UNIQUE", "unique": {"base": "Ascetic Garb"}, "icon": "%NOT_FOUND%", "tags": ["dex_int_armour"], "w": 2, "h": 3}
+{"name": "Spinehail", "refName": "Spinehail", "namespace": "UNIQUE", "unique": {"base": "Penetrating Quiver"}, "icon": "%NOT_FOUND%", "tags": [], "w": 2, "h": 3}
+{"name": "The Honoured Dead", "refName": "The Honoured Dead", "namespace": "UNIQUE", "unique": {"base": "Closed Helm"}, "icon": "%NOT_FOUND%", "tags": ["str_dex_armour", "karui_basetype"], "w": 2, "h": 2}
+{"name": "The Leviathan", "refName": "The Leviathan", "namespace": "UNIQUE", "unique": {"base": "Chieftain Cuirass"}, "icon": "%NOT_FOUND%", "tags": ["str_armour", "karui_basetype"], "w": 2, "h": 3}
+{"name": "The Thaumic Draw", "refName": "The Thaumic Draw", "namespace": "UNIQUE", "unique": {"base": "Volant Quiver"}, "icon": "%NOT_FOUND%", "tags": [], "w": 2, "h": 3}
+{"name": "Torchoak Step", "refName": "Torchoak Step", "namespace": "UNIQUE", "unique": {"base": "Reefsteel Greaves"}, "icon": "%NOT_FOUND%", "tags": ["str_armour", "karui_basetype"], "w": 2, "h": 2}
+{"name": "Ako's Answer", "refName": "Ako's Answer", "namespace": "UNIQUE", "unique": {"base": "Barrier Quarterstaff"}, "icon": "%NOT_FOUND%", "tags": ["vaal_basetype"], "w": 2, "h": 4}
+{"name": "Ashcaller", "refName": "Ashcaller", "namespace": "UNIQUE", "unique": {"base": "Searing Wand"}, "icon": "%NOT_FOUND%", "tags": ["no_cold_spell_mods", "no_lightning_spell_mods", "no_chaos_spell_mods", "no_physical_spell_mods", "fire_implicit_skill"], "w": 1, "h": 3}
+{"name": "Oro's Sacrifice", "refName": "Oro's Sacrifice", "namespace": "UNIQUE", "unique": {"base": "Twilight Longsword"}, "icon": "%NOT_FOUND%", "tags": ["oriath_basetype"], "w": 2, "h": 4}
+{"name": "Riptide", "refName": "Riptide", "namespace": "UNIQUE", "unique": {"base": "Seaglass Spear"}, "icon": "%NOT_FOUND%", "tags": ["karui_basetype"], "w": 1, "h": 4}
+{"name": "Shattered Moon", "refName": "Shattered Moon", "namespace": "UNIQUE", "unique": {"base": "Frigid Wand"}, "icon": "%NOT_FOUND%", "tags": ["no_fire_spell_mods", "no_lightning_spell_mods", "no_chaos_spell_mods", "no_physical_spell_mods", "cold_implicit_skill"], "w": 1, "h": 3}
+{"name": "The Flame of Hope", "refName": "The Flame of Hope", "namespace": "UNIQUE", "unique": {"base": "Tribal Bow"}, "icon": "%NOT_FOUND%", "tags": ["karui_basetype"], "w": 2, "h": 4}
+{"name": "Windripper", "refName": "Windripper", "namespace": "UNIQUE", "unique": {"base": "Greatbow"}, "icon": "%NOT_FOUND%", "tags": ["oriath_basetype"], "w": 2, "h": 4}

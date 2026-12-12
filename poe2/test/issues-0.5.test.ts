@@ -65,4 +65,29 @@ describe('PoE2 GitHub issue 的實機文字', () => {
     expect(unknownOf(item)).toEqual([])
     expect(item.statsByType.map(s => s.stat.ref)).toContain('Grants Skill: Shrapnel Trap')
   })
+
+  it.each([
+    ['104', 'Siphoning Wand', 'Wand', ['#% more Spell Damage']],
+    ['105', 'Brazier Trap', 'Trap', ['Grants Skill: Shrapnel Trap']],
+    ['106', 'Hiltless', 'Two Hand Sword', []],
+    ['107', 'Phantom Kris', 'Dagger', ['# to Maximum Darkness']],
+    ['108', 'Condemned Talisman', 'Talisman', ['#% increased Effect of your Mark Skills']],
+    ['109', 'Greentusk', 'One Hand Sword', ['Parried lasts for an additional # second']],
+    ['110', 'Snare Trap', 'Trap', ['Grants Skill: Shrapnel Trap']]
+  ])('#%s %s(1.0 開季回報):認得底材與類別、沒有未解析詞綴', (no, ref, category, refs) => {
+    const item = read(`issue-${no}.cmn-Hant.txt`)
+    expect(item.info.refName).toBe(ref)
+    expect(item.category).toBe(category)
+    expect(unknownOf(item)).toEqual([])
+    expect(item.statsByType.map(s => s.stat.ref)).toEqual(expect.arrayContaining(refs))
+  })
+
+  it('1.0 普洛斯彼羅之幣:後綴「- 背刺」的魔法名稱認得底材(名稱格式依國際服掛單 typeLine,繁中沒有實機樣本)', () => {
+    const r = parseClipboard(['物品種類: 硬幣', '稀有度: 魔法', '普洛斯彼羅之幣 - 背刺', '--------', '物品等級: 22', '--------',
+      '{ 後綴 "- 背刺"(階層：1) }', '擊中有47(35-50)%機率無視敵人的物理傷害減免', '--------', '已汙染', ''].join('\r\n'))
+    const item = r._unsafeUnwrap()
+    expect(item.info.refName).toBe("Prospero's Coin")
+    expect(item.category).toBe('AssassinCoin')
+    expect(unknownOf(item)).toEqual([])
+  })
 })

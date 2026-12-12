@@ -68,6 +68,7 @@ function createPresetsUpstream(
       item.category === ItemCategory.HeistBlueprint ||
       item.category === ItemCategory.Sentinel ||
       item.category === ItemCategory.Tablet ||
+      item.category === ItemCategory.AssassinCoin || // exile-appraiser: 1.0 硬幣
       item.category === ItemCategory.Wombgift) &&
       item.rarity !== ItemRarity.Unique) ||
     (item.category === ItemCategory.Currency && item.trials?.numberOfTrials)

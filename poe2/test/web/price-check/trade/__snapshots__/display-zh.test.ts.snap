@@ -81,7 +81,7 @@ exports[`懸停浮窗繁中(display-zh) > 錄製回應逐行結果(快照)與覆
 ## ae5ce789 ["Expedition Logbook"] → ["探險日誌"]
 ## 0c8eb03c ["Desecrated Navigation","Waystone (Tier 16)"] → ["Desecrated Navigation","換界石（階級 16）"]
   [ok] explicit explicit.stat_4130878258 "Area contains 12 additional packs of Faridun Monsters" → "區域含有額外12群法里登怪物"
-  [no-en-match] explicit explicit.stat_3793155082 "22% increased number of Rare Monsters" → null
+  [ok] explicit explicit.stat_3793155082 "22% increased number of Rare Monsters" → "增加22%地圖含有的稀有怪物數量"
   [ok] explicit explicit.stat_3909654181 "Monsters have 11% increased Attack, Cast and Movement Speed" → "怪物增加11%攻擊、施放、移動速度"
   [ok] explicit explicit.stat_1588049749 "Monsters have 40% increased Accuracy Rating" → "怪物增加40%命中值"
   [ok] explicit explicit.stat_2539290279 "Monsters are Armoured" → "怪物為裝甲的"
@@ -148,10 +148,9 @@ exports[`懸停浮窗繁中(display-zh) > 錄製回應逐行結果(快照)與覆
     "no-id - 7% chance to Avoid gaining an Affliction",
     "ambiguous explicit.stat_1276056105 34% increased Gold found in Map",
     "unknown-id explicit.stat_3076483222|64921 Sacrifice up to 10 Vaal Orbs to receive double on Trial completion",
-    "no-en-match explicit.stat_3793155082 22% increased number of Rare Monsters",
     "no-en-match explicit.stat_791928121 Causes 43% increased Stun Buildup",
   ],
-  "ok": 97,
+  "ok": 98,
   "total": 104,
 }
 `;

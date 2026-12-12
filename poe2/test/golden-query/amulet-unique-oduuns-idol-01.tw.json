@@ -36,11 +36,6 @@
                 "min": -26
               },
               "disabled": true
-            },
-            {
-              "id": "explicit.stat_2942704390",
-              "value": {},
-              "disabled": true
             }
           ]
         },
@@ -63,6 +58,25 @@
               "value": {
                 "min": 15
               },
+              "disabled": true
+            }
+          ]
+        },
+        {
+          "type": "count",
+          "value": {
+            "min": 1
+          },
+          "disabled": true,
+          "filters": [
+            {
+              "id": "explicit.stat_2942704390",
+              "value": {},
+              "disabled": true
+            },
+            {
+              "id": "explicit.stat_4290456298",
+              "value": {},
               "disabled": true
             }
           ]

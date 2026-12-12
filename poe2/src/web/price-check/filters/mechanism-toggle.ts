@@ -51,6 +51,7 @@ const EXCLUDED_CATEGORIES = new Set<ItemCategory | undefined>([
   ItemCategory.Waystone,
   ItemCategory.Tablet,
   ItemCategory.MapFragment,
+  ItemCategory.AssassinCoin, // 1.0 普洛斯彼羅之幣
 ]);
 
 /** 這件物品的詞綴能不能選機制:魔法 / 稀有、且不是換界石 / 碑牌 / 地圖類 */
