@@ -7,6 +7,8 @@
  * - PoE2:同名區域的劇情前後版本經 `areaAlias` 併成一個;城鎮(`towns`)不在路線附近時不標「不在路線上」;寶石計畫(在哪拿)不用(任務獎勵資料只有 PoE1)。
  *   2026-12-11 起 PoE2 也有流派計畫(`poe2Plans` / `poe2ActivePlan`,寶石資料取自 PoB2 + GGPK)。
  * 資料第一次開啟才載入,之後常駐。不送任何輸入。
+ * 簡中介面 + PoE2:攻略文字(步驟、提示、區域 / 章節 / 頭目名)依 `src/i18n/cmn-Hans.guide.poe2.json`(繁中原文 → 簡中)換掉再交給畫面;
+ * 寶石名(`gems`)不換(跟遊戲內搜尋一致);對照表沒有的句子照原文。PoE1 不換。
  */
 import { computed, shallowRef, watch } from 'vue'
 import { AppConfig } from '../Config'
@@ -27,6 +29,48 @@ let loading: Promise<GuideData | null> | null = null
 
 let loadingFor: GuideGame | null = null
 let loadToken: symbol | null = null
+/** 換字之前的原始資料(切介面語言時重新套用) */
+let rawGuide: GuideData | null = null
+
+type HansDict = Record<string, string>
+let hansDict: Promise<HansDict> | null = null
+function loadHansDict (): Promise<HansDict> {
+  hansDict ??= import('../../i18n/cmn-Hans.guide.poe2.json').then(m => m.default as HansDict)
+  return hansDict
+}
+
+/**
+ * 依對照表換掉攻略文字:`zh`、步驟 `t`,以及只有中文的 `en`(= `zh`,PoE2 攻略原文沒有英文);`gems` / `gemLabels` 不換。
+ */
+export function localizeGuide (g: GuideData, dict: HansDict): GuideData {
+  const tr = (s: unknown) => typeof s === 'string' ? (dict[s] ?? s) : s
+  const walk = (x: unknown): unknown => {
+    if (Array.isArray(x)) return x.map(walk)
+    if (!x || typeof x !== 'object') return x
+    const o = x as Record<string, unknown>
+    const out: Record<string, unknown> = {}
+    for (const [k, v] of Object.entries(o)) {
+      if (k === 'zh' || k === 't') out[k] = tr(v)
+      else if (k === 'en' && v === o.zh) out[k] = tr(v)
+      else out[k] = walk(v)
+    }
+    return out
+  }
+  const out: Record<string, unknown> = {}
+  for (const [k, v] of Object.entries(g)) out[k] = k === 'gems' || k === 'gemLabels' ? v : walk(v)
+  return out as unknown as GuideData
+}
+
+/** 原始資料 → 畫面用的資料(簡中介面 + PoE2 才換字) */
+async function displayGuide (g: GuideData): Promise<GuideData> {
+  if (dataGame(g) !== 'poe2' || AppConfig().uiLanguage !== 'cmn-Hans') return g
+  try {
+    return localizeGuide(g, await loadHansDict())
+  } catch (e) {
+    console.error('[guide] 簡中攻略對照表載入失敗', e)
+    return g
+  }
+}
 
 export function loadGuideData (): Promise<GuideData | null> {
   const game: GuideGame = AppConfig().game === 'poe2' ? 'poe2' : 'poe1'
@@ -42,9 +86,12 @@ export function loadGuideData (): Promise<GuideData | null> {
       const g = await res.json() as GuideData
       // 載入途中換了遊戲 → 丟掉
       if (loadingFor !== game) return null
-      guideData.value = g
+      rawGuide = g
+      const shown = await displayGuide(g)
+      if (loadingFor !== game) return null
+      guideData.value = shown
       console.log(`[guide] 路線載入:${g.acts.reduce((n, a) => n + a.steps.length, 0)} 步(${g.source.route})`)
-      return g
+      return shown
     } catch (e) {
       console.error('[guide] 路線載入失敗', e)
       return null
@@ -270,3 +317,11 @@ watch([stageKey, () => guidePointer.value, () => AppConfig().campaignGuide.planS
 
 // 換遊戲(視窗模式 / 瀏覽器預覽不重新啟動)→ 章節助手開著就換資料
 watch(() => AppConfig().game, () => { if (guideActive()) void loadGuideData() })
+
+// 換介面語言 → 已載入的路線重新套用簡中對照(只有 PoE2 會變)
+watch(() => AppConfig().uiLanguage, async () => {
+  const raw = rawGuide
+  if (!raw || guideData.value == null || dataGame(guideData.value) !== dataGame(raw)) return
+  const shown = await displayGuide(raw)
+  if (rawGuide === raw) guideData.value = shown
+})
