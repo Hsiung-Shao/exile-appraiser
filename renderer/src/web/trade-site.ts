@@ -10,7 +10,7 @@
  * (`Host.openCaptcha`,與 session fetch 共用 Cloudflare cookie,但**沒有登入狀態**)。
  *
  * 「開啟驗證視窗」(Cloudflare cookie,App.vue 聯盟錯誤框、設定 › 一般)是另一件事,直接呼叫 `Host.openCaptcha`,不走這裡。
- * 網址(intl = www.pathofexile.com、tw = pathofexile.tw)由呼叫端依目前 realm 組好;這裡不改網址。
+ * 網址(intl = www.pathofexile.com,PoE2 是 pathofexile2.com;tw = pathofexile.tw)由呼叫端依目前 realm 組好;這裡不改網址。
  */
 import { AppConfig } from './Config'
 import { Host } from './background/IPC'

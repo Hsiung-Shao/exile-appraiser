@@ -218,7 +218,7 @@ import UiErrorBox from "@/web/ui/UiErrorBox.vue";
 // exile-appraiser: 就地回報(2026-10-08):查價失敗時錯誤框多一顆「回報問題」(沒有宿主注入時不畫)
 import ReportInline from "@/web/ui/ReportInline.vue";
 import { createTradeRequest } from "./pathofexile-bulk";
-import { getTradeEndpoint } from "./common";
+import { makeTradeUrl } from "./common";
 import { AppConfig } from "@/web/Config";
 import { ItemFilters } from "../filters/interfaces";
 import { ParsedItem } from "@/parser";
@@ -319,9 +319,8 @@ export default defineComponent({
             ? ["exalted"]
             : ["chaos"]);
       const httpPostBody = createTradeRequest(props.filters, props.item, have);
-      const httpGetQuery = { exchange: httpPostBody.query };
-      // exile-appraiser: 聯盟與 ?q= 改 encodeURIComponent
-      return `https://${getTradeEndpoint()}/trade2/exchange/poe2/${encodeURIComponent(props.filters.trade.league)}?q=${encodeURIComponent(JSON.stringify(httpGetQuery))}`;
+      // exile-appraiser: 網址改由 core 組
+      return makeTradeUrl("exchange", props.filters.trade.league, httpPostBody);
     }
 
     const { t } = useI18nNs("trade_result");

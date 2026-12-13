@@ -8,6 +8,8 @@
  * 詞綴一律送語言無關的 trade stat id,兩區 id 對接 98%+(見 Obsidian「PoE 官方 Trade Data API」)。
  * `items` 端點沒有 id,兩區筆數不同步,**禁止位置對位** —— 名稱只能靠 `refName` / `tradeType`。
  */
+import { gzipSync, strToU8 } from 'fflate'
+
 export type Game = 'poe1' | 'poe2'
 export type Realm = 'intl' | 'tw'
 /** 客戶端語言 = 剪貼簿文字的語言 = 要載入的資料集語言。 */
@@ -52,9 +54,10 @@ export function apiBase (realm: Realm): string {
 }
 
 /**
- * 兩個遊戲共用同一個 host(兩區都是),只差路徑:
+ * 兩個遊戲的 API 共用同一個 host(兩區都是),只差路徑:
  * - PoE1:API `/api/trade/…`、網頁 `/trade/search/{league}`
- * - PoE2:API `/api/trade2/…`、網頁 `/trade2/search/poe2/{league}`(多一段 `poe2`)
+ * - PoE2:API `/api/trade2/…`、網頁 `/trade2/search/poe2/{league}`(多一段 `poe2`);
+ *   國際服網頁 1.0 起搬到 `https://pathofexile2.com/trade/search/poe2/{league}`(API 沒搬,見 `tradeWebUrl`)
  * 聯盟清單:PoE1 `/api/leagues?type=main&realm=pc`;PoE2 `/api/trade2/data/leagues`(見 leagues.ts)。
  */
 export const TRADE_PATHS: Record<Game, { api: string, web: string }> = {
@@ -69,9 +72,31 @@ export function tradeApiBase (realm: Realm, game: Game): string {
 
 /**
  * 給玩家開的網頁的聯盟層網址(`kind` 之後直接接 `/{searchId}` 或 `?q=`)。
- * 例:`tradeWebBase('intl', 'poe2', 'search', 'Standard')` → `https://www.pathofexile.com/trade2/search/poe2/Standard`
+ * 例:`tradeWebBase('intl', 'poe2', 'search', 'Standard')` → `https://pathofexile2.com/trade/search/poe2/Standard`
  */
 export function tradeWebBase (realm: Realm, game: Game, kind: 'search' | 'exchange', league: string): string {
   const realmSegment = game === 'poe2' ? '/poe2' : ''
-  return `${apiBase(realm)}${TRADE_PATHS[game].web}/${kind}${realmSegment}/${encodeURIComponent(league)}`
+  const site = isPoe2Site(realm, game) ? 'https://pathofexile2.com/trade' : `${apiBase(realm)}${TRADE_PATHS[game].web}`
+  return `${site}/${kind}${realmSegment}/${encodeURIComponent(league)}`
+}
+
+function isPoe2Site (realm: Realm, game: Game): boolean {
+  return game === 'poe2' && realm === 'intl'
+}
+
+/**
+ * 給玩家開的網頁:有搜尋 id 就用 id,沒有就把查詢放進網址。
+ * pathofexile2.com 不吃 `?q=`(會開成空白搜尋),但它的搜尋 id 就是 `query` 的 JSON → gzip → base64url(2026-12-13 實測),自己組。
+ * 其他網站照舊 `?q=`(search 放整個 request;exchange 放 `{ exchange: query }`)。
+ */
+export function tradeWebUrl (realm: Realm, game: Game, kind: 'search' | 'exchange', league: string, request: { query: unknown }, searchId?: string): string {
+  const base = tradeWebBase(realm, game, kind, league)
+  if (searchId) return `${base}/${searchId}`
+  if (isPoe2Site(realm, game)) return `${base}/${queryToSearchId(request.query)}`
+  return `${base}?q=${encodeURIComponent(JSON.stringify(kind === 'exchange' ? { exchange: request.query } : request))}`
+}
+
+function queryToSearchId (query: unknown): string {
+  const gz = gzipSync(strToU8(JSON.stringify(query)), { mtime: 0 })
+  return btoa(String.fromCharCode(...gz)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 }

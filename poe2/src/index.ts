@@ -8,7 +8,7 @@
  *    (search → fetch 10+10、bulk 的 have 選擇、網頁網址)收成純函式,讓 CLI、測試與 UI 走同一條路。
  */
 import type { DataSource, GameAdapter, ItemTextLanguage, ParseFailure, ParseResult, PresetOptions, TradeContext } from '@exile-appraiser/core/games/adapter'
-import { tradeWebBase, useEnglishNames, type Language, type Realm } from '@exile-appraiser/core/realm'
+import { tradeWebBase, tradeWebUrl, useEnglishNames, type Language, type Realm } from '@exile-appraiser/core/realm'
 import { chooseParseLanguage, detectItemTextLanguage, markersFromClientStrings, type LanguageMarkers } from '@exile-appraiser/core/realm/item-language'
 import { init, loadForLang, configureDataSource, activateLangData, clientStringsFor, LOADED_DATA, ITEM_BY_REF, type BaseType } from '@/assets/data'
 import { parseClipboard as upstreamParse } from '@/parser'
@@ -163,12 +163,10 @@ export function apiToSatisfySearch (item: ParsedItem, preset: FilterPreset): 'tr
 }
 
 /**
- * 給玩家開的網頁:有搜尋 id 就用 id,否則把整個 query 放進 `?q=`(⚠ 上游 E 的 CheckedItem.vue 沒 encode,這裡有)。
- * PoE2 網址多一段 `/poe2/`:`/trade2/search/poe2/{league}/{id}`。
+ * 給玩家開的網頁(規則在 core `tradeWebUrl`):國際服 `pathofexile2.com/trade/search/poe2/{league}/{id}`、台服 `/trade2/search/poe2/{league}`。
  */
 export function webSearchUrl (realm: Realm, league: string, request: Poe2TradeRequest, searchId?: string): string {
-  const base = tradeWebBase(realm, 'poe2', 'search', league)
-  return searchId ? `${base}/${searchId}` : `${base}?q=${encodeURIComponent(JSON.stringify(request))}`
+  return tradeWebUrl(realm, 'poe2', 'search', league, request, searchId)
 }
 
 export function webExchangeUrl (realm: Realm, league: string, searchId?: string): string {

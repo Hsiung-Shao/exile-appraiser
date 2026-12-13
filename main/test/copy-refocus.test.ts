@@ -23,8 +23,18 @@ const g = vi.hoisted(() => ({
   /** 遊戲在前景時 Alt 改變的次數(浮窗每次都會切換格式 = 閃爍) */
   altToggles: 0,
   copies: 0,
-  overlayActivations: 0
+  overlayActivations: 0,
+  /** 遊戲收到單獨的 C(沒有 Ctrl) */
+  bareC: 0,
+  listeners: new Map<string, (e: any) => void>(),
+  hookRunning: false
 }))
+/** 假全域掛鉤:事件非同步送到 JS,帶系統當下的修飾鍵 */
+const emitKey = vi.hoisted(() => (type: string) => {
+  if (!g.hookRunning) return
+  const e = { ctrlKey: g.down.has('Ctrl'), altKey: g.down.has('Alt'), shiftKey: g.down.has('Shift'), keycode: 0 }
+  setTimeout(() => { g.listeners.get(type)?.(e) }, 1)
+})
 
 vi.mock('electron', () => ({
   clipboard: { readText: async () => g.clip, writeText: async (t: string) => { g.clip = t } },
@@ -37,21 +47,29 @@ vi.mock('electron', () => ({
 vi.mock('uiohook-napi', () => ({
   UiohookKey: new Proxy({}, { get: (_t, k) => k }),
   uIOhook: {
-    on: () => {},
+    on: (t: string, cb: (e: any) => void) => { g.listeners.set(t, cb) },
+    off: (t: string) => { g.listeners.delete(t) },
+    start: () => { g.hookRunning = true },
+    stop: () => { g.hookRunning = false },
     keyToggle: (k: string, s: 'down' | 'up') => {
       if (k === 'Alt' && g.gameFocus && g.down.has(k) !== (s === 'down')) g.altToggles++
       if (s === 'down') g.down.add(k); else g.down.delete(k)
+      emitKey(s === 'down' ? 'keydown' : 'keyup')
     },
     keyTap: (k: string) => {
       if (k !== 'C') return
       g.copies++
+      if (g.gameFocus && !g.down.has('Ctrl')) g.bareC++
+      emitKey('keydown')
       const ok = g.gameFocus && g.hover && !g.caret && g.down.has('Ctrl')
       if (ok) setTimeout(() => { g.clip = ITEM }, g.copyLatency)
     }
   }
 }))
 
+import { uIOhook } from 'uiohook-napi'
 import { Shortcuts } from '../src/Shortcuts'
+import { UiohookGate } from '../src/uiohook-gate'
 import { MISS_MS } from '../src/copy-refocus'
 
 const realPlatform = Object.getOwnPropertyDescriptor(process, 'platform')!
@@ -91,6 +109,7 @@ function setup () {
     overlay: overlay as any,
     poeWindow: poeWindow as any,
     areaTracker: { removeListeners: () => {} } as any,
+    gate: new UiohookGate(uIOhook, { log: () => {} }),
     onItem: (e) => { items.push({ clipboard: e.clipboard, focusOverlay: e.focusOverlay, at: Date.now(), interactable: overlay.isInteractable }) }
   })
   s.updateActions({ game: 'poe2', hotkey: 'D', hotkeyHold: 'Ctrl', hotkeyLocked: 'Ctrl + Alt + D', overlayKey: 'Shift + Space', restoreClipboard: false } as any)
@@ -102,13 +121,17 @@ function setup () {
   return { items, overlay, press }
 }
 
+/** 使用者的手放開修飾鍵 */
+const release = () => { for (const k of ['Alt', 'Ctrl']) { if (g.down.delete(k)) emitKey('keyup') } }
+
 beforeEach(() => {
   vi.useFakeTimers()
   setPlatform('win32')
   vi.spyOn(console, 'log').mockImplementation(() => {})
   vi.spyOn(console, 'warn').mockImplementation(() => {})
   g.hotkeys.clear()
-  Object.assign(g, { clip: '', caret: false, hover: true, gameFocus: true, overlayFocus: false, denyOverlay: false, userLeaves: false, copyLatency: 15, caretClearMs: 0, down: new Set(), altToggles: 0, copies: 0, overlayActivations: 0 })
+  Object.assign(g, { clip: '', caret: false, hover: true, gameFocus: true, overlayFocus: false, denyOverlay: false, userLeaves: false, copyLatency: 15, caretClearMs: 0, down: new Set(), altToggles: 0, copies: 0, overlayActivations: 0, bareC: 0, hookRunning: false })
+  g.listeners.clear()
 })
 afterEach(() => {
   vi.useRealTimers()
@@ -121,6 +144,7 @@ describe('查價熱鍵:聊天輸入框有游標', () => {
     g.caret = true
     const { items, overlay, press } = setup()
     press(combo)
+    setTimeout(() => { release() }, 60)
     await vi.advanceTimersByTimeAsync(2000)
     expect(items).toHaveLength(1)
     expect(items[0]).toMatchObject({ clipboard: ITEM, focusOverlay: true, interactable: false })
@@ -143,13 +167,16 @@ describe('查價熱鍵:聊天輸入框有游標', () => {
     expect([...g.down]).toEqual([])
   })
 
-  it('Ctrl+Alt+D 送鍵前就放開修飾鍵:重送整組補救', async () => {
+  it('Ctrl+Alt+D 送鍵前就放開修飾鍵:仍送出整組、不殘留', async () => {
     const { items, press } = setup()
     press('locked')
     g.down.clear()
     await vi.advanceTimersByTimeAsync(2000)
     expect(items).toHaveLength(1)
-    expect(g.copies).toBe(2)
+    // 不對遊戲送出單獨的 C(會打進聊天框 / 觸發遊戲按鍵),第一次就複製成功
+    expect(g.bareC).toBe(0)
+    expect(g.copies).toBe(1)
+    expect([...g.down]).toEqual([])
   })
 
   it('正常查價不切換焦點、不多等', async () => {
@@ -170,6 +197,7 @@ describe('查價熱鍵:聊天輸入框有游標', () => {
     const { items, press } = setup()
     const t0 = Date.now()
     press('quick')
+    setTimeout(() => { release() }, 300)
     await vi.advanceTimersByTimeAsync(3000)
     expect(items).toHaveLength(1)
     expect(items[0].at - t0).toBeLessThan(1200)
@@ -190,6 +218,29 @@ describe('查價熱鍵:聊天輸入框有游標', () => {
     press('quick')
     await vi.advanceTimersByTimeAsync(500)
     expect(items).toHaveLength(1)
+  })
+
+  it.each([['一直按著', 0, ['Ctrl']], ['重送前放開', 200, []], ['兩輪之間放開', 500, []]] as const)('Ctrl+D 落空、%s:系統的 Ctrl 與使用者的手一致', async (_n, releaseAt, left) => {
+    g.hover = false
+    const { items, press } = setup()
+    press('quick')
+    if (releaseAt) setTimeout(() => { release() }, releaseAt)
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(items).toEqual([])
+    expect(g.copies).toBe(3)
+    expect(g.bareC).toBe(0)
+    expect([...g.down]).toEqual(left)
+    await vi.advanceTimersByTimeAsync(10000)
+    expect(g.hookRunning).toBe(false) // 用完就關掉全域掛鉤
+    expect(g.listeners.has('keyup')).toBe(false)
+  })
+
+  it('Ctrl+Alt+D 落空:按鍵全部放開', async () => {
+    g.hover = false
+    const { press } = setup()
+    press('locked')
+    await vi.advanceTimersByTimeAsync(3000)
+    expect([...g.down]).toEqual([])
   })
 
   it('切換到一半才讀到(遊戲很慢):等焦點還給遊戲才開面板,不重送', async () => {

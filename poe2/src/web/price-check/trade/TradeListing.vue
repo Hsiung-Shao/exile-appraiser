@@ -189,7 +189,7 @@ import UiErrorBox from "@/web/ui/UiErrorBox.vue";
 // exile-appraiser: 就地回報(2026-10-08):查價失敗時錯誤框多一顆「回報問題」(沒有宿主注入時不畫)
 import ReportInline from "@/web/ui/ReportInline.vue";
 import { createTradeRequest } from "./pathofexile-trade";
-import { getTradeEndpoint } from "./common";
+import { makeTradeUrl } from "./common";
 import { AppConfig } from "@/web/Config";
 import { PriceCheckWidget } from "@/web/overlay/interfaces";
 import { ItemFilters, StatFilter } from "../filters/interfaces";
@@ -258,9 +258,13 @@ export default defineComponent({
     const { t } = useI18nNs("trade_result");
 
     function makeTradeLink() {
-      return searchResult.value
-        ? `https://${getTradeEndpoint()}/trade2/search/poe2/${encodeURIComponent(props.filters.trade.league)}/${searchResult.value.id}`
-        : `https://${getTradeEndpoint()}/trade2/search/poe2/${encodeURIComponent(props.filters.trade.league)}?q=${encodeURIComponent(JSON.stringify(createTradeRequest(props.filters, props.stats, props.item)))}`; // exile-appraiser: 聯盟與 ?q= 改 encodeURIComponent
+      // exile-appraiser: 網址改由 core 組
+      return makeTradeUrl(
+        "search",
+        props.filters.trade.league,
+        createTradeRequest(props.filters, props.stats, props.item),
+        searchResult.value?.id,
+      );
     }
 
     // Shift Key Detection

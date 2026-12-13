@@ -34,6 +34,7 @@ import type { GameId, HostConfigForMain, HotkeyRegistration, ItemTextEvent, Item
 import { HostClipboard } from './HostClipboard'
 import { refocusAndResend } from './copy-refocus'
 import { buildShortcutActions, matchCopyHotkey, normalizeHotkey, reservedShortcuts, sameShortcutActions, type ShortcutAction } from './shortcut-actions'
+import { uiohookGate, type UiohookGate } from './uiohook-gate'
 import { stashSearch, typeInChat, type TextBoxDeps } from './text-box'
 import type { OverlayWindow } from './windowing/OverlayWindow'
 import type { GameWindow } from './windowing/GameWindow'
@@ -68,6 +69,8 @@ export class Shortcuts {
       overlay?: OverlayWindow
       poeWindow?: GameWindow
       areaTracker?: WidgetAreaTracker
+      /** 全域掛鉤開關(測試注入) */
+      gate?: Pick<UiohookGate, 'acquire' | 'release'>
       /** 第五輪 30.4:查價熱鍵按下、讀剪貼簿之前(main:被閒置隱藏的 overlay 先顯示) */
       beforeItemCopy?: () => void
       onItem: (e: ItemTextEvent) => void
@@ -265,23 +268,24 @@ export class Shortcuts {
   }
 
   /** 沒讀到物品 → 切換一次焦點後重送複製鍵(copy-refocus.ts)。回傳是否重送過 */
-  private refocusOnMiss (poll: Promise<string>, combo: string, heldMods: string[]): Promise<boolean> {
+  private refocusOnMiss (poll: Promise<string>, combo: string, heldMods: string[], entry: ShortcutAction): Promise<boolean> {
     const { overlay, poeWindow } = this.opts
     if (process.platform !== 'win32' || !overlay || !poeWindow) return Promise.resolve(false)
     if (this.refocus) return this.refocus
+    const keys = trackHeldKeys(this.opts.gate ?? uiohookGate, entry)
     this.refocus = refocusAndResend({
       gameFocused: () => poeWindow.targetHasFocus,
       overlayFocused: () => !overlay.window.isDestroyed() && overlay.window.isFocused(),
-      focusOverlay: () => { releaseKeys(heldMods); overlay.assertOverlayActive() },
+      focusOverlay: () => { releaseKeys(heldMods); keys.start(); overlay.assertOverlayActive() },
       focusGame: () => { overlay.assertGameActive() },
-      resend: () => { pressKeysToCopyItemText(combo) },
+      resend: () => { pressKeysToCopyItemText(combo, [], keys.held()) },
       settled: poll.then(() => {}, () => {}),
       extend: () => { this.clipboard.extendRead() },
       log: (msg) => { console.log(`[shortcuts] ${msg}`) }
     }).catch((e: unknown) => {
       console.warn('[shortcuts] 切換焦點重送失敗', e)
       return false
-    }).finally(() => { this.refocus = null })
+    }).finally(() => { keys.stop(); this.refocus = null })
     return this.refocus
   }
 
@@ -305,13 +309,13 @@ export class Shortcuts {
     const combo = copyItemHotkey(this.game)
     const heldMods = heldCopyMods(entry, this.game)
     console.log(`[shortcuts] 送出複製鍵 ${combo}(${this.game})`)
-    pressKeysToCopyItemText(
-      combo,
-      entry.keepModKeys ? entry.shortcut.split(' + ').filter(key => isModKey(key)) : heldMods
-    )
+    // heldMods 照樣補一次 down:使用者可能在準備剪貼簿期間就放開,少了它遊戲會收到單獨的 C;還按著時等於按鍵重複,浮窗不會閃。
+    // 之後一律由 releaseKeys(heldMods) 放開
+    if (heldMods.length) pressKeysToCopyItemText(combo, [], heldMods)
+    else pressKeysToCopyItemText(combo, entry.keepModKeys ? entry.shortcut.split(' + ').filter(key => isModKey(key)) : [])
 
     const poll = this.clipboard.pollItemText()
-    const refocus = this.refocusOnMiss(poll, combo, heldMods)
+    const refocus = this.refocusOnMiss(poll, combo, heldMods, entry)
     let clipboard: string
     try {
       clipboard = await poll
@@ -320,6 +324,7 @@ export class Shortcuts {
       if (await refocus) focusOverlay = true
       else releaseKeys(heldMods) // 面板要拿走焦點:先讓遊戲收到放開,免得 Alt / Ctrl 卡住
     } catch (e) {
+      if (!(await refocus)) releaseKeys(heldMods)
       // 逾時 = 游標下沒有物品,靜默;其他錯誤(讀剪貼簿失敗)才記 log
       if (!(e instanceof Error && e.message.includes('timed out'))) console.warn('[shortcuts] 讀剪貼簿失敗', e)
       return
@@ -348,7 +353,7 @@ export function copyItemHotkey (game: GameId): string {
 /**
  * 鎖定熱鍵的修飾鍵都是複製鍵要用的(PoE2:Ctrl+Alt+D → Ctrl+Alt+C)→ 沿用使用者按住的,不放開重按:
  * Alt 放開又按下會讓遊戲的物品浮窗在一般 / 進階格式之間閃(2026-12-13 使用者實測)。
- * 回傳沿用的修飾鍵;空陣列 = 照舊先全部放開。使用者在送鍵前就放開 → 複製落空,由 copy-refocus.ts 重送整組。
+ * 回傳沿用的修飾鍵;空陣列 = 照舊先全部放開。
  */
 function heldCopyMods (entry: ShortcutAction, game: GameId): string[] {
   if (process.platform === 'darwin' || entry.keepModKeys || entry.action.type !== 'copy-item') return []
@@ -361,7 +366,42 @@ function releaseKeys (keys: string[]) {
   for (const key of [...keys].reverse()) uIOhook.keyToggle(UiohookKey[key as UiohookKeyT], 'up')
 }
 
-function pressKeysToCopyItemText (combo: string, pressedModKeys: string[] = []) {
+/**
+ * 「按住 Ctrl 查價」(keepModKeys)重送複製鍵時,使用者的手是否還按著修飾鍵。還按著就不能送出放開,
+ * 否則系統認為 Ctrl 已放開,同一次按住期間的下一次查價、Ctrl + 點擊都會失效。
+ * 掛鉤啟動時會讀真實的按鍵狀態,之後每個鍵盤事件都帶目前的修飾鍵;啟動後補送一次主鍵放開(熱鍵觸發時已放開)取得第一個事件。
+ * 沒收到事件(掛鉤開不起來)= 當作沒按著,照舊全部放開。
+ */
+function trackHeldKeys (gate: Pick<UiohookGate, 'acquire' | 'release'>, entry: ShortcutAction) {
+  const keys = entry.shortcut.split(' + ')
+  const mods = entry.keepModKeys ? keys.filter(key => isModKey(key)) : []
+  let held: string[] = []
+  let started = false
+  const onKey = (e: { ctrlKey: boolean, altKey: boolean, shiftKey: boolean }) => {
+    held = mods.filter(key => key === 'Ctrl' ? e.ctrlKey : key === 'Alt' ? e.altKey : key === 'Shift' && e.shiftKey)
+  }
+  return {
+    start: () => {
+      if (started || !mods.length) return
+      started = true
+      uIOhook.on('keydown', onKey)
+      uIOhook.on('keyup', onKey)
+      gate.acquire()
+      releaseKeys(keys.filter(key => !isModKey(key)))
+    },
+    held: () => held,
+    stop: () => {
+      if (!started) return
+      started = false
+      uIOhook.off('keydown', onKey)
+      uIOhook.off('keyup', onKey)
+      gate.release()
+    }
+  }
+}
+
+/** `pressedModKeys`:已按著、不必再按;`keepDown`:照樣按下但不放開 */
+function pressKeysToCopyItemText (combo: string, pressedModKeys: string[] = [], keepDown: string[] = []) {
   let keys = combo.split(' + ')
   keys = keys.filter(key => key !== 'C')
   if (process.platform !== 'darwin') {
@@ -378,6 +418,7 @@ function pressKeysToCopyItemText (combo: string, pressedModKeys: string[] = []) 
 
   keys.reverse()
   for (const key of keys) {
+    if (keepDown.includes(key)) continue
     uIOhook.keyToggle(UiohookKey[key as UiohookKeyT], 'up')
   }
 }
