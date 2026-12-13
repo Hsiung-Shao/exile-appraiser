@@ -18,6 +18,8 @@ const g = vi.hoisted(() => ({
   userLeaves: false,
   copyLatency: 15,
   down: new Set<string>(),
+  /** 遊戲在前景時 Alt 改變的次數(浮窗每次都會切換格式 = 閃爍) */
+  altToggles: 0,
   copies: 0,
   overlayActivations: 0
 }))
@@ -34,7 +36,10 @@ vi.mock('uiohook-napi', () => ({
   UiohookKey: new Proxy({}, { get: (_t, k) => k }),
   uIOhook: {
     on: () => {},
-    keyToggle: (k: string, s: 'down' | 'up') => { if (s === 'down') g.down.add(k); else g.down.delete(k) },
+    keyToggle: (k: string, s: 'down' | 'up') => {
+      if (k === 'Alt' && g.gameFocus && g.down.has(k) !== (s === 'down')) g.altToggles++
+      if (s === 'down') g.down.add(k); else g.down.delete(k)
+    },
     keyTap: (k: string) => {
       if (k !== 'C') return
       g.copies++
@@ -101,7 +106,7 @@ beforeEach(() => {
   vi.spyOn(console, 'log').mockImplementation(() => {})
   vi.spyOn(console, 'warn').mockImplementation(() => {})
   g.hotkeys.clear()
-  Object.assign(g, { clip: '', caret: false, hover: true, gameFocus: true, overlayFocus: false, denyOverlay: false, userLeaves: false, copyLatency: 15, down: new Set(), copies: 0, overlayActivations: 0 })
+  Object.assign(g, { clip: '', caret: false, hover: true, gameFocus: true, overlayFocus: false, denyOverlay: false, userLeaves: false, copyLatency: 15, down: new Set(), altToggles: 0, copies: 0, overlayActivations: 0 })
 })
 afterEach(() => {
   vi.useRealTimers()
@@ -121,6 +126,28 @@ describe('查價熱鍵:聊天輸入框有游標', () => {
     expect(overlay.isInteractable).toBe(true)
     expect(g.overlayActivations).toBe(2)
     expect([...g.down]).toEqual([])
+  })
+
+  it('Ctrl+Alt+D(PoE2):沿用按住的 Alt,不放開重按(浮窗不閃),讀到物品後才放開', async () => {
+    const { items, press } = setup()
+    press('locked')
+    await vi.advanceTimersByTimeAsync(5)
+    expect(g.copies).toBe(1)
+    expect(g.altToggles).toBe(0)
+    expect([...g.down].sort()).toEqual(['Alt', 'Ctrl'])
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(items).toHaveLength(1)
+    expect(g.altToggles).toBe(1)
+    expect([...g.down]).toEqual([])
+  })
+
+  it('Ctrl+Alt+D 送鍵前就放開修飾鍵:重送整組補救', async () => {
+    const { items, press } = setup()
+    press('locked')
+    g.down.clear()
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(items).toHaveLength(1)
+    expect(g.copies).toBe(2)
   })
 
   it('正常查價不切換焦點、不多等', async () => {

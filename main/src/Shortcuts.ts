@@ -223,7 +223,7 @@ export class Shortcuts {
       this.opts.onScanToggleBoth?.()
       return
     }
-    if (entry.keepModKeys) {
+    if (entry.keepModKeys || heldCopyMods(entry, this.game).length) {
       const nonModKey = entry.shortcut.split(' + ').filter(key => !isModKey(key))[0]
       uIOhook.keyToggle(UiohookKey[nonModKey as UiohookKeyT], 'up')
     } else {
@@ -265,14 +265,14 @@ export class Shortcuts {
   }
 
   /** 沒讀到物品 → 切換一次焦點後重送複製鍵(copy-refocus.ts)。回傳是否重送過 */
-  private refocusOnMiss (poll: Promise<string>, combo: string): Promise<boolean> {
+  private refocusOnMiss (poll: Promise<string>, combo: string, heldMods: string[]): Promise<boolean> {
     const { overlay, poeWindow } = this.opts
     if (process.platform !== 'win32' || !overlay || !poeWindow) return Promise.resolve(false)
     if (this.refocus) return this.refocus
     this.refocus = refocusAndResend({
       gameFocused: () => poeWindow.targetHasFocus,
       overlayFocused: () => !overlay.window.isDestroyed() && overlay.window.isFocused(),
-      focusOverlay: () => { overlay.assertOverlayActive() },
+      focusOverlay: () => { releaseKeys(heldMods); overlay.assertOverlayActive() },
       focusGame: () => { overlay.assertGameActive() },
       resend: () => { pressKeysToCopyItemText(combo) },
       settled: poll.then(() => {}, () => {}),
@@ -303,20 +303,22 @@ export class Shortcuts {
     if (armMs >= 20) console.warn(`[shortcuts] 剪貼簿準備花了 ${armMs} ms`)
 
     const combo = copyItemHotkey(this.game)
+    const heldMods = heldCopyMods(entry, this.game)
     console.log(`[shortcuts] 送出複製鍵 ${combo}(${this.game})`)
     pressKeysToCopyItemText(
       combo,
-      entry.keepModKeys ? entry.shortcut.split(' + ').filter(key => isModKey(key)) : undefined
+      entry.keepModKeys ? entry.shortcut.split(' + ').filter(key => isModKey(key)) : heldMods
     )
 
     const poll = this.clipboard.pollItemText()
-    const refocus = this.refocusOnMiss(poll, combo)
+    const refocus = this.refocusOnMiss(poll, combo, heldMods)
     let clipboard: string
     try {
       clipboard = await poll
       // 焦點切換到一半才讀到:等它把焦點還給遊戲,否則剛打開的面板會跟著收起
       // 重送時修飾鍵已全部放開,「按住鍵」的追蹤會失效 → 改用鎖定面板(不會一移動滑鼠就消失)
       if (await refocus) focusOverlay = true
+      else releaseKeys(heldMods) // 面板要拿走焦點:先讓遊戲收到放開,免得 Alt / Ctrl 卡住
     } catch (e) {
       // 逾時 = 游標下沒有物品,靜默;其他錯誤(讀剪貼簿失敗)才記 log
       if (!(e instanceof Error && e.message.includes('timed out'))) console.warn('[shortcuts] 讀剪貼簿失敗', e)
@@ -341,6 +343,22 @@ export function copyItemHotkey (game: GameId): string {
   return game === 'poe2'
     ? mergeTwoHotkeys('Ctrl + C', 'Alt')
     : mergeTwoHotkeys('Ctrl + C', 'Ctrl')
+}
+
+/**
+ * 鎖定熱鍵的修飾鍵都是複製鍵要用的(PoE2:Ctrl+Alt+D → Ctrl+Alt+C)→ 沿用使用者按住的,不放開重按:
+ * Alt 放開又按下會讓遊戲的物品浮窗在一般 / 進階格式之間閃(2026-12-13 使用者實測)。
+ * 回傳沿用的修飾鍵;空陣列 = 照舊先全部放開。使用者在送鍵前就放開 → 複製落空,由 copy-refocus.ts 重送整組。
+ */
+function heldCopyMods (entry: ShortcutAction, game: GameId): string[] {
+  if (process.platform === 'darwin' || entry.keepModKeys || entry.action.type !== 'copy-item') return []
+  const combo = copyItemHotkey(game).split(' + ')
+  const mods = entry.shortcut.split(' + ').filter(key => isModKey(key))
+  return mods.every(key => combo.includes(key)) ? mods : []
+}
+
+function releaseKeys (keys: string[]) {
+  for (const key of [...keys].reverse()) uIOhook.keyToggle(UiohookKey[key as UiohookKeyT], 'up')
 }
 
 function pressKeysToCopyItemText (combo: string, pressedModKeys: string[] = []) {
