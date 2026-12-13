@@ -9,8 +9,8 @@
  * - PoE1:3.29 起遊戲複製一律是進階格式,固定 Ctrl+C,不讀 production_Config.ini。
  * - PoE2(WP-R):Ctrl+C 只給一般格式(沒有 `{ 前綴 …(階層：N) }` 標頭),進階格式要多按「顯示進階詞綴」鍵,
  *   遊戲預設 Alt → 送 Ctrl+Alt+C。照 Exiled Exchange 2 `main/src/shortcuts/Shortcuts.ts` 的 pressKeysToCopyItemText
- *   (`mergeTwoHotkeys("Ctrl + C", showModsKey)`,showModsKey 預設 "Alt")。EE2 另外讀 poe2_production_Config.ini 的
- *   `show_advanced_item_descriptions` 改鍵;本專案先固定 Alt(改過這個鍵的玩家待支援,見 docs/desecration-tiers.md)。
+ *   (`mergeTwoHotkeys("Ctrl + C", showModsKey)`)。showModsKey 讀遊戲設定檔的 `show_advanced_item_descriptions`
+ *   (`game-config.ts`,2026-12-13),預設 Alt。
  * - WP-S:`ocr-reveal`(`hotkeyOcrReveal`,預設 Ctrl+Shift+R)只在 overlay + PoE2 + 褻瀆自動辨識開著時註冊;觸發時只呼叫 `onOcrReveal`
  *   (2026-10-01 起 = 暫停 / 繼續褻瀆自動辨識),**不送也不放開任何按鍵**(見 docs/reveal-ocr.md)。
  * - WP-S2:`ocr-region`(`hotkeyOcrRegion`,預設空 = 不註冊)註冊條件同 `ocr-reveal`;觸發時只呼叫 `onOcrRegionPick`
@@ -31,9 +31,10 @@ import { globalShortcut, screen } from 'electron'
 import { uIOhook, UiohookKey } from 'uiohook-napi'
 import { isModKey, KeyToElectron, mergeTwoHotkeys } from '@ipc/KeyToCode'
 import type { GameId, HostConfigForMain, HotkeyRegistration, ItemTextEvent, ItemTextTarget, OcrRegionPickTarget, RegexBookmarkRunEvent, TimerAction, GuideAction } from '@ipc/types'
+import { DEFAULT_SHOW_MODS_KEY, type Poe2GameConfig } from './game-config'
 import { HostClipboard } from './HostClipboard'
 import { refocusAndResend } from './copy-refocus'
-import { buildShortcutActions, matchCopyHotkey, normalizeHotkey, reservedShortcuts, sameShortcutActions, type ShortcutAction } from './shortcut-actions'
+import { buildShortcutActions, matchCopyHotkey, normalizeHotkey, ownShortcutHitBy, reservedShortcuts, sameShortcutActions, type ShortcutAction } from './shortcut-actions'
 import { uiohookGate, type UiohookGate } from './uiohook-gate'
 import { stashSearch, typeInChat, type TextBoxDeps } from './text-box'
 import type { OverlayWindow } from './windowing/OverlayWindow'
@@ -74,6 +75,8 @@ export class Shortcuts {
       /** 第五輪 30.4:查價熱鍵按下、讀剪貼簿之前(main:被閒置隱藏的 overlay 先顯示) */
       beforeItemCopy?: () => void
       onItem: (e: ItemTextEvent) => void
+      /** PoE2「顯示進階詞綴」鍵(遊戲設定檔);省略 = 遊戲預設 Alt */
+      gameConfig?: Pick<Poe2GameConfig, 'showModsKey' | 'refresh'>
       /** WP-S:靈魂之井揭露面板 OCR(只在 overlay + PoE2 註冊;不送任何按鍵) */
       onOcrReveal?: () => void
       /** WP-S2:框選 OCR 區域熱鍵(註冊條件同 onOcrReveal;不送任何按鍵)。2026-10-01:`runeshape` = 符文塑形面板的框選熱鍵 */
@@ -116,6 +119,7 @@ export class Shortcuts {
         process.nextTick(() => {
           if (isActive === poeWindow.isActive) {
             if (isActive) {
+              this.refreshGameConfig()
               this.lastResult = this.register()
             } else {
               this.unregister()
@@ -135,6 +139,20 @@ export class Shortcuts {
     }
   }
 
+  /** 遊戲裡可能改過鍵:設定送到時、遊戲回到前景時、每次查價後重讀(檔案沒變就略過) */
+  private refreshGameConfig () {
+    if (this.game === 'poe2') void this.opts.gameConfig?.refresh()
+  }
+
+  /** 這次要送給遊戲的複製鍵;會觸發本程式自己的熱鍵時改送 Ctrl + C(只有一般格式),否則查價會一直觸發自己 */
+  private copyCombo (entry: ShortcutAction): string {
+    const combo = copyItemHotkey(this.game, this.opts.gameConfig?.showModsKey)
+    const own = ownShortcutHitBy(combo, entry.keepModKeys ? entry.shortcut.split(' + ').filter(isModKey) : [], this.actions)
+    if (!own) return combo
+    console.warn(`[shortcuts] 複製鍵 ${combo} 會觸發本程式的熱鍵 ${own},改送 Ctrl + C(拿不到詞綴階級)`)
+    return 'Ctrl + C'
+  }
+
   private get shouldBeRegistered (): boolean {
     return this.opts.mode === 'window' || Boolean(this.opts.poeWindow?.isActive)
   }
@@ -142,6 +160,7 @@ export class Shortcuts {
   updateActions (cfg: HostConfigForMain): HotkeyRegistration {
     this.clipboard.updateOptions(cfg.restoreClipboard)
     this.game = cfg.game
+    this.refreshGameConfig()
     // WP-S / WP-S2:OCR 兩個熱鍵只在 overlay + PoE2 註冊;空字串 / 重複的熱鍵不註冊(shortcut-actions.ts)
     const nextActions = buildShortcutActions(cfg, this.opts.mode)
     // 動作清單(熱鍵 + 動作內容)與目前完全相同,且註冊狀態與「該不該註冊」一致 → 不 unregisterAll / 重註冊(中間空窗熱鍵會失效)。
@@ -152,7 +171,7 @@ export class Shortcuts {
     this.actions = nextActions
     const reserved = reservedShortcuts(cfg)
     if (reserved.length) console.warn(`[shortcuts] 遊戲保留的熱鍵不註冊:${reserved.join(', ')}`)
-    console.log(`[shortcuts] 複製鍵(${this.game}):${copyItemHotkey(this.game)}`)
+    console.log(`[shortcuts] 複製鍵(${this.game}):${copyItemHotkey(this.game, this.opts.gameConfig?.showModsKey)}`)
     console.log(`[shortcuts] 動作:${this.actions.map(a => `${a.shortcut}=${a.action.type}${a.action.type === 'copy-item' && a.action.focusOverlay ? '(locked)' : ''}`).join(', ')}`)
 
     if (this.isRegistered) this.unregister()
@@ -226,7 +245,8 @@ export class Shortcuts {
       this.opts.onScanToggleBoth?.()
       return
     }
-    if (entry.keepModKeys || heldCopyMods(entry, this.game).length) {
+    const combo = entry.action.type === 'copy-item' ? this.copyCombo(entry) : ''
+    if (entry.keepModKeys || heldCopyMods(entry, combo).length) {
       const nonModKey = entry.shortcut.split(' + ').filter(key => !isModKey(key))[0]
       uIOhook.keyToggle(UiohookKey[nonModKey as UiohookKeyT], 'up')
     } else {
@@ -264,7 +284,7 @@ export class Shortcuts {
 
     const pressPosition = screen.getCursorScreenPoint()
     this.opts.beforeItemCopy?.()
-    void this.copyAndReadItem(action.focusOverlay, entry, pressPosition, action.target).catch((e: unknown) => { console.warn('[shortcuts] 查價熱鍵失敗', e) })
+    void this.copyAndReadItem(action.focusOverlay, entry, combo, pressPosition, action.target).catch((e: unknown) => { console.warn('[shortcuts] 查價熱鍵失敗', e) })
   }
 
   /** 沒讀到物品 → 切換一次焦點後重送複製鍵(copy-refocus.ts)。回傳是否重送過 */
@@ -293,7 +313,7 @@ export class Shortcuts {
    * 查價熱鍵:先 arm(讀剪貼簿 before 並清空)**完成**,才送複製鍵,最後輪詢物品文字。
    * Electron 44 起清空是非同步,若先送鍵再清空,晚到的清空會蓋掉遊戲剛複製的物品文字。
    */
-  private async copyAndReadItem (focusOverlay: boolean, entry: ShortcutAction, pressPosition: { x: number, y: number }, target?: ItemTextTarget): Promise<void> {
+  private async copyAndReadItem (focusOverlay: boolean, entry: ShortcutAction, combo: string, pressPosition: { x: number, y: number }, target?: ItemTextTarget): Promise<void> {
     const armStart = Date.now()
     try {
       await this.clipboard.armItemRead()
@@ -306,8 +326,7 @@ export class Shortcuts {
     const armMs = Date.now() - armStart
     if (armMs >= 20) console.warn(`[shortcuts] 剪貼簿準備花了 ${armMs} ms`)
 
-    const combo = copyItemHotkey(this.game)
-    const heldMods = heldCopyMods(entry, this.game)
+    const heldMods = heldCopyMods(entry, combo)
     console.log(`[shortcuts] 送出複製鍵 ${combo}(${this.game})`)
     // heldMods 照樣補一次 down:使用者可能在準備剪貼簿期間就放開,少了它遊戲會收到單獨的 C;還按著時等於按鍵重複,浮窗不會閃。
     // 之後一律由 releaseKeys(heldMods) 放開
@@ -315,6 +334,7 @@ export class Shortcuts {
     else pressKeysToCopyItemText(combo, entry.keepModKeys ? entry.shortcut.split(' + ').filter(key => isModKey(key)) : [])
 
     const poll = this.clipboard.pollItemText()
+    this.refreshGameConfig() // 給下一次查價用:遊戲一直在前景時也能跟上改鍵
     const refocus = this.refocusOnMiss(poll, combo, heldMods, entry)
     let clipboard: string
     try {
@@ -342,12 +362,13 @@ export class Shortcuts {
 /**
  * 送給遊戲的「複製物品文字」組合鍵。
  * - PoE1(3.29):Ctrl+C 一律是進階格式。
- * - PoE2:進階格式(含褻瀆詞綴的遊戲階層)要 Ctrl + 顯示進階詞綴鍵(預設 Alt)+ C,與 EE2 相同。
+ * - PoE2:進階格式(含褻瀆詞綴的遊戲階層)要 Ctrl + 顯示進階詞綴鍵(預設 Alt)+ C,與 EE2 相同;空字串 = 遊戲裡沒有可用的鍵。
+ * `C` 一律放最後(顯示進階詞綴鍵要先按住)。
  */
-export function copyItemHotkey (game: GameId): string {
-  return game === 'poe2'
-    ? mergeTwoHotkeys('Ctrl + C', 'Alt')
-    : mergeTwoHotkeys('Ctrl + C', 'Ctrl')
+export function copyItemHotkey (game: GameId, showModsKey = DEFAULT_SHOW_MODS_KEY): string {
+  if (game !== 'poe2' || !showModsKey) return 'Ctrl + C'
+  const keys = mergeTwoHotkeys('Ctrl + C', showModsKey).split(' + ').filter(key => key !== 'C')
+  return [...keys, 'C'].join(' + ')
 }
 
 /**
@@ -355,11 +376,11 @@ export function copyItemHotkey (game: GameId): string {
  * Alt 放開又按下會讓遊戲的物品浮窗在一般 / 進階格式之間閃(2026-12-13 使用者實測)。
  * 回傳沿用的修飾鍵;空陣列 = 照舊先全部放開。
  */
-function heldCopyMods (entry: ShortcutAction, game: GameId): string[] {
+function heldCopyMods (entry: ShortcutAction, combo: string): string[] {
   if (process.platform === 'darwin' || entry.keepModKeys || entry.action.type !== 'copy-item') return []
-  const combo = copyItemHotkey(game).split(' + ')
+  const comboKeys = combo.split(' + ')
   const mods = entry.shortcut.split(' + ').filter(key => isModKey(key))
-  return mods.every(key => combo.includes(key)) ? mods : []
+  return mods.every(key => comboKeys.includes(key)) ? mods : []
 }
 
 function releaseKeys (keys: string[]) {

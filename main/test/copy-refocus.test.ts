@@ -23,6 +23,8 @@ const g = vi.hoisted(() => ({
   /** 遊戲在前景時 Alt 改變的次數(浮窗每次都會切換格式 = 閃爍) */
   altToggles: 0,
   copies: 0,
+  /** 最近一次按下 C 時遊戲看到的按鍵 */
+  heldAtCopy: [] as string[],
   overlayActivations: 0,
   /** 遊戲收到單獨的 C(沒有 Ctrl) */
   bareC: 0,
@@ -59,6 +61,7 @@ vi.mock('uiohook-napi', () => ({
     keyTap: (k: string) => {
       if (k !== 'C') return
       g.copies++
+      g.heldAtCopy = [...g.down].sort()
       if (g.gameFocus && !g.down.has('Ctrl')) g.bareC++
       emitKey('keydown')
       const ok = g.gameFocus && g.hover && !g.caret && g.down.has('Ctrl')
@@ -75,7 +78,7 @@ import { MISS_MS } from '../src/copy-refocus'
 const realPlatform = Object.getOwnPropertyDescriptor(process, 'platform')!
 const setPlatform = (p: string) => { Object.defineProperty(process, 'platform', { value: p, configurable: true }) }
 
-function setup () {
+function setup (showModsKey?: string) {
   const items: Array<{ clipboard: string, focusOverlay: boolean, at: number, interactable: boolean }> = []
   const listeners: Array<(v: boolean) => void> = []
   const poeWindow = {
@@ -110,6 +113,7 @@ function setup () {
     poeWindow: poeWindow as any,
     areaTracker: { removeListeners: () => {} } as any,
     gate: new UiohookGate(uIOhook, { log: () => {} }),
+    ...(showModsKey == null ? {} : { gameConfig: { showModsKey, refresh: async () => {} } }),
     onItem: (e) => { items.push({ clipboard: e.clipboard, focusOverlay: e.focusOverlay, at: Date.now(), interactable: overlay.isInteractable }) }
   })
   s.updateActions({ game: 'poe2', hotkey: 'D', hotkeyHold: 'Ctrl', hotkeyLocked: 'Ctrl + Alt + D', overlayKey: 'Shift + Space', restoreClipboard: false } as any)
@@ -283,5 +287,39 @@ describe('查價熱鍵:聊天輸入框有游標', () => {
     await vi.advanceTimersByTimeAsync(2000)
     expect(items).toEqual([])
     expect(g.overlayActivations).toBe(0)
+  })
+})
+
+describe('PoE2 顯示進階詞綴鍵改成別的鍵(遊戲設定檔)', () => {
+  it.each(['quick', 'locked'] as const)('%s:送 Ctrl + F8 + C,按 C 時沒有 Alt,按鍵全部放開', async (combo) => {
+    const { items, press } = setup('F8')
+    press(combo)
+    await vi.advanceTimersByTimeAsync(5)
+    expect(g.heldAtCopy).toEqual(['Ctrl', 'F8'])
+    release()
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(items).toHaveLength(1)
+    expect([...g.down]).toEqual([])
+  })
+
+  it('聊天輸入框有游標而重送時也不送 Alt', async () => {
+    g.caret = true
+    const { items, press } = setup('F8')
+    press('quick')
+    release()
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(g.copies).toBeGreaterThan(1)
+    expect(g.heldAtCopy).toEqual(['Ctrl', 'F8'])
+    expect(items).toHaveLength(1)
+    expect([...g.down]).toEqual([])
+  })
+
+  it('會湊成自己的熱鍵(Ctrl + D)時改送 Ctrl + C', async () => {
+    const { items, press } = setup('D')
+    press('locked')
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(g.heldAtCopy).toEqual(['Ctrl'])
+    expect(items).toHaveLength(1)
+    expect([...g.down]).toEqual([])
   })
 })

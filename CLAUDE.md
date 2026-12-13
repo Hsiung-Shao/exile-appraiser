@@ -158,7 +158,8 @@ Path of Exile 查價工具(Electron + TypeScript)。把 `apt-patched`(Awakened P
     RPC 權限不得多於 Electron renderer(`http-fetch` 仍受 `ALLOWED_HOSTS`);`item-text` 不送預覽(避免重複查價)。
     **預覽端改遊戲 / 視窗標題 / overlayMode 不 relaunch**,只回 `needsRestart: true` 顯示「下次啟動才生效」(overlay 綁定只能在啟動時做)。
 19. **褻瀆 Tier:進階複製以遊戲給的為準(不動);一般複製是推定,UI 一律標「推定」**(候選多個就列候選、範圍外不硬給)。
-    **PoE2 的複製鍵是 `Ctrl + Alt + C`**(進階格式;`Shortcuts.ts` `copyItemHotkey`),PoE1 維持 `Ctrl + C`。
+    **PoE2 的複製鍵是 `Ctrl + 遊戲的「顯示進階詞綴」鍵 + C`**(預設 Alt;`Shortcuts.ts` `copyItemHotkey`,鍵由 `main/src/game-config.ts` 讀 `poe2_production_Config.ini`,2026-12-13),PoE1 維持 `Ctrl + C`。
+    「改了查價熱鍵還是觸發別的程式(Discord 剪輯 `Alt + C`)」= 這組複製鍵造成的,見 `docs/desecration-tiers.md`「熱鍵」。
 20. **PoB2 資料版本鎖 = portable `manifest.xml` 的逐檔 sha1**:`build-desecration-tiers.mjs` 驗證磁碟檔與 manifest 相符才產生(`--allow-mismatch` 只給本機實驗);
     輸出不含時間戳、可逐位元組重現;profile id(`p000…`)隨 PoB2 版本漂移,不得存到資料檔以外的地方。
 21. **揭露面板 OCR 不送任何輸入、不上傳**:自動辨識只截圖 + 本機 Windows OCR;`reveal-scan-result` 不進 `PREVIEW_EVENTS`;
@@ -300,7 +301,7 @@ Phase 2 / 3 / 4 各工作包的摘要與已知限制見 `docs/phase2-summary.md`
   **第 17 步擷取改 overlay `screenshot()`**:**待使用者實機確認**遊戲視窗化 / 無邊框 / 全螢幕(獨占時預期全黑 → 自動退回 desktopCapturer,log 有 `[capture] overlay screenshot 不可用(black)`)、遊戲在副螢幕、Wine(throw / 全黑都會退回)。
   **第 18 步遮掉自己的徽章**:**待使用者實機確認**開井後徽章不再「3 組 → 2 組 → 消失」循環、log 有「遮掉自己的徽章 N 塊」、徽章出現後不再每秒 OCR;符文徽章同時開著也不閃;自己的截圖 / 錄影仍拍得到徽章。
   **WP-S2 在遊戲畫面上框選辨識區域**已實作(`docs/reveal-ocr.md`「框選辨識區域」);**待使用者親測**真實 overlay 焦點切換、框選後自動試辨識、區域路徑耗時與退回整張提示。
-- **自訂「顯示進階詞綴」鍵**:照 EE2 讀 `poe2_production_Config.ini` 的 `show_advanced_item_descriptions`;目前固定送 `Ctrl + Alt + C`,改過鍵的玩家會拿到一般格式 → 走推定。
+- **自訂「顯示進階詞綴」鍵(2026-12-13 已實作)待使用者實機確認**:遊戲裡改成別的鍵後仍拿到進階格式、Discord 不再被觸發;遊戲何時把改鍵寫進設定檔(立刻或關遊戲時)。
 - **poe.ninja Map 類沒有 `mapTier`**:地圖類價格無法依階級對上,目前不處理。
 - **待使用者親測(Phase 4)**:PoE2 `Ctrl + Alt + C` 是否讓 Alt 卡住;overlay 下預覽改遊戲不重啟(見 `docs/phase4-summary.md`)。拆粉排行 2026-09-30 移進設定視窗(停靠已移除),待使用者親測設定視窗內的觀感與「交易 ↗」開到已登入的系統瀏覽器。
 - **待使用者實測**:Regex 商店頁插槽 `R-G-B` 在繁中客戶端的寫法、寶石等級行首錨定 `^等級`、商店頁屬性行分隔字元(`：` / `: ` / 空白)與「+」;地圖 / 換界石數值區第 35 步起依社群實用寫法,待實測的是階級改比對名稱「（階級 N）」(PoE1 T17 名稱無階級)、稀有度列、全勾超過 250 字;第 37 步物品詞綴數值頁:`^` / `$` 以行為單位已實測成立(2026-10-09),破裂行行尾有「空白 + 括號標記」→ 行尾改輸出 `($| \()`(`docs/regex-port.md`「行尾標記」),**待使用者實機確認**修正後破裂詞綴命中、固定 / 符文行是否同樣有標記;拆粉排行與單件拆粉在真實聯盟的觀感。

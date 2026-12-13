@@ -103,13 +103,19 @@ EE2(`main/src/shortcuts/Shortcuts.ts` 的 `pressKeysToCopyItemText`)送的是 `m
 **PoE2 的 Ctrl+C 只給一般格式,進階格式要 Ctrl+Alt+C**。本專案原本固定 Ctrl+C(PoE1 3.29 規則),PoE2 因此只拿到一般格式,
 連一般詞綴都解析不到(見上節)。
 
-現況:`main/src/Shortcuts.ts` 的 `copyItemHotkey(game)`:PoE1 `Ctrl + C`、PoE2 `Ctrl + Alt + C`;`updateActions` 與每次觸發都在 log 印出
+現況(2026-12-13 起同 EE2):`main/src/Shortcuts.ts` 的 `copyItemHotkey(game, showModsKey)`:PoE1 `Ctrl + C`、PoE2 `Ctrl + <顯示進階詞綴鍵> + C`(預設 Alt)。
+鍵由 `main/src/game-config.ts` 讀遊戲設定檔(只讀):`last_selected_KBM_input_mode=wasd` 時看 `[WASD_ACTION_KEYS]`,否則 `[ACTION_KEYS]`;
+設定送到、遊戲回到前景、每次查價後各看一次檔案有沒有變。沒綁鍵 / 綁滑鼠鍵 → 只送 `Ctrl + C`(一般格式,走推定);找不到檔案 → Alt。
+這組鍵會湊成本程式自己的熱鍵時(例:進階鍵 F8 + 熱鍵 Ctrl + F8)也改送 `Ctrl + C`(`ownShortcutHitBy`),否則會一直觸發自己。
+**查價會觸發別的程式的快捷鍵**就是這組鍵造成的(系統層級的模擬按鍵,Discord 剪輯預設 `Alt + C`;EE2 FAQ 同),與使用者設定的查價熱鍵無關:
+改那個程式的快捷鍵,或在遊戲裡把「顯示進階詞綴」改成別的鍵。
+`updateActions` 與每次觸發都在 log 印出
 `[shortcuts] 複製鍵(poe2):Ctrl + Alt + C` / `[shortcuts] 送出複製鍵 …`。
 
 **待使用者親測**(自動驗證不得合成鍵盤輸入):
 1. PoE2 遊戲中按查價熱鍵 → log 出現 `送出複製鍵 Ctrl + Alt + C(poe2)`,查價面板的稀有物品詞綴齊全、褻瀆詞綴 Tier 沒有「推定」字樣(遊戲給的)。
 2. 按住 Alt 在 PoE2 會切換地上物品標籤顯示 —— 確認查價時不會留下 Alt 卡住(EE2 同一做法)。
-3. 改過「顯示進階詞綴」鍵(不是 Alt)的玩家:目前仍送 Alt,會拿到一般格式 → 走推定。要支援就照 EE2 讀 ini(未做)。
+3. 在遊戲裡把「顯示進階詞綴」改成別的鍵 → log 有 `[game-config] PoE2 顯示進階詞綴鍵:…`、送出的複製鍵跟著變、仍拿到進階格式,Discord 不再被觸發。
 
 ## 限制
 
