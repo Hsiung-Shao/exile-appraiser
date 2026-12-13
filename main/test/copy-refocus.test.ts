@@ -1,0 +1,194 @@
+// 聊天輸入框有游標時查價熱鍵沒反應(2026-12-13):切換一次焦點再重送複製鍵。
+// 假遊戲 + 假剪貼簿 + 假計時器:不開視窗、不碰系統剪貼簿、不送任何真實輸入。
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+const ITEM = '物品種類: 法杖\r\n稀有度: 稀有\r\n腐屍 戰具\r\n調和法杖'
+
+/** 假遊戲:聊天輸入框有游標 → 複製鍵無效;失去焦點後游標消失 */
+const g = vi.hoisted(() => ({
+  hotkeys: new Map<string, () => void>(),
+  clip: '',
+  caret: false,
+  hover: true,
+  gameFocus: true,
+  overlayFocus: false,
+  /** overlay 取得焦點失敗(Windows 拒絕前景切換) */
+  denyOverlay: false,
+  /** overlay 取得焦點後,使用者切到別的程式 */
+  userLeaves: false,
+  copyLatency: 15,
+  down: new Set<string>(),
+  copies: 0,
+  overlayActivations: 0
+}))
+
+vi.mock('electron', () => ({
+  clipboard: { readText: async () => g.clip, writeText: async (t: string) => { g.clip = t } },
+  globalShortcut: {
+    register: (k: string, cb: () => void) => { g.hotkeys.set(k, cb); return true },
+    unregisterAll: () => { g.hotkeys.clear() }
+  },
+  screen: { getCursorScreenPoint: () => ({ x: 10, y: 20 }) }
+}))
+vi.mock('uiohook-napi', () => ({
+  UiohookKey: new Proxy({}, { get: (_t, k) => k }),
+  uIOhook: {
+    on: () => {},
+    keyToggle: (k: string, s: 'down' | 'up') => { if (s === 'down') g.down.add(k); else g.down.delete(k) },
+    keyTap: (k: string) => {
+      if (k !== 'C') return
+      g.copies++
+      const ok = g.gameFocus && g.hover && !g.caret && g.down.has('Ctrl')
+      if (ok) setTimeout(() => { g.clip = ITEM }, g.copyLatency)
+    }
+  }
+}))
+
+import { Shortcuts } from '../src/Shortcuts'
+import { MISS_MS } from '../src/copy-refocus'
+
+const realPlatform = Object.getOwnPropertyDescriptor(process, 'platform')!
+const setPlatform = (p: string) => { Object.defineProperty(process, 'platform', { value: p, configurable: true }) }
+
+function setup () {
+  const items: Array<{ clipboard: string, focusOverlay: boolean, at: number, interactable: boolean }> = []
+  const listeners: Array<(v: boolean) => void> = []
+  const poeWindow = {
+    isActive: true,
+    get targetHasFocus () { return g.gameFocus },
+    on: (_e: string, cb: (v: boolean) => void) => { listeners.push(cb) }
+  }
+  const setActive = (v: boolean) => { if (poeWindow.isActive !== v) { poeWindow.isActive = v; listeners.forEach(cb => { cb(v) }) } }
+  const overlay = {
+    wasUsedRecently: true,
+    isInteractable: false,
+    window: { isDestroyed: () => false, isFocused: () => g.overlayFocus },
+    assertOverlayActive: () => {
+      if (overlay.isInteractable) return
+      overlay.isInteractable = true
+      g.overlayActivations++
+      setActive(false)
+      if (g.denyOverlay) return
+      // 原生事件晚一點才到;遊戲失焦 → 聊天游標消失
+      setTimeout(() => { g.gameFocus = false; g.overlayFocus = !g.userLeaves; g.caret = false }, 15)
+    },
+    assertGameActive: () => {
+      if (!overlay.isInteractable) return
+      overlay.isInteractable = false
+      setActive(true)
+      setTimeout(() => { g.gameFocus = true; g.overlayFocus = false }, 15)
+    }
+  }
+  const s = new Shortcuts({
+    mode: 'overlay',
+    overlay: overlay as any,
+    poeWindow: poeWindow as any,
+    areaTracker: { removeListeners: () => {} } as any,
+    onItem: (e) => { items.push({ clipboard: e.clipboard, focusOverlay: e.focusOverlay, at: Date.now(), interactable: overlay.isInteractable }) }
+  })
+  s.updateActions({ game: 'poe2', hotkey: 'D', hotkeyHold: 'Ctrl', hotkeyLocked: 'Ctrl + Alt + D', overlayKey: 'Shift + Space', restoreClipboard: false } as any)
+  const press = (combo: 'quick' | 'locked') => {
+    const key = [...g.hotkeys.keys()].find(k => /D$/.test(k) && /Alt/.test(k) === (combo === 'locked'))!
+    g.down = new Set(combo === 'quick' ? ['Ctrl', 'D'] : ['Ctrl', 'Alt', 'D'])
+    g.hotkeys.get(key)!()
+  }
+  return { items, overlay, press }
+}
+
+beforeEach(() => {
+  vi.useFakeTimers()
+  setPlatform('win32')
+  vi.spyOn(console, 'log').mockImplementation(() => {})
+  vi.spyOn(console, 'warn').mockImplementation(() => {})
+  g.hotkeys.clear()
+  Object.assign(g, { clip: '', caret: false, hover: true, gameFocus: true, overlayFocus: false, denyOverlay: false, userLeaves: false, copyLatency: 15, down: new Set(), copies: 0, overlayActivations: 0 })
+})
+afterEach(() => {
+  vi.useRealTimers()
+  vi.restoreAllMocks()
+  Object.defineProperty(process, 'platform', realPlatform)
+})
+
+describe('查價熱鍵:聊天輸入框有游標', () => {
+  it.each(['quick', 'locked'] as const)('%s:切換焦點後讀到物品,開鎖定面板,按鍵全部放開', async (combo) => {
+    g.caret = true
+    const { items, overlay, press } = setup()
+    press(combo)
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(items).toHaveLength(1)
+    expect(items[0]).toMatchObject({ clipboard: ITEM, focusOverlay: true, interactable: false })
+    // 先還給遊戲、再由鎖定面板取得焦點
+    expect(overlay.isInteractable).toBe(true)
+    expect(g.overlayActivations).toBe(2)
+    expect([...g.down]).toEqual([])
+  })
+
+  it('正常查價不切換焦點、不多等', async () => {
+    const { items, press } = setup()
+    const t0 = Date.now()
+    press('quick')
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(items).toHaveLength(1)
+    expect(items[0].focusOverlay).toBe(false)
+    expect(items[0].at - t0).toBeLessThan(40)
+    expect(g.copies).toBe(1)
+    expect(g.overlayActivations).toBe(0)
+  })
+
+  it('游標下沒有物品:只切換一次,焦點在遊戲,之後還能再查', async () => {
+    g.hover = false
+    const { items, overlay, press } = setup()
+    press('quick')
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(items).toEqual([])
+    expect(g.overlayActivations).toBe(1)
+    expect(overlay.isInteractable).toBe(false)
+    expect(g.gameFocus).toBe(true)
+    g.hover = true
+    press('quick')
+    await vi.advanceTimersByTimeAsync(500)
+    expect(items).toHaveLength(1)
+  })
+
+  it('切換到一半才讀到(遊戲很慢):等焦點還給遊戲才開面板,不重送', async () => {
+    g.copyLatency = MISS_MS + 30
+    const { items, press } = setup()
+    press('quick')
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(items).toHaveLength(1)
+    expect(items[0]).toMatchObject({ focusOverlay: false, interactable: false })
+    expect(g.gameFocus).toBe(true)
+    expect(g.copies).toBe(1)
+  })
+
+  it('使用者切到別的程式:不把遊戲拉回前景、不送鍵', async () => {
+    g.caret = true
+    g.userLeaves = true
+    const { items, press } = setup()
+    press('quick')
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(items).toEqual([])
+    expect(g.gameFocus).toBe(false)
+    expect(g.copies).toBe(1)
+  })
+
+  it('overlay 拿不到焦點:放棄,互動狀態還原', async () => {
+    g.caret = true
+    g.denyOverlay = true
+    const { overlay, press } = setup()
+    press('quick')
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(g.copies).toBe(1)
+    expect(overlay.isInteractable).toBe(false)
+  })
+
+  it('非 Windows 不切換焦點', async () => {
+    setPlatform('darwin')
+    g.caret = true
+    const { items, press } = setup()
+    press('quick')
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(items).toEqual([])
+    expect(g.overlayActivations).toBe(0)
+  })
+})

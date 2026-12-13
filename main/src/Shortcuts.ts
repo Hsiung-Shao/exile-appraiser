@@ -25,12 +25,14 @@
  *   遊戲保留鍵(`ipc/reserved-hotkeys.ts`,含 PoE2 的 Ctrl+Alt+C)不註冊。
  * - 第 33 步:`regex-quick`(正則書籤快速面板)/ `regex-bookmark`(書籤個別熱鍵):先放開熱鍵本身的按鍵(同聊天指令),再交給 main
  *   (`onRegexQuick` 讓 overlay 取得焦點並叫 renderer 開面板;`onRegexBookmark` 叫 renderer 算字串 → `regex-paste` 送鍵)。只在 overlay 模式註冊。
+ * - 2026-12-13:送出複製鍵後沒讀到物品(聊天輸入框有游標時遊戲不複製)→ 切換一次焦點再重送(`copy-refocus.ts`;只在 Windows 的 overlay 模式)。
  */
 import { globalShortcut, screen } from 'electron'
 import { uIOhook, UiohookKey } from 'uiohook-napi'
 import { isModKey, KeyToElectron, mergeTwoHotkeys } from '@ipc/KeyToCode'
 import type { GameId, HostConfigForMain, HotkeyRegistration, ItemTextEvent, ItemTextTarget, OcrRegionPickTarget, RegexBookmarkRunEvent, TimerAction, GuideAction } from '@ipc/types'
 import { HostClipboard } from './HostClipboard'
+import { refocusAndResend } from './copy-refocus'
 import { buildShortcutActions, matchCopyHotkey, normalizeHotkey, reservedShortcuts, sameShortcutActions, type ShortcutAction } from './shortcut-actions'
 import { stashSearch, typeInChat, type TextBoxDeps } from './text-box'
 import type { OverlayWindow } from './windowing/OverlayWindow'
@@ -57,6 +59,8 @@ export class Shortcuts {
   /** 診斷:最近一次任何熱鍵觸發的時間、是否已有一筆「按了沒觸發」在等 */
   private lastTriggerAt = 0
   private missPending = false
+  /** 正在等 / 正在做「切換焦點後重送複製鍵」(同一時間只有一個;回傳是否重送過) */
+  private refocus: Promise<boolean> | null = null
 
   constructor (
     private opts: {
@@ -260,6 +264,27 @@ export class Shortcuts {
     void this.copyAndReadItem(action.focusOverlay, entry, pressPosition, action.target).catch((e: unknown) => { console.warn('[shortcuts] 查價熱鍵失敗', e) })
   }
 
+  /** 沒讀到物品 → 切換一次焦點後重送複製鍵(copy-refocus.ts)。回傳是否重送過 */
+  private refocusOnMiss (poll: Promise<string>, combo: string): Promise<boolean> {
+    const { overlay, poeWindow } = this.opts
+    if (process.platform !== 'win32' || !overlay || !poeWindow) return Promise.resolve(false)
+    if (this.refocus) return this.refocus
+    this.refocus = refocusAndResend({
+      gameFocused: () => poeWindow.targetHasFocus,
+      overlayFocused: () => !overlay.window.isDestroyed() && overlay.window.isFocused(),
+      focusOverlay: () => { overlay.assertOverlayActive() },
+      focusGame: () => { overlay.assertGameActive() },
+      resend: () => { pressKeysToCopyItemText(combo) },
+      settled: poll.then(() => {}, () => {}),
+      extend: () => { this.clipboard.extendRead() },
+      log: (msg) => { console.log(`[shortcuts] ${msg}`) }
+    }).catch((e: unknown) => {
+      console.warn('[shortcuts] 切換焦點重送失敗', e)
+      return false
+    }).finally(() => { this.refocus = null })
+    return this.refocus
+  }
+
   /**
    * 查價熱鍵:先 arm(讀剪貼簿 before 並清空)**完成**,才送複製鍵,最後輪詢物品文字。
    * Electron 44 起清空是非同步,若先送鍵再清空,晚到的清空會蓋掉遊戲剛複製的物品文字。
@@ -284,9 +309,14 @@ export class Shortcuts {
       entry.keepModKeys ? entry.shortcut.split(' + ').filter(key => isModKey(key)) : undefined
     )
 
+    const poll = this.clipboard.pollItemText()
+    const refocus = this.refocusOnMiss(poll, combo)
     let clipboard: string
     try {
-      clipboard = await this.clipboard.pollItemText()
+      clipboard = await poll
+      // 焦點切換到一半才讀到:等它把焦點還給遊戲,否則剛打開的面板會跟著收起
+      // 重送時修飾鍵已全部放開,「按住鍵」的追蹤會失效 → 改用鎖定面板(不會一移動滑鼠就消失)
+      if (await refocus) focusOverlay = true
     } catch (e) {
       // 逾時 = 游標下沒有物品,靜默;其他錯誤(讀剪貼簿失敗)才記 log
       if (!(e instanceof Error && e.message.includes('timed out'))) console.warn('[shortcuts] 讀剪貼簿失敗', e)

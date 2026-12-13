@@ -33,6 +33,8 @@ interface ReadSession {
   textBefore: string | undefined
   /** 逾時時間點(`Date.now()` 毫秒);重按複製鍵會延長 */
   deadline: number
+  /** 這之前密集讀(`FAST_POLL_DELAY`),之後改 `POLL_DELAY` */
+  fastUntil: number
   armed: Promise<void>
   poll?: Promise<string>
 }
@@ -50,6 +52,12 @@ export function describeClipboard (text: string, before: string | undefined): st
   const m = text.split('\n').length >= 3 ? /^([^:：]{1,24})[:：] ?\S/.exec(first) : null
   const header = m ? `、第一行標頭「${m[1]}」不是支援的物品標頭` : ''
   return `剪貼簿 ${text.length} 字元${same}${header}`
+}
+
+const extend = (s: ReadSession): void => {
+  const now = Date.now()
+  s.deadline = now + POLL_LIMIT
+  s.fastUntil = now + FAST_POLL_MS
 }
 
 const sleep = (ms: number) => new Promise<void>((resolve) => { setTimeout(resolve, ms) })
@@ -80,7 +88,7 @@ export class HostClipboard {
       existing.deadline = Date.now() + POLL_LIMIT
       return existing.armed
     }
-    const s: ReadSession = { textBefore: undefined, deadline: Date.now() + POLL_LIMIT, armed: Promise.resolve() }
+    const s: ReadSession = { textBefore: undefined, deadline: Date.now() + POLL_LIMIT, fastUntil: 0, armed: Promise.resolve() }
     this.session = s
     s.armed = this.arm(s).catch((e: unknown) => {
       if (this.session === s) this.session = undefined
@@ -109,7 +117,7 @@ export class HostClipboard {
   pollItemText (): Promise<string> {
     let s = this.session
     if (!s) {
-      s = { textBefore: undefined, deadline: Date.now() + POLL_LIMIT, armed: Promise.resolve() }
+      s = { textBefore: undefined, deadline: Date.now() + POLL_LIMIT, fastUntil: 0, armed: Promise.resolve() }
       this.session = s
     }
     if (s.poll) return s.poll
@@ -117,14 +125,18 @@ export class HostClipboard {
     return s.poll
   }
 
+  /** 重送複製鍵時呼叫(copy-refocus.ts):期限與密集讀取從現在重新算;已經結束就不做事 */
+  extendRead (): void {
+    if (this.session) extend(this.session)
+  }
+
   private async pollLoop (s: ReadSession): Promise<string> {
     try {
       await s.armed
-      const start = Date.now()
-      s.deadline = start + POLL_LIMIT
+      extend(s)
       let reads = 0
       for (;;) {
-        await sleep(Date.now() - start < FAST_POLL_MS ? FAST_POLL_DELAY : POLL_DELAY)
+        await sleep(Date.now() < s.fastUntil ? FAST_POLL_DELAY : POLL_DELAY)
         const textAfter = await this.io.readText()
         reads++
         if (isPoeItem(textAfter)) {
