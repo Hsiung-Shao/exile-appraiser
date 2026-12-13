@@ -133,6 +133,12 @@ describe('PoE2 GitHub issue 的實機文字', () => {
     expect(s.stat.trade.ids.explicit).toEqual(['explicit.stat_992803088'])
   })
 
+  it('#123 同類:沒有顯示文字的標記「[關鍵字]」也只留裡面的字(自組文字,沒有實機樣本)', () => {
+    const text = fs.readFileSync(path.join(HERE, 'docs/issue-123.cmn-Hant.txt'), 'utf8').replace('[Resistance|抗性]', '[抗性]')
+    expect(text).toContain('混沌[抗性]為0')
+    expect(unknownOf(parseClipboard(text)._unsafeUnwrap())).toEqual([])
+  })
+
   it('1.0「賦予 X 親和」:名稱還沒翻譯也認得,查詢送對應的選項 id(文字依台服交易站,沒有實機樣本)', () => {
     const item = parseClipboard(['物品種類: 珠寶', '稀有度: 傳奇', '巨光譜', '綠寶石', '--------', '物品等級: 80', '--------',
       '{ 傳奇詞綴 }', '賦予Moderate Flow Affinity', '{ 傳奇詞綴 }', '賦予Greater Impact Affinity', ''].join('\r\n'))._unsafeUnwrap()

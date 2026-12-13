@@ -240,8 +240,9 @@ export function parseClipboard(clipboard: string): Result<ParsedItem, string> {
 
 function itemTextToSections(text: string) {
   performance.mark("itemTextToSections");
-  // exile-appraiser: 譯文引用了不存在的關鍵字時,遊戲會把標記原樣印出來(「混沌[Resistance|抗性]為0」,GitHub issue #123)→ 整份先換成顯示文字
-  const lines = text.replace(/\[[^[\]|\r\n]*\|([^[\]|\r\n]+)\]/g, "$1").split(/\r?\n/);
+  // exile-appraiser: 譯文引用了不存在的關鍵字時,遊戲會把標記原樣印出來(「混沌[Resistance|抗性]為0」,GitHub issue #123)→ 整份先換成顯示文字;
+  // 沒有 | 的 [關鍵字] 同樣只留裡面的字(GGPK 英文「[Impales] # times on Hit」引用的關鍵字也不存在)
+  const lines = text.replace(/\[(?:[^[\]|\r\n]*\|)?([^[\]|\r\n]+)\]/g, "$1").split(/\r?\n/);
   if (lines[lines.length - 1] === "") {
     lines.pop();
   }

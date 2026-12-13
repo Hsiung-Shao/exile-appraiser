@@ -364,6 +364,12 @@ describe('applyAffinities(規則 P19:「賦予 <等階> X 親和」選項)', () 
     ])
     expect(applyAffinities(first.text, 'cmn-Hant', trade)).toEqual({ text: first.text, added: 0 })
   })
+  it('交易站還沒列的選項用 GGPK 補;該等階有選項對不上就不補', () => {
+    const ggpk = [{ value: 1, en: 'Greater Molten Affinity' }, { value: 5, en: 'Greater Impact Affinity' }, { value: 2, en: 'Moderate Other Affinity' }, { value: 9, en: 'Moderate Charged Affinity' }]
+    const rows = parse(applyAffinities('', 'en', { ...trade, ggpk }).text)
+    expect(rows.find((r: any) => r.ref === 'Grants Greater # Affinity').matchers).toEqual([{ string: 'Grants Greater Molten Affinity', value: 1 }, { string: 'Grants Greater Impact Affinity', value: 5 }])
+    expect(rows.find((r: any) => r.ref === 'Grants Moderate # Affinity').matchers.map((m: any) => m.value)).toEqual([2, 44])
+  })
 })
 
 describe('promoteTranslated:譯文排到暫放的英文前面', () => {

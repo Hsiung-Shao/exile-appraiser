@@ -915,16 +915,26 @@ export function planTrapGrants ({ skills, have }) {
 /**
  * 規則 P19:「賦予 <等階> X 親和」(1.0 傳奇珠寶,選項型 `explicit.stat_H|N`)。親和名稱 GGPK `affinities` 還沒有繁中檔,
  * 遊戲與台服交易站都印「賦予Moderate Flow Affinity」→ 名稱照英文;台服交易站有那個選項時用它的文字(之後翻譯了會跟著換)。
+ * 交易站要有人掛單才會列出選項 → 還沒列的用 GGPK `affinities` 補(`ggpk`);該等階只要有一個選項與 GGPK 對不上就整個等階不補。
  * 每個等階(= 一個雜湊)一列,同 `Allocates #`:每個選項一個帶 `value` 的 matcher。只加不刪,已有的值不重複加。
  * @param {string} fileText @param {string} lang
- * @param {{ intl: Array<{id:string,text:string}>, tw: Array<{id:string,text:string}> }} trade
+ * @param {{ intl: Array<{id:string,text:string}>, tw: Array<{id:string,text:string}>, ggpk?: Array<{value:number,en:string}> }} trade
  */
-export function applyAffinities (fileText, lang, { intl, tw }) {
+export function applyAffinities (fileText, lang, { intl, tw, ggpk = [] }) {
   const twText = new Map(tw.map(e => [e.id, e.text]))
   /** @type {Map<string, { id: string, matchers: any[] }>} */
   const byRef = new Map()
-  for (const e of intl) {
-    const m = /^Grants (Lesser|Moderate|Greater) (.+) Affinity$/.exec(e.text)
+  const AFFINITY = /^Grants (Lesser|Moderate|Greater) (.+) Affinity$/
+  const options = intl.filter(e => e.id.includes('|') && AFFINITY.test(e.text))
+  for (const tier of ['Lesser', 'Moderate', 'Greater']) {
+    const listed = options.filter(e => e.text.startsWith(`Grants ${tier} `))
+    const table = ggpk.filter(a => a.en.startsWith(`${tier} `)).map(a => ({ id: `${listed[0]?.id.split('|')[0]}|${a.value}`, text: `Grants ${a.en}` }))
+    const text = new Map(table.map(a => [a.id, a.text]))
+    if (!listed.length || text.size !== table.length || listed.some(e => text.get(e.id) !== e.text)) continue
+    options.push(...table.filter(a => !listed.some(e => e.id === a.id)))
+  }
+  for (const e of options) {
+    const m = AFFINITY.exec(e.text)
     const [id, n] = e.id.split('|')
     if (!m || !n) continue
     const ref = `Grants ${m[1]} # Affinity`

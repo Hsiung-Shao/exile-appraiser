@@ -81,6 +81,13 @@ def anoints():
     return ids
 
 
+def affinities():
+    """親和詞綴(1.0 傳奇珠寶):值 @16(u32,各等階從 1 起)、名稱 @20;值與交易站選項逐一核對由 applyAffinities 做。"""
+    t = poe2_dat.Table(root / "cache" / "data" / "balance" / "affinities.datc64")
+    assert t.row_size == 184, "affinities 列寬變了:先重驗版面"
+    return [{"value": struct.unpack_from("<I", t.data, t.cell_offset(r, 16))[0], "en": t.read_string(r, 20)} for r in range(t.rows)]
+
+
 stamp = json.loads((root / "cache" / "SOURCE.json").read_text(encoding="utf-8"))
 if stamp.get("game_version") != new[1]:
     sys.exit(f"cache 是 {stamp.get('game_version')},版本庫最新是 {new[1]}:先跑 snapshot.py")
@@ -108,4 +115,5 @@ out.write_text(json.dumps({
     "passives": passives(new[0]),
     "passiveIds": passive_ids(new[0]),
     "anoints": anoints(),
+    "affinities": affinities(),
 }, ensure_ascii=False), encoding="utf-8")

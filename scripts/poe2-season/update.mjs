@@ -147,7 +147,7 @@ const twTradeStats = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/poe2/trade
 const twTexts = planTwTexts({ zhStats: rows(final['cmn-Hant']), twStats: twTradeStats })
 final['cmn-Hant'] = applyStatPlan(final['cmn-Hant'], 'cmn-Hant', { adds: twTexts.adds })
 // 規則 P19:「賦予 <等階> X 親和」選項;譯文排到暫放的英文前面
-const affinities = Object.fromEntries(LANGS.map(lang => [lang, applyAffinities(final[lang], lang, { intl: intlTradeStats, tw: twTradeStats })]))
+const affinities = Object.fromEntries(LANGS.map(lang => [lang, applyAffinities(final[lang], lang, { intl: intlTradeStats, tw: twTradeStats, ggpk: itemsGgpk?.affinities })]))
 for (const lang of LANGS) final[lang] = affinities[lang].text
 const promoted = promoteTranslated(final['cmn-Hant'])
 final['cmn-Hant'] = promoted.text
