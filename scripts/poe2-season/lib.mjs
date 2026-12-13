@@ -963,6 +963,61 @@ export function applyAffinities (fileText, lang, { intl, tw, ggpk = [] }) {
   return { text: [...lines, ''].join(eol), added }
 }
 
+/** 規則 P20:種類相同、也沒有說明文字可比的同名底材,用需求行的屬性分辨(屬性需求由底材決定,詞綴只會拉高等級)。值 = PoB2 Bases 的 req.str。 */
+export const HOMONYM_TEXT = {
+  'Taut Crossbow': ' 45 力量',
+  'Tense Crossbow': ' 9 力量'
+}
+
+/**
+ * 規則 P20:繁中同名、實際是不同物品(瀆神 = Blasphemy / Profanity、目眩 = Daze / Dazzle、詛咒之刃 = 匕首 / 雙手劍…)。
+ * 沒有 `disc` 時 ITEM_BY_TRANSLATED 只回第一筆 → 後面那件永遠查成別的物品。填 `disc.sectionText`(剪貼簿含這段字才選它):
+ * 物品種類不同 → 「物品種類: X」;都是輔助寶石 → GGPK 說明文字(去標記;標記巢狀拆不乾淨時只取到前一個句號);其餘看 HOMONYM_TEXT。
+ * 分不出來的不寫、列進 open。傳奇照底材分辨,不在這裡。
+ * @param {string} fileText cmn-Hant items.ndjson
+ * @param {{ bases: Record<string, {en:string}>, info: Record<string, {cls:string}>, supportTexts: Record<string, string>, classZh: Record<string, string> }} p
+ */
+export function applyHomonyms (fileText, { bases, info, supportTexts, classZh }) {
+  const eol = fileText.includes('\r\n') ? '\r\n' : '\n'
+  const lines = fileText.split(eol)
+  /** @type {Map<string, Array<{ i: number, r: any }>>} */
+  const groups = new Map()
+  lines.forEach((l, i) => {
+    if (!l.trim()) return
+    const r = JSON.parse(l)
+    if (r.namespace === 'UNIQUE' || !r.refName) return
+    const k = `${r.namespace}|${r.name}`
+    groups.set(k, [...(groups.get(k) ?? []), { i, r }])
+  })
+  /** @type {Map<string, string[]>} */
+  const idsOf = new Map()
+  for (const [id, b] of Object.entries(bases)) idsOf.set(b.en, [...(idsOf.get(b.en) ?? []), id])
+  const one = (/** @type {any[]} */ xs) => { const s = new Set(xs.filter(Boolean)); return s.size === 1 ? [...s][0] : undefined }
+  const distinct = (/** @type {any[]} */ xs) => xs.every(Boolean) && xs.every((x, i) => xs.every((y, j) => i === j || !y.includes(x)))
+  const sentence = (/** @type {string} */ raw) => {
+    const t = stripGgpkMarkup(raw), bad = t.search(/[[\]|\n]/)
+    return bad < 0 ? t.trim() : t.slice(0, t.lastIndexOf('。', bad) + 1)
+  }
+  const open = []; let changed = 0
+  for (const [k, rs] of groups) {
+    if (new Set(rs.map(x => x.r.refName)).size < 2) continue
+    const ids = rs.map(x => idsOf.get(x.r.refName) ?? [])
+    const cls = ids.map(a => classZh[one(a.map(id => info[id]?.cls))])
+    const byClass = cls.map(c => c && `物品種類: ${c}`)
+    const byText = ids.map(a => sentence(one(a.map(id => supportTexts[id])) ?? ''))
+    const byList = rs.map(x => /** @type {Record<string, string>} */ (HOMONYM_TEXT)[x.r.refName])
+    const texts = [byClass, byText, byList].find(distinct)
+    if (!texts) { open.push(k); continue }
+    rs.forEach(({ i, r }, n) => {
+      if (r.disc?.sectionText === texts[n]) return
+      if (r.disc) { open.push(k); return }
+      lines[i] = lines[i].replace(/\}\s*$/, `, "disc": ${pyDumps({ sectionText: texts[n] })}}`)
+      changed++
+    })
+  }
+  return { text: lines.join(eol), changed, open }
+}
+
 /**
  * 繁中資料暫放英文的詞綴,遊戲翻譯了之後(其他規則把譯文加在後面)→ 譯文排前面、英文標 superseded。
  * 第一個 matcher 是現行寫法(褻瀆表、正則頁、畫面文字都看它)。帶 `value` 的選項型不動。

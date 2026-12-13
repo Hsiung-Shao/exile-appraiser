@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { planItemNames, planNewItems, forgedBases, applyItemPlan, renameItemDropIds, applyAllocates, planAllocates, planSameHashIds, stripGgpkMarkup, planGeneric, pyDumps, planPrefixedTexts, planNewTradeStats, applyNewTradeStats, applyZhStatFixes, ggpkForSharedRules, planUntranslated, planTwTexts, withNameRange, planTradeStatic, planParseOnly, applyAffinities, promoteTranslated } from '../../scripts/poe2-season/lib.mjs'
+import { planItemNames, planNewItems, forgedBases, applyItemPlan, renameItemDropIds, applyAllocates, planAllocates, planSameHashIds, stripGgpkMarkup, planGeneric, pyDumps, planPrefixedTexts, planNewTradeStats, applyNewTradeStats, applyZhStatFixes, ggpkForSharedRules, planUntranslated, planTwTexts, withNameRange, planTradeStatic, planParseOnly, applyAffinities, promoteTranslated, applyHomonyms } from '../../scripts/poe2-season/lib.mjs'
 import { toMatcherText, cmpKey, betterOf, planNewStats } from '../../scripts/poe1-season/lib.mjs'
 
 /** 2026-12-11 PoE2 1.0.0.1 開季加的賽季規則(P6 / P7 / P8、同雜湊補 id、GGPK 標記、相關物品改名),合成輸入。 */
@@ -369,6 +369,28 @@ describe('applyAffinities(規則 P19:「賦予 <等階> X 親和」選項)', () 
     const rows = parse(applyAffinities('', 'en', { ...trade, ggpk }).text)
     expect(rows.find((r: any) => r.ref === 'Grants Greater # Affinity').matchers).toEqual([{ string: 'Grants Greater Molten Affinity', value: 1 }, { string: 'Grants Greater Impact Affinity', value: 5 }])
     expect(rows.find((r: any) => r.ref === 'Grants Moderate # Affinity').matchers.map((m: any) => m.value)).toEqual([2, 44])
+  })
+})
+
+describe('applyHomonyms(規則 P20:繁中同名的不同物品)', () => {
+  const run = (items: any[], extra: any = {}) => applyHomonyms(items.map(r => JSON.stringify(r)).join('\n') + '\n', {
+    bases: Object.fromEntries(items.map((r, i) => [`id${i}`, { en: r.refName }])), info: {}, supportTexts: {}, classZh: { A: '匕首', B: '雙手劍' }, ...extra })
+  const discs = (t: string) => t.trim().split('\n').map(l => JSON.parse(l).disc?.sectionText)
+  const two = (ns = 'ITEM') => [{ name: '甲', refName: 'X', namespace: ns }, { name: '甲', refName: 'Y', namespace: ns }]
+  it('種類不同用種類;重跑不變', () => {
+    const p = { info: { id0: { cls: 'A' }, id1: { cls: 'B' } } }
+    const a = run(two(), p)
+    expect(discs(a.text)).toEqual(['物品種類: 匕首', '物品種類: 雙手劍'])
+    expect(applyHomonyms(a.text, { bases: { id0: { en: 'X' }, id1: { en: 'Y' } }, supportTexts: {}, classZh: { A: '匕首', B: '雙手劍' }, ...p } as any).changed).toBe(0)
+  })
+  it('種類相同用說明文字;巢狀標記拆不乾淨時只取到前一個句號', () => {
+    const r = run(two('GEM'), { info: { id0: { cls: 'A' }, id1: { cls: 'A' } }, supportTexts: { id0: '輔助[Hit|擊中]。無法輔助[A|完全[B|護甲]破壞。', id1: '輔助衰敗。' } })
+    expect(discs(r.text)).toEqual(['輔助擊中。', '輔助衰敗。'])
+  })
+  it('分不出來的不寫、列進 open;同一件物品兩列與傳奇不管', () => {
+    expect(run(two(), { info: { id0: { cls: 'A' }, id1: { cls: 'A' } } })).toMatchObject({ changed: 0, open: ['ITEM|甲'] })
+    expect(run([two()[0], two()[0]])).toMatchObject({ changed: 0, open: [] })
+    expect(run(two('UNIQUE'))).toMatchObject({ changed: 0, open: [] })
   })
 })
 

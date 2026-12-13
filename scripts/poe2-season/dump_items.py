@@ -88,6 +88,24 @@ def affinities():
     return [{"value": struct.unpack_from("<I", t.data, t.cell_offset(r, 16))[0], "en": t.read_string(r, 20)} for r in range(t.rows)]
 
 
+def support_texts(vid):
+    """輔助寶石底材 → 說明文字繁中(規則 P20 分辨同名寶石):skillgems 底材@0、gemeffects 陣列@140
+    (1.0.0.3 以沃拉娜的圍攻實機文字逐字核對)。"""
+    sg, ge, bt = (poe2_dat.Table(root / "cache" / "data" / "balance" / f"{t}.datc64") for t in ("skillgems", "gemeffects", "baseitemtypes"))
+    assert sg.row_size == 250, "skillgems 列寬變了:先重驗版面"
+    zh = dict(con.execute("select ident, zh_tw from cell where version_id = ? and tbl = 'gemeffects' and col = 'SupportText'", (vid,)))
+    res = {}
+    for r in range(sg.rows):
+        (k,) = struct.unpack_from("<Q", sg.data, sg.cell_offset(r, 0))
+        cnt, off = struct.unpack_from("<QQ", sg.data, sg.cell_offset(r, 140))
+        if k >= bt.rows or not cnt:
+            continue
+        (g,) = struct.unpack_from("<Q", sg.var, off)
+        if g < ge.rows and zh.get(ge.read_string(g, 0)):
+            res[bt.read_string(k, 0)] = zh[ge.read_string(g, 0)]
+    return res
+
+
 stamp = json.loads((root / "cache" / "SOURCE.json").read_text(encoding="utf-8"))
 if stamp.get("game_version") != new[1]:
     sys.exit(f"cache 是 {stamp.get('game_version')},版本庫最新是 {new[1]}:先跑 snapshot.py")
@@ -116,4 +134,5 @@ out.write_text(json.dumps({
     "passiveIds": passive_ids(new[0]),
     "anoints": anoints(),
     "affinities": affinities(),
+    "supportTexts": support_texts(new[0]),
 }, ensure_ascii=False), encoding="utf-8")

@@ -15,7 +15,7 @@ import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { planCondForms, planZhForms, planStatText, planTradeText, toMatcherText, planNewStats, cmpKey, betterOf } from '../poe1-season/lib.mjs'
-import { applyAppI18nFixes, applyGenericReplace, applyItemPlan, applyStatPlan, applyTradeIdPlan, dropStaleUniqueSpellings, planExtraZh, renameItemDropIds, planGeneric, planItemNames, planLeadingNumber, planNewItems, forgedBases, planTradeIds, planAllocates, applyAllocates, planPrefixedTexts, staleUniqueKeys, applyZhStatFixes, planNewTradeStats, applyNewTradeStats, planTrapGrants, ggpkForSharedRules, withNameRange, planUntranslated, planTwTexts, planTradeStatic, planParseOnly, applyAffinities, promoteTranslated } from './lib.mjs'
+import { applyAppI18nFixes, applyGenericReplace, applyItemPlan, applyStatPlan, applyTradeIdPlan, dropStaleUniqueSpellings, planExtraZh, renameItemDropIds, planGeneric, planItemNames, planLeadingNumber, planNewItems, forgedBases, planTradeIds, planAllocates, applyAllocates, planPrefixedTexts, staleUniqueKeys, applyZhStatFixes, planNewTradeStats, applyNewTradeStats, planTrapGrants, ggpkForSharedRules, withNameRange, planUntranslated, planTwTexts, planTradeStatic, planParseOnly, applyAffinities, promoteTranslated, applyHomonyms } from './lib.mjs'
 import { setGameVersion } from '../season/lib.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
@@ -205,6 +205,14 @@ if (!args.includes('--write')) {
 if (generic.remove.length) console.log('GGPK 拿掉的句子(matcher 只加不刪,請人工看):', JSON.stringify(generic.remove, null, 1))
 for (const lang of LANGS) fs.writeFileSync(file(lang), final[lang])
 for (const lang of LANGS) fs.writeFileSync(itemsFile(lang), dropStaleUniqueSpellings(applyItemPlan(fs.readFileSync(itemsFile(lang), 'utf8'), lang, { edits: itemNames.edits, rows: newItems.rows }), tradeUniques, stale))
+// 規則 P20:繁中同名的不同物品填分辨條件(要 --from;只動繁中檔)。複合技能寶石的種類在 GGPK 沒有名稱,當成技能寶石
+if (itemsGgpk) {
+  const classes = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/poe2/item-classes/item-classes.json'), 'utf8')).classes
+  const classZh = { 'Meta Skill Gem': '技能寶石', ...Object.fromEntries(classes.map((/** @type {any} */ c) => [c.id, c.zh])) }
+  const h = applyHomonyms(fs.readFileSync(itemsFile('cmn-Hant'), 'utf8'), { bases: itemsGgpk.bases.new, info: itemsGgpk.info, supportTexts: itemsGgpk.supportTexts, classZh })
+  fs.writeFileSync(itemsFile('cmn-Hant'), h.text)
+  console.log(`繁中同名物品(規則 P20):填分辨條件 ${h.changed} 列、分不出來 ${h.open.length}${h.open.length ? `:${h.open.join(';')}` : ''}`)
+}
 // 相關物品(item-drop.json)的 id 跟著改名(規則 P6;id 用英文 refName,所以只看英文資料的同一列)
 {
   const dropFile = path.join(ROOT, 'data/poe2/item-drop.json')
