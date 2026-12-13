@@ -71,6 +71,9 @@ export interface BaseType {
     hasImplicit?: { ref: Stat["ref"] };
     hasExplicit?: { ref: Stat["ref"] };
     sectionText?: string;
+    // exile-appraiser: 規則 P20,同名底材用力量需求分辨(看解析後的數字,不受 (unmet) / (augmented) 影響)
+    minStr?: number;
+    maxStr?: number;
     mapTier?: "W" | "Y" | "R";
   };
   // extra info

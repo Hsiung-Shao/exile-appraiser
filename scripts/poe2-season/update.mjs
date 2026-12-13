@@ -198,21 +198,23 @@ if (allocates.rejects.length) console.log('配置天賦判不準:', allocates.re
 if (newItems.rejects.length) console.log('補物品拒收:', newItems.rejects.join(';'))
 if (i18n.rejects.length) console.log('介面字串目前值既不是舊譯文也不是新譯文(不動,請人工看):', JSON.stringify(i18n.rejects))
 
+const finalItems = Object.fromEntries(LANGS.map(lang => [lang, dropStaleUniqueSpellings(applyItemPlan(fs.readFileSync(itemsFile(lang), 'utf8'), lang, { edits: itemNames.edits, rows: newItems.rows }), tradeUniques, stale)]))
+// 規則 P20:繁中同名的不同物品填分辨條件(要 --from;只動繁中檔)。複合技能寶石的種類在 GGPK 沒有名稱,當成技能寶石
+if (itemsGgpk) {
+  const classes = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/poe2/item-classes/item-classes.json'), 'utf8')).classes
+  const classZh = { 'Meta Skill Gem': '技能寶石', ...Object.fromEntries(classes.map((/** @type {any} */ c) => [c.id, c.zh])) }
+  const h = applyHomonyms(finalItems['cmn-Hant'], { bases: itemsGgpk.bases.new, info: itemsGgpk.info, supportTexts: itemsGgpk.supportTexts, classZh })
+  finalItems['cmn-Hant'] = h.text
+  console.log(`繁中同名物品(規則 P20):填分辨條件 ${h.changed} 列、分不出來 ${h.open.length}${h.open.length ? `:${h.open.join(';')}` : ''}`)
+}
+
 if (!args.includes('--write')) {
   console.log('(沒帶 --write,沒有寫任何資料檔)')
   process.exit(0)
 }
 if (generic.remove.length) console.log('GGPK 拿掉的句子(matcher 只加不刪,請人工看):', JSON.stringify(generic.remove, null, 1))
 for (const lang of LANGS) fs.writeFileSync(file(lang), final[lang])
-for (const lang of LANGS) fs.writeFileSync(itemsFile(lang), dropStaleUniqueSpellings(applyItemPlan(fs.readFileSync(itemsFile(lang), 'utf8'), lang, { edits: itemNames.edits, rows: newItems.rows }), tradeUniques, stale))
-// 規則 P20:繁中同名的不同物品填分辨條件(要 --from;只動繁中檔)。複合技能寶石的種類在 GGPK 沒有名稱,當成技能寶石
-if (itemsGgpk) {
-  const classes = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/poe2/item-classes/item-classes.json'), 'utf8')).classes
-  const classZh = { 'Meta Skill Gem': '技能寶石', ...Object.fromEntries(classes.map((/** @type {any} */ c) => [c.id, c.zh])) }
-  const h = applyHomonyms(fs.readFileSync(itemsFile('cmn-Hant'), 'utf8'), { bases: itemsGgpk.bases.new, info: itemsGgpk.info, supportTexts: itemsGgpk.supportTexts, classZh })
-  fs.writeFileSync(itemsFile('cmn-Hant'), h.text)
-  console.log(`繁中同名物品(規則 P20):填分辨條件 ${h.changed} 列、分不出來 ${h.open.length}${h.open.length ? `:${h.open.join(';')}` : ''}`)
-}
+for (const lang of LANGS) fs.writeFileSync(itemsFile(lang), finalItems[lang])
 // 相關物品(item-drop.json)的 id 跟著改名(規則 P6;id 用英文 refName,所以只看英文資料的同一列)
 {
   const dropFile = path.join(ROOT, 'data/poe2/item-drop.json')

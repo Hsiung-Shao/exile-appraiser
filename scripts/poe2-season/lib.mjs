@@ -963,17 +963,17 @@ export function applyAffinities (fileText, lang, { intl, tw, ggpk = [] }) {
   return { text: [...lines, ''].join(eol), added }
 }
 
-/** 規則 P20:種類相同、也沒有說明文字可比的同名底材,用需求行的屬性分辨(屬性需求由底材決定,詞綴只會拉高等級)。值 = PoB2 Bases 的 req.str。 */
-export const HOMONYM_TEXT = {
-  'Taut Crossbow': ' 45 力量',
-  'Tense Crossbow': ' 9 力量'
+/** 規則 P20:種類相同、也沒有說明文字可比的同名底材,用力量需求分辨(PoB2 Bases:Taut 45 / Tense 9;「減少 #% 能力值需求」也不會跨過門檻)。 */
+export const HOMONYM_DISC = {
+  'Taut Crossbow': { minStr: 20 },
+  'Tense Crossbow': { maxStr: 19 }
 }
 
 /**
  * 規則 P20:繁中同名、實際是不同物品(瀆神 = Blasphemy / Profanity、目眩 = Daze / Dazzle、詛咒之刃 = 匕首 / 雙手劍…)。
  * 沒有 `disc` 時 ITEM_BY_TRANSLATED 只回第一筆 → 後面那件永遠查成別的物品。填 `disc.sectionText`(剪貼簿含這段字才選它):
- * 物品種類不同 → 「物品種類: X」;都是輔助寶石 → GGPK 說明文字(去標記;標記巢狀拆不乾淨時只取到前一個句號);其餘看 HOMONYM_TEXT。
- * 分不出來的不寫、列進 open。傳奇照底材分辨,不在這裡。
+ * 物品種類不同 → 「物品種類: X」;都是輔助寶石 → GGPK 說明文字(去標記;標記巢狀拆不乾淨時只取到前一個句號);其餘看 HOMONYM_DISC。
+ * GGPK 說明改字時跟著更新;分不出來的不寫、列進 open。傳奇照底材分辨,不在這裡。
  * @param {string} fileText cmn-Hant items.ndjson
  * @param {{ bases: Record<string, {en:string}>, info: Record<string, {cls:string}>, supportTexts: Record<string, string>, classZh: Record<string, string> }} p
  */
@@ -1005,13 +1005,15 @@ export function applyHomonyms (fileText, { bases, info, supportTexts, classZh })
     const cls = ids.map(a => classZh[one(a.map(id => info[id]?.cls))])
     const byClass = cls.map(c => c && `物品種類: ${c}`)
     const byText = ids.map(a => sentence(one(a.map(id => supportTexts[id])) ?? ''))
-    const byList = rs.map(x => /** @type {Record<string, string>} */ (HOMONYM_TEXT)[x.r.refName])
-    const texts = [byClass, byText, byList].find(distinct)
-    if (!texts) { open.push(k); continue }
+    const byList = rs.map(x => /** @type {Record<string, any>} */ (HOMONYM_DISC)[x.r.refName])
+    const discs = [byClass, byText].find(distinct)?.map(sectionText => ({ sectionText })) ?? (byList.every(Boolean) ? byList : null)
+    // 不是本規則寫的 disc(防禦值、地圖階級…)不動
+    const foreign = rs.some(x => Object.keys(x.r.disc ?? {}).some(p => !['sectionText', 'minStr', 'maxStr'].includes(p)))
+    if (!discs || foreign) { open.push(k); continue }
     rs.forEach(({ i, r }, n) => {
-      if (r.disc?.sectionText === texts[n]) return
-      if (r.disc) { open.push(k); return }
-      lines[i] = lines[i].replace(/\}\s*$/, `, "disc": ${pyDumps({ sectionText: texts[n] })}}`)
+      const next = `, "disc": ${pyDumps(discs[n])}}`
+      if (r.disc && pyDumps(r.disc) === pyDumps(discs[n])) return
+      lines[i] = r.disc ? lines[i].replace(`, "disc": ${pyDumps(r.disc)}}`, () => next) : lines[i].replace(/\}\s*$/, () => next)
       changed++
     })
   }

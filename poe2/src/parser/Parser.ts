@@ -548,6 +548,18 @@ function pickCorrectVariant(item: ParserState) {
 
     if (cond.sectionText && !item.rawText.includes(cond.sectionText)) continue;
 
+    // exile-appraiser: 規則 P20
+    if (cond.minStr && !((item.requires?.str ?? 0) >= cond.minStr)) continue;
+    if (cond.maxStr && !(item.requires && item.requires.str <= cond.maxStr))
+      continue;
+    // 同名但不同種類(詛咒之刃 = 匕首 / 雙手劍):種類原本取自第一筆,跟著換
+    if (
+      variant.craftable &&
+      item.category === item.info.craftable?.category
+    ) {
+      item.category = variant.craftable.category;
+    }
+
     item.info = variant;
   }
 

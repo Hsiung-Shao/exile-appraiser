@@ -11,7 +11,7 @@ import { setupTests } from './vitest.setup'
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const parse = (lines: string[]) => parseClipboard([...lines, ''].join('\r\n'))._unsafeUnwrap()
 const gem = (cls: string, name: string, text: string) => parse([`物品種類: ${cls}`, '稀有度: 寶石', name, '--------', '輔助, 攻擊', '--------', '需求: 等級 1', '--------', text]).info.refName
-const weapon = (cls: string, name: string, req: string) => parse([`物品種類: ${cls}`, '稀有度: 普通', name, '--------', '物理傷害: 10-20', '--------', `需求: ${req}`, '--------', '物品等級: 70']).info.refName
+const weapon = (cls: string, name: string, req: string) => parse([`物品種類: ${cls}`, '稀有度: 中', name, '--------', '物理傷害: 10-20', '--------', `需求: ${req}`, '--------', '物品等級: 70'])
 
 beforeAll(async () => {
   setupTests({ language: 'cmn-Hant' })
@@ -35,11 +35,16 @@ describe('繁中同名的物品各自認得', () => {
   ])('%s「%s」(%s)→ %s', (cls, name, text, ref) => { expect(gem(cls, name, text)).toBe(ref) })
 
   it.each([
-    ['匕首', '詛咒之刃', '等級 45, 45 敏捷', 'Hexed Blade'],
-    ['雙手劍', '詛咒之刃', '等級 45, 45 力量', 'Cursed Blade'],
-    ['十字弓', '緊繃十字弓', '等級 45, 45 力量, 45 敏捷', 'Taut Crossbow'],
-    ['十字弓', '緊繃十字弓', '等級 60, 9 力量, 9 敏捷', 'Tense Crossbow']
-  ])('%s「%s」(%s)→ %s', (cls, name, req, ref) => { expect(weapon(cls, name, req)).toBe(ref) })
+    ['匕首', '詛咒之刃', '等級 45, 45 敏捷', 'Hexed Blade', 'Dagger'],
+    ['雙手劍', '詛咒之刃', '等級 45, 45 力量', 'Cursed Blade', 'Two Hand Sword'],
+    ['十字弓', '緊繃十字弓', '等級 45, 45 力量, 45 敏捷', 'Taut Crossbow', 'Crossbow'],
+    ['十字弓', '緊繃十字弓', '等級 45, 29 (augmented) 力量, 29 (augmented) 敏捷', 'Taut Crossbow', 'Crossbow'],
+    ['十字弓', '緊繃十字弓', '等級 60, 9 力量, 9 敏捷', 'Tense Crossbow', 'Crossbow'],
+    ['十字弓', '緊繃十字弓', '等級 60, 9 (unmet) 力量, 6 (augmented) 敏捷', 'Tense Crossbow', 'Crossbow']
+  ])('%s「%s」(%s)→ %s', (cls, name, req, ref, category) => {
+    const item = weapon(cls, name, req)
+    expect([item.info.refName, item.category]).toEqual([ref, category])
+  })
 
   it('複合技能寶石沒有「物品種類」行時仍是瀆神 = Blasphemy', () => {
     expect(parse(['稀有度: 寶石', '瀆神', '--------', '複合, 光環', '--------', '需求: 等級 1']).info.refName).toBe('Blasphemy')
@@ -61,7 +66,7 @@ describe('繁中同名的物品各自認得', () => {
       const k = `${r.namespace}|${r.name}`
       byName.set(k, [...(byName.get(k) ?? []), r])
     }
-    const open = [...byName].filter(([, rs]) => new Set(rs.map(r => r.refName)).size > 1 && new Set(rs.map(r => r.disc?.sectionText)).size !== rs.length)
+    const open = [...byName].filter(([, rs]) => new Set(rs.map(r => r.refName)).size > 1 && new Set(rs.map(r => r.disc && JSON.stringify(r.disc))).size !== rs.length)
     expect(open.map(([k]) => k)).toEqual([])
   })
 })
@@ -84,14 +89,17 @@ describe('每一種物品組成剪貼簿文字都認回自己、組得出查詢(
       const cls = r.namespace === 'GEM'
         ? (cat === 'Support Skill Gem' ? ['輔助寶石', 'Support Gems'] : ['技能寶石', 'Skill Gems'])
         : (c => c ? [c.zh, c.en] : ['可堆疊通貨', 'Stackable Currency'])(classes.find((c: any) => [c.id, c.en, c.en.replace(/s$/, '')].includes(cat)))
-      const rarity = r.namespace === 'GEM' ? ['寶石', 'Gem'] : r.unique ? ['傳奇', 'Unique'] : r.tradeTag || !cat ? ['通貨', 'Currency'] : ['普通', 'Normal']
+      const rarity = r.namespace === 'GEM' ? ['寶石', 'Gem'] : r.unique ? ['傳奇', 'Unique'] : r.tradeTag || !cat ? ['通貨', 'Currency'] : ['中', 'Normal']
       const i = zh ? 0 : 1
-      const hint = r.disc?.sectionText && !r.disc.sectionText.startsWith('物品種類') ? [`需求: 等級 1,${r.disc.sectionText}`, '--------'] : []
+      const str = r.disc?.minStr ?? r.disc?.maxStr
+      const hint = str ? [`需求: 等級 1, ${str} 力量`, '--------'] : r.disc?.sectionText && !r.disc.sectionText.startsWith('物品種類') ? [`需求: 等級 1,${r.disc.sectionText}`, '--------'] : []
       const p = parseClipboard([`${zh ? '物品種類' : 'Item Class'}: ${cls[i]}`, `${zh ? '稀有度' : 'Rarity'}: ${rarity[i]}`, r.name, ...(r.unique ? [base.name] : []),
         '--------', ...hint, `${zh ? '物品等級' : 'Item Level'}: 80`, ''].join('\r\n'))
       if (p.isErr()) { bad.push(`${r.refName}(${r.name}):${p.error}`); continue }
       const got = p.value.info
       if (got.refName !== r.refName || got.unique?.base !== r.unique?.base) { bad.push(`${r.refName}(${r.name})→ ${got.refName}`); continue }
+      const cats = new Set(rows.filter(x => x.namespace === 'ITEM' && x.refName === base.refName).map(x => x.craftable?.category))
+      if (r.namespace === 'ITEM' && cat && rarity[1] === 'Normal' && !cats.has(p.value.category)) bad.push(`${r.refName}(${r.name}):種類 ${p.value.category},應為 ${cat}`)
       const { presets } = createPresets(p.value, { language: lang, realm: 'intl', league: 'Standard', currency: undefined, collapseListings: 'api', activateStockFilter: false, exact: false, useEn: true } as any)
       for (const preset of presets) {
         const q = (createTradeRequest(preset, p.value) as any).query

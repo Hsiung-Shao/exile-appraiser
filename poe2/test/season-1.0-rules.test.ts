@@ -387,6 +387,15 @@ describe('applyHomonyms(規則 P20:繁中同名的不同物品)', () => {
     const r = run(two('GEM'), { info: { id0: { cls: 'A' }, id1: { cls: 'A' } }, supportTexts: { id0: '輔助[Hit|擊中]。無法輔助[A|完全[B|護甲]破壞。', id1: '輔助衰敗。' } })
     expect(discs(r.text)).toEqual(['輔助擊中。', '輔助衰敗。'])
   })
+  it('GGPK 說明改字 → 換掉自己寫過的條件;別的規則寫的 disc 不動', () => {
+    const info = { id0: { cls: 'A' }, id1: { cls: 'A' } }
+    const old = two('GEM').map((r, i) => ({ ...r, disc: { sectionText: ['舊甲。', '舊乙。'][i] } }))
+    const line = (rs: any[]) => rs.map(r => `{"name": "${r.name}", "refName": "${r.refName}", "namespace": "GEM", "disc": {"sectionText": "${r.disc.sectionText}"}}`).join('\n') + '\n'
+    const r = applyHomonyms(line(old), { bases: { id0: { en: 'X' }, id1: { en: 'Y' } }, info, supportTexts: { id0: '新甲。', id1: '舊乙。' }, classZh: { A: '匕首' } } as any)
+    expect(r).toMatchObject({ changed: 1, open: [] })
+    expect(discs(r.text)).toEqual(['新甲。', '舊乙。'])
+    expect(run([{ ...two()[0], disc: { propAR: true } }, two()[1]], { info: { id0: { cls: 'A' }, id1: { cls: 'B' } } })).toMatchObject({ changed: 0, open: ['ITEM|甲'] })
+  })
   it('分不出來的不寫、列進 open;同一件物品兩列與傳奇不管', () => {
     expect(run(two(), { info: { id0: { cls: 'A' }, id1: { cls: 'A' } } })).toMatchObject({ changed: 0, open: ['ITEM|甲'] })
     expect(run([two()[0], two()[0]])).toMatchObject({ changed: 0, open: [] })
