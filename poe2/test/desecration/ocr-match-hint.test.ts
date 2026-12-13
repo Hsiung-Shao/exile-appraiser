@@ -105,7 +105,7 @@ describe("profile 提示與面板不符 → 否決提示(hint-rejected)", () => 
     });
   }
 
-  it("使用者實機:Militant Bow 提示下火焰穿透對得上、物理傷害對不上 → hintNoMatch = 1(1.0 起弓的冰冷傷害也容得下 28–43)", () => {
+  it("使用者實機:Militant Bow 提示下火焰穿透對得上、物理傷害對不上 → hintNoMatch = 1(冰冷傷害換成 28–43 後弓也擲得出)", () => {
     const r = ok(matchReveal(load("well-of-souls-weapon-en-04"), data, { lang: "en", refName: "Militant Bow" }));
     expect(r.rejectedHint!.hintNoMatch).toBe(1);
   });

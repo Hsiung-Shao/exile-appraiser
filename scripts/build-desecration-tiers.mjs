@@ -61,6 +61,7 @@ async function fetchPob2 (ref) {
   const tree = JSON.parse((await get(`https://api.github.com/repos/${POB2_REPO}/git/trees/${commit}?recursive=1`)).toString())
   if (tree.truncated) throw new Error('GitHub 檔案清單不完整')
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'pob2-data-'))
+  process.on('exit', () => fs.rmSync(root, { recursive: true, force: true }))
   /** @type {Record<string, string>} */
   const blobs = {}
   for (const f of tree.tree) {
@@ -648,4 +649,3 @@ if (!args.includes('--no-manifest')) {
       : 'scripts/build-desecration-tiers.mjs(PathOfBuildingCommunity-PoE2-Portable/Data;commit 欄 = manifest.xml 的 ModVeiled.lua sha1)'
   ], { stdio: 'inherit' })
 }
-if (git) fs.rmSync(git.root, { recursive: true, force: true })

@@ -158,7 +158,7 @@ fullscreen-02 ×1 改前改後都找得到;fullscreen-03 ×1 只認出 1 行亂�
 
 放大 3 倍後 Windows OCR 偶爾整個漏掉數字(「+34最大能量護盾」→「+最大能量護盾」;1.5–5 倍都漏,只有原尺寸讀得到)。文字仍模糊命中,但沒有數值可以排除階級,徽章就列出第一個候選(T1 61–73)。
 
-- main:面板判定成立後,`linesMissingNumber`(`ocr-locate.ts`)找「像詞綴、數值個數比最相近的模板少」的行;有才把**同一區域以 ×1 再 OCR 一次**,`mergeReread` 只換那幾行的文字(同一處、同一條詞綴、數值齊全才換,位置不變)。log 顯示「漏數字 N 行 ×1 補讀」。數字都讀到時不多做 OCR。
+- main:面板判定成立後,`linesMissingNumber`(`ocr-locate.ts`)找「像詞綴、數值個數比最相近的模板少」的行;有才把**同一區域以 ×1 再 OCR 一次**,`mergeReread` 只換那幾行的文字(同一處、同一條詞綴、數值齊全才換,位置不變)。log 顯示「漏數字 N 行 ×1 補讀」。數字都讀到時不多做 OCR;補讀失敗照送第一次的結果,補讀前查價熱鍵進來就讓路。
 - 補讀也讀不到:`RevealGroup.numberMissing`,徽章只列階級範圍「≈ T1–T8? · 數字沒讀到,請看畫面」,不挑第一個階級(設定「全部列出」照樣逐條列)。
 - 樣本 `well-of-souls-helmet-05`(回報截圖裁到面板、塗掉本程式自己的徽章)。測試 `poe2/test/desecration/ocr-number-missing.test.ts`、`main/test/reveal-scan.test.ts`、`renderer/test/ocr-reveal.test.ts`。
 

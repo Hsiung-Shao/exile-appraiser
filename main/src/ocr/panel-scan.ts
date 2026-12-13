@@ -840,18 +840,25 @@ export class PanelScan {
   /**
    * 對區域 OCR;`verticalRetry`(符文)判定直書時改走 ×1 找面板 → 只裁那塊重辨識。
    * #98:字大時 ×1 也會被當成直書 → 依 `VERTICAL_FALLBACK_SCALES` 再縮小試(找面板與裁切塊都是);第一個不是直書的結果就用。
+   * 補讀(`reread`)前查價熱鍵進來 → null(這個 tick 不算,下一個重來);補讀失敗照送第一次的結果。
    * 裁切成功後記住(`tight`,鍵 = 區域鍵,連同可用的倍率):同一個區域之後直接 OCR 那塊,只有那塊找不到面板 / 又變直書時才回到整個區域。
    */
-  private async recognizeRows (cap: ScanCapture, rect: PhysRect, key: string, timings: RuneshapeTimings): Promise<{ lines: OcrTextLine[], ms: number }> {
+  private async recognizeRows (cap: ScanCapture, rect: PhysRect, key: string, timings: RuneshapeTimings): Promise<{ lines: OcrTextLine[], ms: number } | null> {
     const vertical = this.detector.verticalRetry
     if (!vertical) {
       const scale = ocrScale(rect.width, rect.height)
       const r = await cap.recognize(rect, scale)
       const again = scale > 1 ? this.detector.reread?.(r.lines) : null
       if (!again) return { lines: r.lines, ms: r.ms }
+      if (await this.yieldForHotkey()) return null
       timings.reread = again.count
-      const one = await cap.recognize(rect, 1)
-      return { lines: again.merge(one.lines), ms: r.ms + one.ms }
+      try {
+        const one = await cap.recognize(rect, 1)
+        return { lines: again.merge(one.lines), ms: r.ms + one.ms }
+      } catch (e) {
+        this.log(`${this.tag} 漏數字補讀失敗,用原本的結果:${e instanceof Error ? e.message : String(e)}`)
+        return { lines: r.lines, ms: r.ms }
+      }
     }
     let ms = 0
     /** 由 `first` 往下試 `VERTICAL_FALLBACK_SCALES`,回傳第一個不是直書的結果(全都是直書 → 最後一次,`upright: false`) */
@@ -1068,6 +1075,7 @@ export class PanelScan {
       if (eff === 'manual') this.lastRegionOcrAt = t2
       const newKey = rectKey(cap, rect)
       const res = await this.recognizeRows(cap, rect, newKey, timings)
+      if (!res) return { kind: 'hotkey-hold' }
       timings.ocrWallMs = now() - t2
       timings.ocrMs = res.ms
       timings.totalMs = now() - t0

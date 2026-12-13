@@ -123,7 +123,7 @@ describe("desecration tiers.json 產物", () => {
     }
     expect(problems).toEqual(CHANGED_IN_1_0);
     expect(tierChecks).toBeGreaterThan(200);
-    console.log(`共有 profile 比對 ${tierChecks} 次,略過只有 poenavi 有的 ${skippedProfiles} 次`);
+    expect(skippedProfiles).toBe(890); // 只有 poenavi 有的 profile(0.5 的底材 tag 組合)
   });
 
   it("第 22 步:text.enVariants = 同一 en stats 列的其他英文寫法(negate 相對 text.en;293 個模板 / 308 個寫法)", () => {

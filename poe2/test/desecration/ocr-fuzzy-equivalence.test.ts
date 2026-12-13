@@ -321,6 +321,8 @@ describe("matchLine 與舊實作相同(含分數、候選順序、物件身分)"
   const check = (texts: string[]) => {
     let fuzzy = 0;
     for (const t of texts) {
+      // 行首只剩正負號的行 2026-12-13 起刻意不同(補回 `#` 再比,issue #121;測試在 ocr-number-missing.test.ts)
+      if (/^[+-](?!\d)/.test(normalizeOcrText(t))) continue;
       const want = oldMatchLine(t);
       sameLineMatch(matchLine(t, data), want);
       sameLineMatch(matchLine(t, data), want); // 第二次走快取

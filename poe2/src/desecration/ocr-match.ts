@@ -291,10 +291,14 @@ export function matchLine(text: string, data: DesecrationData, lang: OcrTextLang
   const { skeleton, values } = ocrSkeleton(norm);
   const exact = idx.bySkeleton.get(skeleton);
   if (exact) return { norm, skeleton, values, hits: [{ info: exact, score: 1, fuzzy: false }] };
-  let fuzzyHits = idx.fuzzyHits.get(skeleton);
+  // 行首只剩正負號、數字沒讀到(「+最大生命」)→ 補回 `#` 再比(同 ocr-locate `nearestTemplates`;字少時差一個字就低於模糊門檻)
+  const lookup = skeleton.replace(/^[+-](?!#)/, "#");
+  const restored = lookup !== skeleton ? idx.bySkeleton.get(lookup) : undefined;
+  if (restored) return { norm, skeleton, values, hits: [{ info: restored, score: 1, fuzzy: true }] };
+  let fuzzyHits = idx.fuzzyHits.get(lookup);
   if (fuzzyHits === undefined) {
-    fuzzyHits = fuzzyMatch(idx, skeleton);
-    idx.fuzzyHits.set(skeleton, fuzzyHits);
+    fuzzyHits = fuzzyMatch(idx, lookup);
+    idx.fuzzyHits.set(lookup, fuzzyHits);
   }
   // 每次回傳新物件(快取裡的 hits 不外流,呼叫端改了也不影響下一次)
   return fuzzyHits ? { norm, skeleton, values, hits: fuzzyHits.map((h) => ({ ...h })) } : null;

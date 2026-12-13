@@ -6,7 +6,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { describe, expect, it } from "vitest";
-import { matchReveal, type OcrTextLine } from "@/desecration/ocr-match";
+import { matchLine, matchReveal, type OcrTextLine } from "@/desecration/ocr-match";
 import { buildLocateIndex, linesMissingNumber, mergeReread } from "@/desecration/ocr-locate";
 import type { DesecrationData } from "@/desecration/infer";
 
@@ -80,9 +80,18 @@ describe("比對結果", () => {
     expect(c[0].ranges).toEqual([[31, 35]]);
   });
   it("補讀也讀不到:該組標 numberMissing,其他組不標", () => {
-    // 回報者畫面上的讀法(護 沒有被讀成 頀;後者連文字都對不上,照舊顯示原文)
-    const r = ok(big.map((l) => ({ ...l, text: l.text.replace("頀", "護") })));
-    expect(r.groups.map((g) => g.numberMissing)).toEqual([undefined, true, undefined]);
-    expect(r.groups[1].candidates.length).toBeGreaterThan(1);
+    // 快照原樣(護 另外被讀成 頀)與回報者畫面上的讀法
+    for (const lines of [big, big.map((l) => ({ ...l, text: l.text.replace("頀", "護") }))]) {
+      const r = ok(lines);
+      expect(r.groups.map((g) => g.numberMissing)).toEqual([undefined, true, undefined]);
+      expect(r.groups[1].candidates.length).toBeGreaterThan(1);
+    }
+  });
+  it("短詞綴只剩正負號也對得上文字(數值空的)", () => {
+    for (const t of ["+最大生命", "+最大魔力", "+護甲值", "+%火焰抗性", "+精魂"]) {
+      const m = matchLine(t, data);
+      expect(m?.values, t).toEqual([]);
+      expect(m!.hits[0].info.skeleton, t).toBe(`#${t.slice(1)}`);
+    }
   });
 });

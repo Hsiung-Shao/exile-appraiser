@@ -63,11 +63,11 @@ function fakeClock () {
 }
 
 /** 畫面 = 某張快照;`version` 改了 = 那一塊的縮圖變了(每版差 40 = 大幅變化);`noise` = 小幅變化(遊戲畫面在動,平均差 < 6) */
-function harness (screen: Screen, over: Partial<ScanConfig> = {}, idx: LocateIndex | null = index, load?: () => Promise<LocateIndex | null>) {
+function harness (screen: Screen, over: Partial<ScanConfig> = {}, idx: LocateIndex | null = index, load?: () => Promise<LocateIndex | null>, hold?: (ocrs: Array<{ scale: number }>) => boolean) {
   const clk = fakeClock()
   const cfg: ScanConfig = { enabled: true, game: 'poe2', region: null, intervalMs: 1000, ...over }
   const env: ScanEnv = { overlay: true, gameActive: true, bounds: { x: 0, y: 0, width: screen.w, height: screen.h } }
-  const state = { screen, version: 0, noise: 0, busy: false, ocrs: [] as Array<{ rect: { x: number, y: number, width: number, height: number }, scale: number }> }
+  const state = { screen, version: 0, noise: 0, busy: false, failReread: false, ocrs: [] as Array<{ rect: { x: number, y: number, width: number, height: number }, scale: number }> }
   const events: RevealScanEvent[] = []
   const logs: string[] = []
   const scan = new RevealScan({
@@ -75,6 +75,7 @@ function harness (screen: Screen, over: Partial<ScanConfig> = {}, idx: LocateInd
     config: () => cfg,
     env: () => env,
     ocrBusy: () => state.busy,
+    ...(hold ? { hotkeyHold: () => hold(state.ocrs) } : {}),
     locateIndex: load ?? (async () => idx),
     capture: async (): Promise<ScanCapture> => ({
       size: { w: state.screen.w, h: state.screen.h },
@@ -83,6 +84,7 @@ function harness (screen: Screen, over: Partial<ScanConfig> = {}, idx: LocateInd
       fingerprint: (): Fingerprint => ({ w: 64, h: 40, data: new Uint8Array(64 * 40).fill(state.version * 40 + state.noise) }),
       recognize: async (rect, scale) => {
         state.ocrs.push({ rect, scale })
+        if (state.failReread && scale === 1 && state.ocrs.length > 1) throw new Error('OCR timeout')
         const src = scale === 1 && state.screen.lines1 ? state.screen.lines1 : state.screen.lines
         return { lines: src.filter(l => inside(l, rect)).map(l => ({ ...l })), ms: 30 }
       }
@@ -171,6 +173,25 @@ describe('漏讀數字的行以原尺寸補讀(GitHub issue #121)', () => {
     await h.clk.advance(0)
     expect(h.state.ocrs.map(o => o.scale)).toEqual([1, 3, 1])
     expect(h.events[0].rows.map(r => norm(r.text))).toContain('+最大能量頀盾')
+  })
+  it('補讀丟例外 → 照送 ×3 的結果,不整個丟掉', async () => {
+    const h = harness(HELMET05)
+    h.state.failReread = true
+    h.scan.start()
+    await h.clk.advance(0)
+    expect(h.state.ocrs.map(o => o.scale)).toEqual([1, 3, 1])
+    expect(h.events[0].rows.map(r => norm(r.text))).toContain('+最大能量頀盾')
+    expect(h.logs.some(l => l.includes('補讀失敗'))).toBe(true)
+  })
+  it('補讀前查價熱鍵進來 → 這個 tick 讓路,下一個重來', async () => {
+    let holding = true
+    const h = harness(HELMET05, {}, index, undefined, ocrs => holding && ocrs.at(-1)?.scale === 3)
+    expect(await h.scan.tick()).toEqual({ kind: 'hotkey-hold' })
+    expect(h.state.ocrs.map(o => o.scale)).toEqual([1, 3])
+    expect(h.events).toEqual([])
+    holding = false
+    await h.scan.tick()
+    expect(h.events[0].rows.map(r => norm(r.text))).toContain('+34最大能量護盾')
   })
   it('數字都讀到的面板不多做一次 OCR', async () => {
     for (const s of [FULL02, FULL03, CROP01]) {
