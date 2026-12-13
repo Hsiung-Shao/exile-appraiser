@@ -57,6 +57,12 @@ describe('PoE2 GitHub issue 的實機文字', () => {
     expect(unknownOf(wand)).toEqual([])
   })
 
+  it('#116 #118 同 #114;#117 單挑法杖「賦予技能: 等級 # 法術回音」(台服交易站寫法)', () => {
+    for (const n of [116, 117, 118]) expect(unknownOf(read(`issue-${n}.cmn-Hant.txt`)), `#${n}`).toEqual([])
+    const r = rollsOf(read('issue-117.cmn-Hant.txt'), 'Grants Skill: Level # Spellslinger')
+    expect(r).toEqual([14])
+  })
+
   it('歪曲護身符「配置薩恩冠軍」(1.0 新天賦)解析得到、查詢送圖 id;改名的天賦新名對到現在的圖 id,不再查成別的天賦', () => {
     const item = read('report-twisted-amulet-sarn.cmn-Hant.txt')
     expect(unknownOf(item)).toEqual([])
