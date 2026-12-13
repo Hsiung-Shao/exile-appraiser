@@ -11,12 +11,14 @@ UI 一律標「推定」。階段 2(三選一揭露面板 OCR)沿用同一份資
 | `data/poe2/desecration/tiers.json` | schema 2(2026-10-02 第 22 步;1 → 2 只多了 parts 的 `text.enVariants`,其餘欄位與 schema 1 逐位元組相同、舊讀取端照讀):`source`(版本鎖)、`profiles`(底材類別 + tags)、`entries`(每條詞綴的 pool / type / group / 需求等級 / 各 profile 的 Tier / parts)、`diagnostics` |
 | `data/poe2/desecration/base_profiles.json` | 英文 refName → profile id(ITEM 底材名;UNIQUE 只收所有底材同一 profile 者) |
 
-MANIFEST 前綴 `data/poe2/desecration`,`commit` 欄 = PoB2 `manifest.xml` 裡 `Data/ModVeiled.lua` 的 sha1。
+MANIFEST 前綴 `data/poe2/desecration`,`commit` 欄 = `--git` 產生時的 PoB2 commit(從 portable 產生時 = `manifest.xml` 裡 `Data/ModVeiled.lua` 的 sha1)。
 
 ### 來源與版本鎖
 
+- **PoB2 GitHub**(`--git <commit 或分支>`,2026-12-13 起用這個):從 `PathOfBuildingCommunity/PathOfBuilding-PoE2` 抓 `src/Data`,逐檔驗 git blob sha1,
+  `source.pob2Commit` 記 commit。遊戲改版時 PoB2 正式版(portable)常晚好幾天,dev 分支已經有新資料。
 - **PoB2 portable**(`pob-zh-engine/dist/PathOfBuildingCommunity-PoE2-Portable/`,非 git):`Data/{ModItem,ModJewel,ModVeiled}.lua`、`Data/Bases/*.lua`。
-  版本號取 `manifest.xml` 的 `<Version number>`(目前 0.23.1),`source.files` 記每個輸入檔在 manifest 的 sha1。
+  版本號取 `manifest.xml` 的 `<Version number>`,`source.files` 記每個輸入檔在 manifest 的 sha1。
   產生器會驗證磁碟上的檔與 manifest 相符(照 PoB `UpdateCheck.lua`:`sha1(content)` 或 `sha1(LF→CRLF)` 任一相符;
   manifest 記的是 CRLF 版,portable 磁碟上是 LF),不符就拒絕產生(`--allow-mismatch` 只給本機實驗)。
 - **stats.ndjson**(`data/poe2/{en,cmn-Hant}/`,來自 ee2-patched):tradeHash → `trade.ids`(desecrated 優先,其次 explicit)
@@ -27,10 +29,12 @@ MANIFEST 前綴 `data/poe2/desecration`,`commit` 欄 = PoB2 `manifest.xml` 裡 `
 ### 產生規則(逐段移植 poenavi `scripts/build_poetore_poe2_desecration_tiers.py`,MIT)
 
 1. lua 逐行 regex:`["id"] = { type, affix, group, level, weightKey/weightVal, modTags, tradeHashes }`。
-2. Bases → profiles:類別(type 轉小寫底線)+ 排序去重的 tags;排除 charm / flask / traptool / fishing_rod / 肢體;
+2. Bases → profiles:類別(type 轉小寫底線)+ 排序去重的 tags;排除 charm / flask / fishing_rod / 肢體 / 普洛斯彼羅之幣(陷阱 1.0 起是武器,照收);
+   PoB2 0.24 起 Bases 的鍵是 Metadata 路徑,英文名取 `name`(同名不同底材取第一個);
    `Staff` 帶 `warstaff` tag → `quarterstaff`。profile id = 依 (類別, tags) 排序的序號 `p000…`(**PoB 版本一變序號就漂**,別存到別處)。
 3. spawn weight:`weightKey` 中**第一個**出現在 profile tags 的鍵的值(遊戲語意)。
-4. pool:`normal`(ModItem/ModJewel 且正權重 tag 含基底 tag)、`desecration_exclusive`(ModVeiled 且帶 ulaman/amanamu/kurgal tag,
+4. pool:`normal`(ModItem/ModJewel 且正權重 tag 含基底 tag)、`desecration_exclusive`(ModVeiled 且 `modTags` 帶 ulaman/amanamu/kurgal,
+   1.0 的匕首 / 劍 / 陷阱詞綴 `modTags` 沒填 → `AbyssMod*` 改看權重鍵 `*_mod`,
    另記 `gods`)、`desecration_exclusive_jewel`(ModVeiled 的 `AbyssModJewel*`,只套珠寶 profile)。
    `MISSING_PROFILE_OVERRIDES`:PoB 權重表漏了基底 tag 的兩條手動補(同 poenavi)。
 5. 合併重複(pool, type, group, level, tradeHashes 全同)→ `mod_id` 以 `;` 連接。
@@ -52,18 +56,15 @@ MANIFEST 前綴 `data/poe2/desecration`,`commit` 欄 = PoB2 `manifest.xml` 裡 `
    `#% reduced Physical Damage`(negate)與 `No Physical Damage`。與第 8 步共用同一個函式(`textVariants`)。
    加這個欄位時驗證過:去掉 `enVariants`、schema 改回 1 後與加之前的 tiers.json **逐位元組相同**(base_profiles.json 不變);MANIFEST `data/poe2/desecration` 依規則重寫。
 
-### 目前統計(PoB2 0.23.1)
+### 目前統計(1.0,PoB2 commit `868135ae`,2026-12-12)
 
-- profiles 422;entries 1,713(normal 1,483 / desecration_exclusive 198〔amanamu 70、kurgal 63、ulaman 65〕/ desecration_exclusive_jewel 32)
-- 全部 1,713 條可比對(unparsed 0);極性翻轉 23 條;base_profiles 1,673(含 unique 168);未對上的裝備 refName 8 個(6 個 Runeforged 長棍/弓、2 個 Runemastered 長棍)
-- `zhVariants`:395 個繁中模板中 269 個有其他寫法,共 317 個(相對 `text.zh` 反向 270、不含 `#` 18);1,054 個 part 帶這個欄位。
-  OCR 索引 skeleton 394(只有 `text.zh`)→ 706(加上變體)
-- `enVariants`(schema 2):271 個英文模板有其他寫法,共 277 個(相對 `text.en` 反向 248、不含 `#` 12);1,058 個 part 帶這個欄位。英文 OCR 索引 670 個寫法 → 669 個 skeleton
-- 與 poenavi 產物(PoB2 revision `ce566eac…`,1,713 條 / 426 profiles)對照:mod_id 集合相同、三 pool 數量相同;
-  1,698 條 pool/type/group/level/共有 profile 的 Tier/ranges 完全一致;15 條差在 poenavi 解析不到範圍(ranges null)而這裡解得出來
-  (模板來源不同:poenavi 用 GGG trade2 文字,如 `Recover #% of maximum Mana on Kill (Jewel)` 多了尾綴)。
-  profiles 426 vs 422:poenavi 那版的法杖/長杖/權杖底材帶 `*_implicit_skill` tag,0.23.1 沒有。
-  抽樣 35 條的逐欄比對在 `poe2/test/desecration/build.test.ts`(fixture `fixtures/poenavi-sample.json`)。
+- profiles 528;entries 1,722(normal 1,452 / desecration_exclusive 240 / desecration_exclusive_jewel 30);base_profiles 1,967(含 unique 219),裝備 refName 全部對得上
+- 不能完整比對的 2 條(只靠文字、不驗範圍的那半):盾牌的格擋詞綴(上游把數值匯出成 `{0:+%}`)、陷阱冷卻(另一個 stat 上游是空字串)
+- 繁中模板 423 個(另有 3 句遊戲還沒有譯文,`text.zh` 是英文 → 繁中客戶端的揭露面板只顯示原文:
+  `Invocated Spells deal #% more Damage`、`#% more Spell Damage while wielding a Melee Weapon`、`#% more Spell Damage with Spells that cost Life`)
+- OCR 索引:繁中 783、英文 727 個 skeleton
+- 與 0.5 的表(0.23.1)比:同一個 mod 的數值範圍改了 220 條(雙手冰冷傷害 T6 25–30 / 38–46 → 23–28 / 35–43),三神專屬新增匕首 / 劍 / 陷阱整組
+- 與 poenavi 抽樣(0.5 時期,35 條)逐欄比對:差 4 條,都是 1.0 改的,列在 `poe2/test/desecration/build.test.ts` `CHANGED_IN_1_0`
 
 ## 推定(`poe2/src/desecration/infer.ts`)
 
@@ -115,7 +116,8 @@ EE2(`main/src/shortcuts/Shortcuts.ts` 的 `pressKeysToCopyItemText`)送的是 `m
 **待使用者親測**(自動驗證不得合成鍵盤輸入):
 1. PoE2 遊戲中按查價熱鍵 → log 出現 `送出複製鍵 Ctrl + Alt + C(poe2)`,查價面板的稀有物品詞綴齊全、褻瀆詞綴 Tier 沒有「推定」字樣(遊戲給的)。
 2. 按住 Alt 在 PoE2 會切換地上物品標籤顯示 —— 確認查價時不會留下 Alt 卡住(EE2 同一做法)。
-3. 在遊戲裡把「顯示進階詞綴」改成別的鍵 → log 有 `[game-config] PoE2 顯示進階詞綴鍵:…`、送出的複製鍵跟著變、仍拿到進階格式,Discord 不再被觸發。
+3. 在遊戲裡把「顯示進階詞綴」改成別的鍵 → log 有 `[game-config] PoE2 顯示進階詞綴鍵:…`、送出的複製鍵跟著變、仍拿到進階格式。
+   **2026-12-13 使用者實機確認正常**(改成 F10 → 送 `Ctrl + F10 + C`):遊戲改鍵後立刻寫進設定檔,不必重開遊戲;改鍵後第一次查價仍送舊鍵(查價後才重讀),第二次起用新鍵。
 
 ## 限制
 
@@ -123,17 +125,19 @@ EE2(`main/src/shortcuts/Shortcuts.ts` 的 `pressKeysToCopyItemText`)送的是 `m
 - **混合詞綴**:一般複製拆行後靠組合比對;兩條獨立褻瀆詞綴恰好湊成某混合詞綴(hash 與範圍都吻合)時會被當成混合。
 - **跨行 stat**:一般格式下跨兩行的 stat 不會被 `parsePlainModifiers` 接受(整段略過)。
 - **底材對不上**:base_profiles 沒有的 refName 以類別推;類別內 profile 的 Tier 不一致時給候選。
-- **PoB2 版本**:0.23.1(2026-07-28)可能落後遊戲;PoB2 更新後重跑產生器。profile id 會漂,資料以外的地方不要存 id。
+- **PoB2 版本**:可能落後遊戲;遊戲改數值後重跑產生器。profile id 會漂,資料以外的地方不要存 id。
 - **Tier 編號**:照 poenavi「同 pool/type/group/profile 內需求等級降序」;與遊戲在進階複製顯示的階層以三件真實物品驗證一致
   (`poe2/test/desecration/infer.test.ts`),未逐條對全表。
 
 ## 更新方式
 
 ```bash
-# PobTools 更新 PoB2 portable 後,或 data/poe2/{en,cmn-Hant}/stats.ndjson 同步後(sync-data --game poe2)都要重跑:
+# 遊戲改版、或 data/poe2/{en,cmn-Hant}/stats.ndjson 更新後都要重跑(<commit> 可用分支名 dev;只更新句子就沿用 source.pob2Commit):
+node scripts/build-desecration-tiers.mjs --git <commit>
+# 或用本機 portable:
 node scripts/build-desecration-tiers.mjs --from ../Pob2/pob-zh-engine/dist/PathOfBuildingCommunity-PoE2-Portable/Data
 # → 重寫 data/poe2/desecration/{tiers,base_profiles}.json 與 MANIFEST 的 data/poe2/desecration 前綴
-cd poe2 && npx vitest run test/desecration   # 統計斷言(1713 / 198 / 32 / 1483 / 422;enVariants 271 / 277 / 248 / 1058)會紅 → 逐項確認後更新
+cd poe2 && npx vitest run test/desecration   # 統計斷言會紅 → 逐項確認後更新
 ```
 
 ## 階段 2(OCR 三選一揭露面板)——已實作(WP-S)

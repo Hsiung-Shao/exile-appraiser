@@ -65,7 +65,7 @@ describe("模板索引", () => {
     const noVariants = buildLocateIndex({
       entries: data.tiers.entries.map((e) => ({ parts: e.parts.map((p) => ({ text: { zh: p.text.zh } })) })),
     });
-    expect(noVariants.set.size).toBe(394);
+    expect(noVariants.set.size).toBe(426);
     expect(lineLooksLikeMod("技 能 增 加 10 % 精 魂 保 留 效 用", noVariants)).toBe(false);
   });
 

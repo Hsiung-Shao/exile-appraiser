@@ -108,11 +108,11 @@ describe('語言包選擇(ocr-lang.ts)', () => {
     expect(isRowText('lx Divine Orb')).toBe(false)
     expect(isRowText('1x 神聖石')).toBe(true)
   })
-  it('loadLocateIndex:兩種語言各一份索引(英文 669、繁中 706),檔案只讀一次', async () => {
+  it('loadLocateIndex:兩種語言各一份索引(英文 727、繁中 783),檔案只讀一次', async () => {
     const logs: string[] = []
     const [zh, en] = await Promise.all([loadLocateIndex(ROOT, (m) => { logs.push(m) }), loadLocateIndex(ROOT, (m) => { logs.push(m) }, 'en')])
-    expect(zh!.list.length).toBe(706)
-    expect(en!.list.length).toBe(669)
+    expect(zh!.list.length).toBe(783)
+    expect(en!.list.length).toBe(727)
     expect(en!.lang).toBe('en')
     expect(await loadLocateIndex(ROOT, () => {}, 'en')).toBe(en)
     expect(logs.filter(l => l.includes('面板定位模板'))).toHaveLength(2)

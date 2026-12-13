@@ -63,6 +63,13 @@ describe('PoE2 GitHub issue 的實機文字', () => {
     expect(r).toEqual([14])
   })
 
+  it('午夜護鏈(1.0 底材換成麻布腰帶):送物品身上的底材,不是舊版的生皮腰帶', () => {
+    const item = read('belt-midnight-braid.cmn-Hant.txt')
+    expect(unknownOf(item)).toEqual([])
+    expect(item.info.refName).toBe('Midnight Braid')
+    expect(item.info.unique!.base).toBe('Linen Belt')
+  })
+
   it('歪曲護身符「配置薩恩冠軍」(1.0 新天賦)解析得到、查詢送圖 id;改名的天賦新名對到現在的圖 id,不再查成別的天賦', () => {
     const item = read('report-twisted-amulet-sarn.cmn-Hant.txt')
     expect(unknownOf(item)).toEqual([])

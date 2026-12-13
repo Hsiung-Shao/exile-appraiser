@@ -62,6 +62,8 @@ export interface DesecrationTiers {
   schema: 1 | 2;
   source: {
     pob2Version: string;
+    /** `--git` 產生時的上游 commit;從 portable 產生時沒有 */
+    pob2Commit?: string;
     files: Record<string, string>;
     statsCommit: string | null;
     [k: string]: unknown;
