@@ -30,6 +30,16 @@
   "ppz": {
     "search_scope": "Search by",
     "listing": {
+      "within": {
+        "1day": "within 1 day",
+        "3days": "within 3 days",
+        "1week": "within 1 week",
+        "2weeks": "within 2 weeks",
+        "1month": "within 1 month",
+        "2months": "within 2 months"
+      },
+      "time_hint": "Only items listed {time} are searched, and none matched.",
+      "time_hint_clear": "Search any time",
       "title": "Listings",
       "lowest": "Lowest {price}",
       "layout_group": "Listing layout",

@@ -22,6 +22,7 @@
       </div>
     </div>
     <div class="listing-body">
+      <listing-time-hint v-if="emptyTimeLimit" :limit="emptyTimeLimit" @clear="clearTimeLimit" />
       <div v-if="layout === 'grid'" class="listing-grid" data-listing-layout="grid">
         <template v-for="(result, idx) in groupedResults">
           <div v-if="!result" :key="idx" class="listing-tile is-placeholder"></div>
@@ -102,6 +103,9 @@ import OnlineFilter from './OnlineFilter.vue'
 import TradeLinks from './TradeLinks.vue'
 import ListingLayoutToggle from '@/web/price-panel/ListingLayoutToggle.vue'
 import TradeItem from './TradeItem.vue'
+// exile-appraiser: 2026-12-13 查到 0 筆而且有上架時間限制 → 提示 + 一鍵改查任何時間(GitHub issue #111;改條件後 CheckedItem 會重新查詢)
+import ListingTimeHint from '@/web/price-panel/ListingTimeHint.vue'
+import { listedLimit, rememberPoe1 } from '@/web/price-panel/online-filter-memory'
 import { useListingLayout } from '@/web/price-panel/useListingLayout'
 
 const slowdown = artificialSlowdown(900)
@@ -210,7 +214,7 @@ function useTradeApi () {
 }
 
 export default defineComponent({
-  components: { OnlineFilter, TradeLinks, UiErrorBox, ReportInline, ListingLayoutToggle, TradeItem },
+  components: { OnlineFilter, TradeLinks, UiErrorBox, ReportInline, ListingLayoutToggle, TradeItem, ListingTimeHint },
   emits: ['reset'],
   props: {
     filters: {
@@ -255,6 +259,11 @@ export default defineComponent({
         return (slowdown.isReady.value && first) ? `${first.priceAmount} ${first.priceCurrency}` : null
       }),
       list: searchResult,
+      emptyTimeLimit: computed(() => searchResult.value?.total === 0 ? listedLimit(props.filters.trade, 'poe1') : null),
+      clearTimeLimit () {
+        props.filters.trade.listed = null
+        rememberPoe1(widget.value, { listed: null })
+      },
       groupedResults: computed(() => {
         if (!slowdown.isReady.value) {
           return Array<undefined>(SHOW_RESULTS)

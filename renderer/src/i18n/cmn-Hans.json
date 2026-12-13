@@ -30,6 +30,16 @@
   "ppz": {
     "search_scope": "搜索范围",
     "listing": {
+      "within": {
+        "1day": "1 天内",
+        "3days": "3 天内",
+        "1week": "1 周内",
+        "2weeks": "2 周内",
+        "1month": "1 个月内",
+        "2months": "2 个月内"
+      },
+      "time_hint": "目前只查 {time}上架的物品,没有符合的挂单。",
+      "time_hint_clear": "改查任何时间",
       "title": "挂单",
       "lowest": "最低 {price}",
       "layout_group": "挂单显示方式",

@@ -248,6 +248,15 @@ Tailwind 3.4 → 4.3 的批次改名,poe1 / poe2 / renderer 共約 49 個 `.vue`
 - **套用**:PoE1 `CheckedItem.vue` 在 `createPresets` 後對每個 preset `applyPoe1Memory`;PoE2 在上游「大宗預設 listingType = online」之後,依各 preset 的 `apiToSatisfySearch` 套 `applyPoe2Memory`(放前面會被上游蓋掉)。PoE2 原有的 `rememberCurrency` / `rememberListingType`(只記在記憶體)保留不動。
 - 從上游重新同步這幾個檔時重套上述接線;測試 `renderer/test/online-filter-memory.test.ts`(純函式、設定往返、接線守門:選單不得再用裸 `v-model` 綁這四類欄位)、`renderer/test-vue/online-filter-memory-mount.test.ts`(掛載:選單 / 大宗開關寫入、換物品沿用、查詢正規化與一次性按鈕不寫入)。
 
+### 上架時間限制看得見、0 筆時一鍵放寬(2026-12-13,GitHub issue #111,PoE1 / PoE2)
+
+回報「點選查價就顯示至多一天前」:預設是任何時間,選過的上架時間會被記住並套到之後每件物品,按鈕上卻只有顏色不同。
+
+- 按鈕標示:兩代 `OnlineFilter.vue` 在文字後加「· 1 天內」(`ppz.listing.within.*`);大宗兌換沒有這個條件,不標。
+- 查到 0 筆而且有限制:`TradeListing.vue` 在掛單上方放 `ListingTimeHint.vue`,按「改查任何時間」→ `filters.trade.listed` 清掉 + 寫進記憶,CheckedItem 既有的 watch 重新查詢。
+- 判斷都走 `online-filter-memory.ts` `listedLimit`;PoE1 切離線自動帶的「至多 2 個月」不算使用者選的限制。
+- 測試 `renderer/test-vue/listing-time-limit-mount.test.ts`(掛真的 CheckedItem)。
+
 ## 標題列聯盟 ↔ 掛單選單聯盟同步(2026-11-09,使用者回報兩處不同步,PoE1 / PoE2)
 - 上游的選單聯盟只是「這次搜尋」的覆寫(`filters.trade.league`,換物品時才從標題列 `leagues.selectedId` 抄一次),兩處各改各的。
 - 兩代 `CheckedItem.vue` 加兩個 watch(耦合點,`exile-appraiser:` 註解):標題列改 → 這件物品所有 preset 的 `trade.league` 跟著改;選單改 → 寫回 `selectedId`(全域聯盟,會存進設定)。

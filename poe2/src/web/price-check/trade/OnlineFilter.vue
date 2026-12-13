@@ -21,6 +21,9 @@
             )
           }}</span
         >
+        <span v-if="timeLimit()" data-listing-time>
+          · {{ t(`ppz.listing.within.${timeLimit()}`) }}</span
+        >
         <span v-if="showLeagueName()">, {{ filters.trade.league }}</span>
       </button>
     </template>
@@ -126,7 +129,8 @@ import { useLeagues } from "@/web/background/Leagues";
 // exile-appraiser: 2026-10-29 選單裡改的掛單類型 / 上架時間 / 通貨自動記住(寫進設定檔;聯盟不記)
 import { AppConfig } from "@/web/Config";
 import type { PriceCheckWidget } from "@/web/overlay/interfaces";
-import { rememberPoe2, type Poe2Patch } from "@/web/price-panel/online-filter-memory";
+// exile-appraiser: 2026-12-13 上架時間限制直接寫在按鈕上(GitHub issue #111);大宗兌換沒有這個條件,不標
+import { listedLimit, rememberPoe2, type Poe2Patch } from "@/web/price-panel/online-filter-memory";
 
 export default defineComponent({
   components: { UiRadio, UiToggle, UiPopover },
@@ -155,6 +159,8 @@ export default defineComponent({
     return {
       t,
       tradeLeagues: leagues.list,
+      timeLimit: () =>
+        props.byTime ? listedLimit(props.filters.trade, "poe2") : null,
       showLeagueName: () =>
         leagues.selectedId.value !== props.filters.trade.league,
       showWarning: () =>
