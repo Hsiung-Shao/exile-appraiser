@@ -48,6 +48,15 @@ describe('PoE2 GitHub issue 的實機文字', () => {
     expect(unknownOf(item)).toEqual([])
     expect(item.statsByType.map(s => s.stat.ref)).toContain('Grants Skill: Level # Cast on Block')
   })
+  it('#114 秘傳十字弓「有 #% 機率會使融合技能的投射物數量變為兩倍」(GGPK 還沒有繁中,取台服交易站寫法)、#115 不死之握(1.0 新傳奇)', () => {
+    const bow = read('issue-114.cmn-Hant.txt')
+    expect(unknownOf(bow)).toEqual([])
+    expect(rollsOf(bow, '#% chance to double Projectiles of Merging Skills')).toEqual([19])
+    const wand = read('issue-115.cmn-Hant.txt')
+    expect(wand.info.refName).toBe('Grasp of Undeath')
+    expect(unknownOf(wand)).toEqual([])
+  })
+
   it('歪曲護身符「配置薩恩冠軍」(1.0 新天賦)解析得到、查詢送圖 id;改名的天賦新名對到現在的圖 id,不再查成別的天賦', () => {
     const item = read('report-twisted-amulet-sarn.cmn-Hant.txt')
     expect(unknownOf(item)).toEqual([])

@@ -4529,3 +4529,5 @@
 {"name": "艾格納", "refName": "Agnar", "namespace": "UNIQUE", "unique": {"base": "Runemastered Vampiric Longsword"}, "icon": "%NOT_FOUND%", "tags": ["ezomyte_basetype", "runeforged"], "w": 2, "h": 4}
 {"name": "誠", "refName": "Makoto", "namespace": "UNIQUE", "unique": {"base": "Cursed Blade"}, "icon": "%NOT_FOUND%", "tags": [], "w": 2, "h": 4}
 {"name": "時間之砂", "refName": "The Sands of Time", "namespace": "UNIQUE", "unique": {"base": "Chronal Sceptre"}, "icon": "%NOT_FOUND%", "tags": [], "w": 2, "h": 3}
+{"name": "緋紅吊墜", "refName": "Scarlet Pendant", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Amulet"}, "w": 1, "h": 1}
+{"name": "君主之韁", "refName": "Reins of the Lord", "namespace": "UNIQUE", "unique": {"base": "Scarlet Pendant"}, "icon": "%NOT_FOUND%", "tags": [], "w": 1, "h": 1}

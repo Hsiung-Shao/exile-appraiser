@@ -999,6 +999,34 @@ export function planUntranslated ({ enStats, zhStats, ggpkNew, tradeStats, toMat
 }
 
 /**
+ * 規則 P18(2026-12-13,GitHub issue #114):台服交易站同一個 id 的繁中寫法,資料沒有 → 補上。
+ * GGPK 還沒翻譯的句子(繁中那一列只有英文)→ 台服那句當現行寫法、英文標 superseded;已有繁中的 → 多一種寫法(superseded)。
+ * 只收含中文、至少一個 #、# 個數與該列相同、沒有寫死數字的;只差「+」的算已有;聖域 / 區域專用的列(帶 sanctum id)不收
+ * (台服寫「#%全部最大抗性」,裝備詞綴會被認成區域詞綴);交易站附註「(部分)」「（珠寶）」先去掉;別的詞綴已有的句子不搶。
+ * @param {{ zhStats: any[], twStats: Array<{ id: string, text: string }> }} o
+ */
+export function planTwTexts ({ zhStats, twStats }) {
+  const cjk = /[\u4e00-\u9fff]/
+  const count = (/** @type {string} */ s) => s.split('#').length - 1
+  const twById = new Map(twStats.filter(e => !e.id.startsWith('pseudo.') && !e.id.includes('|') && cjk.test(e.text))
+    .map(e => [e.id, e.text.replace(/\s*[(（][^()（）]*[)）]$/, '').replace(/\+#/g, '#').trim()]))
+  const taken = new Set(zhStats.flatMap(s => s.matchers.map((/** @type {any} */ m) => m.string.replace(/\+#/g, '#'))))
+  /** @type {any[]} */ const adds = []
+  for (const s of zhStats) {
+    if (s.trade?.ids?.sanctum) continue
+    const current = s.matchers.find((/** @type {any} */ m) => !m.superseded) ?? s.matchers[0]
+    for (const text of new Set(Object.values(s.trade?.ids ?? {}).flat().map(id => twById.get(/** @type {string} */ (id))))) {
+      if (!text || taken.has(text) || !count(text) || count(text) !== count(s.ref) || /\d|-#/.test(text)) continue
+      taken.add(text)
+      adds.push(cjk.test(current.string)
+        ? { lang: 'cmn-Hant', ref: s.ref, matcher: { string: text, superseded: true } }
+        : { lang: 'cmn-Hant', ref: s.ref, matcher: { string: text }, supersedes: current.string })
+    }
+  }
+  return { adds }
+}
+
+/**
  * 規則 P15(2026-12-12):大宗兌換代碼 `tradeTag` 與通貨圖示跟著國際服 `/api/trade2/data/static` 快照。
  * 有 `tradeTag` 的物品查價走 `/exchange`,代碼不在清單裡 → HTTP 400「No valid exchange `want` tags were found.」,整件查不到:
  * - 資料有、清單沒有(1.0 開季拿掉整組傳承輔助寶石與傳承符文)→ 移除 tradeTag,改走一般搜尋;

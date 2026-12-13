@@ -137,7 +137,7 @@ describe("資料集不變式", () => {
     // 同日第三次查:交易站物品再多 145 列 → 552 + 145
     // 規則 P15:交易站 static 清單補 8 個通貨圖示 → 689
     // 同日第四次查:交易站再多 94 列 + 規則 P17 未上架的符鍛 / 符煉底材 67 列 → 689 + 161
-    const BASELINE = 877; // 2026-12-13 重抓交易站補 27 列(規則 P7,沒有圖示來源)
+    const BASELINE = 879; // 2026-12-13 重抓交易站補 27 + 2 列(規則 P7,沒有圖示來源)
     for (const lang of ["en", "cmn-Hant"]) {
       const items = fs
         .readFileSync(path.join(DATA, lang, "items.ndjson"), "utf8")

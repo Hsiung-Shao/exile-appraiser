@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { planItemNames, planNewItems, forgedBases, applyItemPlan, renameItemDropIds, applyAllocates, planAllocates, planSameHashIds, stripGgpkMarkup, planGeneric, pyDumps, planPrefixedTexts, planNewTradeStats, applyNewTradeStats, applyZhStatFixes, ggpkForSharedRules, planUntranslated, withNameRange, planTradeStatic, planParseOnly } from '../../scripts/poe2-season/lib.mjs'
+import { planItemNames, planNewItems, forgedBases, applyItemPlan, renameItemDropIds, applyAllocates, planAllocates, planSameHashIds, stripGgpkMarkup, planGeneric, pyDumps, planPrefixedTexts, planNewTradeStats, applyNewTradeStats, applyZhStatFixes, ggpkForSharedRules, planUntranslated, planTwTexts, withNameRange, planTradeStatic, planParseOnly } from '../../scripts/poe2-season/lib.mjs'
 import { toMatcherText, cmpKey, betterOf, planNewStats } from '../../scripts/poe1-season/lib.mjs'
 
 /** 2026-12-11 PoE2 1.0.0.1 開季加的賽季規則(P6 / P7 / P8、同雜湊補 id、GGPK 標記、相關物品改名),合成輸入。 */
@@ -346,5 +346,31 @@ describe('applyAllocates(規則 P8:已有的天賦選項改名 / 補塗油配方
   it('缺配方的補上,已有的不改', () => {
     const r = applyAllocates(row([{ string: '配置細劍', value: 6229 }, { string: '配置乘勝追擊', value: 45013, oils: '4,5,6' }]), 'cmn-Hant', { passiveIds, anoints: { 6229: '7,8,9', 45013: '0,0,0' } })
     expect(read(r.text).map((m: any) => m.oils)).toEqual(['7,8,9', '4,5,6'])
+  })
+})
+
+describe('planTwTexts(規則 P18:台服交易站的繁中寫法)', () => {
+  const stat = (ref: string, strings: string[], id: string) => ({ ref, matchers: strings.map(string => ({ string })), trade: { ids: { explicit: [id] } } })
+  it('還沒翻譯的列 → 台服那句當現行;已有繁中的 → 多一種寫法;去掉交易站附註與 +', () => {
+    const r = planTwTexts({
+      zhStats: [stat('#% chance X', ['#% chance X'], 'explicit.a'), stat('# to Y', ['Y等級#'], 'explicit.b')],
+      twStats: [{ id: 'explicit.a', text: '有#%機率X' }, { id: 'explicit.b', text: '+#Y等級（珠寶）' }]
+    })
+    expect(r.adds).toEqual([
+      { lang: 'cmn-Hant', ref: '#% chance X', matcher: { string: '有#%機率X' }, supersedes: '#% chance X' },
+      { lang: 'cmn-Hant', ref: '# to Y', matcher: { string: '#Y等級', superseded: true } }
+    ])
+  })
+
+  it('反例:只差「+」的算已有;沒有 # 的、聖域專用的列不收', () => {
+    const sanctum = { ref: '#% Z', matchers: [{ string: '玩家#%' }], trade: { ids: { explicit: ['explicit.z'], sanctum: ['sanctum.z'] } } }
+    const twStats = [{ id: 'explicit.s', text: '精魂+#' }, { id: 'explicit.h', text: '使用' }, { id: 'explicit.z', text: '+#%全部' }]
+    expect(planTwTexts({ zhStats: [stat('# S', ['精魂+#'], 'explicit.s'), stat('Has ', ['使用 '], 'explicit.h'), sanctum], twStats }).adds).toEqual([])
+  })
+
+  it('反例:已有的、別條詞綴的句子、# 個數不同、寫死數字、英文都不收', () => {
+    const zhStats = [stat('# A', ['甲#'], 'explicit.a'), stat('# B', ['乙#'], 'explicit.b'), stat('# C', ['丙#'], 'explicit.c'), stat('# D', ['丁#'], 'explicit.d')]
+    const twStats = [{ id: 'explicit.a', text: '甲+# (部分)' }, { id: 'explicit.b', text: '甲#' }, { id: 'explicit.c', text: '含1個#' }, { id: 'explicit.c', text: '丙' }, { id: 'explicit.d', text: '# D' }]
+    expect(planTwTexts({ zhStats, twStats }).adds).toEqual([])
   })
 })
