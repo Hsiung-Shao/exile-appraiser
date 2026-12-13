@@ -5,6 +5,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { init, ITEM_BY_REF } from '@/assets/data'
 import { parseClipboard } from '@/parser'
 import type { ParsedItem } from '@/parser/ParsedItem'
+import { createPresets } from '../src/index'
 import { setupTests } from './vitest.setup'
 
 /** GitHub issue 的 PoE2 實機剪貼簿(繁中客戶端)。資料由 scripts/poe2-season 補,不手改。 */
@@ -116,6 +117,30 @@ describe('PoE2 GitHub issue 的實機文字', () => {
     expect(item.category).toBe(category)
     expect(unknownOf(item)).toEqual([])
     expect(item.statsByType.map(s => s.stat.ref)).toEqual(expect.arrayContaining(refs))
+  })
+
+  it('#122 尖叉長矛:「照亮範圍增加15%」= 增加#%照亮範圍', () => {
+    const item = read('issue-122.cmn-Hant.txt')
+    expect(unknownOf(item)).toEqual([])
+    const s = item.statsByType.find(s => s.stat.ref === '#% increased Light Radius')!
+    expect(s.sources[0].contributes!.value).toBe(15)
+  })
+
+  it('#123 原罪:遊戲沒換掉的關鍵字標記「[Resistance|抗性]」照去掉標記的字解析', () => {
+    const item = read('issue-123.cmn-Hant.txt')
+    expect(unknownOf(item)).toEqual([])
+    const s = item.statsByType.find(s => s.stat.ref === 'Chaos Resistance of Enemies in your Presence is 0')!
+    expect(s.stat.trade.ids.explicit).toEqual(['explicit.stat_992803088'])
+  })
+
+  it('1.0「賦予 X 親和」:名稱還沒翻譯也認得,查詢送對應的選項 id(文字依台服交易站,沒有實機樣本)', () => {
+    const item = parseClipboard(['物品種類: 珠寶', '稀有度: 傳奇', '巨光譜', '綠寶石', '--------', '物品等級: 80', '--------',
+      '{ 傳奇詞綴 }', '賦予Moderate Flow Affinity', '{ 傳奇詞綴 }', '賦予Greater Impact Affinity', ''].join('\r\n'))._unsafeUnwrap()
+    expect(unknownOf(item)).toEqual([])
+    const { presets } = createPresets(item, { language: 'cmn-Hant', realm: 'intl', league: 'Standard', currency: undefined, collapseListings: 'api', activateStockFilter: false, exact: false, useEn: true } as any)
+    const stats = presets.flatMap(p => p.stats).filter(s => s.tradeId.some(id => /3850797892|2541588780/.test(id)))
+    expect(new Set(stats.map(s => JSON.stringify([s.tradeId, s.option?.value])))).toEqual(new Set([
+      JSON.stringify([['explicit.stat_3850797892'], 44]), JSON.stringify([['explicit.stat_2541588780'], 5])]))
   })
 
   it('1.0 普洛斯彼羅之幣:後綴「- 背刺」的魔法名稱認得底材(名稱格式依國際服掛單 typeLine,繁中沒有實機樣本)', () => {

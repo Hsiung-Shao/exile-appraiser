@@ -44,7 +44,8 @@ export function planLeadingNumber ({ zhStats }) {
  * - 賦予技能: 舉盾(GitHub issue #3 史瓦林):同一技能帶等級的寫法資料裡已是「賦予技能: 等級 # 舉盾」,不帶等級的還是舊譯名「展開護盾」
  */
 export const EXTRA_ZH_MATCHERS = [
-  { ref: 'Grants Skill: Raise Shield', zh: '賦予技能: 舉盾', current: true, old: '賦予技能: 展開護盾', evidence: 'GitHub issue #3 + 資料「賦予技能: 等級 # 舉盾」' }
+  { ref: 'Grants Skill: Raise Shield', zh: '賦予技能: 舉盾', current: true, old: '賦予技能: 展開護盾', evidence: 'GitHub issue #3 + 資料「賦予技能: 等級 # 舉盾」' },
+  { ref: '#% increased Light Radius', zh: '照亮範圍增加#%', evidence: 'GitHub issue #122 實機剪貼簿(1.0.0.3 的 GGPK 仍是「增加#%照亮範圍」,沒有這個寫法)' }
 ]
 
 /** 規則 P2:`EXTRA_ZH_MATCHERS` → 繁中多一個 matcher @returns {{ adds: any[] }} */
@@ -351,7 +352,7 @@ export function planSameHashIds ({ enStats, tradeStats }) {
     if (own?.length !== 1) continue
     const stat = own[0]
     const texts = new Set([cmpKey(stat.ref), ...(stat.matchers ?? []).map((/** @type {any} */ m) => cmpKey(m.string))])
-    if (!texts.has(cmpKey(e.text.replace(/ \(Local\)$/, '')))) continue
+    if (!texts.has(cmpKey(e.text.replace(/ \((?:Local|Global)\)$/, '')))) continue
     ;((out[stat.ref] ??= {})[typeOf(e.id)] ??= []).push(e.id)
   }
   return out
@@ -909,6 +910,70 @@ export function planTrapGrants ({ skills, have }) {
     rows.push({ ref, better: 0, en: [{ string: ref }], zh: [{ string: `賦予技能: ${[...zhs][0]}` }], ids: null })
   }
   return rows
+}
+
+/**
+ * 規則 P19:「賦予 <等階> X 親和」(1.0 傳奇珠寶,選項型 `explicit.stat_H|N`)。親和名稱 GGPK `affinities` 還沒有繁中檔,
+ * 遊戲與台服交易站都印「賦予Moderate Flow Affinity」→ 名稱照英文;台服交易站有那個選項時用它的文字(之後翻譯了會跟著換)。
+ * 每個等階(= 一個雜湊)一列,同 `Allocates #`:每個選項一個帶 `value` 的 matcher。只加不刪,已有的值不重複加。
+ * @param {string} fileText @param {string} lang
+ * @param {{ intl: Array<{id:string,text:string}>, tw: Array<{id:string,text:string}> }} trade
+ */
+export function applyAffinities (fileText, lang, { intl, tw }) {
+  const twText = new Map(tw.map(e => [e.id, e.text]))
+  /** @type {Map<string, { id: string, matchers: any[] }>} */
+  const byRef = new Map()
+  for (const e of intl) {
+    const m = /^Grants (Lesser|Moderate|Greater) (.+) Affinity$/.exec(e.text)
+    const [id, n] = e.id.split('|')
+    if (!m || !n) continue
+    const ref = `Grants ${m[1]} # Affinity`
+    /** @type {any} */ const row = byRef.get(ref) ?? byRef.set(ref, { id, matchers: [] }).get(ref)
+    const string = lang === 'en' ? e.text : twText.get(e.id) ?? e.text.replace(/^Grants /, '賦予')
+    row.matchers.push({ string, value: Number(n) })
+  }
+  const eol = fileText.includes('\r\n') ? '\r\n' : '\n'
+  let added = 0
+  const lines = fileText.split(eol).map(line => {
+    const stat = line.trim() ? JSON.parse(line) : null
+    const row = stat && byRef.get(stat.ref)
+    if (!row) return line
+    byRef.delete(stat.ref)
+    const fresh = row.matchers.filter(m => !stat.matchers.some((/** @type {any} */ x) => x.value === m.value && x.string === m.string))
+    if (!fresh.length) return line
+    added += fresh.length
+    stat.matchers.push(...fresh)
+    return pyDumps(stat)
+  })
+  while (lines.length && !lines[lines.length - 1].trim()) lines.pop()
+  for (const [ref, r] of byRef) {
+    added += r.matchers.length
+    lines.push(pyDumps({ ref, better: 0, matchers: r.matchers.sort((a, b) => a.value - b.value), trade: { ids: { explicit: [r.id] }, option: true } }))
+  }
+  return { text: [...lines, ''].join(eol), added }
+}
+
+/**
+ * 繁中資料暫放英文的詞綴,遊戲翻譯了之後(其他規則把譯文加在後面)→ 譯文排前面、英文標 superseded。
+ * 第一個 matcher 是現行寫法(褻瀆表、正則頁、畫面文字都看它)。帶 `value` 的選項型不動。
+ * @param {string} fileText cmn-Hant stats.ndjson
+ */
+export function promoteTranslated (fileText) {
+  const han = /\p{Script=Han}/u
+  const eol = fileText.includes('\r\n') ? '\r\n' : '\n'
+  let changed = 0
+  const text = fileText.split(eol).map(line => {
+    if (!line.trim()) return line
+    const stat = JSON.parse(line)
+    const ms = stat.matchers ?? []
+    if (!ms.length || han.test(ms[0].string) || ms.some((/** @type {any} */ m) => m.value !== undefined)) return line
+    const zh = ms.filter((/** @type {any} */ m) => han.test(m.string))
+    if (!zh.some((/** @type {any} */ m) => !m.superseded)) return line
+    stat.matchers = [...zh, ...ms.filter((/** @type {any} */ m) => !han.test(m.string)).map((/** @type {any} */ m) => ({ ...m, superseded: true }))]
+    changed++
+    return pyDumps(stat)
+  }).join(eol)
+  return { text, changed }
 }
 
 /**

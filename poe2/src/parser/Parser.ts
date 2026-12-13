@@ -240,7 +240,8 @@ export function parseClipboard(clipboard: string): Result<ParsedItem, string> {
 
 function itemTextToSections(text: string) {
   performance.mark("itemTextToSections");
-  const lines = text.split(/\r?\n/);
+  // exile-appraiser: 譯文引用了不存在的關鍵字時,遊戲會把標記原樣印出來(「混沌[Resistance|抗性]為0」,GitHub issue #123)→ 整份先換成顯示文字
+  const lines = text.replace(/\[[^[\]|\r\n]*\|([^[\]|\r\n]+)\]/g, "$1").split(/\r?\n/);
   if (lines[lines.length - 1] === "") {
     lines.pop();
   }
@@ -1906,8 +1907,8 @@ function markupConditionParser(text: string) {
  * Observed in the Traditional Chinese client (2026-09, 0.4 patch line): the
  * unique name of Cracklecreep is copied as `[1.00E|裂紋怪客]` while the trade
  * data and every other client only know `裂紋怪客`, so the lookup failed with
- * "Unknown item". Only applied to the name and base type lines — modifier
- * lines never carry this wrapper and may legitimately contain brackets.
+ * "Unknown item". Only applied to the name and base type lines.
+ * exile-appraiser: 2026-12 起詞綴行也見過(issue #123),`[關鍵字|顯示文字]` 已在 itemTextToSections 整份換掉;這裡保留給直接呼叫的地方。
  */
 export function stripBracketMarkup(text: string): string {
   return text

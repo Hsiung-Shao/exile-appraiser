@@ -3,7 +3,7 @@
  *
  * ① 真實截圖的 OCR 快照(`fixtures/ocr/*.ocr.json`,由 `node scripts/ocr-fixture.mjs` 以 runtime 同一支 PowerShell 腳本產生)
  *    → 三組、7 行全部精確命中,Tier 與手算一致。
- * ② 423 個中文模板逐一「填入 ranges 中位數 → 假 OCR 行(字間空白、`+` 號)」必須精確命中自己;
+ * ② 426 個中文模板逐一「填入 ranges 中位數 → 假 OCR 行(字間空白、`+` 號)」必須精確命中自己;
  *    `text.zhVariants`(同 ref 的其他寫法)每個也要命中自己的 part,反向寫法(negate)的數值語意另測。
  * ③ 模糊:替換 1 字元仍命中自己;隨機 200 對不同模板不互相誤命中。
  * ④ 分組:行距邊界、只有 2 組、只有 1 組(no-panel)、折行(4 行 → 3 行混合詞綴)、等距單行詞綴靠語意切段、
@@ -291,18 +291,18 @@ describe("② 每個模板 round-trip 精確命中自己", () => {
   const idx = ocrIndex(data);
   const templates = new Map<string, { zh: string; ranges: number[][] | null }>();
   for (const e of data.tiers.entries)
-    // 1.0 還沒有繁中譯文的 3 句(text.zh 是英文)不比:繁中語言包 + 繁中正規化對不上英文,畫面只顯示原文
+    // 還沒有繁中譯文的句子(text.zh 是英文)不比:繁中正規化對不上英文,畫面只顯示原文(1.0.0.3 起 0 句)
     for (const p of e.parts) if (/\p{Script=Han}/u.test(p.text.zh) && !templates.has(p.text.zh)) templates.set(p.text.zh, { zh: p.text.zh, ranges: p.ranges });
 
-  it("423 個中文模板 → 423 個 text.zh skeleton,互不相撞;加上 zhVariants 共 783 個 skeleton", () => {
-    expect(templates.size).toBe(423);
+  it("426 個中文模板 → 426 個 text.zh skeleton,互不相撞;加上 zhVariants 共 787 個 skeleton", () => {
+    expect(templates.size).toBe(426);
     const zhSkeletons = new Set([...templates.keys()].map((t) => templateSkeleton(t).skeleton));
-    expect(zhSkeletons.size).toBe(423);
+    expect(zhSkeletons.size).toBe(426);
     console.log(`skeleton:text.zh ${zhSkeletons.size} + 變體 → ${idx.list.length}`);
-    expect(idx.list.length).toBe(783);
+    expect(idx.list.length).toBe(787);
   });
 
-  it("全部 423 個 text.zh", () => {
+  it("全部 426 個 text.zh", () => {
     const failures: string[] = [];
     for (const { zh, ranges } of templates.values()) {
       const n = (zh.match(/#/g) ?? []).length;
@@ -325,13 +325,13 @@ describe("② 每個模板 round-trip 精確命中自己", () => {
           if (!variants.has(k)) variants.set(k, { zh: p.text.zh, v, ranges: p.ranges });
         }
 
-  it("zhVariants 統計:296 個模板有其他寫法,共 363 個(negate 289、不含 # 18)", () => {
+  it("zhVariants 統計:299 個模板有其他寫法,共 367 個(negate 292、不含 # 18)", () => {
     const withV = new Set([...variants.values()].map((x) => x.zh));
     const all = [...variants.values()].map((x) => x.v);
     console.log(`zhVariants:${withV.size} 個模板、${all.length} 個寫法`);
-    expect(withV.size).toBe(296);
-    expect(all).toHaveLength(363);
-    expect(all.filter((v) => v.negate)).toHaveLength(289);
+    expect(withV.size).toBe(299);
+    expect(all).toHaveLength(367);
+    expect(all.filter((v) => v.negate)).toHaveLength(292);
     expect(all.filter((v) => !v.text.includes("#"))).toHaveLength(18);
     // 變體不等於自己的 text.zh、同一模板內不重複
     for (const x of variants.values()) expect(x.v.text).not.toBe(x.zh);

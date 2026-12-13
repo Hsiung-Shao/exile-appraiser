@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { planItemNames, planNewItems, forgedBases, applyItemPlan, renameItemDropIds, applyAllocates, planAllocates, planSameHashIds, stripGgpkMarkup, planGeneric, pyDumps, planPrefixedTexts, planNewTradeStats, applyNewTradeStats, applyZhStatFixes, ggpkForSharedRules, planUntranslated, planTwTexts, withNameRange, planTradeStatic, planParseOnly } from '../../scripts/poe2-season/lib.mjs'
+import { planItemNames, planNewItems, forgedBases, applyItemPlan, renameItemDropIds, applyAllocates, planAllocates, planSameHashIds, stripGgpkMarkup, planGeneric, pyDumps, planPrefixedTexts, planNewTradeStats, applyNewTradeStats, applyZhStatFixes, ggpkForSharedRules, planUntranslated, planTwTexts, withNameRange, planTradeStatic, planParseOnly, applyAffinities, promoteTranslated } from '../../scripts/poe2-season/lib.mjs'
 import { toMatcherText, cmpKey, betterOf, planNewStats } from '../../scripts/poe1-season/lib.mjs'
 
 /** 2026-12-11 PoE2 1.0.0.1 開季加的賽季規則(P6 / P7 / P8、同雜湊補 id、GGPK 標記、相關物品改名),合成輸入。 */
@@ -346,6 +346,33 @@ describe('applyAllocates(規則 P8:已有的天賦選項改名 / 補塗油配方
   it('缺配方的補上,已有的不改', () => {
     const r = applyAllocates(row([{ string: '配置細劍', value: 6229 }, { string: '配置乘勝追擊', value: 45013, oils: '4,5,6' }]), 'cmn-Hant', { passiveIds, anoints: { 6229: '7,8,9', 45013: '0,0,0' } })
     expect(read(r.text).map((m: any) => m.oils)).toEqual(['7,8,9', '4,5,6'])
+  })
+})
+
+describe('applyAffinities(規則 P19:「賦予 <等階> X 親和」選項)', () => {
+  const trade = {
+    intl: [{ id: 'explicit.stat_1|44', text: 'Grants Moderate Flow Affinity' }, { id: 'explicit.stat_1|2', text: 'Grants Moderate Scorching Affinity' }, { id: 'explicit.stat_2|5', text: 'Grants Greater Impact Affinity' }, { id: 'explicit.stat_9', text: 'Grants Immunity' }],
+    tw: [{ id: 'explicit.stat_1|2', text: '賦予中階灼熱親和' }]
+  }
+  const parse = (t: string) => t.trim().split('\n').map(l => JSON.parse(l))
+  it('每個等階一列、每個選項一個帶 value 的寫法;台服有譯文就用它;重跑不重複', () => {
+    const first = applyAffinities('{"ref": "x", "matchers": []}\n', 'cmn-Hant', trade)
+    expect(first.added).toBe(3)
+    expect(parse(first.text).slice(1)).toEqual([
+      { ref: 'Grants Moderate # Affinity', better: 0, matchers: [{ string: '賦予中階灼熱親和', value: 2 }, { string: '賦予Moderate Flow Affinity', value: 44 }], trade: { ids: { explicit: ['explicit.stat_1'] }, option: true } },
+      { ref: 'Grants Greater # Affinity', better: 0, matchers: [{ string: '賦予Greater Impact Affinity', value: 5 }], trade: { ids: { explicit: ['explicit.stat_2'] }, option: true } }
+    ])
+    expect(applyAffinities(first.text, 'cmn-Hant', trade)).toEqual({ text: first.text, added: 0 })
+  })
+})
+
+describe('promoteTranslated:譯文排到暫放的英文前面', () => {
+  const run = (matchers: any[]) => JSON.parse(promoteTranslated(JSON.stringify({ ref: 'x', matchers })).text).matchers
+  it('英文在前、譯文在後 → 譯文在前、英文標 superseded', () => {
+    expect(run([{ string: 'Deal # Damage' }, { string: '造成#傷害' }])).toEqual([{ string: '造成#傷害' }, { string: 'Deal # Damage', superseded: true }])
+  })
+  it('沒有譯文、譯文都是舊寫法、選項型 → 不動', () => {
+    for (const ms of [[{ string: 'A' }], [{ string: 'A' }, { string: '甲', superseded: true }], [{ string: 'A', value: 1 }, { string: '甲', value: 2 }]]) expect(run(ms)).toEqual(ms)
   })
 })
 

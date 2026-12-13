@@ -15,7 +15,7 @@ import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { planCondForms, planZhForms, planStatText, planTradeText, toMatcherText, planNewStats, cmpKey, betterOf } from '../poe1-season/lib.mjs'
-import { applyAppI18nFixes, applyGenericReplace, applyItemPlan, applyStatPlan, applyTradeIdPlan, dropStaleUniqueSpellings, planExtraZh, renameItemDropIds, planGeneric, planItemNames, planLeadingNumber, planNewItems, forgedBases, planTradeIds, planAllocates, applyAllocates, planPrefixedTexts, staleUniqueKeys, applyZhStatFixes, planNewTradeStats, applyNewTradeStats, planTrapGrants, ggpkForSharedRules, withNameRange, planUntranslated, planTwTexts, planTradeStatic, planParseOnly } from './lib.mjs'
+import { applyAppI18nFixes, applyGenericReplace, applyItemPlan, applyStatPlan, applyTradeIdPlan, dropStaleUniqueSpellings, planExtraZh, renameItemDropIds, planGeneric, planItemNames, planLeadingNumber, planNewItems, forgedBases, planTradeIds, planAllocates, applyAllocates, planPrefixedTexts, staleUniqueKeys, applyZhStatFixes, planNewTradeStats, applyNewTradeStats, planTrapGrants, ggpkForSharedRules, withNameRange, planUntranslated, planTwTexts, planTradeStatic, planParseOnly, applyAffinities, promoteTranslated } from './lib.mjs'
 import { setGameVersion } from '../season/lib.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
@@ -143,8 +143,15 @@ for (const lang of LANGS) final[lang] = applyStatPlan(final[lang], lang, { adds:
 const loose = ggpk ? planUntranslated({ enStats: rows(final.en), zhStats: rows(final['cmn-Hant']), ggpkNew: ggpkForSharedRules(ggpk.stats.new), tradeStats: intlTradeStats, toMatcherText }) : { zhAdds: [], fill: {} }
 for (const lang of LANGS) final[lang] = applyTradeIdPlan(applyStatPlan(final[lang], lang, { adds: loose.zhAdds }), { fill: loose.fill })
 // 規則 P18:台服交易站的繁中寫法(不用 GGPK)
-const twTexts = planTwTexts({ zhStats: rows(final['cmn-Hant']), twStats: JSON.parse(fs.readFileSync(path.join(ROOT, 'data/poe2/trade/tw/stats.json'), 'utf8')).result.flatMap((/** @type {any} */ g) => g.entries) })
+const twTradeStats = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/poe2/trade/tw/stats.json'), 'utf8')).result.flatMap((/** @type {any} */ g) => g.entries)
+const twTexts = planTwTexts({ zhStats: rows(final['cmn-Hant']), twStats: twTradeStats })
 final['cmn-Hant'] = applyStatPlan(final['cmn-Hant'], 'cmn-Hant', { adds: twTexts.adds })
+// 規則 P19:「賦予 <等階> X 親和」選項;譯文排到暫放的英文前面
+const affinities = Object.fromEntries(LANGS.map(lang => [lang, applyAffinities(final[lang], lang, { intl: intlTradeStats, tw: twTradeStats })]))
+for (const lang of LANGS) final[lang] = affinities[lang].text
+const promoted = promoteTranslated(final['cmn-Hant'])
+final['cmn-Hant'] = promoted.text
+console.log(`親和選項(規則 P19):en +${affinities.en.added} / 繁中 +${affinities['cmn-Hant'].added};譯文排到英文前面 ${promoted.changed} 條`)
 for (const a of twTexts.adds) console.log('台服交易站寫法(規則 P18) +', a.ref, '=>', a.matcher.string)
 if (args.includes('--verbose')) { for (const a of loose.zhAdds) console.log('P14 +', a.ref, '=>', JSON.stringify(a.matcher)); console.log('P14 fill', JSON.stringify(loose.fill)); for (const a of zhForms.adds) console.log('P13 +', a.ref, '=>', JSON.stringify(a.matcher)); for (const a of cond.adds) console.log('P12 +', a.lang, a.ref, '=>', JSON.stringify(a.matcher)); for (const r of cond.rejects) console.log('P12 x', r.reason, r.lang, r.ref, '=>', r.to) }
 

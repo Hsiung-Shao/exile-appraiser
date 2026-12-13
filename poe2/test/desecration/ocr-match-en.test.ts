@@ -104,10 +104,10 @@ describe("① 真實英文截圖 well-of-souls-weapon-en-04(en-US 語言包)", (
 describe("② 英文模板 round-trip(text.en + text.enVariants)", () => {
   const idx = ocrIndex(data, "en");
   const fill = (t: string, v: number) => t.replace(/#/g, String(v));
-  it("索引:727 個 skeleton;繁中索引不受影響(783)", () => {
+  it("索引:727 個 skeleton;繁中索引不受影響(787)", () => {
     expect(idx.list.length).toBe(727);
     expect(idx.lang).toBe("en");
-    expect(ocrIndex(data).list.length).toBe(783);
+    expect(ocrIndex(data).list.length).toBe(787);
     expect(ocrIndex(data, "zh")).toBe(ocrIndex(data));
   });
   it("每個英文寫法填入數字、轉成 small caps 大寫 + 字間多一個空白 → 精確命中自己的 part", () => {
@@ -199,12 +199,12 @@ describe("③ 英文正規化與模糊", () => {
 
 describe("④ main 的面板定位(英文索引)與否決規則", () => {
   const li = buildLocateIndex(tiers, "en");
-  it("索引帶 lang: en、727 個;繁中索引沒有 lang(783)", () => {
+  it("索引帶 lang: en、727 個;繁中索引沒有 lang(787)", () => {
     expect(li.lang).toBe("en");
     expect(li.list.length).toBe(727);
     const zh = buildLocateIndex(tiers);
     expect("lang" in zh).toBe(false);
-    expect(zh.list.length).toBe(783);
+    expect(zh.list.length).toBe(787);
   });
   for (const [label, lines] of [["×1", X1], ["×3", X3]] as const) {
     it(`${label}:4 行像詞綴(含折行兩半)、裁切框包住三個選項、checkRegion 通過`, () => {

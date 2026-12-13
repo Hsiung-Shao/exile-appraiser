@@ -4531,3 +4531,29 @@
 {"name": "The Sands of Time", "refName": "The Sands of Time", "namespace": "UNIQUE", "unique": {"base": "Chronal Sceptre"}, "icon": "%NOT_FOUND%", "tags": [], "w": 2, "h": 3}
 {"name": "Scarlet Pendant", "refName": "Scarlet Pendant", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Amulet"}, "w": 1, "h": 1}
 {"name": "Reins of the Lord", "refName": "Reins of the Lord", "namespace": "UNIQUE", "unique": {"base": "Scarlet Pendant"}, "icon": "%NOT_FOUND%", "tags": [], "w": 1, "h": 1}
+{"name": "Loaded Belt", "refName": "Loaded Belt", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Belt"}, "w": 2, "h": 1}
+{"name": "Legacy of Aegis Aurora", "refName": "Legacy of Aegis Aurora", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["rune", "aldurs_legacy_int"], "craftable": {"category": "SoulCore"}, "w": 1, "h": 1}
+{"name": "Legacy of Ervig's Cane", "refName": "Legacy of Ervig's Cane", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["rune", "aldurs_legacy_int"], "craftable": {"category": "SoulCore"}, "w": 1, "h": 1}
+{"name": "Legacy of The Fallen Formation", "refName": "Legacy of The Fallen Formation", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["rune", "aldurs_legacy_dex"], "craftable": {"category": "SoulCore"}, "w": 1, "h": 1}
+{"name": "Legacy of Winter's Bite", "refName": "Legacy of Winter's Bite", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["rune", "aldurs_legacy_dex"], "craftable": {"category": "SoulCore"}, "w": 1, "h": 1}
+{"name": "Anemic Flask", "refName": "Anemic Flask", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Flask"}, "w": 1, "h": 2}
+{"name": "Dismember II", "refName": "Dismember II", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "Escalating Totems", "refName": "Escalating Totems", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "Ancestral Inferno", "refName": "Ancestral Inferno", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "Ngamahu's Fire", "refName": "Ngamahu's Fire", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "Resilient Shades II", "refName": "Resilient Shades II", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "Sand and Death", "refName": "Sand and Death", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "Sevira's Devotion", "refName": "Sevira's Devotion", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "Solerai's Spite", "refName": "Solerai's Spite", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "Spectral Twinshot", "refName": "Spectral Twinshot", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "Cold Inhibitor", "refName": "Cold Inhibitor", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "From the Icy Brink", "refName": "From the Icy Brink", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "Darktongue's Reproach", "refName": "Darktongue's Reproach", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "Winged Dagger", "refName": "Winged Dagger", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Dagger"}, "w": 1, "h": 3}
+{"name": "Conscripted Instrument", "refName": "Conscripted Instrument", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["maraketh_basetype"], "craftable": {"category": "Crossbow"}, "w": 2, "h": 4}
+{"name": "Covetous Blade", "refName": "Covetous Blade", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Two Hand Sword"}, "w": 2, "h": 4}
+{"name": "Belmund's Bandolier", "refName": "Belmund's Bandolier", "namespace": "UNIQUE", "unique": {"base": "Loaded Belt"}, "icon": "%NOT_FOUND%", "tags": [], "w": 2, "h": 1}
+{"name": "Cradle of Blood", "refName": "Cradle of Blood", "namespace": "UNIQUE", "unique": {"base": "Anemic Flask"}, "icon": "%NOT_FOUND%", "tags": [], "w": 1, "h": 2}
+{"name": "Belmund's Bane", "refName": "Belmund's Bane", "namespace": "UNIQUE", "unique": {"base": "Winged Dagger"}, "icon": "%NOT_FOUND%", "tags": [], "w": 1, "h": 3}
+{"name": "Penance", "refName": "Penance", "namespace": "UNIQUE", "unique": {"base": "Conscripted Instrument"}, "icon": "%NOT_FOUND%", "tags": ["maraketh_basetype"], "w": 2, "h": 4}
+{"name": "Sable Edge", "refName": "Sable Edge", "namespace": "UNIQUE", "unique": {"base": "Covetous Blade"}, "icon": "%NOT_FOUND%", "tags": [], "w": 2, "h": 4}

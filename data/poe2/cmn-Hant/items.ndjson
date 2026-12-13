@@ -4244,7 +4244,7 @@
 {"name": "碎釘破身", "refName": "Breaking Pin", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
 {"name": "精心設陷", "refName": "Calculated Traps", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
 {"name": "毒蛇之霧", "refName": "Cloud Of Vipers", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
-{"name": "腐化輔助", "refName": "Decay", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "衰敗", "refName": "Decay", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
 {"name": "防禦姿態", "refName": "Defensive Stance", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
 {"name": "肢解 I", "refName": "Dismember I", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
 {"name": "割除", "refName": "Excision", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
@@ -4432,13 +4432,13 @@
 {"name": "符鍛分層鎖甲", "refName": "Runeforged Lamellar Mail", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["str_dex_armour", "runeforged"], "craftable": {"category": "Body Armour"}, "w": 2, "h": 3}
 {"name": "符鍛衛士護甲", "refName": "Runeforged Gladiator Armour", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["str_dex_armour", "runeforged"], "craftable": {"category": "Body Armour"}, "w": 2, "h": 3}
 {"name": "符鍛英雄護甲", "refName": "Runeforged Heroic Armour", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["str_dex_armour", "runeforged"], "craftable": {"category": "Body Armour"}, "w": 2, "h": 3}
-{"name": "符鍛處刑者護甲", "refName": "Runeforged Overclad Armour", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["str_dex_armour", "runeforged"], "craftable": {"category": "Body Armour"}, "w": 2, "h": 3}
+{"name": "符鍛超載護甲", "refName": "Runeforged Overclad Armour", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["str_dex_armour", "runeforged"], "craftable": {"category": "Body Armour"}, "w": 2, "h": 3}
 {"name": "符鍛崇敬披肩", "refName": "Runeforged Venerated Mantle", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["str_int_armour", "runeforged"], "craftable": {"category": "Body Armour"}, "w": 2, "h": 3}
 {"name": "符鍛尊敬法衣", "refName": "Runeforged Revered Vestments", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["str_int_armour", "runeforged"], "craftable": {"category": "Body Armour"}, "w": 2, "h": 3}
 {"name": "符鍛烏鴉披肩", "refName": "Runeforged Corvus Mantle", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["str_int_armour", "runeforged"], "craftable": {"category": "Body Armour"}, "w": 2, "h": 3}
 {"name": "符鍛極盛法衣", "refName": "Runeforged Zenith Vestments", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["str_int_armour", "runeforged"], "craftable": {"category": "Body Armour"}, "w": 2, "h": 3}
 {"name": "符鍛僧侶裝束", "refName": "Runeforged Monastic Garb", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["dex_int_armour", "runeforged"], "craftable": {"category": "Body Armour"}, "w": 2, "h": 3}
-{"name": "符鍛苦難外衣", "refName": "Runeforged Reckoner Jacket", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["dex_int_armour", "runeforged"], "craftable": {"category": "Body Armour"}, "w": 2, "h": 3}
+{"name": "符鍛制裁者外衣", "refName": "Runeforged Reckoner Jacket", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["dex_int_armour", "runeforged"], "craftable": {"category": "Body Armour"}, "w": 2, "h": 3}
 {"name": "符鍛虔誠裝束", "refName": "Runeforged Umbral Garb", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["dex_int_armour", "runeforged"], "craftable": {"category": "Body Armour"}, "w": 2, "h": 3}
 {"name": "符鍛刺客裝束", "refName": "Runeforged Assassin Garb", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["dex_int_armour", "runeforged"], "craftable": {"category": "Body Armour"}, "w": 2, "h": 3}
 {"name": "符鍛宏偉華服", "refName": "Runeforged Grand Regalia", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["str_dex_int_armour", "runeforged"], "craftable": {"category": "Body Armour"}, "w": 2, "h": 3}
@@ -4531,3 +4531,29 @@
 {"name": "時間之砂", "refName": "The Sands of Time", "namespace": "UNIQUE", "unique": {"base": "Chronal Sceptre"}, "icon": "%NOT_FOUND%", "tags": [], "w": 2, "h": 3}
 {"name": "緋紅吊墜", "refName": "Scarlet Pendant", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Amulet"}, "w": 1, "h": 1}
 {"name": "君主之韁", "refName": "Reins of the Lord", "namespace": "UNIQUE", "unique": {"base": "Scarlet Pendant"}, "icon": "%NOT_FOUND%", "tags": [], "w": 1, "h": 1}
+{"name": "負載重腰", "refName": "Loaded Belt", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Belt"}, "w": 2, "h": 1}
+{"name": "傳承．幻芒聖盾", "refName": "Legacy of Aegis Aurora", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["rune", "aldurs_legacy_int"], "craftable": {"category": "SoulCore"}, "w": 1, "h": 1}
+{"name": "傳承．厄維格之杖", "refName": "Legacy of Ervig's Cane", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["rune", "aldurs_legacy_int"], "craftable": {"category": "SoulCore"}, "w": 1, "h": 1}
+{"name": "傳承．殞落之形", "refName": "Legacy of The Fallen Formation", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["rune", "aldurs_legacy_dex"], "craftable": {"category": "SoulCore"}, "w": 1, "h": 1}
+{"name": "傳承．寒冬嚙蝕", "refName": "Legacy of Winter's Bite", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["rune", "aldurs_legacy_dex"], "craftable": {"category": "SoulCore"}, "w": 1, "h": 1}
+{"name": "貧血藥劑", "refName": "Anemic Flask", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Flask"}, "w": 1, "h": 2}
+{"name": "肢解 II", "refName": "Dismember II", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "劇化圖騰", "refName": "Escalating Totems", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "先祖煉獄", "refName": "Ancestral Inferno", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "拿瑪乎之火", "refName": "Ngamahu's Fire", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "頑強幽影 II", "refName": "Resilient Shades II", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "沙與死", "refName": "Sand and Death", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "瑟薇拉的虔誠", "refName": "Sevira's Devotion", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "索拉萊的憎恨", "refName": "Solerai's Spite", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "靈體雙射", "refName": "Spectral Twinshot", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "冰冷抑制", "refName": "Cold Inhibitor", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "死凍邊緣", "refName": "From the Icy Brink", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "禁忌祭者的再現", "refName": "Darktongue's Reproach", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "羽翼匕首", "refName": "Winged Dagger", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Dagger"}, "w": 1, "h": 3}
+{"name": "徵召樂器", "refName": "Conscripted Instrument", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["maraketh_basetype"], "craftable": {"category": "Crossbow"}, "w": 2, "h": 4}
+{"name": "貪婪之劍", "refName": "Covetous Blade", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Two Hand Sword"}, "w": 2, "h": 4}
+{"name": "貝爾蒙德的彈袋", "refName": "Belmund's Bandolier", "namespace": "UNIQUE", "unique": {"base": "Loaded Belt"}, "icon": "%NOT_FOUND%", "tags": [], "w": 2, "h": 1}
+{"name": "鮮血搖籃", "refName": "Cradle of Blood", "namespace": "UNIQUE", "unique": {"base": "Anemic Flask"}, "icon": "%NOT_FOUND%", "tags": [], "w": 1, "h": 2}
+{"name": "貝爾蒙德之災", "refName": "Belmund's Bane", "namespace": "UNIQUE", "unique": {"base": "Winged Dagger"}, "icon": "%NOT_FOUND%", "tags": [], "w": 1, "h": 3}
+{"name": "贖罪", "refName": "Penance", "namespace": "UNIQUE", "unique": {"base": "Conscripted Instrument"}, "icon": "%NOT_FOUND%", "tags": ["maraketh_basetype"], "w": 2, "h": 4}
+{"name": "漆黑之刃", "refName": "Sable Edge", "namespace": "UNIQUE", "unique": {"base": "Covetous Blade"}, "icon": "%NOT_FOUND%", "tags": [], "w": 2, "h": 4}
