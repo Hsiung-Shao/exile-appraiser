@@ -4301,7 +4301,7 @@
 {"name": "索拉萊的輝耀", "refName": "Solerai's Radiance", "namespace": "UNIQUE", "unique": {"base": "Plate Belt"}, "icon": "%NOT_FOUND%", "tags": [], "w": 2, "h": 1}
 {"name": "穢惡聖餐", "refName": "Vile Communion", "namespace": "UNIQUE", "unique": {"base": "Lapis Amulet"}, "icon": "%NOT_FOUND%", "tags": [], "w": 1, "h": 1}
 {"name": "深淵之喚", "refName": "Abyssus", "namespace": "UNIQUE", "unique": {"base": "Goliath Greathelm"}, "icon": "%NOT_FOUND%", "tags": ["str_armour", "oriath_basetype"], "w": 2, "h": 2}
-{"name": null, "refName": "Caged Mammoth", "namespace": "UNIQUE", "unique": {"base": "Titan Mitts"}, "icon": "%NOT_FOUND%", "tags": ["str_armour"], "w": 2, "h": 2}
+{"name": "Caged Mammoth", "refName": "Caged Mammoth", "namespace": "UNIQUE", "unique": {"base": "Titan Mitts"}, "icon": "%NOT_FOUND%", "tags": ["str_armour"], "w": 2, "h": 2}
 {"name": "日落破滅", "refName": "Duskblight", "namespace": "UNIQUE", "unique": {"base": "Bold Sabatons"}, "icon": "%NOT_FOUND%", "tags": ["str_dex_armour", "thebeast_basetype"], "w": 2, "h": 2}
 {"name": "費德里歐", "refName": "Fidelio", "namespace": "UNIQUE", "unique": {"base": "Shaded Mask"}, "icon": "%NOT_FOUND%", "tags": ["dex_int_armour", "oriath_basetype"], "w": 2, "h": 2}
 {"name": "鐵握", "refName": "Irongrasp", "namespace": "UNIQUE", "unique": {"base": "Knight Armour"}, "icon": "%NOT_FOUND%", "tags": ["str_dex_armour", "karui_basetype"], "w": 2, "h": 3}
@@ -4502,3 +4502,30 @@
 {"name": "長卷", "refName": "Hiltless", "namespace": "UNIQUE", "unique": {"base": "Runeforged Arced Blade"}, "icon": "%NOT_FOUND%", "tags": ["maraketh_basetype", "runeforged"], "w": 2, "h": 4}
 {"name": "寒光劍", "refName": "Shiversting", "namespace": "UNIQUE", "unique": {"base": "Runeforged Bastard Sword"}, "icon": "%NOT_FOUND%", "tags": ["ezomyte_basetype", "runeforged"], "w": 2, "h": 4}
 {"name": "黑暗中的看守者", "refName": "The Watcher in the Dark", "namespace": "UNIQUE", "unique": {"base": "Rotwood Oar"}, "icon": "%NOT_FOUND%", "tags": [], "w": 1, "h": 4}
+{"name": "傳承．破門者", "refName": "Legacy of Gatecrasher", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["rune", "aldurs_legacy_str"], "craftable": {"category": "SoulCore"}, "w": 1, "h": 1}
+{"name": "傳承．赤紅短刃", "refName": "Legacy of Redbeak", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["rune", "aldurs_legacy_str"], "craftable": {"category": "SoulCore"}, "w": 1, "h": 1}
+{"name": "傳承．寒光劍", "refName": "Legacy of Shiversting", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["rune", "aldurs_legacy_str"], "craftable": {"category": "SoulCore"}, "w": 1, "h": 1}
+{"name": "Cloak of Darkness", "refName": "Cloak of Darkness", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Active Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "夢魘", "refName": "Nightmare", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Active Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "沙暴衝擊", "refName": "Sandblast", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Active Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "魔能氣場", "refName": "Atmospheric Mana", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "迷惑幽影", "refName": "Beguiling Shades", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "鮮血掠奪", "refName": "Blood Reave", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "咒言", "refName": "Dark Torture", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "榮耀屠戮", "refName": "Glorious Carnage", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "成長風暴", "refName": "Growing Storm", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "穿刺利刃 III", "refName": "Impaling Blade III", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "緊迫厄運", "refName": "Imminent Doom", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "壓抑怒火", "refName": "Inner Rage", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "開放性傷口 II", "refName": "Open Wound II", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "觸電延長", "refName": "Prolonged Electrocution", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "靈體錯射", "refName": "Spectral Staggershot", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "不穩定地面", "refName": "Unstable Ground", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "疾風刀刃", "refName": "Wind Blades", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "噬亡者", "refName": "Deatheater", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "詛咒之刃", "refName": "Cursed Blade", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Two Hand Sword"}, "w": 2, "h": 4}
+{"name": "悉妮蔻拉之志", "refName": "Hinekora's Will", "namespace": "UNIQUE", "unique": {"base": "Stellar Amulet"}, "icon": "%NOT_FOUND%", "tags": [], "w": 1, "h": 1}
+{"name": "蒼白君主的號令", "refName": "Pale Sovereign's Demand", "namespace": "UNIQUE", "unique": {"base": "Diamond"}, "icon": "%NOT_FOUND%", "tags": ["jewel", "not_for_sale", "strjewel", "dexjewel", "intjewel"], "w": 1, "h": 1}
+{"name": "艾格納", "refName": "Agnar", "namespace": "UNIQUE", "unique": {"base": "Runemastered Vampiric Longsword"}, "icon": "%NOT_FOUND%", "tags": ["ezomyte_basetype", "runeforged"], "w": 2, "h": 4}
+{"name": "誠", "refName": "Makoto", "namespace": "UNIQUE", "unique": {"base": "Cursed Blade"}, "icon": "%NOT_FOUND%", "tags": [], "w": 2, "h": 4}
+{"name": "時間之砂", "refName": "The Sands of Time", "namespace": "UNIQUE", "unique": {"base": "Chronal Sceptre"}, "icon": "%NOT_FOUND%", "tags": [], "w": 2, "h": 3}

@@ -7,6 +7,8 @@
   baseitemtypes 每個 Metadata Id 的英文 / 繁中名、words(傳奇名)以內部名 Text 為鍵的顯示名 Text2。
 - 抽取快取 <ggpk2_zh>/cache(SOURCE.json 的 game_version 必須等於新版):新版底材的物品種類、格子大小、標籤,
   新增列用。版面取 layout_poe2.FULL_LAYOUT(ItemClass / Width / Height / Tags 皆有逐列證據)。
+- 塗油配方(blightcraftingrecipes → results → passiveskills):天賦圖 id → 情緒編號「a,b,c」
+  (2026-12-13 與資料既有的 856 個逐一相同;版面:recipes 結果@8、材料陣列@24,results 天賦@24)。
 - 新版 passiveskills 的英文 → 繁中名(規則 P8「Allocates X」新天賦用;同一個英文有兩種繁中 = null,判不準)。
 """
 import json
@@ -63,6 +65,22 @@ def passive_ids(vid):
             for r in range(t.rows)}
 
 
+def anoints():
+    rec, res, ps = (poe2_dat.Table(root / "cache" / "data" / "balance" / f"{t}.datc64")
+                    for t in ("blightcraftingrecipes", "blightcraftingresults", "passiveskills"))
+    assert rec.row_size == 40 and res.row_size == 40, "塗油配方表的列寬變了:先重驗版面"
+    u64 = lambda t, r, o: struct.unpack_from("<Q", t.data, t.cell_offset(r, o))[0]  # noqa: E731
+    ids = {}
+    for r in range(rec.rows):
+        cnt, off = struct.unpack_from("<QQ", rec.data, rec.cell_offset(r, 24))
+        k = u64(rec, r, 8)
+        p = u64(res, k, 24) if k < res.rows else ps.rows
+        if p < ps.rows:
+            graph = struct.unpack_from("<H", ps.data, ps.cell_offset(p, 48))[0]
+            ids[graph] = ",".join(str(struct.unpack_from("<Q", rec.var, off + i * 16)[0]) for i in range(cnt))
+    return ids
+
+
 stamp = json.loads((root / "cache" / "SOURCE.json").read_text(encoding="utf-8"))
 if stamp.get("game_version") != new[1]:
     sys.exit(f"cache 是 {stamp.get('game_version')},版本庫最新是 {new[1]}:先跑 snapshot.py")
@@ -89,4 +107,5 @@ out.write_text(json.dumps({
     "info": info,
     "passives": passives(new[0]),
     "passiveIds": passive_ids(new[0]),
+    "anoints": anoints(),
 }, ensure_ascii=False), encoding="utf-8")

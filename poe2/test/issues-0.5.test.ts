@@ -48,6 +48,20 @@ describe('PoE2 GitHub issue 的實機文字', () => {
     expect(unknownOf(item)).toEqual([])
     expect(item.statsByType.map(s => s.stat.ref)).toContain('Grants Skill: Level # Cast on Block')
   })
+  it('歪曲護身符「配置薩恩冠軍」(1.0 新天賦)解析得到、查詢送圖 id;改名的天賦新名對到現在的圖 id,不再查成別的天賦', () => {
+    const item = read('report-twisted-amulet-sarn.cmn-Hant.txt')
+    expect(unknownOf(item)).toEqual([])
+    const values = (i: ParsedItem) => i.statsByType.filter(s => s.stat.ref === 'Allocates #').flatMap(s => s.sources.map(x => x.stat.translation.value))
+    expect(values(item)).toEqual([45177, 43370])
+    const text = fs.readFileSync(path.join(HERE, 'docs/report-twisted-amulet-sarn.cmn-Hant.txt'), 'utf8')
+    // 1.0 前:乘勝追擊 = 6229、完成任務(61601)叫真實之擊;氣勢有一個已失效的舊圖 id 63579
+    for (const [name, id] of [['乘勝追擊', 45013], ['細劍', 6229], ['完成任務', 61601], ['氣勢', 44765], ['拷問者的快感', 18357]] as const) {
+      const r = parseClipboard(text.replace('薩恩冠軍', name))._unsafeUnwrap()
+      expect(unknownOf(r), name).toEqual([])
+      expect(values(r), name).toEqual([45177, id])
+    }
+  })
+
   it('#101 骸骨法杖 / #102 艾尼尊的衝鋒「#%更多法術傷害」(1.0 新詞綴,三個 stat 同一句)解析得到、交易站 id 三個都掛', () => {
     for (const [name, rolls] of [['issue-101.cmn-Hant.txt', [9, 21]], ['issue-102.cmn-Hant.txt', [38]]] as const) {
       const item = read(name)

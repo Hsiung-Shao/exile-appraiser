@@ -114,9 +114,10 @@ export function staleUniqueKeys (fileText, trade) {
  * 交易站有、資料沒有這個 value 的選項 → 兩語各補一個 matcher;繁中名取 GGPK 新版 passiveskills(英文唯一對到一個繁中名才收)。
  * 只處理資料裡已掛了這個 stat_H 的那一列(找不到或不只一列 = 不動)。
  * 同名天賦(Strike True 有兩個、繁中不同)以圖 id 分辨(`passiveIds`:圖 id → 英文 / 繁中名)。
- * @param {{ enStats: any[], tradeStats: Array<{ id: string, text: string }>, passives: Record<string, string | null>, zhStats?: any[], passiveIds?: Record<string, { en: string, zh: string | null }> }} o
+ * `anoints`(圖 id → 塗油配方)有的一併寫進 `oils`。已有的選項改名 / 缺配方由 `applyAllocates` 處理。
+ * @param {{ enStats: any[], tradeStats: Array<{ id: string, text: string }>, passives: Record<string, string | null>, zhStats?: any[], passiveIds?: Record<string, { en: string, zh: string | null }>, anoints?: Record<string, string> }} o
  */
-export function planAllocates ({ enStats, tradeStats, passives, zhStats = [], passiveIds = {} }) {
+export function planAllocates ({ enStats, tradeStats, passives, zhStats = [], passiveIds = {}, anoints = {} }) {
   /** @type {any[]} */
   const adds = []
   /** @type {string[]} */
@@ -137,12 +138,61 @@ export function planAllocates ({ enStats, tradeStats, passives, zhStats = [], pa
     seen.add(key)
     const zh = passives[m[1]] ?? (passiveIds[value]?.en === m[1] ? passiveIds[value].zh : passives[m[1]])
     if (!zh) { rejects.push(`${m[1]}(${value}):GGPK ${zh === null ? '同名有兩種繁中' : '找不到'}`); continue }
+    const matcher = (/** @type {string} */ string) => ({ string, value, ...(anoints[value] ? { oils: anoints[value] } : {}) })
     // 同名天賦:英文同一句已指到另一個圖 id(分不出來,不加),只補繁中;繁中也有了就不動
-    if (!stat.matchers.some((/** @type {any} */ x) => x.string === `Allocates ${m[1]}`)) adds.push({ lang: 'en', ref: stat.ref, matcher: { string: `Allocates ${m[1]}`, value } })
+    if (!stat.matchers.some((/** @type {any} */ x) => x.string === `Allocates ${m[1]}`)) adds.push({ lang: 'en', ref: stat.ref, matcher: matcher(`Allocates ${m[1]}`) })
     else if (zhStats.find(s => s.ref === stat.ref)?.matchers.some((/** @type {any} */ x) => x.value === value)) continue
-    adds.push({ lang: 'cmn-Hant', ref: stat.ref, matcher: { string: `配置${zh}`, value } })
+    // 繁中同一句已是別的選項(遊戲本身同名):加不進去,不列
+    if (!zhStats.find(s => s.ref === stat.ref)?.matchers.some((/** @type {any} */ x) => x.string === `配置${zh}`)) adds.push({ lang: 'cmn-Hant', ref: stat.ref, matcher: matcher(`配置${zh}`) })
   }
   return { adds, rejects }
+}
+
+/**
+ * 規則 P8 的另一半(2026-12-13,使用者回報):資料已有的天賦選項跟著 GGPK 新版改名。1.0 有 56 個圖 id 換了名字
+ * (6229「乘勝追擊」→「細劍」,而「乘勝追擊」現在是 45013),只看「value 有沒有」會留著舊名 → 新名未解析、舊名查成別的天賦。
+ * - 名字不同 → 新名放在舊名前面(配方照抄),舊名標 superseded;舊名現在是別的選項的名字 → 直接拿掉。
+ * - 新名已經是別的選項的現行名(遊戲本身同名)→ 不加第二個。
+ * - 缺塗油配方的補上。
+ * - 沒有配方、交易站也沒列(`tradeValues`)的舊選項與還有效的選項同名 → 拿掉(63579「氣勢」舊圖 id,現在是 44765)。
+ * @param {string} fileText
+ * @param {'en' | 'cmn-Hant'} lang
+ * @param {{ passiveIds?: Record<string, { en: string, zh: string | null }>, anoints?: Record<string, string>, tradeValues?: Set<number> }} o
+ * @returns {{ text: string, renamed: string[], oils: number }}
+ */
+export function applyAllocates (fileText, lang, { passiveIds = {}, anoints = {}, tradeValues = new Set() }) {
+  /** @type {string[]} */
+  const renamed = []
+  let oils = 0
+  const eol = fileText.includes('\r\n') ? '\r\n' : '\n'
+  const nameOf = (/** @type {number} */ value) => {
+    const name = passiveIds[value]?.[lang === 'en' ? 'en' : 'zh']?.trim()
+    return name ? (lang === 'en' ? `Allocates ${name}` : `配置${name}`) : null
+  }
+  const text = fileText.split(eol).map(line => {
+    if (!line.includes('"ref": "Allocates #"')) return line
+    const stat = JSON.parse(line)
+    if (stat.ref !== 'Allocates #') return line
+    const before = JSON.stringify(stat.matchers)
+    const live = (/** @type {any} */ m) => m.value in anoints || tradeValues.has(m.value)
+    const liveNames = new Set(stat.matchers.filter((/** @type {any} */ m) => !m.superseded && live(m)).map((/** @type {any} */ m) => nameOf(m.value)))
+    stat.matchers = stat.matchers.filter((/** @type {any} */ m) => live(m) || !liveNames.has(m.string))
+    /** @type {any[]} */ const current = stat.matchers.filter((/** @type {any} */ m) => !m.superseded)
+    const owners = new Map(current.map(m => [nameOf(m.value) ?? m.string, m.value]).reverse())
+    const kept = new Set(current.filter(m => nameOf(m.value) === m.string).map(m => m.string))
+    stat.matchers = stat.matchers.flatMap((/** @type {any} */ m) => {
+      if (m.value != null && !m.oils && anoints[m.value]) { m = { ...m, oils: anoints[m.value] }; oils++ }
+      const want = m.superseded ? null : nameOf(m.value)
+      if (!want || want === m.string) return [m]
+      renamed.push(`${m.value}:${m.string} → ${want}`)
+      const old = owners.has(m.string) && owners.get(m.string) !== m.value ? [] : [{ ...m, superseded: true }]
+      if (kept.has(want)) return old
+      kept.add(want)
+      return [{ ...m, string: want }, ...old]
+    })
+    return JSON.stringify(stat.matchers) === before ? line : pyDumps(stat)
+  }).join(eol)
+  return { text, renamed, oils }
 }
 
 /**
@@ -530,7 +580,7 @@ export function planNewItems ({ items, ggpk, tradeItems }) {
         if (w.length !== 1 || new Set(w.map(x => x.zh)).size !== 1) { rejects.push(`傳奇 ${e.name}:words 找不到唯一的名字`); continue }
         if (!base) { rejects.push(`傳奇 ${e.name}:資料沒有底材 ${e.type}`); continue }
         const row = { namespace: 'UNIQUE', unique: { base: e.type }, icon: '%NOT_FOUND%', tags: base.tags, w: base.w, h: base.h }
-        rows.push({ en: { name: e.name, refName: e.name, ...row }, zh: { name: w[0].zh, refName: e.name, ...row } })
+        rows.push({ en: { name: e.name, refName: e.name, ...row }, zh: { name: w[0].zh ?? e.name, refName: e.name, ...row } })
         uniq.add(`${e.name}|${e.type}`)
         continue
       }
@@ -546,7 +596,7 @@ export function planNewItems ({ items, ggpk, tradeItems }) {
       if (!cat) { rejects.push(`${e.type}:物品種類 ${it.cls} 對不到資料的 category`); continue }
       const gem = GEM_CATEGORIES.has(cat)
       const row = { namespace: gem ? 'GEM' : 'ITEM', icon: '%NOT_FOUND%', tags: it.tags, craftable: { category: cat }, w: it.w, h: it.h, ...(gem ? { gem: { awakened: false, transfigured: false } } : {}) }
-      for (const zh of zhs) rows.push({ en: { name: e.type, refName: e.type, ...row }, zh: { name: zh, refName: e.type, ...row } })
+      for (const zh of zhs) rows.push({ en: { name: e.type, refName: e.type, ...row }, zh: { name: zh ?? e.type, refName: e.type, ...row } }) // 遊戲還沒翻譯 → 繁中客戶端顯示英文名
       refs.add(e.type)
       if (!gem) baseRow.set(e.type, row)
     }
@@ -580,7 +630,8 @@ export function applyItemPlan (fileText, lang, { edits, rows }) {
     if (!l.trim()) return l
     i++
     const e = edits.get(i)
-    if (!e) return l
+    // 以前補的列在 GGPK 還沒有繁中名時寫成 null → 用英文名
+    if (!e) return l.replace(/^\{"name": null, "refName": ("[^"]*")/, '{"name": $1, "refName": $1')
     const r = JSON.parse(l)
     const sub = (/** @type {string} */ s, /** @type {string} */ field, /** @type {string} */ from, /** @type {string} */ to) => {
       const a = `${JSON.stringify(field)}: ${pyDumps(from)}`

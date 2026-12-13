@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { planItemNames, planNewItems, forgedBases, applyItemPlan, renameItemDropIds, planAllocates, planSameHashIds, stripGgpkMarkup, planGeneric, pyDumps, planPrefixedTexts, planNewTradeStats, applyNewTradeStats, applyZhStatFixes, ggpkForSharedRules, planUntranslated, withNameRange, planTradeStatic, planParseOnly } from '../../scripts/poe2-season/lib.mjs'
+import { planItemNames, planNewItems, forgedBases, applyItemPlan, renameItemDropIds, applyAllocates, planAllocates, planSameHashIds, stripGgpkMarkup, planGeneric, pyDumps, planPrefixedTexts, planNewTradeStats, applyNewTradeStats, applyZhStatFixes, ggpkForSharedRules, planUntranslated, withNameRange, planTradeStatic, planParseOnly } from '../../scripts/poe2-season/lib.mjs'
 import { toMatcherText, cmpKey, betterOf, planNewStats } from '../../scripts/poe1-season/lib.mjs'
 
 /** 2026-12-11 PoE2 1.0.0.1 開季加的賽季規則(P6 / P7 / P8、同雜湊補 id、GGPK 標記、相關物品改名),合成輸入。 */
@@ -40,6 +40,12 @@ describe('planNewItems(規則 P7:交易站有、資料沒有的底材)', () => {
     const r = planNewItems({ items: [item('Old Boots')], ggpk: g, tradeItems: [{ id: 'armour', entries: [{ type: 'Old Boots' }, { type: 'New Boots' }] }] })
     expect(r.rows.map(x => [x.en.refName, x.zh.name, x.en.craftable])).toEqual([['New Boots', '新靴', { category: 'Boots' }]])
     expect(r.rows[0].en.icon).toBe('%NOT_FOUND%')
+  })
+
+  it('GGPK 還沒有繁中名 → 繁中列用英文名(不寫 null)', () => {
+    const g = ggpk({}, { A: ['Old Boots', '舊靴'], N: ['New Boots', null as any] }, { info: { A: { cls: 'Boots', w: 2, h: 2, tags: [] }, N: { cls: 'Boots', w: 2, h: 2, tags: [] } } })
+    const r = planNewItems({ items: [item('Old Boots')], ggpk: g, tradeItems: [{ id: 'armour', entries: [{ type: 'New Boots' }] }] })
+    expect(r.rows.map(x => x.zh.name)).toEqual(['New Boots'])
   })
 
   it('規則 P17:符鍛 / 符煉底材不等交易站就補;同一個英文名有兩個繁中名 → 各一列;其他沒上架的底材不收', () => {
@@ -303,5 +309,42 @@ describe('planNewTradeStats 1.0.0.2 補充', () => {
     const r = planParseOnly({ ggpkNew, haveEn: new Set(['Forgemark', 'Greater Forgemark', 'Perfect Forgemark', 'Bloodmark']), haveZh: new Set(['撞句']), tradeIds: new Set(['explicit.forgemarked|17']), toMatcherText, keys: ['a', 'b'] })
     expect(r.rows.map((x: any) => [x.ref, x.zh.length, x.ids])).toEqual([['More #', 2, { explicit: [], implicit: [] }], ['Upgrading Forgemark', 1, { explicit: ['explicit.forgemarked|17'] }]])
     expect(r.rejects).toHaveLength(1)
+  })
+})
+
+describe('applyAllocates(規則 P8:已有的天賦選項改名 / 補塗油配方)', () => {
+  const row = (matchers: any[]) => pyDumps({ ref: 'Allocates #', matchers })
+  const read = (t: string) => JSON.parse(t).matchers
+  const passiveIds = {
+    6229: { en: 'Rapier', zh: '細劍' }, 45013: { en: 'Press the Advantage', zh: '乘勝追擊' }, 1: { en: 'Same', zh: '同名' }, 2: { en: 'Same', zh: '同名' }, 3: { en: 'Shuriken ', zh: '手裏劍' }
+  }
+
+  it('改名:新名在前、配方照抄、舊名 superseded;舊名已是別的選項的名字 → 拿掉', () => {
+    const r = applyAllocates(row([{ string: '配置乘勝追擊', value: 6229, oils: '1,2,3' }, { string: '配置終結之擊', value: 45013, oils: '4,5,6' }]), 'cmn-Hant', { passiveIds })
+    expect(read(r.text)).toEqual([
+      { string: '配置細劍', value: 6229, oils: '1,2,3' },
+      { string: '配置乘勝追擊', value: 45013, oils: '4,5,6' },
+      { string: '配置終結之擊', value: 45013, oils: '4,5,6', superseded: true }
+    ])
+    expect(applyAllocates(r.text, 'cmn-Hant', { passiveIds }).text).toBe(r.text)
+  })
+
+  it('反例:名字相同不動、GGPK 沒有的圖 id 不動、新名與別的選項同名不加第二個;名字尾端空白去掉', () => {
+    const same = row([{ string: '配置細劍', value: 6229 }, { string: '配置不明', value: 99 }])
+    expect(applyAllocates(same, 'cmn-Hant', { passiveIds }).text).toBe(same)
+    expect(read(applyAllocates(row([{ string: '配置同名', value: 1 }, { string: '配置舊', value: 2 }]), 'cmn-Hant', { passiveIds }).text))
+      .toEqual([{ string: '配置同名', value: 1 }, { string: '配置舊', value: 2, superseded: true }])
+    expect(read(applyAllocates(row([{ string: 'Allocates Old', value: 3 }]), 'en', { passiveIds }).text)[0].string).toBe('Allocates Shuriken')
+  })
+
+  it('已失效的圖 id(沒配方、交易站沒列)與有效的選項同名 → 拿掉;沒有同名的留著', () => {
+    const t = row([{ string: '配置同名', value: 1 }, { string: '配置舊', value: 2 }, { string: '配置不明', value: 99 }])
+    expect(read(applyAllocates(t, 'cmn-Hant', { passiveIds, tradeValues: new Set([2]) }).text))
+      .toEqual([{ string: '配置同名', value: 2 }, { string: '配置舊', value: 2, superseded: true }, { string: '配置不明', value: 99 }])
+  })
+
+  it('缺配方的補上,已有的不改', () => {
+    const r = applyAllocates(row([{ string: '配置細劍', value: 6229 }, { string: '配置乘勝追擊', value: 45013, oils: '4,5,6' }]), 'cmn-Hant', { passiveIds, anoints: { 6229: '7,8,9', 45013: '0,0,0' } })
+    expect(read(r.text).map((m: any) => m.oils)).toEqual(['7,8,9', '4,5,6'])
   })
 })
