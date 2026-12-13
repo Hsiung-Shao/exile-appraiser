@@ -1,6 +1,6 @@
 {
   "name": "@exile-appraiser/core",
-  "version": "0.6.6",
+  "version": "0.6.7",
   "private": true,
   "type": "module",
   "exports": {
@@ -24,6 +24,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "fflate": "^0.8.4",
     "object-hash": "^3.0.0"
   },
   "devDependencies": {
