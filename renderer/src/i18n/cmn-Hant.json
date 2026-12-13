@@ -30,6 +30,16 @@
   "ppz": {
     "search_scope": "搜尋範圍",
     "listing": {
+      "within": {
+        "1day": "1 天內",
+        "3days": "3 天內",
+        "1week": "1 週內",
+        "2weeks": "2 週內",
+        "1month": "1 個月內",
+        "2months": "2 個月內"
+      },
+      "time_hint": "目前只查 {time}上架的物品,沒有符合的掛單。",
+      "time_hint_clear": "改查任何時間",
       "title": "掛單",
       "lowest": "最低 {price}",
       "layout_group": "掛單顯示方式",
