@@ -5,7 +5,7 @@
  * 不送 Esc:那會關掉聊天視窗,物品浮窗跟著不見。
  *
  * 程式讀不到「聊天框有沒有游標」,所以只在沒讀到物品時補救:送出複製鍵後 `MISS_MS` 還沒有物品文字 →
- * overlay 取得焦點 → 焦點還給遊戲 → 重送複製鍵(最多 `RESENDS` 次)。一次查價只做一次。
+ * overlay 取得焦點 → 焦點還給遊戲 → 重送複製鍵;還是沒有就再做一輪(`BLUR_MS`)。
  *
  * 純邏輯:不 import electron / uiohook,焦點、送鍵、計時全部注入(測試 `main/test/copy-refocus.test.ts`,不送任何真實輸入)。
  */
@@ -15,12 +15,15 @@ export const MISS_MS = 150
 /** 等焦點切換完成的上限(切到 overlay、還給遊戲各一次) */
 export const FOCUS_WAIT_MS = 300
 export const FOCUS_POLL_MS = 10
-/** 遊戲失去焦點後停留多久才還回去(讓遊戲處理完失焦) */
-export const BLUR_MS = 50
+/**
+ * 每一輪遊戲失去焦點後停留多久才還回去(讓遊戲處理完失焦)。
+ * 只停 50 ms 時實機約一成失敗(游標沒消失,使用者再按一次才成功)→ 第二輪停久一點。
+ */
+export const BLUR_MS = [50, 150]
 /** 遊戲取得焦點後等多久才送鍵(同 regex-paste.ts `SETTLE_MS`) */
 export const SETTLE_MS = 80
-export const RESENDS = 2
-export const RESEND_GAP_MS = 200
+/** 重送後等多久沒有物品文字才進下一輪(實機重送後約 50–150 ms 讀到) */
+export const RESEND_WAIT_MS = 250
 
 export interface CopyRefocusDeps {
   /** 遊戲視窗在前景(`GameWindow.targetHasFocus`,原生 focus / blur 事件更新) */
@@ -58,31 +61,31 @@ export async function refocusAndResend (deps: CopyRefocusDeps): Promise<boolean>
   await waitCopy(MISS_MS)
   if (settled || !gameReady()) return false
 
-  log('沒讀到物品(聊天輸入框可能有游標),切換一次焦點後重送複製鍵')
-  deps.extend()
-  deps.focusOverlay()
-  const left = await waitFor(() => deps.overlayFocused() && !deps.gameFocused())
-  if (left) await sleep(BLUR_MS)
-  if (!deps.overlayFocused() && !deps.gameFocused()) {
-    // 這段期間使用者切到別的程式:不把遊戲拉回前景
-    log('焦點已在別的視窗,放棄重送')
-    return false
-  }
-  deps.focusGame()
-  if (!left || !(await waitFor(gameReady))) {
-    log(left ? '焦點沒有回到遊戲,放棄重送' : 'overlay 沒有取得焦點,放棄重送')
-    return false
-  }
-  deps.extend()
-  await sleep(SETTLE_MS)
-
   let sent = false
-  for (let i = 0; i < RESENDS; i++) {
-    if (i > 0) await waitCopy(RESEND_GAP_MS)
-    if (settled || !gameReady()) break
+  for (const [round, blurMs] of BLUR_MS.entries()) {
+    log(round === 0 ? '沒讀到物品(聊天輸入框可能有游標),切換一次焦點後重送複製鍵' : '重送後仍沒讀到物品,再切換一次焦點')
+    deps.extend()
+    deps.focusOverlay()
+    const left = await waitFor(() => deps.overlayFocused() && !deps.gameFocused())
+    if (left) await sleep(blurMs)
+    if (!deps.overlayFocused() && !deps.gameFocused()) {
+      // 這段期間使用者切到別的程式:不把遊戲拉回前景
+      log('焦點已在別的視窗,放棄重送')
+      return sent
+    }
+    deps.focusGame()
+    if (!left || !(await waitFor(gameReady))) {
+      log(left ? '焦點沒有回到遊戲,放棄重送' : 'overlay 沒有取得焦點,放棄重送')
+      return sent
+    }
+    deps.extend()
+    await sleep(SETTLE_MS)
+    if (settled || !gameReady()) return sent
     deps.extend()
     deps.resend()
     sent = true
+    await waitCopy(RESEND_WAIT_MS)
+    if (settled || !gameReady()) return sent
   }
   return sent
 }

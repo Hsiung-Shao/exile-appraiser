@@ -17,6 +17,8 @@ const g = vi.hoisted(() => ({
   /** overlay 取得焦點後,使用者切到別的程式 */
   userLeaves: false,
   copyLatency: 15,
+  /** 失去焦點多久聊天游標才消失 */
+  caretClearMs: 0,
   down: new Set<string>(),
   /** 遊戲在前景時 Alt 改變的次數(浮窗每次都會切換格式 = 閃爍) */
   altToggles: 0,
@@ -75,7 +77,7 @@ function setup () {
       setActive(false)
       if (g.denyOverlay) return
       // 原生事件晚一點才到;遊戲失焦 → 聊天游標消失
-      setTimeout(() => { g.gameFocus = false; g.overlayFocus = !g.userLeaves; g.caret = false }, 15)
+      setTimeout(() => { g.gameFocus = false; g.overlayFocus = !g.userLeaves; setTimeout(() => { if (!g.gameFocus) g.caret = false }, g.caretClearMs) }, 15)
     },
     assertGameActive: () => {
       if (!overlay.isInteractable) return
@@ -106,7 +108,7 @@ beforeEach(() => {
   vi.spyOn(console, 'log').mockImplementation(() => {})
   vi.spyOn(console, 'warn').mockImplementation(() => {})
   g.hotkeys.clear()
-  Object.assign(g, { clip: '', caret: false, hover: true, gameFocus: true, overlayFocus: false, denyOverlay: false, userLeaves: false, copyLatency: 15, down: new Set(), altToggles: 0, copies: 0, overlayActivations: 0 })
+  Object.assign(g, { clip: '', caret: false, hover: true, gameFocus: true, overlayFocus: false, denyOverlay: false, userLeaves: false, copyLatency: 15, caretClearMs: 0, down: new Set(), altToggles: 0, copies: 0, overlayActivations: 0 })
 })
 afterEach(() => {
   vi.useRealTimers()
@@ -162,13 +164,26 @@ describe('查價熱鍵:聊天輸入框有游標', () => {
     expect(g.overlayActivations).toBe(0)
   })
 
-  it('游標下沒有物品:只切換一次,焦點在遊戲,之後還能再查', async () => {
+  it('第一輪切換太快、游標沒消失 → 第二輪停久一點就成功', async () => {
+    g.caret = true
+    g.caretClearMs = 100
+    const { items, press } = setup()
+    const t0 = Date.now()
+    press('quick')
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(items).toHaveLength(1)
+    expect(items[0].at - t0).toBeLessThan(1200)
+    expect(g.copies).toBe(3)
+    expect([...g.down]).toEqual([])
+  })
+
+  it('游標下沒有物品:最多切換兩次,焦點在遊戲,之後還能再查', async () => {
     g.hover = false
     const { items, overlay, press } = setup()
     press('quick')
     await vi.advanceTimersByTimeAsync(3000)
     expect(items).toEqual([])
-    expect(g.overlayActivations).toBe(1)
+    expect(g.overlayActivations).toBe(2)
     expect(overlay.isInteractable).toBe(false)
     expect(g.gameFocus).toBe(true)
     g.hover = true
