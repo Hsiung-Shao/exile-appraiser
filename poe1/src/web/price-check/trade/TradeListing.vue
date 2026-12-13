@@ -23,6 +23,7 @@
     </div>
     <div class="listing-body">
       <listing-time-hint v-if="emptyTimeLimit" :limit="emptyTimeLimit" @clear="clearTimeLimit" />
+      <listing-time-hint v-else-if="emptyInstantOnly" @clear="includeOnline" />
       <div v-if="layout === 'grid'" class="listing-grid" data-listing-layout="grid">
         <template v-for="(result, idx) in groupedResults">
           <div v-if="!result" :key="idx" class="listing-tile is-placeholder"></div>
@@ -260,6 +261,11 @@ export default defineComponent({
       }),
       list: searchResult,
       emptyTimeLimit: computed(() => searchResult.value?.total === 0 ? listedLimit(props.filters.trade, 'poe1') : null),
+      // exile-appraiser: GitHub issue #120 — 0 筆而且只查僅限商人(有時間限制時先提示時間)
+      emptyInstantOnly: computed(() => searchResult.value?.total === 0 && !props.filters.trade.offline && props.filters.trade.merchantOnly),
+      includeOnline () {
+        props.filters.trade.merchantOnly = false
+      },
       clearTimeLimit () {
         props.filters.trade.listed = null
         rememberPoe1(widget.value, { listed: null })

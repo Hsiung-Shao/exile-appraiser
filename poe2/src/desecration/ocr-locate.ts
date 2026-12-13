@@ -138,6 +138,68 @@ function fuzzyCache(idx: LocateIndex): LocateFuzzyCache {
   return c;
 }
 
+/**
+ * 這行模糊命中的最相近模板(精確命中、不像任何模板 → null);同分全收。
+ * 行首只剩正負號、數字不見的先補回 `#` 再比(「+最大生命」字太少,差一個字就低於模糊門檻)。
+ */
+function nearestTemplates(text: string, idx: LocateIndex): { skeleton: string; templates: string[] } | null {
+  const en = idx.lang === "en";
+  const norm = en ? normalizeOcrTextEn(text) : normalizeOcrText(text);
+  if (en ? !LATIN_WORD.test(norm) : !CJK.test(norm)) return null;
+  const { skeleton } = ocrSkeleton(norm);
+  if (idx.set.has(skeleton)) return null;
+  const lookup = skeleton.replace(/^[+-](?!#)/, "#");
+  if (idx.set.has(lookup)) return { skeleton, templates: [lookup] };
+  const { cands } = fuzzyCache(idx);
+  const S = codePoints(lookup);
+  let best = (en ? cands.rules.minSim : FUZZY_MIN_SIM) - EPS;
+  let templates: string[] = [];
+  for (const i of cands.candidates(S.length)) {
+    const T = cands.cps[i];
+    const sim = 1 - levenshteinCp(S, T) / Math.max(S.length, T.length, 1);
+    if (sim < best - EPS) continue;
+    if (sim > best + EPS) templates = [];
+    best = Math.max(best, sim);
+    templates.push(idx.list[i]);
+  }
+  return templates.length ? { skeleton, templates } : null;
+}
+
+const slotCount = (skeleton: string) => skeleton.split("#").length - 1;
+
+/** 漏了數字的詞綴行:模糊命中,而且數值個數比最相近的模板都少 → 回傳那些模板;否則 null */
+function missingNumberTemplates(text: string, idx: LocateIndex): string[] | null {
+  const m = nearestTemplates(text, idx);
+  return m && m.templates.every((t) => slotCount(t) > slotCount(m.skeleton)) ? m.templates : null;
+}
+
+/**
+ * OCR 漏讀數字的詞綴行(GitHub issue #121):放大後的「+34最大能量護盾」被讀成「+最大能量護盾」。
+ * 沒有數字就分不出階級,呼叫端應換倍率再讀一次(`mergeReread`)。
+ */
+export function linesMissingNumber(lines: OcrTextLine[], idx: LocateIndex): OcrTextLine[] {
+  return lines.filter((l) => missingNumberTemplates(l.text, idx));
+}
+
+/**
+ * 把同一區域換倍率重讀的結果 `alt` 併回 `lines`:只換漏數字那行的**文字**(位置照原本那次),
+ * 條件 = 同一處(中心落在原行框內)、同一條詞綴、數值齊全;找不到就保留原行。
+ */
+export function mergeReread(lines: OcrTextLine[], alt: OcrTextLine[], idx: LocateIndex): OcrTextLine[] {
+  return lines.map((l) => {
+    const templates = missingNumberTemplates(l.text, idx);
+    if (!templates) return l;
+    const fixed = alt.find((a) => {
+      if (Math.abs(cy(a) - cy(l)) > l.h / 2 || Math.abs(cx(a) - cx(l)) > l.w / 2) return false;
+      const near = nearestTemplates(a.text, idx);
+      const { skeleton } = ocrSkeleton(idx.lang === "en" ? normalizeOcrTextEn(a.text) : normalizeOcrText(a.text));
+      const got = near ? near.templates : [skeleton];
+      return got.some((t) => templates.includes(t) && slotCount(t) === slotCount(skeleton));
+    });
+    return fixed ? { ...l, text: fixed.text } : l;
+  });
+}
+
 const cy = (l: Rect) => l.y + l.h / 2;
 const cx = (l: Rect) => l.x + l.w / 2;
 

@@ -162,6 +162,8 @@ export interface BadgeFormat {
   tier: (c: Poe2RevealCandidate) => string
   pool: (c: Poe2RevealCandidate) => string
   range: (c: Poe2RevealCandidate) => string
+  /** 「數字沒讀到」 */
+  noNumber: () => string
 }
 
 type OkResult = Extract<Poe2RevealResult, { ok: true }>
@@ -211,7 +213,9 @@ export function stackBadges (views: BadgeView[], heights: number[], viewportH: n
 
 /**
  * 組 → 徽章。`showAll`(設定「顯示全部候選」,預設關):關 = 每組只列最可能的一個候選(第一個非模糊命中,沒有就第一個;
- * 候選順序同 `matchReveal`:Tier 下限 → 詞綴池)+ 「+N」;開 = 全列。左緣統一 = 所有組右緣的最大值 + 14,上下不重疊(`stackBadges`)。
+ * 候選順序同 `matchReveal`:Tier 下限 → 詞綴池)+ 「+N」;開 = 全列。
+ * 漏讀數字的組(`numberMissing`,GitHub issue #121)有多個候選時不挑第一個:只列階級範圍 + 「數字沒讀到」。
+ *左緣統一 = 所有組右緣的最大值 + 14,上下不重疊(`stackBadges`)。
  */
 export function layoutBadges (
   result: OkResult,
@@ -226,6 +230,7 @@ export function layoutBadges (
   const right = result.groups.length ? Math.max(...result.groups.map(g => g.rect.x + g.rect.w)) : 0
   const left = Math.round(right * sx + BADGE_GAP_PX)
   const views: BadgeView[] = result.groups.map((g, i) => {
+    const rangeOnly = !opts.showAll && g.numberMissing === true && g.candidates.length > 1
     const shown = opts.showAll || g.candidates.length <= 1
       ? g.candidates
       : [g.candidates.find(c => !c.fuzzy) ?? g.candidates[0]]
@@ -234,11 +239,13 @@ export function layoutBadges (
       left,
       top: 0,
       anchorY: (g.rect.y + g.rect.h / 2) * sy,
-      rows: shown.map(c => ({
-        text: `${c.fuzzy ? '≈ ' : ''}${fmt.tier(c)}${guess ? '?' : ''} · ${fmt.pool(c)} · ${fmt.range(c)}`,
-        fuzzy: c.fuzzy
-      })),
-      more: g.candidates.length - shown.length,
+      rows: rangeOnly
+        ? [{ text: `≈ ${tierText({ tierRange: tierSpan(g.candidates) })}${guess ? '?' : ''} · ${fmt.noNumber()}`, fuzzy: true }]
+        : shown.map(c => ({
+          text: `${c.fuzzy ? '≈ ' : ''}${fmt.tier(c)}${guess ? '?' : ''} · ${fmt.pool(c)} · ${fmt.range(c)}`,
+          fuzzy: c.fuzzy
+        })),
+      more: rangeOnly ? 0 : g.candidates.length - shown.length,
       unmatched: g.lines.filter(l => !l.match).map(l => displayOcrText(l.text)),
       empty: g.candidates.length === 0 && g.lines.some(l => l.match),
       guess
@@ -370,6 +377,9 @@ export function closeRegionPicker (reason: string, outcome: RegionPickerOutcome 
   regionPickerOpen.value = false
   console.log(`[ocr-region] 關閉框選層(${reason})`)
 }
+
+const tierSpan = (cs: Poe2RevealCandidate[]): [number, number] =>
+  [Math.min(...cs.map(c => c.tierRange[0])), Math.max(...cs.map(c => c.tierRange[1]))]
 
 /** `T4`;範圍 `T3–T5` */
 export function tierText (c: Pick<Poe2RevealCandidate, 'tier' | 'tierRange'>): string {

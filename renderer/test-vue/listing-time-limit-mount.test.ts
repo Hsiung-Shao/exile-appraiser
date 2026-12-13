@@ -36,6 +36,9 @@ const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200
 const account = (i: number) => ({ name: `seller${i}`, lastCharacterName: `Seller${i}`, online: i % 2 ? {} : null })
 /** 送出的搜尋裡的上架時間(undefined = 沒帶);有帶 → 回 0 筆,沒帶 → 1 筆 */
 const sent: Array<string | undefined> = []
+/** 送出的掛單範圍;在 `emptyStatus` 裡的 → 回 0 筆 */
+const sentStatus: string[] = []
+let emptyStatus: string[] = []
 
 let realFetch: typeof fetch
 beforeAll(async () => {
@@ -50,9 +53,11 @@ beforeAll(async () => {
   globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
     const url = String(input instanceof Request ? input.url : input)
     if (/\/api\/trade2?\/search\//.test(url)) {
-      const listed = JSON.parse(String(init?.body ?? '{}')).query.filters?.trade_filters?.filters?.indexed?.option as string | undefined
+      const query = JSON.parse(String(init?.body ?? '{}')).query
+      const listed = query.filters?.trade_filters?.filters?.indexed?.option as string | undefined
+      sentStatus.push(query.status.option)
       sent.push(listed)
-      return json(listed ? { id: 'EMPTY', result: [], total: 0 } : { id: 'ANY', result: ['r-0'], total: 1 })
+      return json(listed || emptyStatus.includes(query.status.option) ? { id: 'EMPTY', result: [], total: 0 } : { id: 'ANY', result: ['r-0'], total: 1 })
     }
     if (/\/api\/trade2?\/fetch\//.test(url)) {
       return json({ result: [{ id: 'r-0', item: { ilvl: 80 }, listing: { indexed: new Date().toISOString(), price: { amount: 1, currency: 'chaos', type: '~price' }, account: account(0) } }] })
@@ -75,6 +80,8 @@ beforeEach(() => {
   cfg().merchantOnly = true
   cfg().defaultCurrency = null
   sent.length = 0
+  sentStatus.length = 0
+  emptyStatus = []
 })
 afterEach(() => {
   poe1Reset()
@@ -160,6 +167,51 @@ describe.each(GAMES)('$game 上架時間限制看得見、0 筆時可以一鍵�
   })
 })
 
+describe.each(GAMES)('$game 只查可直接購買而查到 0 筆 → 可以改成也查線上賣家(GitHub issue #120)', ({ game, comp, item }) => {
+  it('0 筆有提示;按下後改查 available、不寫進設定', async () => {
+    emptyStatus = ['securable']
+    const r = render(game, comp, { item: item(), advancedCheck: false })
+    await settle(1200)
+    expect(r.errors).toEqual([])
+    expect(sentStatus).toEqual(['securable'])
+    expect(text(part(r.container, 'data-listing-instant-hint')[0])).toContain('目前只查可直接購買的物品')
+    poe1Reset()
+    poe2Reset()
+    click(findAll(r.container, byAttr('data-action', 'listing-include-online'))[0])
+    await settle(1200)
+    expect(r.errors).toEqual([])
+    expect(sentStatus).toEqual(['securable', 'available'])
+    expect(part(r.container, 'data-listing-instant-hint').length).toBe(0)
+    expect(cfg().merchantOnly, 'PoE1 設定不變').toBe(true)
+    expect(mem()!.poe2.tradeListing, 'PoE2 記憶不變').toBeUndefined()
+    r.app.unmount()
+  })
+  it('改查後仍 0 筆、或有查到 → 不提示', async () => {
+    const r = render(game, comp, { item: item(), advancedCheck: false })
+    await settle(1200)
+    expect(part(r.container, 'data-listing-instant-hint').length).toBe(0)
+    r.app.unmount()
+    poe1Reset()
+    poe2Reset()
+    cfg().merchantOnly = false
+    cfg().onlineFilterMemory!.poe2.tradeListing = 'available'
+    emptyStatus = ['securable', 'available']
+    const r2 = render(game, comp, { item: item(), advancedCheck: false })
+    await settle(1200)
+    expect(sentStatus.at(-1)).toBe('available')
+    expect(part(r2.container, 'data-listing-instant-hint').length).toBe(0)
+    r2.app.unmount()
+  })
+  it('同時有上架時間限制 → 只提示時間', async () => {
+    cfg().onlineFilterMemory![game].listed = '1day'
+    const r = render(game, comp, { item: item(), advancedCheck: false })
+    await settle(1200)
+    expect(part(r.container, 'data-listing-time-hint').length).toBe(1)
+    expect(part(r.container, 'data-listing-instant-hint').length).toBe(0)
+    r.app.unmount()
+  })
+})
+
 describe('listedLimit', () => {
   it('PoE1 離線自動帶的 2 個月不算使用者選的限制,其他照列', () => {
     expect(listedLimit({ listed: null }, 'poe1')).toBeNull()
@@ -175,6 +227,8 @@ describe('listedLimit', () => {
       for (const k of ['1day', '3days', '1week', '2weeks', '1month', '2months']) expect(l.within[k], `${lang} ${k}`).toBeTruthy()
       expect(l.time_hint).toContain('{time}')
       expect(l.time_hint_clear).toBeTruthy()
+      expect(l.instant_hint).toBeTruthy()
+      expect(l.instant_hint_clear).toBeTruthy()
     }
   })
 })

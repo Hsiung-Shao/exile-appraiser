@@ -31,6 +31,8 @@ const FULL02 = snapshot('well-of-souls-fullscreen-02')
 const TOOLTIP = snapshot('tooltip-gloves-advanced-01')
 const FULL03 = snapshot('well-of-souls-fullscreen-03')
 const CROP01 = snapshot('well-of-souls-body-armour-01')
+/** GitHub issue #121:×3 把「+34最大能量護盾」讀成「+最大能量護盾」(漏數字),×1 讀得到 */
+const HELMET05 = snapshot('well-of-souls-helmet-05')
 const MODS02 = ['增加71%護甲值和閃避', '+60護甲值', '+59閃避值', '+16最大生命']
 const norm = (s: string) => s.replace(/\s+/g, '')
 const inside = (l: Line, r: { x: number, y: number, width: number, height: number }) =>
@@ -145,6 +147,38 @@ describe('褻瀆偵測器(真實截圖快照)', () => {
     expect(scanBlock(cfg, env, { ...ui, picker: true }, false, false)).toBe('ui-open')
     // 符文塑形(預設參數)查價面板開著照舊暫停
     expect(scanBlock(cfg, env, { ...ui, panel: true }, false)).toBe('ui-open')
+  })
+})
+
+describe('漏讀數字的行以原尺寸補讀(GitHub issue #121)', () => {
+  it('×3 漏掉 34 → 同一區域 ×1 再讀一次,只換那一行的文字', async () => {
+    const h = harness(HELMET05)
+    h.scan.start()
+    await h.clk.advance(0)
+    expect(h.state.ocrs.map(o => o.scale)).toEqual([1, 3, 1])
+    expect(h.state.ocrs[2].rect).toEqual(h.state.ocrs[1].rect)
+    const rows = h.events[0].rows.map(r => norm(r.text))
+    expect(rows).toContain('+34最大能量護盾')
+    expect(rows).not.toContain('+最大能量頀盾')
+    // 其他行照 ×3 的結果
+    expect(rows).toContain('增加15%能量頀盾')
+    expect(rows.filter(r => r.includes('能量'))).toHaveLength(3)
+    expect(h.logs.some(l => l.includes('補讀'))).toBe(true)
+  })
+  it('×1 也讀不到 → 照原樣送出(renderer 標「數字沒讀到」),不會一直重試', async () => {
+    const h = harness({ ...HELMET05, lines1: HELMET05.lines1!.map(l => ({ ...l, text: l.text.replace('34', '') })) })
+    h.scan.start()
+    await h.clk.advance(0)
+    expect(h.state.ocrs.map(o => o.scale)).toEqual([1, 3, 1])
+    expect(h.events[0].rows.map(r => norm(r.text))).toContain('+最大能量頀盾')
+  })
+  it('數字都讀到的面板不多做一次 OCR', async () => {
+    for (const s of [FULL02, FULL03, CROP01]) {
+      const h = harness(s)
+      h.scan.start()
+      await h.clk.advance(0)
+      expect(h.state.ocrs.filter(o => o.scale === 1)).toHaveLength(1)
+    }
   })
 })
 

@@ -402,6 +402,11 @@ export interface PanelDetector {
   classify: (lines: OcrTextLine[]) => { found: boolean, hits: number, rows: OcrTextLine[], veto?: string }
   /** WinRT 直書重試(符文塑形面板實測會被當成直書) */
   verticalRetry?: (lines: OcrTextLine[]) => boolean
+  /**
+   * 放大後有沒有漏讀(褻瀆:詞綴行少了數字,GitHub issue #121)。有 → 回傳要補讀的行數與合併函式,
+   * 同一區域以 ×1 再讀一次併回;沒有 → null(不多做 OCR)。只在沒有 `verticalRetry` 的偵測器使用
+   */
+  reread?: (lines: OcrTextLine[]) => { count: number, merge: (alt: OcrTextLine[]) => OcrTextLine[] } | null
   /** 查價面板開著要不要暫停 */
   pauseOnPricePanel: boolean
 }
@@ -840,8 +845,13 @@ export class PanelScan {
   private async recognizeRows (cap: ScanCapture, rect: PhysRect, key: string, timings: RuneshapeTimings): Promise<{ lines: OcrTextLine[], ms: number }> {
     const vertical = this.detector.verticalRetry
     if (!vertical) {
-      const r = await cap.recognize(rect, ocrScale(rect.width, rect.height))
-      return { lines: r.lines, ms: r.ms }
+      const scale = ocrScale(rect.width, rect.height)
+      const r = await cap.recognize(rect, scale)
+      const again = scale > 1 ? this.detector.reread?.(r.lines) : null
+      if (!again) return { lines: r.lines, ms: r.ms }
+      timings.reread = again.count
+      const one = await cap.recognize(rect, 1)
+      return { lines: again.merge(one.lines), ms: r.ms + one.ms }
     }
     let ms = 0
     /** 由 `first` 往下試 `VERTICAL_FALLBACK_SCALES`,回傳第一個不是直書的結果(全都是直書 → 最後一次,`upright: false`) */
@@ -1083,7 +1093,7 @@ export class PanelScan {
       if (logKey !== this.lastLogKey) {
         const d = timings.diff ? `差分 ${timings.diff.mean}/${(timings.diff.changedRatio * 100).toFixed(2)}%` : '無基準'
         this.log(`${this.tag} #${this.seq + 1} ${eff} 區域 ${rect.width}x${rect.height} ×${ocrScale(rect.width, rect.height)}:擷取 ${captureMs} ms、` +
-          `${timings.locateMs != null ? `定位 ${timings.locateMs} ms、` : ''}${d}(${timings.diffMs} ms)、OCR ${timings.ocrWallMs} ms(行程內 ${res.ms}${timings.retry ? ',直書重試' : ''})、` +
+          `${timings.locateMs != null ? `定位 ${timings.locateMs} ms、` : ''}${d}(${timings.diffMs} ms)、OCR ${timings.ocrWallMs} ms(行程內 ${res.ms}${timings.retry ? ',直書重試' : ''}${timings.reread ? `,漏數字 ${timings.reread} 行 ×1 補讀` : ''})、` +
           `總計 ${timings.totalMs} ms${cap.masked ? `、遮掉自己的徽章 ${cap.masked} 塊` : ''};${res.lines.length} 行 → ${rows.length} 列(面板命中 ${panelRows}${cls.veto ? `;不是面板:${cls.veto}` : ''})` +
           `${this.logRepeats ? `;其間 ${this.logRepeats} 次結果與前一行相同未記` : ''}`)
         this.lastLogKey = logKey

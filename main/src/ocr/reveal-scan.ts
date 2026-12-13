@@ -15,7 +15,7 @@
  * 兩種語言的索引各讀一次、各自快取;省略 = 繁中(改版前的行為)。
  */
 import type { RevealScanEvent } from '@ipc/types'
-import { findPanelHits, locatePanel, type LocateIndex, type PanelHitsDiag } from '../../../poe2/src/desecration/ocr-locate'
+import { findPanelHits, linesMissingNumber, locatePanel, mergeReread, type LocateIndex, type PanelHitsDiag } from '../../../poe2/src/desecration/ocr-locate'
 import { GROUP_GAP_RATIO, type OcrTextLang, type OcrTextLine } from '../../../poe2/src/desecration/ocr-text'
 import { PanelScan, type PanelDetector, type PanelScanDeps } from './panel-scan'
 
@@ -49,7 +49,7 @@ export function createRevealDetector (
 ): PanelDetector {
   const indexes = new Map<OcrTextLang, LocateIndex>()
   const current = (): LocateIndex | null => indexes.get(textLang()) ?? null
-  return {
+  const detector: PanelDetector = {
     tag: '[reveal-scan]',
     ready: async () => {
       const lang = textLang()
@@ -76,9 +76,16 @@ export function createRevealDetector (
       if (!found && v) out.veto = `${v.kind}(${v.detail.replace(/\s+/g, '')})`
       return out
     },
+    // GitHub issue #121:×3 偶爾漏掉數字(「+34最大能量護盾」→「+最大能量護盾」),×1 讀得到
+    reread: (lines) => {
+      const index = current()
+      const count = index && detector.classify(lines).found ? linesMissingNumber(lines, index).length : 0
+      return count ? { count, merge: alt => mergeReread(lines, alt, index!) } : null
+    },
     activity: '辨識',
     pauseOnPricePanel: false
   }
+  return detector
 }
 
 export interface RevealScanDeps extends Omit<PanelScanDeps, 'send'> {

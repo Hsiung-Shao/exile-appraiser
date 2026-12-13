@@ -1,12 +1,17 @@
 <!--
-  查到 0 筆而且有上架時間限制時的提示(2026-12-13,GitHub issue #111):上架時間選過就會自動記住、之後每件物品都套用,
-  使用者忘了自己選過就會以為沒人賣。只負責呈現;「改查任何時間」由兩代 TradeListing 改 `filters.trade.listed` 並寫進記憶,
+  查到 0 筆而且搜尋範圍被縮小時的提示,只負責呈現;放寬由兩代 TradeListing 改 `filters.trade`,
   交易條件改變後 CheckedItem 原本的 watch 會重新查詢。
+  - `limit`(2026-12-13,GitHub issue #111):上架時間選過就會自動記住、之後每件物品都套用,
+    使用者忘了自己選過就會以為沒人賣 →「改查任何時間」(寫進記憶)。
+  - 沒有 `limit`(GitHub issue #120):預設只查可直接購買的掛單,少見物品常常只有要私訊的賣家 →
+    「也查線上賣家」(只影響這一件,不寫進記憶:常態開著會混進不回訊息的掛單)。
 -->
 <template>
-  <div class="listing-time-hint" data-listing-time-hint>
-    <span>{{ t('ppz.listing.time_hint', { time: t(`ppz.listing.within.${limit}`) }) }}</span>
-    <button type="button" class="btn" data-action="listing-any-time" @click="$emit('clear')">{{ t('ppz.listing.time_hint_clear') }}</button>
+  <div class="listing-time-hint" :data-listing-time-hint="limit ? '' : undefined" :data-listing-instant-hint="limit ? undefined : ''">
+    <span>{{ limit ? t('ppz.listing.time_hint', { time: t(`ppz.listing.within.${limit}`) }) : t('ppz.listing.instant_hint') }}</span>
+    <button type="button" class="btn" :data-action="limit ? 'listing-any-time' : 'listing-include-online'" @click="$emit('clear')">{{
+      t(limit ? 'ppz.listing.time_hint_clear' : 'ppz.listing.instant_hint_clear')
+    }}</button>
   </div>
 </template>
 
@@ -14,7 +19,7 @@
 import { useI18n } from 'vue-i18n'
 import type { Listed } from './online-filter-memory'
 
-defineProps<{ limit: Listed }>()
+defineProps<{ limit?: Listed }>()
 defineEmits<{ (e: 'clear'): void }>()
 const { t } = useI18n()
 </script>

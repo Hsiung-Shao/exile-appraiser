@@ -126,6 +126,8 @@ export interface RevealGroup {
   candidates: RevealCandidate[];
   /** 組內有對不上的行(候選只根據命中的行) */
   partial: boolean;
+  /** 組內有行漏讀數字(GitHub issue #121):階級沒辦法用數值判定,候選只根據文字 */
+  numberMissing?: true;
 }
 
 /**
@@ -324,6 +326,11 @@ function fuzzyMatch(idx: OcrIndex, skeleton: string): TemplateHit[] | null {
     hits.push({ info, score: sim, fuzzy: true });
   }
   return hits.length ? hits : null;
+}
+
+/** 模糊命中、數值個數比每個命中的模板都少 = OCR 漏讀數字 */
+function missesNumber(match: LineMatch | null): boolean {
+  return match != null && match.hits.every((h) => h.info.refs.every((r) => r.slots.length > match.values.length));
 }
 
 /** 動態槽的數值(OCR 數值個數與模板槽數不同 → null = 只靠文字) */
@@ -790,6 +797,7 @@ export function matchReveal(
       rect: union(sorted),
       candidates: toCandidates(s.covers, profiles!),
       partial: s.partial,
+      ...(sorted.some((l) => missesNumber(l.match)) ? { numberMissing: true as const } : {}),
     };
   });
   return rejectedHint

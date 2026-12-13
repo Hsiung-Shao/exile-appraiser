@@ -282,6 +282,8 @@ export interface RuneshapeTimings {
   locateMs?: number
   /** WinRT 把區域當成直書 → 改走 ×1 定位 + 裁切重辨識 */
   retry?: 'vertical'
+  /** 有詞綴行漏讀數字 → 同一區域 ×1 補讀了幾行(GitHub issue #121) */
+  reread?: number
 }
 
 /**

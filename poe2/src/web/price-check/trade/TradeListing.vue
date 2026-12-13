@@ -36,6 +36,7 @@
         :limit="emptyTimeLimit"
         @clear="clearTimeLimit"
       />
+      <listing-time-hint v-else-if="emptyInstantOnly" @clear="includeOnline" />
       <div
         v-if="layout === 'grid'"
         class="listing-grid"
@@ -310,6 +311,15 @@ export default defineComponent({
           ? listedLimit(props.filters.trade, "poe2")
           : null,
       ),
+      // exile-appraiser: GitHub issue #120 — 0 筆而且只查可直接購買(有時間限制時先提示時間)
+      emptyInstantOnly: computed(
+        () =>
+          searchResult.value?.total === 0 &&
+          props.filters.trade.listingType === "securable",
+      ),
+      includeOnline() {
+        props.filters.trade.listingType = "available";
+      },
       clearTimeLimit() {
         props.filters.trade.listed = undefined;
         rememberPoe2(widget.value, "trade", { listed: undefined });
