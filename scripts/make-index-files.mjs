@@ -14,6 +14,9 @@ const LANGUAGES = ['en', 'cmn-Hant']
 /** 去掉名稱標記(括號內沒有 #)與它前面的一個空白;與 poe1/src/assets/data/index.ts 的同名函式逐字相同。 @param {string} s */
 const stripNameMarkers = (s) => s.replace(/ ?\([^)#]*\)/g, '')
 
+/** PoE2 版:括號也可能是全形;與 poe2/src/assets/data/index.ts 的同名函式逐字相同。 @param {string} s */
+const stripNameMarkersPoe2 = (s) => s.replace(/ ?[(（][^)）#]*[)）]/g, '')
+
 /** @param {'poe1' | 'poe2'} game */
 export function makeIndexFiles (game = 'poe1') {
   if (game === 'poe2') return makePoe2IndexFiles(path.resolve(__dirname, '../data/poe2'))
@@ -200,6 +203,9 @@ function makePoe2IndexFiles (DATA_DIR) {
         ;(matcher.advanced ? plain : matchers).push({ start, hash: Number(fnv1a(matcher.string, { size: 32 })) })
         if (matcher.advanced) {
           matchers.push({ start, hash: Number(fnv1a(matcher.advanced, { size: 32 })) })
+          // 1.0 進階複製把名稱範圍印成「(...)」(GitHub issue #124)→ 另以「\0 + 去掉標記的句子」進索引,同 PoE1
+          const bare = stripNameMarkersPoe2(matcher.advanced)
+          if (bare !== matcher.advanced) matchers.push({ start, hash: Number(fnv1a('\0' + bare, { size: 32 })) })
         }
       }
       start = end + 1

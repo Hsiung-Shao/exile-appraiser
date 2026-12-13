@@ -55,4 +55,31 @@ describe("全量逐條往返(PoE2):每條詞綴的每個寫法都解析回自己
     }
     expect(found).toEqual({});
   }, 120000);
+
+  it("1.0 進階複製在名稱後加「(...)」(GitHub issue #124):選項型與帶名稱範圍的寫法都仍解析回自己", async () => {
+    const bad: string[] = [];
+    let checked = 0;
+    for (const lang of ["en", "cmn-Hant"] as const) {
+      setupTests({ language: lang } as never);
+      await init(lang);
+      for (const l of fs.readFileSync(path.join(DATA, lang, "stats.ndjson"), "utf8").split(/\r?\n/).filter((x) => x.trim())) {
+        const r = JSON.parse(l);
+        for (const s of r.stats ?? [r]) {
+          const type = Object.keys(s.trade?.ids ?? {}).find((t) => t !== "pseudo" && TYPES.has(t));
+          if (!type) continue;
+          for (const m of s.matchers) {
+            const named = m.advanced?.replace(/[(（][^()（）#]+[-~][^()（）#]+[)）]/g, "(...)");
+            const text = named && named !== m.advanced ? named : s.trade.option && !m.string.includes("#") ? `${m.string}(...)` : undefined;
+            if (!text) continue;
+            checked++;
+            const got = tryParseTranslation({ string: text.replace(/#/g, "13"), unscalable: false } as never, type as ModifierType, undefined);
+            // 選項型只比句子:遊戲本身同字的天賦(復仇 ×3…)分不出值,是已知限制
+            if (got?.stat.ref !== s.ref || (got?.translation.value !== m.value && got?.translation.string !== m.string)) bad.push(`${lang}|${s.ref}|${text} → ${got?.stat.ref}=${got?.translation.value}`);
+          }
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(1500);
+    expect(bad).toEqual([]);
+  }, 120000);
 });

@@ -63,8 +63,8 @@
     "data/poe2": {
       "repo": "ExileAppraiser 自己維護(底 = ee2-patched fc7de73;scripts/poe2-season/update.mjs 依實機樣本更新)",
       "path": "data/poe2",
-      "generatedAt": "2026-12-13T22:48:19.014Z",
-      "fetchedAt": "2026-12-13T22:48:18.961Z"
+      "generatedAt": "2026-12-13T22:53:43.225Z",
+      "fetchedAt": "2026-12-13T22:53:43.173Z"
     },
     "data/poe2/campaign": {
       "repo": "scripts/poe2-campaign/route.txt(第 1–4 章使用者提供的繁中攻略、第 5–6 章只列區域,sha256 a8d6e3fac9d5e5ed6893fe2d703a0e17a9b40a8bc57d2da974e8e96e762ee64f)+ area-levels.tsv(使用者提供的建議等級,sha256 9f343bacd3a75f8d0bd45a4b33ae5989b0b0121eca3a8b950fc2688400d950ad)+ PoE2 GGPK worldareas / baseitemtypes / characters 1.0.0.1(worldareas sha256 44456844980b463478c9a30f877aa0d90cde283c861c8443dbb293420336bb6a)+ GGPK mappins / worldareas(cache datc64,mappins 英 / 繁 + worldareas sha256 806cb5304dfb6934b3940e13451bcee281fe5daf383da42c8e83bfc30ea00d13)+ PoB2 Data/Gems.lua(sha256 9c748de5622b2e52d90f15b13277d7d5440a69b673dd57042ead49c23072765a);scripts/sync-campaign-guide-poe2.mjs 產生",
@@ -361,8 +361,8 @@
       "bytes": 1760905
     },
     "data/poe2/cmn-Hant/stats-matcher.index.bin": {
-      "sha256": "e902f44306fdc0fc6ff3d9e9ea9017653bcff39c6f0d59a83f99b7545f5a054f",
-      "bytes": 48592
+      "sha256": "70b52a8e88b0718e4765147063ee0b21386e84f96f5498cdbf34487ca5092f78",
+      "bytes": 49096
     },
     "data/poe2/cmn-Hant/stats-ref.index.bin": {
       "sha256": "3fd9489392f4ad10829e0b4ff318fa75f666a808bf05569032aaa7fe73c0032b",
@@ -401,8 +401,8 @@
       "bytes": 1781040
     },
     "data/poe2/en/stats-matcher.index.bin": {
-      "sha256": "a0253bb7387ba3308734c5f5a65fcc9256042f983b77b011fa9a5fcb9b8d06c2",
-      "bytes": 47824
+      "sha256": "aad08c6de7a44601fe3cfa88ca5e6d056f83b8c2aaf2f0026fa0768c6ef5844f",
+      "bytes": 48248
     },
     "data/poe2/en/stats-ref.index.bin": {
       "sha256": "87ff45c1e414b5521941bee7aefd778321fd91b9760d3b67f8d955cfc6b6e7e5",

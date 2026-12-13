@@ -287,6 +287,19 @@ export function tryParseTranslation(
       roll,
     };
   }
+  // exile-appraiser: 1.0 進階複製在帶入的名稱後加不帶資訊的「(...)」(GitHub issue #124,同 PoE1 3.30)→ 逐字比不到時去掉再比一次
+  if (stat.string.includes("(...)")) {
+    const plain = stat.string.replace(/ ?\(\.\.\.\)/g, "");
+    // 先查帶標記的進階寫法(索引的 \0 鍵;隨機基石「Vaal Pact(...)」不會落到獨立基石),再當成一般句
+    for (const string of [`\0${plain}`, plain]) {
+      const found = tryParseTranslation(
+        { ...stat, string },
+        modType,
+        itemCategory,
+      );
+      if (found) return found;
+    }
+  }
   if (backupParsedStat) {
     backupParsedStat.roll = parseRoll(
       { stat: backupParsedStat.stat, matcher: backupParsedStat.translation },

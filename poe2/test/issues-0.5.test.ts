@@ -139,6 +139,12 @@ describe('PoE2 GitHub issue 的實機文字', () => {
     expect(unknownOf(parseClipboard(text)._unsafeUnwrap())).toEqual([])
   })
 
+  it('#124 蒼白君主的號令:親和名稱後面的「(...)」不影響解析,兩條送對應選項(親和詞綴的第一份實機樣本)', () => {
+    const item = read('issue-124.cmn-Hant.txt')
+    expect(unknownOf(item)).toEqual([])
+    expect(item.statsByType.map(s => [s.stat.ref, s.sources[0].contributes?.value])).toEqual([['Grants Lesser # Affinity', 19], ['Grants Moderate # Affinity', 12]])
+  })
+
   it('1.0「賦予 X 親和」:名稱還沒翻譯也認得,查詢送對應的選項 id(文字依台服交易站,沒有實機樣本)', () => {
     const item = parseClipboard(['物品種類: 珠寶', '稀有度: 傳奇', '巨光譜', '綠寶石', '--------', '物品等級: 80', '--------',
       '{ 傳奇詞綴 }', '賦予Moderate Flow Affinity', '{ 傳奇詞綴 }', '賦予Greater Impact Affinity', ''].join('\r\n'))._unsafeUnwrap()
