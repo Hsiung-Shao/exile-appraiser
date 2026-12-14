@@ -194,4 +194,18 @@ describe('PoE2 GitHub issue 的實機文字', () => {
     const unknown = unknownOf(r._unsafeUnwrap())
     expect(unknown).not.toContain('升級熔爐標記')
   })
+
+  it('回報「技能石搜不到」毒蛇噬咬(v0.6.5 起認得):兩區各送自己的名稱,等級 / 品質 / 插槽照物品', () => {
+    const item = read('report-viper-bite.cmn-Hant.txt')
+    expect(item.info).toMatchObject({ namespace: 'GEM', refName: "Viper's Bite", name: '毒蛇噬咬' })
+    expect(unknownOf(item)).toEqual([])
+    expect(item).toMatchObject({ gemLevel: 19, quality: 20, gemSockets: { number: 5 } })
+  })
+
+  it('國際服交易站清單的每一顆技能石都認得(2026-12-14 補:巨狼之災、維里迪的指引、瑟薇拉的怨恨、賽拉斯的饑渴、梅吉諾德的驕傲)', () => {
+    const groups = JSON.parse(fs.readFileSync(path.join(HERE, '../../data/poe2/trade/intl/items.json'), 'utf8')).result
+    const gems = groups.find((g: any) => g.id === 'gem').entries.map((e: any) => e.type)
+    expect(gems.length).toBeGreaterThan(1000)
+    expect(gems.filter((t: string) => !ITEM_BY_REF('GEM', t) && !ITEM_BY_REF('ITEM', t))).toEqual([])
+  })
 })

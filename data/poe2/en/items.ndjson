@@ -4557,3 +4557,10 @@
 {"name": "Belmund's Bane", "refName": "Belmund's Bane", "namespace": "UNIQUE", "unique": {"base": "Winged Dagger"}, "icon": "%NOT_FOUND%", "tags": [], "w": 1, "h": 3}
 {"name": "Penance", "refName": "Penance", "namespace": "UNIQUE", "unique": {"base": "Conscripted Instrument"}, "icon": "%NOT_FOUND%", "tags": ["maraketh_basetype"], "w": 2, "h": 4}
 {"name": "Sable Edge", "refName": "Sable Edge", "namespace": "UNIQUE", "unique": {"base": "Covetous Blade"}, "icon": "%NOT_FOUND%", "tags": [], "w": 2, "h": 4}
+{"name": "Legacy of Bluetongue", "refName": "Legacy of Bluetongue", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["rune", "aldurs_legacy_int"], "craftable": {"category": "SoulCore"}, "w": 1, "h": 1}
+{"name": "Legacy of Seske's Spoon", "refName": "Legacy of Seske's Spoon", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["rune", "aldurs_legacy_dex"], "craftable": {"category": "SoulCore"}, "w": 1, "h": 1}
+{"name": "Greatwolf's Bane", "refName": "Greatwolf's Bane", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "Viridi's Lead", "refName": "Viridi's Lead", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "Sevira's Malice", "refName": "Sevira's Malice", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "Silas' Hunger", "refName": "Silas' Hunger", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "Meginord's Pride", "refName": "Meginord's Pride", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}

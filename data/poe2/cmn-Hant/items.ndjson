@@ -4557,3 +4557,10 @@
 {"name": "貝爾蒙德之災", "refName": "Belmund's Bane", "namespace": "UNIQUE", "unique": {"base": "Winged Dagger"}, "icon": "%NOT_FOUND%", "tags": [], "w": 1, "h": 3}
 {"name": "贖罪", "refName": "Penance", "namespace": "UNIQUE", "unique": {"base": "Conscripted Instrument"}, "icon": "%NOT_FOUND%", "tags": ["maraketh_basetype"], "w": 2, "h": 4}
 {"name": "漆黑之刃", "refName": "Sable Edge", "namespace": "UNIQUE", "unique": {"base": "Covetous Blade"}, "icon": "%NOT_FOUND%", "tags": [], "w": 2, "h": 4}
+{"name": "傳承．藍舌", "refName": "Legacy of Bluetongue", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["rune", "aldurs_legacy_int"], "craftable": {"category": "SoulCore"}, "w": 1, "h": 1}
+{"name": "傳承．瑟絲可的湯匙", "refName": "Legacy of Seske's Spoon", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["rune", "aldurs_legacy_dex"], "craftable": {"category": "SoulCore"}, "w": 1, "h": 1}
+{"name": "巨狼之災", "refName": "Greatwolf's Bane", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "維里迪的指引", "refName": "Viridi's Lead", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "瑟薇拉的怨恨", "refName": "Sevira's Malice", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "賽拉斯的饑渴", "refName": "Silas' Hunger", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "梅吉諾德的驕傲", "refName": "Meginord's Pride", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}

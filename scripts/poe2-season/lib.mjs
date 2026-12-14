@@ -329,7 +329,8 @@ export function planTradeIds ({ enStats, tradeStats }) {
 /**
  * 補 id(同雜湊另一種類型):詞綴已有 `<類型>.stat_H`,交易站另有同一個 stat_H 的別種類型
  * (1.0.0.1:`fractured.stat_731781020` 藥劑每秒充能、`rune.stat_1992191903` 標記技能等級),文字與詞綴相同、
- * 沒被任何詞綴用掉,且這個雜湊只屬於這一條詞綴 → 掛上。選項型 id(`|N`)不收。
+ * 沒被任何詞綴用掉,且這個雜湊只屬於這一條詞綴 → 掛上。選項型 id(`|N`)只收選項型詞綴(`trade.option`)的:
+ * 選項 N 的文字要等於 value N 的寫法,掛上的是不帶 `|N` 的 id(2026-12-14:`fractured.stat_264262054|4` Legacy of Diamond)。
  * @param {{ enStats: any[], tradeStats: Array<{ id: string, text: string }> }} input
  * @returns {Record<string, Record<string, string[]>>} ref → 類型 → 要加的 id
  */
@@ -347,10 +348,17 @@ export function planSameHashIds ({ enStats, tradeStats }) {
   /** @type {Record<string, Record<string, string[]>>} */
   const out = {}
   for (const e of tradeStats) {
-    if (e.id.includes('|') || e.id.startsWith('pseudo.') || used.has(e.id)) continue
-    const own = owners.get(hashOf(e.id))
+    const [id, option] = e.id.split('|')
+    if (id.startsWith('pseudo.') || used.has(id)) continue
+    const own = owners.get(hashOf(id))
     if (own?.length !== 1) continue
     const stat = own[0]
+    if (option !== undefined) {
+      const match = stat.trade.option && (stat.matchers ?? []).some((/** @type {any} */ m) => m.value === Number(option) && cmpKey(m.string) === cmpKey(e.text))
+      const list = match ? ((out[stat.ref] ??= {})[typeOf(id)] ??= []) : undefined
+      if (list && !list.includes(id)) list.push(id)
+      continue
+    }
     const texts = new Set([cmpKey(stat.ref), ...(stat.matchers ?? []).map((/** @type {any} */ m) => cmpKey(m.string))])
     if (!texts.has(cmpKey(e.text.replace(/ \((?:Local|Global)\)$/, '')))) continue
     ;((out[stat.ref] ??= {})[typeOf(e.id)] ??= []).push(e.id)

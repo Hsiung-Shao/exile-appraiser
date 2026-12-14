@@ -117,6 +117,15 @@ describe('planSameHashIds(同雜湊的另一種類型 id)', () => {
       { id: 'explicit.stat_7', text: 'Flasks gain # charges per Second' },
     ] })).toEqual({ 'Flasks gain # charges per Second': { fractured: ['fractured.stat_7'] } })
   })
+
+  it('選項型詞綴:選項編號與文字都對得上 → 掛不帶 |N 的 id 一次;編號對不上、不是選項型的不收', () => {
+    const matchers = [{ string: 'Legacy of Diamond', value: 4 }, { string: 'Legacy of Granite', value: 6 }]
+    const row = (option?: true) => [{ ref: 'Legacy of #', matchers, trade: { ids: { explicit: ['explicit.stat_9'] }, ...(option && { option }) } }]
+    const both = [{ id: 'fractured.stat_9|4', text: 'Legacy of Diamond' }, { id: 'fractured.stat_9|6', text: 'Legacy of Granite' }]
+    expect(planSameHashIds({ enStats: row(true), tradeStats: both })).toEqual({ 'Legacy of #': { fractured: ['fractured.stat_9'] } })
+    expect(planSameHashIds({ enStats: row(true), tradeStats: [{ id: 'fractured.stat_9|4', text: 'Legacy of Granite' }] })).toEqual({})
+    expect(planSameHashIds({ enStats: row(), tradeStats: both })).toEqual({})
+  })
 })
 
 describe('GGPK 文字標記(1.0.0.1 起句子帶 [關鍵字])', () => {

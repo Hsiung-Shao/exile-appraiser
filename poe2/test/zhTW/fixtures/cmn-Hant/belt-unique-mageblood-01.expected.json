@@ -98,6 +98,9 @@
           "tradeIds": {
             "explicit": [
               "explicit.stat_264262054"
+            ],
+            "fractured": [
+              "fractured.stat_264262054"
             ]
           },
           "translation": "水銀之遺"
@@ -123,6 +126,9 @@
           "tradeIds": {
             "explicit": [
               "explicit.stat_264262054"
+            ],
+            "fractured": [
+              "fractured.stat_264262054"
             ]
           },
           "translation": "黃金之遺"
@@ -148,6 +154,9 @@
           "tradeIds": {
             "explicit": [
               "explicit.stat_264262054"
+            ],
+            "fractured": [
+              "fractured.stat_264262054"
             ]
           },
           "translation": "堅岩之遺"
@@ -173,6 +182,9 @@
           "tradeIds": {
             "explicit": [
               "explicit.stat_264262054"
+            ],
+            "fractured": [
+              "fractured.stat_264262054"
             ]
           },
           "translation": "黃金之遺"
