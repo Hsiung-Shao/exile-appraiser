@@ -7,6 +7,7 @@ import { StashScroll } from './stash-scroll'
 import { CtrlWatcher } from './ctrl-watch'
 import { HotkeyPriority } from './hotkey-priority'
 import { OVERLAY_WINDOW_OPTS } from 'electron-overlay-window'
+import { overlayBorderOpts } from './windowing/overlay-bounds'
 import fs from 'node:fs/promises'
 import fsSync from 'node:fs'
 import path from 'node:path'
@@ -351,6 +352,7 @@ function createWindow (mode: WindowMode): BrowserWindow {
     ? new BrowserWindow({
       icon: iconPath(),
       ...OVERLAY_WINDOW_OPTS,
+      ...overlayBorderOpts(process.platform),
       width: 800,
       height: 600,
       title: 'ExileAppraiser',
