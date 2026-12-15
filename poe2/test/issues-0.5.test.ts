@@ -155,8 +155,8 @@ describe('PoE2 GitHub issue 的實機文字', () => {
     expect(presets[0].filters.mapTier).toEqual({ value: 15, disabled: false })
   })
 
-  it('#131 #133 #141 箭袋後綴「有+#%滿溢機率穿透一個目標」(1.0 新寫法)', () => {
-    for (const [n, v] of [[131, 21], [133, 12], [141, 18]] as const) {
+  it('#131 #133 #141 #146 箭袋後綴「有+#%滿溢機率穿透一個目標」(1.0 新寫法)', () => {
+    for (const [n, v] of [[131, 21], [133, 12], [141, 18], [146, 100]] as const) {
       const item = read(`issue-${n}.cmn-Hant.txt`)
       expect(unknownOf(item)).toEqual([])
       expect(rollsOf(item, '#% chance to Pierce an Enemy')).toEqual([v])
@@ -182,14 +182,20 @@ describe('PoE2 GitHub issue 的實機文字', () => {
     expect(unknownOf(item)).toEqual([])
   })
 
+  it('#148 阿茲里的蔑視「10%的承受傷害會穿透能量護盾」', () => {
+    const item = read('issue-148.cmn-Hant.txt')
+    expect(unknownOf(item)).toEqual([])
+    expect(rollsOf(item, '#% of Damage taken bypasses Energy Shield')).toEqual([10])
+  })
+
   it('#138 戰士之血「效果期間內#%的承受傷害會補償為生命」', () => {
     const item = read('issue-138.cmn-Hant.txt')
     expect(unknownOf(item)).toEqual([])
     expect(rollsOf(item, '#% of Damage taken during effect Recouped as Life')).toEqual([29])
   })
 
-  it('#139 #140 #143 #144 囚籠猛獸(遊戲新譯名,GGPK 還沒有)認得', () => {
-    for (const n of [139, 140, 143, 144]) {
+  it('#139 #140 #143–#145 #147 囚籠猛獸(遊戲新譯名,GGPK 還沒有)認得', () => {
+    for (const n of [139, 140, 143, 144, 145, 147]) {
       const item = read(`issue-${n}.cmn-Hant.txt`)
       expect(item.info.refName).toBe('Caged Mammoth')
       expect(unknownOf(item)).toEqual([])
