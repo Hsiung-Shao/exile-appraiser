@@ -939,6 +939,33 @@ export function planTrapGrants ({ skills, have }) {
  * @param {{ intl: Array<{id:string,text:string}>, passives?: Record<string, string | null> }} o
  * @returns {{ text: string, added: number }}
  */
+/**
+ * 規則 P22(2026-12-16,GitHub issue #135):「全部 X 技能等級」(`# to Level of all # Skills`,選項型 `explicit.stat_448592698|N`)
+ * 的選項取 GGPK `skillgemsforuniquestat`(dump_items.py `uniqueStatSkills`;1.0.0.3.3 的 244 筆 = 交易站 1–244 逐一相同)。
+ * 交易站還沒列出的新選項(1.0.0.4.2 增為 301 筆,潛影撤離 = 278)兩語補帶 `value` 的 matcher:
+ * 英文「# to Level of all X Skills」、繁中「全部X技能#等級」(同資料既有寫法)。已有的 value 不動(名稱以交易站為準),名稱帶 `{0}` 的不收。
+ * @param {string} fileText @param {string} lang @param {{ skills?: Array<{value:number,en:string,zh:string|null}> }} o
+ * @returns {{ text: string, added: number }}
+ */
+export function applyUniqueStatSkills (fileText, lang, { skills = [] }) {
+  const eol = fileText.includes('\r\n') ? '\r\n' : '\n'
+  let added = 0
+  const text = fileText.split(eol).map(line => {
+    if (!line.includes('"ref": "# to Level of all # Skills"')) return line
+    const stat = JSON.parse(line)
+    if (stat.ref !== '# to Level of all # Skills') return line
+    const have = new Set(stat.matchers.map((/** @type {any} */ m) => m.value))
+    for (const k of [...skills].sort((a, b) => a.value - b.value)) {
+      if (have.has(k.value) || /[{}]/.test(k.en)) continue
+      const name = lang === 'en' ? k.en : (k.zh || k.en)
+      stat.matchers.push({ string: lang === 'en' ? `# to Level of all ${name} Skills` : `全部${name}技能#等級`, value: k.value })
+      added++
+    }
+    return added ? pyDumps(stat) : line
+  }).join(eol)
+  return { text, added }
+}
+
 export const RANDOM_KEYSTONE = { ref: "#(Ancestral Bond-Zealot's Oath)", id: 'explicit.stat_3831171903' }
 export function applyRandomKeystones (fileText, lang, { intl, passives = {} }) {
   const eol = fileText.includes('\r\n') ? '\r\n' : '\n'

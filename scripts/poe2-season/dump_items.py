@@ -125,6 +125,24 @@ for r in range(b.rows):
     tags = [tag_id[struct.unpack_from("<Q", b.var, off + i * 16)[0]] for i in range(cnt)]
     info[b.read_string(r, 0)] = {"cls": ic_id[k] if k < len(ic_id) else None, "w": w, "h": h, "tags": tags}
 
+def unique_stat_skills():
+    """「+# to Level of all X Skills」的選項(交易站 explicit.stat_448592698|N):skillgemsforuniquestat 每列 Id(= N)+ 寶石陣列,
+    寶石 → skillgems.BaseItemType → baseitemtypes 名稱(新版)。2026-12-16:1.0.0.3.3 是 244 筆 = 交易站 1–244 逐一相同,1.0.0.4.2 增為 301 筆。"""
+    t = poe2_dat.Table(root / "cache" / "data" / "balance" / "skillgemsforuniquestat.datc64")
+    g = poe2_dat.Table(root / "cache" / "data" / "balance" / "skillgems.datc64")
+    assert t.row_size == 29, "skillgemsforuniquestat 列寬變了"
+    names = {r: (en, zh) for r, en, zh in con.execute(
+        "select row, en, zh_tw from cell where version_id = ? and tbl = 'baseitemtypes' and col = 'Name'", (new[0],))}
+    res = []
+    for r in range(t.rows):
+        idv, cnt, off = struct.unpack_from("<IqQ", t.data, t.cell_offset(r, 0))
+        gems = [struct.unpack_from("<q", t.var, off + 16 * k)[0] for k in range(cnt)]
+        nm = [names.get(struct.unpack_from("<q", g.data, g.cell_offset(x, 0))[0]) for x in gems]
+        if len(nm) == 1 and nm[0] and nm[0][0]:
+            res.append({"value": idv, "en": nm[0][0], "zh": nm[0][1]})
+    return res
+
+
 out.write_text(json.dumps({
     "old": {"id": old[0], "gameVersion": old[1]}, "new": {"id": new[0], "gameVersion": new[1]},
     "bases": {"old": bases(old[0]), "new": bases(new[0])},
@@ -135,4 +153,5 @@ out.write_text(json.dumps({
     "anoints": anoints(),
     "affinities": affinities(),
     "supportTexts": support_texts(new[0]),
+    "uniqueStatSkills": unique_stat_skills(),
 }, ensure_ascii=False), encoding="utf-8")

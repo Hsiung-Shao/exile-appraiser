@@ -15,7 +15,7 @@ import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { planCondForms, planZhForms, planStatText, planTradeText, toMatcherText, planNewStats, cmpKey, betterOf } from '../poe1-season/lib.mjs'
-import { applyAppI18nFixes, applyGenericReplace, applyItemPlan, applyStatPlan, applyTradeIdPlan, dropStaleUniqueSpellings, planExtraZh, renameItemDropIds, planGeneric, planItemNames, planLeadingNumber, planNewItems, forgedBases, planTradeIds, planAllocates, applyAllocates, planPrefixedTexts, staleUniqueKeys, applyZhStatFixes, planNewTradeStats, applyNewTradeStats, planTrapGrants, ggpkForSharedRules, withNameRange, planUntranslated, planTwTexts, planTradeStatic, planParseOnly, applyAffinities, applyRandomKeystones, EXTRA_ITEM_ZH, promoteTranslated, applyHomonyms } from './lib.mjs'
+import { applyAppI18nFixes, applyGenericReplace, applyItemPlan, applyStatPlan, applyTradeIdPlan, dropStaleUniqueSpellings, planExtraZh, renameItemDropIds, planGeneric, planItemNames, planLeadingNumber, planNewItems, forgedBases, planTradeIds, planAllocates, applyAllocates, planPrefixedTexts, staleUniqueKeys, applyZhStatFixes, planNewTradeStats, applyNewTradeStats, planTrapGrants, ggpkForSharedRules, withNameRange, planUntranslated, planTwTexts, planTradeStatic, planParseOnly, applyAffinities, applyRandomKeystones, applyUniqueStatSkills, EXTRA_ITEM_ZH, promoteTranslated, applyHomonyms } from './lib.mjs'
 import { setGameVersion } from '../season/lib.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
@@ -156,6 +156,10 @@ for (const lang of LANGS) final[lang] = affinities[lang].text
 const keystones = Object.fromEntries(LANGS.map(lang => [lang, applyRandomKeystones(final[lang], lang, { intl: intlTradeStats, passives: itemsGgpk?.passives ?? {} })]))
 for (const lang of LANGS) final[lang] = keystones[lang].text
 console.log(`隨機基石珠寶(規則 P21):en +${keystones.en.added} / 繁中 +${keystones['cmn-Hant'].added}`)
+// 規則 P22:「全部 X 技能等級」交易站還沒列出的新選項(GGPK skillgemsforuniquestat;要 --from)
+const uss = Object.fromEntries(LANGS.map(lang => [lang, applyUniqueStatSkills(final[lang], lang, { skills: itemsGgpk?.uniqueStatSkills ?? [] })]))
+for (const lang of LANGS) final[lang] = uss[lang].text
+console.log(`全部 X 技能等級(規則 P22):en +${uss.en.added} / 繁中 +${uss['cmn-Hant'].added}`)
 const promoted = promoteTranslated(final['cmn-Hant'])
 final['cmn-Hant'] = promoted.text
 console.log(`親和選項(規則 P19):en +${affinities.en.added} / 繁中 +${affinities['cmn-Hant'].added};譯文排到英文前面 ${promoted.changed} 條`)

@@ -176,6 +176,14 @@ describe('PoE2 GitHub issue 的實機文字', () => {
     expect(s.sources[0].stat.roll?.value).toBe(32)
   })
 
+  it('#135 信仰棱鏡「全部潛影撤離技能+2等級」= 選項 278(1.0.0.4.2 GGPK skillgemsforuniquestat,交易站還沒列出)', () => {
+    const item = read('issue-135.cmn-Hant.txt')
+    expect(unknownOf(item)).toEqual([])
+    const s = item.statsByType.find(s => s.stat.ref === '# to Level of all # Skills')!
+    expect(s.sources[0].stat.translation.value).toBe(278)
+    expect(s.sources[0].contributes!.value).toBe(2)
+  })
+
   it('#136 名稱後面的「‹3.6C›」不影響認物品(深淵之喚)', () => {
     const item = read('issue-136.cmn-Hant.txt')
     expect(item.info.refName).toBe('Abyssus')
