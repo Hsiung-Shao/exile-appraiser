@@ -45,7 +45,8 @@ export function planLeadingNumber ({ zhStats }) {
  */
 export const EXTRA_ZH_MATCHERS = [
   { ref: 'Grants Skill: Raise Shield', zh: '賦予技能: 舉盾', current: true, old: '賦予技能: 展開護盾', evidence: 'GitHub issue #3 + 資料「賦予技能: 等級 # 舉盾」' },
-  { ref: '#% increased Light Radius', zh: '照亮範圍增加#%', evidence: 'GitHub issue #122 實機剪貼簿(1.0.0.3 的 GGPK 仍是「增加#%照亮範圍」,沒有這個寫法)' }
+  { ref: '#% increased Light Radius', zh: '照亮範圍增加#%', evidence: 'GitHub issue #122 實機剪貼簿(1.0.0.3 的 GGPK 仍是「增加#%照亮範圍」,沒有這個寫法)' },
+  { ref: '#% chance to double Projectiles of Merging Skills', zh: '融合技能有#%機率會使投射物數量變為兩倍', evidence: 'GitHub issue #129 實機剪貼簿(秘傳十字弓固定詞綴;#114 等的「有#%機率會使融合技能的…」也是實機寫法,兩種並存)' }
 ]
 
 /** 規則 P2:`EXTRA_ZH_MATCHERS` → 繁中多一個 matcher @returns {{ adds: any[] }} */

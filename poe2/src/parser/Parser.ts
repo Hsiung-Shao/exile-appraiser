@@ -196,6 +196,32 @@ const parsers: Array<ParserFn | { virtual: VirtualParserFn }> = [
 ];
 
 export function parseClipboard(clipboard: string): Result<ParsedItem, string> {
+  return parseClipboardImpl(clipboard).item;
+}
+
+/**
+ * exile-appraiser(2026-12-15):沒有任何解析函式認領的段落(測試用)。段落沒人認領會被靜默略過、不進 unknownModifiers,
+ * 1.0 換界石屬性段改了第一行就是這樣整段沒讀到;`poe2/test/unparsed-sections.test.ts` 用它鎖實機樣本。
+ */
+export function unparsedSections(clipboard: string): string[][] {
+  return parseClipboardImpl(clipboard).left;
+}
+
+function parseClipboardImpl(clipboard: string): {
+  item: Result<ParsedItem, string>;
+  left: string[][];
+} {
+  let left: string[][] = [];
+  const item = parseClipboardInner(clipboard, (rest) => {
+    left = rest;
+  });
+  return { item, left };
+}
+
+function parseClipboardInner(
+  clipboard: string,
+  report: (left: string[][]) => void,
+): Result<ParsedItem, string> {
   try {
     performance.mark("parse-start");
     let sections = itemTextToSections(clipboard);
@@ -231,6 +257,7 @@ export function parseClipboard(clipboard: string): Result<ParsedItem, string> {
       }
     }
     performance.mark("parse-end");
+    report(sections);
     return Object.freeze(parsed);
   } catch (e) {
     console.log(e);
@@ -2138,6 +2165,8 @@ export function getMaxSockets(item: ParsedItem) {
     case ItemCategory.Warstaff:
     case ItemCategory.Staff:
     case ItemCategory.Talisman:
+    // exile-appraiser: 1.0.0.2 陷阱(白色就有「插槽: S S」;沒列上限 = 0 → 插槽段整段略過、沒有符文插槽條件)
+    case ItemCategory.Trap:
       return 2;
     case ItemCategory.Helmet:
     case ItemCategory.Shield:
@@ -2188,6 +2217,7 @@ export function isArmourOrWeaponOrCaster(
     case ItemCategory.Spear:
     case ItemCategory.Flail:
     case ItemCategory.Talisman:
+    case ItemCategory.Trap: // exile-appraiser: 1.0.0.2 陷阱(有物理傷害 / 暴擊率 / 攻擊速度)
       return "weapon";
     case ItemCategory.Wand:
     case ItemCategory.Staff:

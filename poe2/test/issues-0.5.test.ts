@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { init, ITEM_BY_REF } from '@/assets/data'
 import { parseClipboard } from '@/parser'
+import { isArmourOrWeaponOrCaster } from '@/parser/Parser'
 import type { ParsedItem } from '@/parser/ParsedItem'
 import { createPresets } from '../src/index'
 import { setupTests } from './vitest.setup'
@@ -152,6 +153,22 @@ describe('PoE2 GitHub issue 的實機文字', () => {
       .toEqual([15, 0, 21, 11, 23, 15, 85])
     const { presets } = createPresets(item, { language: 'cmn-Hant', realm: 'intl', league: 'Standard', currency: undefined, collapseListings: 'api', activateStockFilter: false, exact: false, useEn: true } as any)
     expect(presets[0].filters.mapTier).toEqual({ value: 15, disabled: false })
+  })
+
+  it('#129 秘傳十字弓固定詞綴「融合技能有#%機率會使投射物數量變為兩倍」(另一種實機寫法)送 implicit id;#130 硬幣(0.6.1 回報,目前認得)', () => {
+    const bow = read('issue-129.cmn-Hant.txt')
+    expect(unknownOf(bow)).toEqual([])
+    const s = bow.statsByType.find(s => s.stat.ref === '#% chance to double Projectiles of Merging Skills')!
+    expect(s.stat.trade.ids.implicit).toEqual(['implicit.stat_2523260499'])
+    expect(s.sources[0].contributes!.value).toBe(20)
+    const coin = read('issue-130.cmn-Hant.txt')
+    expect(unknownOf(coin)).toEqual([])
+  })
+
+  it('陷阱(1.0.0.2 新武器種類):「插槽: S S」讀成兩個符文插槽,算武器', () => {
+    const trap = read('issue-110.cmn-Hant.txt')
+    expect(trap.augmentSockets?.current).toBe(2)
+    expect(isArmourOrWeaponOrCaster(trap.category)).toBe('weapon')
   })
 
   it('#127 日落破滅、#128 懼吼:0.6.4 回報認不得的傳奇,目前認得、沒有未解析詞綴(只補樣本)', () => {
