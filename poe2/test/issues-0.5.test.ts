@@ -145,6 +145,15 @@ describe('PoE2 GitHub issue 的實機文字', () => {
     expect(item.statsByType.map(s => [s.stat.ref, s.sources[0].contributes?.value])).toEqual([['Grants Lesser # Affinity', 19], ['Grants Moderate # Affinity', 12]])
   })
 
+  it('1.0 換界石:屬性段第一行改成「怪物等級」,階級與怪群大小等屬性照樣讀到,查詢送階級 15', () => {
+    const item = read('report-waystone-t15-1.0.cmn-Hant.txt')
+    expect(unknownOf(item)).toEqual([])
+    expect([item.mapTier, item.mapRevives, item.mapPackSize, item.mapItemRarity, item.mapMonsterRarity, item.mapEffectiveness, item.mapDropChance])
+      .toEqual([15, 0, 21, 11, 23, 15, 85])
+    const { presets } = createPresets(item, { language: 'cmn-Hant', realm: 'intl', league: 'Standard', currency: undefined, collapseListings: 'api', activateStockFilter: false, exact: false, useEn: true } as any)
+    expect(presets[0].filters.mapTier).toEqual({ value: 15, disabled: false })
+  })
+
   it('#127 日落破滅、#128 懼吼:0.6.4 回報認不得的傳奇,目前認得、沒有未解析詞綴(只補樣本)', () => {
     for (const [n, ref] of [[127, 'Duskblight'], [128, 'Dreadroar']] as const) {
       const item = read(`issue-${n}.cmn-Hant.txt`)

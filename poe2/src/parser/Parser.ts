@@ -411,7 +411,11 @@ function parseMap(section: string[], item: ParsedItem) {
 function parseWaystone(section: string[], item: ParsedItem) {
   performance.mark("parseWaystone");
 
-  if (section[0].startsWith(_$.WAYSTONE_REVIVES) && item.info.map?.tier) {
+  // exile-appraiser: 1.0 起屬性段第一行是「怪物等級: N」,復活數移到第二行 → 整段找(2026-12-15 使用者回報 T15 換界石沒送階級)
+  if (
+    section.some((line) => line.startsWith(_$.WAYSTONE_REVIVES)) &&
+    item.info.map?.tier
+  ) {
     // we are a map now
     item.mapTier = item.info.map.tier;
 
