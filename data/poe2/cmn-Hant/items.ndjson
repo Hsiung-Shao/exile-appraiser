@@ -4301,7 +4301,7 @@
 {"name": "索拉萊的輝耀", "refName": "Solerai's Radiance", "namespace": "UNIQUE", "unique": {"base": "Plate Belt"}, "icon": "%NOT_FOUND%", "tags": [], "w": 2, "h": 1}
 {"name": "穢惡聖餐", "refName": "Vile Communion", "namespace": "UNIQUE", "unique": {"base": "Lapis Amulet"}, "icon": "%NOT_FOUND%", "tags": [], "w": 1, "h": 1}
 {"name": "深淵之喚", "refName": "Abyssus", "namespace": "UNIQUE", "unique": {"base": "Goliath Greathelm"}, "icon": "%NOT_FOUND%", "tags": ["str_armour", "oriath_basetype"], "w": 2, "h": 2}
-{"name": "Caged Mammoth", "refName": "Caged Mammoth", "namespace": "UNIQUE", "unique": {"base": "Titan Mitts"}, "icon": "%NOT_FOUND%", "tags": ["str_armour"], "w": 2, "h": 2}
+{"name": "囚籠猛獸", "refName": "Caged Mammoth", "namespace": "UNIQUE", "unique": {"base": "Titan Mitts"}, "icon": "%NOT_FOUND%", "tags": ["str_armour"], "w": 2, "h": 2}
 {"name": "日落破滅", "refName": "Duskblight", "namespace": "UNIQUE", "unique": {"base": "Bold Sabatons"}, "icon": "%NOT_FOUND%", "tags": ["str_dex_armour", "thebeast_basetype"], "w": 2, "h": 2}
 {"name": "費德里歐", "refName": "Fidelio", "namespace": "UNIQUE", "unique": {"base": "Shaded Mask"}, "icon": "%NOT_FOUND%", "tags": ["dex_int_armour", "oriath_basetype"], "w": 2, "h": 2}
 {"name": "鐵握", "refName": "Irongrasp", "namespace": "UNIQUE", "unique": {"base": "Knight Armour"}, "icon": "%NOT_FOUND%", "tags": ["str_dex_armour", "karui_basetype"], "w": 2, "h": 3}
@@ -4564,3 +4564,10 @@
 {"name": "瑟薇拉的怨恨", "refName": "Sevira's Malice", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
 {"name": "賽拉斯的饑渴", "refName": "Silas' Hunger", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
 {"name": "梅吉諾德的驕傲", "refName": "Meginord's Pride", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "傳承．綠獠牙", "refName": "Legacy of Greentusk", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["rune", "aldurs_legacy_dex"], "craftable": {"category": "SoulCore"}, "w": 1, "h": 1}
+{"name": "西里的牽引", "refName": "Hyrri's Draw", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "火焰抑制", "refName": "Fire Inhibitor", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "閃電抑制", "refName": "Lightning Inhibitor", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "倫達之風", "refName": "Lundara's Gale", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Support Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
+{"name": "掃興之人", "refName": "Killjoy", "namespace": "UNIQUE", "unique": {"base": "Runemastered Buckled Wraps"}, "icon": "%NOT_FOUND%", "tags": ["dex_int_armour", "karui_basetype", "runeforged"], "w": 2, "h": 2}
+{"name": "澤佛伊披肩", "refName": "Zerphi's Serape", "namespace": "UNIQUE", "unique": {"base": "Runemastered Torment Jacket"}, "icon": "%NOT_FOUND%", "tags": ["dex_int_armour", "runeforged"], "w": 2, "h": 3}
