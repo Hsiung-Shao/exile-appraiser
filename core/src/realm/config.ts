@@ -80,8 +80,25 @@ export function tradeWebBase (realm: Realm, game: Game, kind: 'search' | 'exchan
   return `${site}/${kind}${realmSegment}/${encodeURIComponent(league)}`
 }
 
+/**
+ * PoE2 國際服給玩家開的網頁用哪個網域(2026-12-15 使用者要求做成設定;API 不受影響):
+ * `pathofexile2` = `https://pathofexile2.com/trade`(預設,1.0 起的新網域)、`pathofexile` = `https://www.pathofexile.com/trade2`(舊網域,照舊 `?q=`)。
+ * renderer 依設定 `poe2TradeWeb` 呼叫 `setPoe2TradeWeb`;沒呼叫(CLI / 測試)= 預設。
+ */
+export type Poe2TradeWeb = 'pathofexile2' | 'pathofexile'
+export const POE2_TRADE_WEB_OPTIONS: readonly Poe2TradeWeb[] = ['pathofexile2', 'pathofexile']
+let poe2TradeWeb: Poe2TradeWeb = 'pathofexile2'
+
+export function normPoe2TradeWeb (v: unknown): Poe2TradeWeb {
+  return (POE2_TRADE_WEB_OPTIONS as readonly unknown[]).includes(v) ? v as Poe2TradeWeb : 'pathofexile2'
+}
+
+export function setPoe2TradeWeb (v: unknown): void {
+  poe2TradeWeb = normPoe2TradeWeb(v)
+}
+
 function isPoe2Site (realm: Realm, game: Game): boolean {
-  return game === 'poe2' && realm === 'intl'
+  return game === 'poe2' && realm === 'intl' && poe2TradeWeb === 'pathofexile2'
 }
 
 /**

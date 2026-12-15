@@ -5,6 +5,7 @@
  */
 import type { ListingLayout } from '../price-panel/listing-layout'
 import type { OnlineFilterMemory } from '../price-panel/online-filter-memory'
+import type { ListingCurrencyPairs } from '../price-panel/currency-pair'
 
 export interface PriceCheckWidget {
   showRateLimitState: boolean
@@ -37,4 +38,6 @@ export interface PriceCheckWidget {
   showMechanism: boolean
   /** 2026-10-29:掛單卡「線上」選單的離線 / 上架時間 / PoE2 掛單類型與通貨自動記住(PoE1 的商人 / 通貨在 merchantOnly / defaultCurrency) */
   onlineFilterMemory: OnlineFilterMemory
+  /** 2026-12-15:掛單卡只看 D/C、D/E、E/C 標價的掛單(只過濾顯示,不改查詢),兩代各記一個 */
+  listingCurrencyPair: ListingCurrencyPairs
 }

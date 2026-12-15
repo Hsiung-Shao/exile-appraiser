@@ -27,6 +27,12 @@
       />
       <div v-if="list" class="listing-head-row2">
         <trade-links v-if="list" :get-link="makeTradeLink" />
+        <listing-currency-pair
+          :model-value="pair"
+          :scanned="scanned"
+          :kept="kept"
+          @update:model-value="setPair"
+        />
       </div>
     </div>
 
@@ -206,6 +212,8 @@ import ItemSumPrice from "@/web/ui/ItemSumPrice.vue";
 import ExtractionValue from "./ExtractionValue.vue";
 import ListingLayoutToggle from "@/web/price-panel/ListingLayoutToggle.vue";
 import { useListingLayout } from "@/web/price-panel/useListingLayout";
+import ListingCurrencyPair from "@/web/price-panel/ListingCurrencyPair.vue";
+import { useListingCurrencyPair } from "@/web/price-panel/useListingCurrencyPair";
 // exile-appraiser: 2026-12-13 查到 0 筆而且有上架時間限制 → 提示 + 一鍵改查任何時間(GitHub issue #111;改條件後 CheckedItem 會重新查詢)
 import ListingTimeHint from "@/web/price-panel/ListingTimeHint.vue";
 import { listedLimit, rememberPoe2 } from "@/web/price-panel/online-filter-memory";
@@ -227,6 +235,7 @@ export default defineComponent({
     UiPopover,
     ListingLayoutToggle,
     ListingTimeHint,
+    ListingCurrencyPair,
   },
   props: {
     filters: {
@@ -252,7 +261,12 @@ export default defineComponent({
       { immediate: true },
     );
 
-    const { error, searchResult, groupedResults, search } = useTradeApi();
+    const { pair, setPair, keeps } = useListingCurrencyPair("poe2");
+    const { error, searchResult, groupedResults, search, scanned, kept, refill } =
+      useTradeApi(keeps);
+    watch(pair, () => {
+      refill();
+    });
 
     const showBrowser = inject<(url: string) => void>("builtin-browser")!;
 
@@ -299,6 +313,10 @@ export default defineComponent({
       t,
       layout,
       setLayout,
+      pair,
+      setPair,
+      scanned,
+      kept,
       lowest: computed(() => {
         const first = groupedResults.value[0];
         return slowdown.isReady.value && first

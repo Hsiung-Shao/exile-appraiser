@@ -15,8 +15,12 @@ const API_FETCH_LIMIT = 100;
 const MIN_NOT_GROUPED = 7;
 const MIN_GROUPED = 10;
 
-export function useTradeApi() {
+// exile-appraiser: 2026-12-15 只看 D/C、D/E、E/C 標價(`keeps`):分組前先濾掉,補抓頁數照濾過的數量算;
+// 切換時 `refill()` 從停下的地方接著抓(上限同原本 API_FETCH_LIMIT)。查詢組法不動
+export function useTradeApi(keeps: (currency: string) => boolean = () => true) {
   let searchId = 0;
+  let more: (() => Promise<void>) | null = null;
+  let fetching = false;
   const error = shallowRef<string | null>(null);
   const searchResult = shallowRef<SearchResult | null>(null);
   const fetchResults = shallowRef<PricingResult[]>([]);
@@ -25,6 +29,7 @@ export function useTradeApi() {
     const out: Array<PricingResult & { listedTimes: number }> = [];
     for (const result of fetchResults.value) {
       if (result == null) break;
+      if (!keeps(result.priceCurrency)) continue;
       if (out.length === 0) {
         out.push({ listedTimes: 1, ...result });
         continue;
@@ -57,6 +62,7 @@ export function useTradeApi() {
     let request: ReturnType<typeof createTradeRequest> | undefined;
     try {
       searchId += 1;
+      more = null;
       error.value = null;
       searchResult.value = null;
       const _fetchResults: PricingResult[] = shallowReactive([]);
@@ -125,7 +131,8 @@ export function useTradeApi() {
           await fetchMore();
         }
       }
-      await fetchMore();
+      more = fetchMore;
+      await runMore();
     } catch (err) {
       error.value = (err as Error).message;
       // exile-appraiser: GitHub issue #97 —— 物件在記錄裡只剩 [object Object],堆疊另印一行
@@ -145,5 +152,34 @@ export function useTradeApi() {
     }
   }
 
-  return { error, searchResult, groupedResults, search };
+  /** 同一次搜尋只跑一個補抓迴圈(迴圈每輪都重看條件,切換過濾時正在跑的那個會接手) */
+  async function runMore() {
+    if (!more || fetching) return;
+    fetching = true;
+    try {
+      await more();
+    } finally {
+      fetching = false;
+    }
+  }
+
+  return {
+    error,
+    searchResult,
+    groupedResults,
+    search,
+    /** 已抓回的掛單數 / 其中標價通貨符合的筆數(過濾說明用) */
+    scanned: computed(() => fetchResults.value.length),
+    kept: computed(
+      () =>
+        fetchResults.value.filter((r) => r != null && keeps(r.priceCurrency))
+          .length,
+    ),
+    refill() {
+      runMore().catch((err) => {
+        error.value = (err as Error).message;
+        console.error(`[trade] 查價失敗:${(err as Error)?.stack ?? String(err)}`);
+      });
+    },
+  };
 }

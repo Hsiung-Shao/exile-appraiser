@@ -82,6 +82,16 @@
         </div>
       </div>
     </div>
+    <div v-if="showPoe2TradeWeb" class="srow">
+      <span class="k">{{ t('ppz.poe2_trade_web') }}</span>
+      <div class="ctl">
+        <div class="seg" data-setting="poe2-trade-web">
+          <button v-for="w in poe2TradeWebs" :key="w.value" :class="{ on: poe2TradeWeb === w.value }"
+            @click="config.poe2TradeWeb = w.value">{{ w.label }}</button>
+        </div>
+      </div>
+      <span class="note">{{ t('ppz.poe2_trade_web_note') }}</span>
+    </div>
     <div class="srow">
       <span class="k">{{ t('ppz.account_name') }}</span>
       <div class="ctl">
@@ -106,6 +116,7 @@ import HelpTip from '../HelpTip.vue'
 import PageHotkeys from '../PageHotkeys.vue'
 import { poe1CurrencySetting, rememberPoe1 } from '../../price-panel/online-filter-memory'
 import { RELATED_SCALE_DEFAULT, RELATED_SCALE_MAX, RELATED_SCALE_MIN } from '../../related-items-scale'
+import { normPoe2TradeWeb } from '@exile-appraiser/core/realm'
 
 export default defineComponent({
   components: { HelpTip, PageHotkeys },
@@ -138,7 +149,14 @@ export default defineComponent({
       relDefault: RELATED_SCALE_DEFAULT,
       showItemHover: computed(() => hasItemHover(config.game)),
       showDefaultCurrency: computed(() => hasDefaultCurrency(config.game)),
-      showVolume: computed(() => hasCurrencyVolume(config.realm))
+      showVolume: computed(() => hasCurrencyVolume(config.realm)),
+      // 2026-12-15:PoE2 國際服網頁網域(只對 PoE2 國際服有效,其他隱藏)
+      showPoe2TradeWeb: computed(() => config.game === 'poe2' && config.realm === 'intl'),
+      poe2TradeWeb: computed(() => normPoe2TradeWeb(config.poe2TradeWeb)),
+      poe2TradeWebs: computed(() => [
+        { value: 'pathofexile2' as const, label: `pathofexile2.com${t('ppz.poe2_trade_web_default')}` },
+        { value: 'pathofexile' as const, label: 'www.pathofexile.com' }
+      ])
     }
   }
 })
