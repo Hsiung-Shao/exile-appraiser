@@ -1,3 +1,4 @@
+import { gunzipSync } from 'node:zlib'
 import * as fs from 'node:fs'
 import * as path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -10,6 +11,9 @@ import { setupTests } from './vitest.setup'
 import { createPresets, createTradeRequest, apiToSatisfySearch, webSearchUrl, searchUrl } from '../src/index'
 import { REALMS, isSupportedCombination } from '@exile-appraiser/core/realm'
 import { FIXTURES_DIR, UPDATE_MODE } from './zhTW/helpers/fixture-harness'
+
+/** 國際服 PoE2 網頁的搜尋 id = query 的 JSON → gzip → base64url */
+const decodeSearchId = (url: string) => JSON.parse(gunzipSync(Buffer.from(url.slice(url.lastIndexOf('/') + 1), 'base64url')).toString('utf8'))
 
 /**
  * 英文客戶端回歸(第 23 步):PoE2 英文 Ctrl+Alt+C(進階)/ Ctrl+C 複製文字 → 解析 → 預設篩選器 → 國際服交易查詢。
@@ -148,9 +152,9 @@ describe('PoE2 英文客戶端(en 剪貼簿 → intl 查詢)', () => {
     expect(item.unknownModifiers, `${name} 有認不出的詞綴`).toEqual([])
     expect(searchUrl({ realm: 'intl' }, LEAGUE)).toBe(`https://${REALMS.intl.host}/api/trade2/search/${LEAGUE_ENC}`)
     const url = webSearchUrl('intl', LEAGUE, request)
-    expect(url.startsWith(`https://${REALMS.intl.host}/trade2/search/poe2/${LEAGUE_ENC}?q=`)).toBe(true)
+    expect(url.startsWith(`https://pathofexile2.com/trade/search/poe2/${LEAGUE_ENC}/`)).toBe(true)
     expect(url).not.toMatch(/[{}"\s]/)
-    expect(JSON.parse(decodeURIComponent(url.split('?q=')[1]))).toEqual(request)
+    expect(decodeSearchId(url)).toEqual(request.query)
 
     const snapPath = path.join(SNAP_DIR, `en-${name}.intl.json`)
     const snapshot = JSON.stringify({ api, request }, null, 2) + '\n'

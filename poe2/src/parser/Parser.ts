@@ -196,6 +196,32 @@ const parsers: Array<ParserFn | { virtual: VirtualParserFn }> = [
 ];
 
 export function parseClipboard(clipboard: string): Result<ParsedItem, string> {
+  return parseClipboardImpl(clipboard).item;
+}
+
+/**
+ * exile-appraiser(2026-12-15):沒有任何解析函式認領的段落(測試用)。段落沒人認領會被靜默略過、不進 unknownModifiers,
+ * 1.0 換界石屬性段改了第一行就是這樣整段沒讀到;`poe2/test/unparsed-sections.test.ts` 用它鎖實機樣本。
+ */
+export function unparsedSections(clipboard: string): string[][] {
+  return parseClipboardImpl(clipboard).left;
+}
+
+function parseClipboardImpl(clipboard: string): {
+  item: Result<ParsedItem, string>;
+  left: string[][];
+} {
+  let left: string[][] = [];
+  const item = parseClipboardInner(clipboard, (rest) => {
+    left = rest;
+  });
+  return { item, left };
+}
+
+function parseClipboardInner(
+  clipboard: string,
+  report: (left: string[][]) => void,
+): Result<ParsedItem, string> {
   try {
     performance.mark("parse-start");
     let sections = itemTextToSections(clipboard);
@@ -231,6 +257,7 @@ export function parseClipboard(clipboard: string): Result<ParsedItem, string> {
       }
     }
     performance.mark("parse-end");
+    report(sections);
     return Object.freeze(parsed);
   } catch (e) {
     console.log(e);
@@ -240,7 +267,9 @@ export function parseClipboard(clipboard: string): Result<ParsedItem, string> {
 
 function itemTextToSections(text: string) {
   performance.mark("itemTextToSections");
-  const lines = text.split(/\r?\n/);
+  // exile-appraiser: 譯文引用了不存在的關鍵字時,遊戲會把標記原樣印出來(「混沌[Resistance|抗性]為0」,GitHub issue #123)→ 整份先換成顯示文字;
+  // 沒有 | 的 [關鍵字] 同樣只留裡面的字(GGPK 英文「[Impales] # times on Hit」引用的關鍵字也不存在)
+  const lines = text.replace(/\[(?:[^[\]|\r\n]*\|)?([^[\]|\r\n]+)\]/g, "$1").split(/\r?\n/);
   if (lines[lines.length - 1] === "") {
     lines.pop();
   }
@@ -409,7 +438,11 @@ function parseMap(section: string[], item: ParsedItem) {
 function parseWaystone(section: string[], item: ParsedItem) {
   performance.mark("parseWaystone");
 
-  if (section[0].startsWith(_$.WAYSTONE_REVIVES) && item.info.map?.tier) {
+  // exile-appraiser: 1.0 起屬性段第一行是「怪物等級: N」,復活數移到第二行 → 整段找(2026-12-15 使用者回報 T15 換界石沒送階級)
+  if (
+    section.some((line) => line.startsWith(_$.WAYSTONE_REVIVES)) &&
+    item.info.map?.tier
+  ) {
     // we are a map now
     item.mapTier = item.info.map.tier;
 
@@ -545,6 +578,18 @@ function pickCorrectVariant(item: ParserState) {
       continue;
 
     if (cond.sectionText && !item.rawText.includes(cond.sectionText)) continue;
+
+    // exile-appraiser: 規則 P20
+    if (cond.minStr && !((item.requires?.str ?? 0) >= cond.minStr)) continue;
+    if (cond.maxStr && !(item.requires && item.requires.str <= cond.maxStr))
+      continue;
+    // 同名但不同種類(詛咒之刃 = 匕首 / 雙手劍):種類原本取自第一筆,跟著換
+    if (
+      variant.craftable &&
+      item.category === item.info.craftable?.category
+    ) {
+      item.category = variant.craftable.category;
+    }
 
     item.info = variant;
   }
@@ -1906,8 +1951,8 @@ function markupConditionParser(text: string) {
  * Observed in the Traditional Chinese client (2026-09, 0.4 patch line): the
  * unique name of Cracklecreep is copied as `[1.00E|裂紋怪客]` while the trade
  * data and every other client only know `裂紋怪客`, so the lookup failed with
- * "Unknown item". Only applied to the name and base type lines — modifier
- * lines never carry this wrapper and may legitimately contain brackets.
+ * "Unknown item". Only applied to the name and base type lines.
+ * exile-appraiser: 2026-12 起詞綴行也見過(issue #123),`[關鍵字|顯示文字]` 已在 itemTextToSections 整份換掉;這裡保留給直接呼叫的地方。
  */
 export function stripBracketMarkup(text: string): string {
   return text
@@ -2120,6 +2165,8 @@ export function getMaxSockets(item: ParsedItem) {
     case ItemCategory.Warstaff:
     case ItemCategory.Staff:
     case ItemCategory.Talisman:
+    // exile-appraiser: 1.0.0.2 陷阱(白色就有「插槽: S S」;沒列上限 = 0 → 插槽段整段略過、沒有符文插槽條件)
+    case ItemCategory.Trap:
       return 2;
     case ItemCategory.Helmet:
     case ItemCategory.Shield:
@@ -2170,6 +2217,7 @@ export function isArmourOrWeaponOrCaster(
     case ItemCategory.Spear:
     case ItemCategory.Flail:
     case ItemCategory.Talisman:
+    case ItemCategory.Trap: // exile-appraiser: 1.0.0.2 陷阱(有物理傷害 / 暴擊率 / 攻擊速度)
       return "weapon";
     case ItemCategory.Wand:
     case ItemCategory.Staff:

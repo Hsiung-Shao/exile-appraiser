@@ -8,9 +8,10 @@
 //               可互動期間降到 'floating'(仍在遊戲視窗之上),交還遊戲時恢復 'screen-saver'(`applyLevel`)。Windows 不動。
 //               要等 overlay 真的取得焦點(window 'focus')才降:鎖定查價在面板還沒畫出來時就 activateOverlay,
 //               同時降層級會在全螢幕遊戲下被蓋住(快速查價是面板先顯示、游標移開物品面板就直接消失了,所以沒事)。
-import { BrowserWindow, dialog } from 'electron'
+import { BrowserWindow, dialog, screen } from 'electron'
 import { OverlayController } from 'electron-overlay-window'
 import type { GameWindow } from './GameWindow'
+import { boundsDrifted } from './overlay-bounds'
 import type { FocusChangeEvent } from '@ipc/types'
 
 export type SendToRenderer = (channel: string, payload?: unknown) => void
@@ -39,6 +40,21 @@ export class OverlayWindow {
     if (process.platform === 'darwin') console.log(`[overlay] macOS 視窗層 → ${level}`)
   }
 
+  /**
+   * overlay 的大小 / 位置跟遊戲 client 對不上就拉回來(套件只在遊戲移動 / 縮放時才設一次,被改掉就一直偏到重開)。
+   * 只在 Windows:換算方式同套件的 updateOverlayBounds;macOS 的 targetBounds 含標題列,不在這裡處理。
+   */
+  restoreBounds (reason: string) {
+    if (process.platform !== 'win32' || this.window.isDestroyed()) return
+    const target = this.poeWindow.bounds
+    if (!(target.width > 0 && target.height > 0)) return
+    const want = screen.screenToDipRect(this.window, target)
+    const now = this.window.getBounds()
+    if (!boundsDrifted(now, want)) return
+    console.warn(`[overlay] 視窗與遊戲對不上,拉回(${reason}):${now.x},${now.y} ${now.width}x${now.height} → ${want.x},${want.y} ${want.width}x${want.height}`)
+    this.window.setBounds(want)
+  }
+
   public wasUsedRecently = true
   private overlayKey: string = 'Shift + Space'
   private isOverlayKeyUsed = false
@@ -50,6 +66,7 @@ export class OverlayWindow {
   ) {
     this.poeWindow.on('active-change', this.handlePoeWindowActiveChange)
     this.poeWindow.onAttach(this.handleOverlayAttached)
+    this.poeWindow.onFocusChange((focused) => { if (focused) this.restoreBounds('遊戲取得前景') })
     this.window.webContents.on('before-input-event', this.handleExtraCommands)
     // exile-appraiser(2026-11-20 計時器切窗暫停):overlay 拿著焦點時切到別的視窗,遊戲早就不是 active → 沒有 focus-change。
     // 等 200 ms 讓「焦點還給遊戲」先完成(那條路會把 isInteractable 清掉),仍在外面才通知計時器;不改 overlay 狀態
@@ -77,6 +94,7 @@ export class OverlayWindow {
     }
     if (!this.isInteractable) {
       console.log('[overlay] assertOverlayActive → overlay 取得焦點(可點擊)')
+      this.restoreBounds('overlay 取得焦點')
       this.isInteractable = true
       OverlayController.activateOverlay()
       this.poeWindow.isActive = false

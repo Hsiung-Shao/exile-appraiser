@@ -6,6 +6,7 @@
  * - 自動查詢佇列(假時鐘 + 假 http):同時一筆、快取命中不重送、重複不重排、限流需等待時延後、429 整個暫停、面板消失清佇列、查價面板開著暫停。
  * 沒有任何真實網路請求。
  */
+import { gunzipSync } from 'node:zlib'
 import fs from "node:fs";
 import path from "node:path";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
@@ -33,6 +34,9 @@ import {
   type RuneTradePlan,
   type RuneTradeRowInput,
 } from "@/runeshape/trade-lookup";
+
+/** 國際服 PoE2 網頁的搜尋 id = query 的 JSON → gzip → base64url */
+const decodeSearchId = (url: string) => JSON.parse(gunzipSync(Buffer.from(url.slice(url.lastIndexOf('/') + 1), 'base64url')).toString('utf8'))
 
 const FX = path.join(__dirname, "fixtures/trade");
 const fixture = (name: string) => JSON.parse(fs.readFileSync(path.join(FX, name), "utf8"));
@@ -99,15 +103,15 @@ describe("查詢組法(planRuneTradeQuery)", () => {
       { id: "quality", value: 0 },
       { id: "status", value: "securable" },
     ]);
-    expect(p.webUrl.startsWith("https://www.pathofexile.com/trade2/search/poe2/Runes%20of%20Aldur?q=")).toBe(true);
-    expect(JSON.parse(decodeURIComponent(p.webUrl.split("?q=")[1]))).toEqual(p.body);
+    expect(p.webUrl.startsWith("https://pathofexile2.com/trade/search/poe2/Runes%20of%20Aldur/")).toBe(true);
+    expect(decodeSearchId(p.webUrl)).toEqual(p.body.query);
   });
 
   it("台服送繁中名、網址是 pathofexile.tw;英文客戶端 + 國際服送英文名", () => {
     const tw = plan(gemRow, TW);
     expect(tw.mode === "search" && tw.body.query.type).toBe("維里西姆強化");
     expect(tw.filters.find((f) => f.id === "type")).toEqual({ id: "type", value: "維里西姆強化" });
-    expect(tw.webUrl.startsWith("https://pathofexile.tw/trade2/search/poe2/")).toBe(true);
+    expect(tw.webUrl.startsWith(`https://pathofexile.tw/trade2/search/poe2/${encodeURIComponent(TW.league)}?q=`)).toBe(true);
     const en = plan({ ...gemRow, name: "Powered by Verisium" }, { ...INTL, language: "en" });
     expect(en.mode === "search" && en.body.query.type).toBe("Powered by Verisium");
     // 同一組篩選不同區服 → 快取鍵不同
@@ -138,7 +142,8 @@ describe("查詢組法(planRuneTradeQuery)", () => {
       { id: "have", value: ["exalted", "divine"] },
       { id: "status", value: "online" },
     ]);
-    expect(p.webUrl.startsWith("https://www.pathofexile.com/trade2/exchange/poe2/Runes%20of%20Aldur?q=")).toBe(true);
+    expect(p.webUrl.startsWith("https://pathofexile2.com/trade/exchange/poe2/Runes%20of%20Aldur/")).toBe(true);
+    expect(decodeSearchId(p.webUrl)).toEqual({ status: { option: "online" }, have: ["exalted", "divine"], want: ["thaumaturgic-flux-18"] });
   });
 
   it("物品沒有 tradeTag → search 只用 type,不加寶石篩選", () => {
@@ -186,7 +191,7 @@ describe("執行(錄製回應回放)", () => {
     expect(raw.listings.map((l) => `${l.amount} ${l.currency}`)).toEqual([
       "30 exalted", "70 exalted", "70 exalted", "75 exalted", "80 exalted", "80 exalted", "80 exalted", "80 exalted", "80 exalted", "199 exalted",
     ]);
-    expect(raw.webUrl).toBe(`https://www.pathofexile.com/trade2/search/poe2/Runes%20of%20Aldur/${search.id}`);
+    expect(raw.webUrl).toBe(`https://pathofexile2.com/trade/search/poe2/Runes%20of%20Aldur/${search.id}`);
     expect(raw.at).toBe(1000);
     expect(summarizeRuneTrade(raw.listings, (a, c) => (c === "exalted" ? a : undefined))).toEqual({
       unit: "exalted", converted: true, count: 10, median: 80, min: 30, max: 199, few: false, skipped: 0,
@@ -203,7 +208,7 @@ describe("執行(錄製回應回放)", () => {
       "1 exalted", "1 exalted", "50 exalted", "1 divine", "1 divine", "1 divine", "10 divine", "50 divine",
     ]);
     expect(raw.total).toBe(8);
-    expect(raw.webUrl).toBe(`https://www.pathofexile.com/trade2/exchange/poe2/Runes%20of%20Aldur/${fixture("exchange-thaumaturgic-flux-18.json").id}`);
+    expect(raw.webUrl).toBe(`https://pathofexile2.com/trade/exchange/poe2/Runes%20of%20Aldur/${fixture("exchange-thaumaturgic-flux-18.json").id}`);
     // 國際服換成崇高石(1 div = 600 ex)→ 8 筆偶數取中間兩筆平均
     const toEx = (a: number, c: string) => (c === "exalted" ? a : c === "divine" ? a * 600 : undefined);
     expect(summarizeRuneTrade(raw.listings, toEx)).toMatchObject({ converted: true, count: 8, median: 600, min: 1, max: 30000 });

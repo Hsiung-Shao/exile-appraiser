@@ -27,10 +27,22 @@
       />
       <div v-if="list" class="listing-head-row2">
         <trade-links v-if="list" :get-link="makeTradeLink" />
+        <listing-currency-pair
+          :model-value="pair"
+          :scanned="scanned"
+          :kept="kept"
+          @update:model-value="setPair"
+        />
       </div>
     </div>
 
     <div class="listing-body">
+      <listing-time-hint
+        v-if="emptyTimeLimit"
+        :limit="emptyTimeLimit"
+        @clear="clearTimeLimit"
+      />
+      <listing-time-hint v-else-if="emptyInstantOnly" @clear="includeOnline" />
       <div
         v-if="layout === 'grid'"
         class="listing-grid"
@@ -184,7 +196,7 @@ import UiErrorBox from "@/web/ui/UiErrorBox.vue";
 // exile-appraiser: 就地回報(2026-10-08):查價失敗時錯誤框多一顆「回報問題」(沒有宿主注入時不畫)
 import ReportInline from "@/web/ui/ReportInline.vue";
 import { createTradeRequest } from "./pathofexile-trade";
-import { getTradeEndpoint } from "./common";
+import { makeTradeUrl } from "./common";
 import { AppConfig } from "@/web/Config";
 import { PriceCheckWidget } from "@/web/overlay/interfaces";
 import { ItemFilters, StatFilter } from "../filters/interfaces";
@@ -200,6 +212,11 @@ import ItemSumPrice from "@/web/ui/ItemSumPrice.vue";
 import ExtractionValue from "./ExtractionValue.vue";
 import ListingLayoutToggle from "@/web/price-panel/ListingLayoutToggle.vue";
 import { useListingLayout } from "@/web/price-panel/useListingLayout";
+import ListingCurrencyPair from "@/web/price-panel/ListingCurrencyPair.vue";
+import { useListingCurrencyPair } from "@/web/price-panel/useListingCurrencyPair";
+// exile-appraiser: 2026-12-13 查到 0 筆而且有上架時間限制 → 提示 + 一鍵改查任何時間(GitHub issue #111;改條件後 CheckedItem 會重新查詢)
+import ListingTimeHint from "@/web/price-panel/ListingTimeHint.vue";
+import { listedLimit, rememberPoe2 } from "@/web/price-panel/online-filter-memory";
 
 const slowdown = artificialSlowdown(900);
 
@@ -217,6 +234,8 @@ export default defineComponent({
     ReportInline,
     UiPopover,
     ListingLayoutToggle,
+    ListingTimeHint,
+    ListingCurrencyPair,
   },
   props: {
     filters: {
@@ -242,16 +261,25 @@ export default defineComponent({
       { immediate: true },
     );
 
-    const { error, searchResult, groupedResults, search } = useTradeApi();
+    const { pair, setPair, keeps } = useListingCurrencyPair("poe2");
+    const { error, searchResult, groupedResults, search, scanned, kept, refill } =
+      useTradeApi(keeps);
+    watch(pair, () => {
+      refill();
+    });
 
     const showBrowser = inject<(url: string) => void>("builtin-browser")!;
 
     const { t } = useI18nNs("trade_result");
 
     function makeTradeLink() {
-      return searchResult.value
-        ? `https://${getTradeEndpoint()}/trade2/search/poe2/${encodeURIComponent(props.filters.trade.league)}/${searchResult.value.id}`
-        : `https://${getTradeEndpoint()}/trade2/search/poe2/${encodeURIComponent(props.filters.trade.league)}?q=${encodeURIComponent(JSON.stringify(createTradeRequest(props.filters, props.stats, props.item)))}`; // exile-appraiser: 聯盟與 ?q= 改 encodeURIComponent
+      // exile-appraiser: 網址改由 core 組
+      return makeTradeUrl(
+        "search",
+        props.filters.trade.league,
+        createTradeRequest(props.filters, props.stats, props.item),
+        searchResult.value?.id,
+      );
     }
 
     // Shift Key Detection
@@ -285,6 +313,10 @@ export default defineComponent({
       t,
       layout,
       setLayout,
+      pair,
+      setPair,
+      scanned,
+      kept,
       lowest: computed(() => {
         const first = groupedResults.value[0];
         return slowdown.isReady.value && first
@@ -292,6 +324,24 @@ export default defineComponent({
           : null;
       }),
       list: searchResult,
+      emptyTimeLimit: computed(() =>
+        searchResult.value?.total === 0
+          ? listedLimit(props.filters.trade, "poe2")
+          : null,
+      ),
+      // exile-appraiser: GitHub issue #120 — 0 筆而且只查可直接購買(有時間限制時先提示時間)
+      emptyInstantOnly: computed(
+        () =>
+          searchResult.value?.total === 0 &&
+          props.filters.trade.listingType === "securable",
+      ),
+      includeOnline() {
+        props.filters.trade.listingType = "available";
+      },
+      clearTimeLimit() {
+        props.filters.trade.listed = undefined;
+        rememberPoe2(widget.value, "trade", { listed: undefined });
+      },
       groupedResults: computed(() => {
         if (!slowdown.isReady.value) {
           return Array<undefined>(SHOW_RESULTS);

@@ -3,6 +3,7 @@
     <template #target>
       <button class="rounded-sm mr-1 px-2 truncate" :class="showWarning() ? 'text-orange-500' : 'text-gray-500'">
         <span><i class="fas fa-history"></i> {{ t(popoverLabelId()) }}</span>
+        <span v-if="timeLimit()" data-listing-time> · {{ t(`ppz.listing.within.${timeLimit()}`) }}</span>
         <span v-if="showLeagueName()">, {{ filters.trade.league }}</span>
       </button>
     </template>
@@ -23,6 +24,8 @@ import UiPopover from '@/web/ui/Popover.vue'
 import OnlineFilterCore from './OnlineFilterCore.vue'
 import type { ItemFilters } from '../filters/interfaces'
 import { useLeagues } from '@/web/background/Leagues'
+// exile-appraiser: 2026-12-13 上架時間限制直接寫在按鈕上(GitHub issue #111);大宗兌換沒有這個條件,不標
+import { listedLimit } from '@/web/price-panel/online-filter-memory'
 
 export default defineComponent({
   components: { UiRadio, UiToggle, UiPopover, OnlineFilterCore },
@@ -42,6 +45,7 @@ export default defineComponent({
 
     return {
       t,
+      timeLimit: () => props.api === 'trade' ? listedLimit(props.filters.trade, 'poe1') : null,
       showLeagueName: () => leagues.selectedId.value !== props.filters.trade.league,
       showWarning: () => Boolean(
         (props.filters.trade.listed &&

@@ -19,9 +19,12 @@
       <div v-if="list" class="listing-head-row2">
         <trade-links v-if="list"
           :get-link="makeTradeLink" />
+        <listing-currency-pair :model-value="pair" :scanned="scanned" :kept="kept" @update:model-value="setPair" />
       </div>
     </div>
     <div class="listing-body">
+      <listing-time-hint v-if="emptyTimeLimit" :limit="emptyTimeLimit" @clear="clearTimeLimit" />
+      <listing-time-hint v-else-if="emptyInstantOnly" @clear="includeOnline" />
       <div v-if="layout === 'grid'" class="listing-grid" data-listing-layout="grid">
         <template v-for="(result, idx) in groupedResults">
           <div v-if="!result" :key="idx" class="listing-tile is-placeholder"></div>
@@ -102,7 +105,12 @@ import OnlineFilter from './OnlineFilter.vue'
 import TradeLinks from './TradeLinks.vue'
 import ListingLayoutToggle from '@/web/price-panel/ListingLayoutToggle.vue'
 import TradeItem from './TradeItem.vue'
+// exile-appraiser: 2026-12-13 查到 0 筆而且有上架時間限制 → 提示 + 一鍵改查任何時間(GitHub issue #111;改條件後 CheckedItem 會重新查詢)
+import ListingTimeHint from '@/web/price-panel/ListingTimeHint.vue'
+import { listedLimit, rememberPoe1 } from '@/web/price-panel/online-filter-memory'
 import { useListingLayout } from '@/web/price-panel/useListingLayout'
+import ListingCurrencyPair from '@/web/price-panel/ListingCurrencyPair.vue'
+import { useListingCurrencyPair } from '@/web/price-panel/useListingCurrencyPair'
 
 const slowdown = artificialSlowdown(900)
 
@@ -111,8 +119,12 @@ const API_FETCH_LIMIT = 100
 const MIN_NOT_GROUPED = 7
 const MIN_GROUPED = 10
 
-function useTradeApi () {
+// exile-appraiser: 2026-12-15 只看 D/C、D/E、E/C 標價(`keeps`):分組前先濾掉,補抓頁數照濾過的數量算;
+// 切換時 `refill()` 從停下的地方接著抓(上限同原本 API_FETCH_LIMIT)。查詢組法不動
+function useTradeApi (keeps: (currency: string) => boolean) {
   let searchId = 0
+  let more: (() => Promise<void>) | null = null
+  let fetching = false
   let collapseMerchant = false
   const error = shallowRef<string | null>(null)
   const searchResult = shallowRef<SearchResult | null>(null)
@@ -122,6 +134,7 @@ function useTradeApi () {
     const out: Array<PricingResult & { listedTimes: number }> = []
     for (const result of fetchResults.value) {
       if (result == null) break
+      if (!keeps(result.priceCurrency)) continue
       if (out.length === 0 || (result.hasFee && !collapseMerchant)) {
         out.push({ listedTimes: 1, ...result })
         continue
@@ -153,6 +166,7 @@ function useTradeApi () {
   async function search (filters: ItemFilters, stats: FilterOrGroup[]) {
     try {
       searchId += 1
+      more = null
       error.value = null
       searchResult.value = null
       const _fetchResults: PricingResult[] = shallowReactive([])
@@ -198,7 +212,8 @@ function useTradeApi () {
           return fetchMore()
         }
       }
-      return fetchMore()
+      more = fetchMore
+      return runMore()
     } catch (err) {
       error.value = (err as Error).message
       // exile-appraiser: GitHub issue #97 —— 錯誤框只有訊息;堆疊進記錄,回報才查得到是哪一行
@@ -206,11 +221,32 @@ function useTradeApi () {
     }
   }
 
-  return { error, searchResult, groupedResults, search }
+  /** 同一次搜尋只跑一個補抓迴圈(迴圈每輪都重看條件,切換過濾時正在跑的那個會接手) */
+  async function runMore () {
+    if (!more || fetching) return
+    fetching = true
+    try { await more() } finally { fetching = false }
+  }
+
+  return {
+    error,
+    searchResult,
+    groupedResults,
+    search,
+    /** 已抓回的掛單數 / 其中標價通貨符合的筆數(過濾說明用) */
+    scanned: computed(() => fetchResults.value.length),
+    kept: computed(() => fetchResults.value.filter(r => r != null && keeps(r.priceCurrency)).length),
+    refill () {
+      runMore().catch((err) => {
+        error.value = (err as Error).message
+        console.error(`[trade] 查價失敗:${(err as Error)?.stack ?? String(err)}`)
+      })
+    }
+  }
 }
 
 export default defineComponent({
-  components: { OnlineFilter, TradeLinks, UiErrorBox, ReportInline, ListingLayoutToggle, TradeItem },
+  components: { OnlineFilter, TradeLinks, UiErrorBox, ReportInline, ListingLayoutToggle, TradeItem, ListingTimeHint, ListingCurrencyPair },
   emits: ['reset'],
   props: {
     filters: {
@@ -233,7 +269,9 @@ export default defineComponent({
       slowdown.reset(item)
     }, { immediate: true })
 
-    const { error, searchResult, groupedResults, search } = useTradeApi()
+    const { pair, setPair, keeps } = useListingCurrencyPair('poe1')
+    const { error, searchResult, groupedResults, search, scanned, kept, refill } = useTradeApi(keeps)
+    watch(pair, () => { refill() })
 
     const showBrowser = inject<(url: string) => void>('builtin-browser')!
 
@@ -250,11 +288,25 @@ export default defineComponent({
       t,
       layout,
       setLayout,
+      pair,
+      setPair,
+      scanned,
+      kept,
       lowest: computed(() => {
         const first = groupedResults.value[0]
         return (slowdown.isReady.value && first) ? `${first.priceAmount} ${first.priceCurrency}` : null
       }),
       list: searchResult,
+      emptyTimeLimit: computed(() => searchResult.value?.total === 0 ? listedLimit(props.filters.trade, 'poe1') : null),
+      // exile-appraiser: GitHub issue #120 — 0 筆而且只查僅限商人(有時間限制時先提示時間)
+      emptyInstantOnly: computed(() => searchResult.value?.total === 0 && !props.filters.trade.offline && props.filters.trade.merchantOnly),
+      includeOnline () {
+        props.filters.trade.merchantOnly = false
+      },
+      clearTimeLimit () {
+        props.filters.trade.listed = null
+        rememberPoe1(widget.value, { listed: null })
+      },
       groupedResults: computed(() => {
         if (!slowdown.isReady.value) {
           return Array<undefined>(SHOW_RESULTS)

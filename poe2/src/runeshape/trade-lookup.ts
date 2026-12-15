@@ -21,7 +21,7 @@
  */
 import type { TradeContext } from "@exile-appraiser/core/games/adapter";
 import { parseRetryAfter, type HttpFetch } from "@exile-appraiser/core/http";
-import { tradeWebBase, useEnglishNames, type Language, type Realm } from "@exile-appraiser/core/realm";
+import { tradeWebBase, tradeWebUrl, useEnglishNames, type Language, type Realm } from "@exile-appraiser/core/realm";
 // 相對路徑:worktree 裡 @exile-appraiser/core 解析到主 checkout,新模組要用相對路徑(同 renderer 引用 core/src/stash)
 import { summarizeConverted } from "../../../core/src/price/summary";
 import type { ParsedItem } from "@/parser";
@@ -137,7 +137,7 @@ export function planRuneTradeQuery(
       levelAny: false,
       want: row.tradeTag,
       have,
-      webUrl: `${tradeWebBase(opts.realm, "poe2", "exchange", opts.league)}?q=${encodeURIComponent(JSON.stringify({ exchange }))}`,
+      webUrl: tradeWebUrl(opts.realm, "poe2", "exchange", opts.league, { query: exchange }),
     };
     return { ok: true, plan };
   }
@@ -176,7 +176,7 @@ export function planRuneTradeQuery(
     filters,
     levelAny,
     body,
-    webUrl: `${tradeWebBase(opts.realm, "poe2", "search", opts.league)}?q=${encodeURIComponent(JSON.stringify(body))}`,
+    webUrl: tradeWebUrl(opts.realm, "poe2", "search", opts.league, body),
   };
   return { ok: true, plan };
 }

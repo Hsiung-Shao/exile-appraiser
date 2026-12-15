@@ -34,6 +34,7 @@ import {
   BLOCKED_FALLBACK_MS, clampScanInterval, isChanged, isLargeChange, DEFAULT_DIFF_THRESHOLDS,
   type Fingerprint, type ScanCapture, type ScanClock, type ScanEnv
 } from './panel-scan'
+import { HOTKEY_HOLD_RETRY_MS, yieldToEvents } from '../hotkey-priority'
 import type { PhysRect } from './strategy'
 import { MASK_ACK_TIMEOUT_MS, MASK_LINGER_MS } from './scan-mask'
 import type { StashDumpData } from './stash-dump'
@@ -145,6 +146,8 @@ export interface StashScanDeps {
   qtyPaused?: () => boolean
   /** 送出的事件還沒被 renderer 回報遮罩(ack)→ 這個 tick 不擷取(main `ScanMaskStore.pending`);省略 = 不等 */
   drawPending?: () => boolean
+  /** 查價熱鍵處理中(`hotkey-priority.ts`)→ 不擷取,把 main 讓出來;省略 = 不讓 */
+  hotkeyHold?: () => boolean
   /** 除錯「存下倉庫擷取畫面」:寫檔(main `saveStashDump`),回傳 PNG 路徑;省略 = 不支援 */
   saveDump?: (d: StashDumpData) => Promise<string>
 }
@@ -242,6 +245,7 @@ export type StashTickResult =
   | { kind: 'busy' }
   | { kind: 'unchanged' }
   | { kind: 'mask-wait' }
+  | { kind: 'hotkey-hold' }
   | { kind: 'fit', found: boolean, subtab: StashSubtab | null, held: boolean, sent: StashScanEvent['reason'] | null, ms: number }
   | { kind: 'error', message: string }
 
@@ -560,7 +564,8 @@ export class StashScan {
         const blockedDelay = res.kind === 'blocked' && res.retryMs != null ? Math.min(BLOCKED_FALLBACK_MS, res.retryMs) : BLOCKED_FALLBACK_MS
         const interval = clampScanInterval(this.deps.config().intervalMs)
         // 沒顯示時套閒置下限;熱鍵模式 armed(使用者剛按熱鍵在等倉庫)照設定間隔
-        if (this.timer == null) this.schedule(blocked ? blockedDelay : this.shown || hotkey || this.refindSoon ? interval : Math.max(interval, STASH_IDLE_INTERVAL_MS))
+        // 讓給查價熱鍵的 tick 很快再看(不等閒置的 3 秒)
+        if (this.timer == null) this.schedule(res.kind === 'hotkey-hold' ? Math.min(interval, HOTKEY_HOLD_RETRY_MS) : blocked ? blockedDelay : this.shown || hotkey || this.refindSoon ? interval : Math.max(interval, STASH_IDLE_INTERVAL_MS))
       })
     }, ms)
   }
@@ -677,6 +682,7 @@ export class StashScan {
     if (this.lastBlock) { this.deps.log?.('[stash] 繼續掃描'); this.lastBlock = null }
     const layouts = this.deps.qty?.layouts() ?? null
     if (!layouts) { this.counters.skippedBusy++; return { kind: 'busy' } }
+    if (this.deps.hotkeyHold?.()) return { kind: 'hotkey-hold' }
     // renderer 還沒畫完上一個事件(遮罩沒 ack)→ 擷取可能截到還沒遮的徽章
     if (this.deps.drawPending?.()) { this.counters.maskWaits++; return { kind: 'mask-wait' } }
 
@@ -700,6 +706,12 @@ export class StashScan {
       return { kind: 'unchanged' }
     }
     if (!cap.gray || area.width <= 0 || area.height <= 0) return { kind: 'error', message: '擷取不支援灰階或搜尋範圍在畫面外' }
+
+    // 擬合是一段同步計算:先讓排隊中的查價熱鍵跑(基準還沒更新,下次照樣會重看)
+    if (this.deps.hotkeyHold) {
+      await yieldToEvents()
+      if (this.deps.hotkeyHold()) return { kind: 'hotkey-hold' }
+    }
 
     const t0 = performance.now()
     // 我們自己的徽章 / 價值卡(遮罩,擷取影像座標)換成搜尋範圍座標:擬合時碰到的邊條不算(code review B3)

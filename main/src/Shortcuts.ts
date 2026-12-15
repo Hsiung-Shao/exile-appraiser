@@ -9,8 +9,8 @@
  * - PoE1:3.29 起遊戲複製一律是進階格式,固定 Ctrl+C,不讀 production_Config.ini。
  * - PoE2(WP-R):Ctrl+C 只給一般格式(沒有 `{ 前綴 …(階層：N) }` 標頭),進階格式要多按「顯示進階詞綴」鍵,
  *   遊戲預設 Alt → 送 Ctrl+Alt+C。照 Exiled Exchange 2 `main/src/shortcuts/Shortcuts.ts` 的 pressKeysToCopyItemText
- *   (`mergeTwoHotkeys("Ctrl + C", showModsKey)`,showModsKey 預設 "Alt")。EE2 另外讀 poe2_production_Config.ini 的
- *   `show_advanced_item_descriptions` 改鍵;本專案先固定 Alt(改過這個鍵的玩家待支援,見 docs/desecration-tiers.md)。
+ *   (`mergeTwoHotkeys("Ctrl + C", showModsKey)`)。showModsKey 讀遊戲設定檔的 `show_advanced_item_descriptions`
+ *   (`game-config.ts`,2026-12-13),預設 Alt。
  * - WP-S:`ocr-reveal`(`hotkeyOcrReveal`,預設 Ctrl+Shift+R)只在 overlay + PoE2 + 褻瀆自動辨識開著時註冊;觸發時只呼叫 `onOcrReveal`
  *   (2026-10-01 起 = 暫停 / 繼續褻瀆自動辨識),**不送也不放開任何按鍵**(見 docs/reveal-ocr.md)。
  * - WP-S2:`ocr-region`(`hotkeyOcrRegion`,預設空 = 不註冊)註冊條件同 `ocr-reveal`;觸發時只呼叫 `onOcrRegionPick`
@@ -25,13 +25,17 @@
  *   遊戲保留鍵(`ipc/reserved-hotkeys.ts`,含 PoE2 的 Ctrl+Alt+C)不註冊。
  * - 第 33 步:`regex-quick`(正則書籤快速面板)/ `regex-bookmark`(書籤個別熱鍵):先放開熱鍵本身的按鍵(同聊天指令),再交給 main
  *   (`onRegexQuick` 讓 overlay 取得焦點並叫 renderer 開面板;`onRegexBookmark` 叫 renderer 算字串 → `regex-paste` 送鍵)。只在 overlay 模式註冊。
+ * - 2026-12-13:送出複製鍵後沒讀到物品(聊天輸入框有游標時遊戲不複製)→ 切換一次焦點再重送(`copy-refocus.ts`;只在 Windows 的 overlay 模式)。
  */
 import { globalShortcut, screen } from 'electron'
 import { uIOhook, UiohookKey } from 'uiohook-napi'
 import { isModKey, KeyToElectron, mergeTwoHotkeys } from '@ipc/KeyToCode'
 import type { GameId, HostConfigForMain, HotkeyRegistration, ItemTextEvent, ItemTextTarget, OcrRegionPickTarget, RegexBookmarkRunEvent, TimerAction, GuideAction } from '@ipc/types'
+import { DEFAULT_SHOW_MODS_KEY, type Poe2GameConfig } from './game-config'
 import { HostClipboard } from './HostClipboard'
-import { buildShortcutActions, matchCopyHotkey, normalizeHotkey, reservedShortcuts, sameShortcutActions, type ShortcutAction } from './shortcut-actions'
+import { refocusAndResend } from './copy-refocus'
+import { buildShortcutActions, matchCopyHotkey, normalizeHotkey, ownShortcutHitBy, reservedShortcuts, sameShortcutActions, type ShortcutAction } from './shortcut-actions'
+import { uiohookGate, type UiohookGate } from './uiohook-gate'
 import { stashSearch, typeInChat, type TextBoxDeps } from './text-box'
 import type { OverlayWindow } from './windowing/OverlayWindow'
 import type { GameWindow } from './windowing/GameWindow'
@@ -57,6 +61,8 @@ export class Shortcuts {
   /** 診斷:最近一次任何熱鍵觸發的時間、是否已有一筆「按了沒觸發」在等 */
   private lastTriggerAt = 0
   private missPending = false
+  /** 正在等 / 正在做「切換焦點後重送複製鍵」(同一時間只有一個;回傳是否重送過) */
+  private refocus: Promise<boolean> | null = null
 
   constructor (
     private opts: {
@@ -64,9 +70,13 @@ export class Shortcuts {
       overlay?: OverlayWindow
       poeWindow?: GameWindow
       areaTracker?: WidgetAreaTracker
+      /** 全域掛鉤開關(測試注入) */
+      gate?: Pick<UiohookGate, 'acquire' | 'release'>
       /** 第五輪 30.4:查價熱鍵按下、讀剪貼簿之前(main:被閒置隱藏的 overlay 先顯示) */
       beforeItemCopy?: () => void
       onItem: (e: ItemTextEvent) => void
+      /** PoE2「顯示進階詞綴」鍵(遊戲設定檔);省略 = 遊戲預設 Alt */
+      gameConfig?: Pick<Poe2GameConfig, 'showModsKey' | 'refresh'>
       /** WP-S:靈魂之井揭露面板 OCR(只在 overlay + PoE2 註冊;不送任何按鍵) */
       onOcrReveal?: () => void
       /** WP-S2:框選 OCR 區域熱鍵(註冊條件同 onOcrReveal;不送任何按鍵)。2026-10-01:`runeshape` = 符文塑形面板的框選熱鍵 */
@@ -109,6 +119,7 @@ export class Shortcuts {
         process.nextTick(() => {
           if (isActive === poeWindow.isActive) {
             if (isActive) {
+              this.refreshGameConfig()
               this.lastResult = this.register()
             } else {
               this.unregister()
@@ -128,6 +139,20 @@ export class Shortcuts {
     }
   }
 
+  /** 遊戲裡可能改過鍵:設定送到時、遊戲回到前景時、每次查價後重讀(檔案沒變就略過) */
+  private refreshGameConfig () {
+    if (this.game === 'poe2') void this.opts.gameConfig?.refresh()
+  }
+
+  /** 這次要送給遊戲的複製鍵;會觸發本程式自己的熱鍵時改送 Ctrl + C(只有一般格式),否則查價會一直觸發自己 */
+  private copyCombo (entry: ShortcutAction): string {
+    const combo = copyItemHotkey(this.game, this.opts.gameConfig?.showModsKey)
+    const own = ownShortcutHitBy(combo, entry.keepModKeys ? entry.shortcut.split(' + ').filter(isModKey) : [], this.actions)
+    if (!own) return combo
+    console.warn(`[shortcuts] 複製鍵 ${combo} 會觸發本程式的熱鍵 ${own},改送 Ctrl + C(拿不到詞綴階級)`)
+    return 'Ctrl + C'
+  }
+
   private get shouldBeRegistered (): boolean {
     return this.opts.mode === 'window' || Boolean(this.opts.poeWindow?.isActive)
   }
@@ -135,6 +160,7 @@ export class Shortcuts {
   updateActions (cfg: HostConfigForMain): HotkeyRegistration {
     this.clipboard.updateOptions(cfg.restoreClipboard)
     this.game = cfg.game
+    this.refreshGameConfig()
     // WP-S / WP-S2:OCR 兩個熱鍵只在 overlay + PoE2 註冊;空字串 / 重複的熱鍵不註冊(shortcut-actions.ts)
     const nextActions = buildShortcutActions(cfg, this.opts.mode)
     // 動作清單(熱鍵 + 動作內容)與目前完全相同,且註冊狀態與「該不該註冊」一致 → 不 unregisterAll / 重註冊(中間空窗熱鍵會失效)。
@@ -145,7 +171,7 @@ export class Shortcuts {
     this.actions = nextActions
     const reserved = reservedShortcuts(cfg)
     if (reserved.length) console.warn(`[shortcuts] 遊戲保留的熱鍵不註冊:${reserved.join(', ')}`)
-    console.log(`[shortcuts] 複製鍵(${this.game}):${copyItemHotkey(this.game)}`)
+    console.log(`[shortcuts] 複製鍵(${this.game}):${copyItemHotkey(this.game, this.opts.gameConfig?.showModsKey)}`)
     console.log(`[shortcuts] 動作:${this.actions.map(a => `${a.shortcut}=${a.action.type}${a.action.type === 'copy-item' && a.action.focusOverlay ? '(locked)' : ''}`).join(', ')}`)
 
     if (this.isRegistered) this.unregister()
@@ -219,7 +245,8 @@ export class Shortcuts {
       this.opts.onScanToggleBoth?.()
       return
     }
-    if (entry.keepModKeys) {
+    const combo = entry.action.type === 'copy-item' ? this.copyCombo(entry) : ''
+    if (entry.keepModKeys || heldCopyMods(entry, combo).length) {
       const nonModKey = entry.shortcut.split(' + ').filter(key => !isModKey(key))[0]
       uIOhook.keyToggle(UiohookKey[nonModKey as UiohookKeyT], 'up')
     } else {
@@ -257,14 +284,36 @@ export class Shortcuts {
 
     const pressPosition = screen.getCursorScreenPoint()
     this.opts.beforeItemCopy?.()
-    void this.copyAndReadItem(action.focusOverlay, entry, pressPosition, action.target).catch((e: unknown) => { console.warn('[shortcuts] 查價熱鍵失敗', e) })
+    void this.copyAndReadItem(action.focusOverlay, entry, combo, pressPosition, action.target).catch((e: unknown) => { console.warn('[shortcuts] 查價熱鍵失敗', e) })
+  }
+
+  /** 沒讀到物品 → 切換一次焦點後重送複製鍵(copy-refocus.ts)。回傳是否重送過 */
+  private refocusOnMiss (poll: Promise<string>, combo: string, heldMods: string[], entry: ShortcutAction): Promise<boolean> {
+    const { overlay, poeWindow } = this.opts
+    if (process.platform !== 'win32' || !overlay || !poeWindow) return Promise.resolve(false)
+    if (this.refocus) return this.refocus
+    const keys = trackHeldKeys(this.opts.gate ?? uiohookGate, entry)
+    this.refocus = refocusAndResend({
+      gameFocused: () => poeWindow.targetHasFocus,
+      overlayFocused: () => !overlay.window.isDestroyed() && overlay.window.isFocused(),
+      focusOverlay: () => { releaseKeys(heldMods); keys.start(); overlay.assertOverlayActive() },
+      focusGame: () => { overlay.assertGameActive() },
+      resend: () => { pressKeysToCopyItemText(combo, [], keys.held()) },
+      settled: poll.then(() => {}, () => {}),
+      extend: () => { this.clipboard.extendRead() },
+      log: (msg) => { console.log(`[shortcuts] ${msg}`) }
+    }).catch((e: unknown) => {
+      console.warn('[shortcuts] 切換焦點重送失敗', e)
+      return false
+    }).finally(() => { keys.stop(); this.refocus = null })
+    return this.refocus
   }
 
   /**
    * 查價熱鍵:先 arm(讀剪貼簿 before 並清空)**完成**,才送複製鍵,最後輪詢物品文字。
    * Electron 44 起清空是非同步,若先送鍵再清空,晚到的清空會蓋掉遊戲剛複製的物品文字。
    */
-  private async copyAndReadItem (focusOverlay: boolean, entry: ShortcutAction, pressPosition: { x: number, y: number }, target?: ItemTextTarget): Promise<void> {
+  private async copyAndReadItem (focusOverlay: boolean, entry: ShortcutAction, combo: string, pressPosition: { x: number, y: number }, target?: ItemTextTarget): Promise<void> {
     const armStart = Date.now()
     try {
       await this.clipboard.armItemRead()
@@ -277,17 +326,25 @@ export class Shortcuts {
     const armMs = Date.now() - armStart
     if (armMs >= 20) console.warn(`[shortcuts] 剪貼簿準備花了 ${armMs} ms`)
 
-    const combo = copyItemHotkey(this.game)
+    const heldMods = heldCopyMods(entry, combo)
     console.log(`[shortcuts] 送出複製鍵 ${combo}(${this.game})`)
-    pressKeysToCopyItemText(
-      combo,
-      entry.keepModKeys ? entry.shortcut.split(' + ').filter(key => isModKey(key)) : undefined
-    )
+    // heldMods 照樣補一次 down:使用者可能在準備剪貼簿期間就放開,少了它遊戲會收到單獨的 C;還按著時等於按鍵重複,浮窗不會閃。
+    // 之後一律由 releaseKeys(heldMods) 放開
+    if (heldMods.length) pressKeysToCopyItemText(combo, [], heldMods)
+    else pressKeysToCopyItemText(combo, entry.keepModKeys ? entry.shortcut.split(' + ').filter(key => isModKey(key)) : [])
 
+    const poll = this.clipboard.pollItemText()
+    this.refreshGameConfig() // 給下一次查價用:遊戲一直在前景時也能跟上改鍵
+    const refocus = this.refocusOnMiss(poll, combo, heldMods, entry)
     let clipboard: string
     try {
-      clipboard = await this.clipboard.pollItemText()
+      clipboard = await poll
+      // 焦點切換到一半才讀到:等它把焦點還給遊戲,否則剛打開的面板會跟著收起
+      // 重送時修飾鍵已全部放開,「按住鍵」的追蹤會失效 → 改用鎖定面板(不會一移動滑鼠就消失)
+      if (await refocus) focusOverlay = true
+      else releaseKeys(heldMods) // 面板要拿走焦點:先讓遊戲收到放開,免得 Alt / Ctrl 卡住
     } catch (e) {
+      if (!(await refocus)) releaseKeys(heldMods)
       // 逾時 = 游標下沒有物品,靜默;其他錯誤(讀剪貼簿失敗)才記 log
       if (!(e instanceof Error && e.message.includes('timed out'))) console.warn('[shortcuts] 讀剪貼簿失敗', e)
       return
@@ -305,15 +362,67 @@ export class Shortcuts {
 /**
  * 送給遊戲的「複製物品文字」組合鍵。
  * - PoE1(3.29):Ctrl+C 一律是進階格式。
- * - PoE2:進階格式(含褻瀆詞綴的遊戲階層)要 Ctrl + 顯示進階詞綴鍵(預設 Alt)+ C,與 EE2 相同。
+ * - PoE2:進階格式(含褻瀆詞綴的遊戲階層)要 Ctrl + 顯示進階詞綴鍵(預設 Alt)+ C,與 EE2 相同;空字串 = 遊戲裡沒有可用的鍵。
+ * `C` 一律放最後(顯示進階詞綴鍵要先按住)。
  */
-export function copyItemHotkey (game: GameId): string {
-  return game === 'poe2'
-    ? mergeTwoHotkeys('Ctrl + C', 'Alt')
-    : mergeTwoHotkeys('Ctrl + C', 'Ctrl')
+export function copyItemHotkey (game: GameId, showModsKey = DEFAULT_SHOW_MODS_KEY): string {
+  if (game !== 'poe2' || !showModsKey) return 'Ctrl + C'
+  const keys = mergeTwoHotkeys('Ctrl + C', showModsKey).split(' + ').filter(key => key !== 'C')
+  return [...keys, 'C'].join(' + ')
 }
 
-function pressKeysToCopyItemText (combo: string, pressedModKeys: string[] = []) {
+/**
+ * 鎖定熱鍵的修飾鍵都是複製鍵要用的(PoE2:Ctrl+Alt+D → Ctrl+Alt+C)→ 沿用使用者按住的,不放開重按:
+ * Alt 放開又按下會讓遊戲的物品浮窗在一般 / 進階格式之間閃(2026-12-13 使用者實測)。
+ * 回傳沿用的修飾鍵;空陣列 = 照舊先全部放開。
+ */
+function heldCopyMods (entry: ShortcutAction, combo: string): string[] {
+  if (process.platform === 'darwin' || entry.keepModKeys || entry.action.type !== 'copy-item') return []
+  const comboKeys = combo.split(' + ')
+  const mods = entry.shortcut.split(' + ').filter(key => isModKey(key))
+  return mods.every(key => comboKeys.includes(key)) ? mods : []
+}
+
+function releaseKeys (keys: string[]) {
+  for (const key of [...keys].reverse()) uIOhook.keyToggle(UiohookKey[key as UiohookKeyT], 'up')
+}
+
+/**
+ * 「按住 Ctrl 查價」(keepModKeys)重送複製鍵時,使用者的手是否還按著修飾鍵。還按著就不能送出放開,
+ * 否則系統認為 Ctrl 已放開,同一次按住期間的下一次查價、Ctrl + 點擊都會失效。
+ * 掛鉤啟動時會讀真實的按鍵狀態,之後每個鍵盤事件都帶目前的修飾鍵;啟動後補送一次主鍵放開(熱鍵觸發時已放開)取得第一個事件。
+ * 沒收到事件(掛鉤開不起來)= 當作沒按著,照舊全部放開。
+ */
+function trackHeldKeys (gate: Pick<UiohookGate, 'acquire' | 'release'>, entry: ShortcutAction) {
+  const keys = entry.shortcut.split(' + ')
+  const mods = entry.keepModKeys ? keys.filter(key => isModKey(key)) : []
+  let held: string[] = []
+  let started = false
+  const onKey = (e: { ctrlKey: boolean, altKey: boolean, shiftKey: boolean }) => {
+    held = mods.filter(key => key === 'Ctrl' ? e.ctrlKey : key === 'Alt' ? e.altKey : key === 'Shift' && e.shiftKey)
+  }
+  return {
+    start: () => {
+      if (started || !mods.length) return
+      started = true
+      uIOhook.on('keydown', onKey)
+      uIOhook.on('keyup', onKey)
+      gate.acquire()
+      releaseKeys(keys.filter(key => !isModKey(key)))
+    },
+    held: () => held,
+    stop: () => {
+      if (!started) return
+      started = false
+      uIOhook.off('keydown', onKey)
+      uIOhook.off('keyup', onKey)
+      gate.release()
+    }
+  }
+}
+
+/** `pressedModKeys`:已按著、不必再按;`keepDown`:照樣按下但不放開 */
+function pressKeysToCopyItemText (combo: string, pressedModKeys: string[] = [], keepDown: string[] = []) {
   let keys = combo.split(' + ')
   keys = keys.filter(key => key !== 'C')
   if (process.platform !== 'darwin') {
@@ -330,6 +439,7 @@ function pressKeysToCopyItemText (combo: string, pressedModKeys: string[] = []) 
 
   keys.reverse()
   for (const key of keys) {
+    if (keepDown.includes(key)) continue
     uIOhook.keyToggle(UiohookKey[key as UiohookKeyT], 'up')
   }
 }

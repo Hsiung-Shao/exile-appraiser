@@ -79,6 +79,19 @@ export let BASE_PROFILES: BaseProfiles | undefined;
 // exile-appraiser(WP-R2):符文塑形配方結果(`data/poe2/runeshape/recipes.json`,GGPK expedition2recipes;語言無關,init() 載一次)
 export let RUNESHAPE_RECIPES: RuneshapeRecipesFile | undefined;
 
+// exile-appraiser: 去掉名稱標記(括號內沒有 #)與前面的一個空白;與 scripts/make-index-files.mjs stripNameMarkersPoe2 逐字相同
+export const stripNameMarkers = (s: string): string =>
+  s.replace(/ ?[(（][^)）#]*[)）]/g, "");
+/** `s` 以 \0 開頭 = 去掉標記後的句子,只比帶標記的進階寫法(索引的 \0 鍵,同 PoE1)。 */
+function matcherHas(m: StatMatcher, s: string): boolean {
+  if (s[0] !== "\0") return m.string === s || m.advanced === s;
+  return (
+    m.advanced !== undefined &&
+    m.advanced !== s.slice(1) &&
+    stripNameMarkers(m.advanced) === s.slice(1)
+  );
+}
+
 export let STAT_BY_MATCH_STR: (
   name: string,
 ) => { matcher: StatMatcher; stat: Stat } | undefined = () => undefined;
@@ -265,7 +278,7 @@ async function loadStats(language: string) {
     const stat = JSON.parse(ndjson.slice(start, end)) as Stat;
 
     const matcher = stat.matchers.find(
-      (m) => m.string === matchStr || m.advanced === matchStr,
+      (m) => matcherHas(m, matchStr), // exile-appraiser: 認得索引的 \0 鍵
     );
     if (!matcher) {
       // console.log('fnv1a32 collision')

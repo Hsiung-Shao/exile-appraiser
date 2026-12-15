@@ -5,9 +5,9 @@
  * 抽 35 條(三個 pool + 多 part + 極性翻轉 + poenavi 解析不到範圍的幾條);日文文字已移除,profile 改以
  * `category|tags` 為鍵(profile id 是排序序號,兩邊 PoB 版本不同時序號會漂)。
  *
- * 本機是 PoB2 0.23.1 portable,兩邊 PoB 版本不同,允許的差異(逐條列在下面,新增差異一律紅):
- * - PROFILE_ONLY_IN_POENAVI:poenavi 那版的法杖/長杖/權杖底材帶 `*_implicit_skill` tag,0.23.1 沒有 → 這些
- *   profile 鍵兩邊不共有,不比對(但共有的 profile 必須逐一相等)。
+ * 本產物是 PoB2 1.0 資料(2026-12-13 起 `--git`),poenavi 抽樣是 0.5 時期,允許的差異(逐條列在下面,新增差異一律紅):
+ * - profile 鍵:去掉不影響擲出權重的 `*_basetype` tag(1.0 才有)後,只比兩邊都有的(1.0 多了符鍛底材、陷阱、新種類)。
+ * - CHANGED_IN_1_0:1.0 刪掉 / 改了的詞綴。
  * - RANGES_RESOLVED_HERE:poenavi 用 GGG trade2 文字當模板,單複數/措辭不同就解析不到(ranges = null);
  *   本產生器改用 EE2 `ref`,對不上再試同一 stat 的其他英文 matcher、並把跨兩行的模板接回 → 解得出來。
  */
@@ -35,9 +35,18 @@ const sample = JSON.parse(
 ) as { entries: SampleEntry[] };
 
 const profileKey = new Map(
-  tiers.profiles.map((p) => [p.id, `${p.category}|${p.tags.join(",")}`]),
+  tiers.profiles.map((p) => [p.id, `${p.category}|${p.tags.filter((t) => !t.endsWith("_basetype")).join(",")}`]),
 );
 const ourKeys = new Set(profileKey.values());
+const theirKeys = new Set(sample.entries.flatMap((s) => Object.keys(s.profile_tiers)));
+
+/** 抽樣與 1.0 資料的差異,全部列在這裡 */
+const CHANGED_IN_1_0 = [
+  "AbyssModJewelPrefixPoisonChanceAndMagnitude:本產物沒有這條",
+  "AddedColdDamage1[quiver|default,quiver]:poenavi T9 ≠ 本產物 T8",
+  "FireDamagePrefixOnTwoHandWeapon2___:本產物沒有這條",
+  'JewelMinionPhysicalDamageReduction.parts:poenavi [["3119612865",[[6,16]],null]] ≠ 本產物 [["3119612865",[[9,12]],null]]',
+];
 const byId = new Map(tiers.entries.map((e) => [e.mod_id, e]));
 
 /** poenavi 解析不到、這裡解得出來的(理由見檔頭) */
@@ -48,21 +57,27 @@ const RANGES_RESOLVED_HERE = new Map<string, string>([
 ]);
 
 describe("desecration tiers.json 產物", () => {
-  it("版本鎖與統計(PoB2 0.23.1:1713 條、三 pool 198/32/1483、全部可比對)", () => {
+  it("版本鎖與統計(PoB2 1.0 資料:1722 條、三 pool 240/30/1452)", () => {
     // 第 22 步:schema 2 = parts 多了 `text.enVariants`(英文客戶端 OCR);其餘欄位與 schema 1 相同
     expect(tiers.schema).toBe(2);
-    expect(tiers.source.pob2Version).toBe("0.23.1");
+    expect(tiers.source.pob2Version).toBe("0.25.0");
+    expect(tiers.source.pob2Commit).toBe("868135ae474ee4014a32e3bd6a4a1d7a6e1ad4e9");
     expect(Object.keys(tiers.source.files)).toContain("Data/ModVeiled.lua");
-    expect(tiers.entries.length).toBe(1713);
+    expect(tiers.entries.length).toBe(1722);
     const pools: Record<string, number> = {};
     for (const e of tiers.entries) pools[e.pool] = (pools[e.pool] ?? 0) + 1;
     expect(pools).toEqual({
-      desecration_exclusive: 198,
-      desecration_exclusive_jewel: 32,
-      normal: 1483,
+      desecration_exclusive: 240,
+      desecration_exclusive_jewel: 30,
+      normal: 1452,
     });
-    expect(tiers.diagnostics.rows_with_unparsed_parts).toEqual([]);
-    expect(tiers.profiles.length).toBe(422);
+    expect(tiers.diagnostics.rows_with_unparsed_parts).toEqual([
+      // 上游匯出把數值寫成 `{0:+%}`(範圍未知,只靠文字比對)
+      "AbyssModShieldUlamanSuffixLightningTakenAsPhysAndGlancingWhileActiveBlocking",
+      // 另一個 stat 上游是空字串(另一半照收)
+      "AbyssModTrapKurgalSuffixTrapCooldownRecoveryRate",
+    ]);
+    expect(tiers.profiles.length).toBe(528);
   });
 
   it(`poenavi 抽樣 ${sample.entries.length} 條:pool / type / required_level / 共有 profile 的 Tier / ranges 一致`, () => {
@@ -84,7 +99,6 @@ describe("desecration tiers.json 產物", () => {
       );
       for (const [key, t] of Object.entries(s.profile_tiers)) {
         if (!ourKeys.has(key)) {
-          expect(key).toMatch(/_implicit_skill/); // 唯一允許的 profile 差異(PoB 版本)
           skippedProfiles++;
           continue;
         }
@@ -92,7 +106,7 @@ describe("desecration tiers.json 產物", () => {
         if (ours[key] !== t) problems.push(`${s.mod_id}[${key}]:poenavi T${t} ≠ 本產物 T${ours[key]}`);
       }
       for (const [key, t] of Object.entries(ours)) {
-        if (!(key in s.profile_tiers) && !/_spell_mods/.test(key)) {
+        if (theirKeys.has(key) && !(key in s.profile_tiers) && !/_spell_mods/.test(key)) {
           problems.push(`${s.mod_id}[${key}]:本產物多出 T${t}`);
         }
       }
@@ -107,13 +121,12 @@ describe("desecration tiers.json 產物", () => {
         }
       }
     }
-    expect(problems).toEqual([]);
+    expect(problems).toEqual(CHANGED_IN_1_0);
     expect(tierChecks).toBeGreaterThan(200);
-    // 0.23.1 的法杖/長杖沒有 *_implicit_skill profile(見檔頭);抽樣裡有碰到才會 > 0
-    expect(skippedProfiles).toBeGreaterThanOrEqual(0);
+    expect(skippedProfiles).toBe(890); // 只有 poenavi 有的 profile(0.5 的底材 tag 組合)
   });
 
-  it("第 22 步:text.enVariants = 同一 en stats 列的其他英文寫法(negate 相對 text.en;271 個模板 / 277 個寫法)", () => {
+  it("第 22 步:text.enVariants = 同一 en stats 列的其他英文寫法(negate 相對 text.en;293 個模板 / 308 個寫法)", () => {
     const byTemplate = new Map<string, Array<{ text: string; negate?: true }>>();
     let parts = 0;
     for (const e of tiers.entries) {
@@ -130,10 +143,10 @@ describe("desecration tiers.json 產物", () => {
       }
     }
     const all = [...byTemplate.values()].flat();
-    expect(parts).toBe(1058);
-    expect(byTemplate.size).toBe(271);
-    expect(all.length).toBe(277);
-    expect(all.filter((v) => v.negate).length).toBe(248);
+    expect(parts).toBe(1042);
+    expect(byTemplate.size).toBe(293);
+    expect(all.length).toBe(308);
+    expect(all.filter((v) => v.negate).length).toBe(267);
     // 極性:`text.en` 是翻轉後的 `#% reduced Attack Speed` → `#% increased Attack Speed` 是反向寫法
     const e = tiers.entries.find((x) => x.mod_id === "AbyssModAllMacesKurgalPrefixIncreasedPhysicalDamageReducedAttackSpeed")!;
     expect(e.parts[0].text.en).toBe("#% reduced Attack Speed");

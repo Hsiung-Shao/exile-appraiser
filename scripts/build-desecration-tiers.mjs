@@ -5,10 +5,12 @@
 //
 //   node scripts/build-desecration-tiers.mjs --from <PoB2 portable 的 Data 目錄> [--no-manifest] [--allow-mismatch]
 //   例:node scripts/build-desecration-tiers.mjs --from ../Pob2/pob-zh-engine/dist/PathOfBuildingCommunity-PoE2-Portable/Data
+//   node scripts/build-desecration-tiers.mjs --git <commit 或分支>
+//     直接取上游 repo 那個 commit 的 `src/Data`(開季時 PoB2 先進 dev 分支、還沒發版也能用);版本鎖 = commit + 逐檔 git blob sha1
 //
 // 邏輯逐段移植自 poenavi `scripts/build_poetore_poe2_desecration_tiers.py`(MIT,Buri_Isono):
 //   * lua 逐行 regex 解析(ROW_RE、type/group/level/weightKey/weightVal/modTags/tradeHashes)
-//   * Bases → profiles(類別 + 排序後 tags 去重;排除 charm/flask/traptool…;Staff + warstaff tag → quarterstaff)
+//   * Bases → profiles(類別 + 排序後 tags 去重;排除 charm/flask/硬幣…;Staff + warstaff tag → quarterstaff)
 //   * spawn weight = weightKey 中「第一個」出現在 profile tags 的鍵的值(PoB/遊戲語意)
 //   * pool 三類:normal(ModItem/ModJewel 且正權重 tag 含基底 tag)、desecration_exclusive(ModVeiled 且帶
 //     ulaman/amanamu/kurgal tag)、desecration_exclusive_jewel(ModVeiled 的 AbyssModJewel*)
@@ -23,6 +25,7 @@
 // 版本鎖由 git revision 改為 portable 的 `manifest.xml`(版本號 + 逐檔 sha1,且驗證磁碟上的檔與 manifest 相符)。
 // 輸出不含時間戳,同一輸入重跑逐位元組相同。說明見 docs/desecration-tiers.md。
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import crypto from 'node:crypto'
 import { execFileSync } from 'node:child_process'
@@ -34,12 +37,48 @@ const flag = (/** @type {string} */ name) => {
   const i = args.indexOf(name)
   return i === -1 ? undefined : args[i + 1]
 }
+const POB2_REPO = 'PathOfBuildingCommunity/PathOfBuilding-PoE2'
 const fromArg = flag('--from')
-if (!fromArg) {
-  console.error('用法:node scripts/build-desecration-tiers.mjs --from <PoB2 portable 的 Data 目錄> [--no-manifest] [--allow-mismatch]')
+const gitRef = flag('--git')
+if (Boolean(fromArg) === Boolean(gitRef)) {
+  console.error('用法:node scripts/build-desecration-tiers.mjs (--from <PoB2 portable 的 Data 目錄> | --git <commit 或分支>) [--no-manifest] [--allow-mismatch]')
   process.exit(2)
 }
-const DATA = path.resolve(process.env.INIT_CWD ?? process.cwd(), fromArg)
+const sha1 = (/** @type {Buffer} */ b) => crypto.createHash('sha1').update(b).digest('hex')
+
+/**
+ * 上游某個 commit 的 `src/Data/{ModItem,ModJewel,ModVeiled}.lua`、`src/Data/Bases/*.lua` 與 `manifest.xml` 抓到暫存目錄
+ * (佈局同 portable);每個檔都驗 git blob sha1。
+ * @param {string} ref
+ */
+async function fetchPob2 (ref) {
+  const get = async (/** @type {string} */ url) => {
+    const res = await fetch(url, { headers: { 'User-Agent': 'desecration-tiers-build' } })
+    if (!res.ok) throw new Error(`${res.status} ${url}`)
+    return Buffer.from(await res.arrayBuffer())
+  }
+  const commit = JSON.parse((await get(`https://api.github.com/repos/${POB2_REPO}/commits/${encodeURIComponent(ref)}`)).toString()).sha
+  const tree = JSON.parse((await get(`https://api.github.com/repos/${POB2_REPO}/git/trees/${commit}?recursive=1`)).toString())
+  if (tree.truncated) throw new Error('GitHub 檔案清單不完整')
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'pob2-data-'))
+  process.on('exit', () => fs.rmSync(root, { recursive: true, force: true }))
+  /** @type {Record<string, string>} */
+  const blobs = {}
+  for (const f of tree.tree) {
+    const m = f.path === 'manifest.xml' ? [f.path] : f.path.match(/^src\/(Data\/(?:Mod(?:Item|Jewel|Veiled)|Bases\/[^/]+)\.lua)$/)
+    if (!m) continue
+    const rel = m[1] ?? f.path
+    const buf = await get(`https://raw.githubusercontent.com/${POB2_REPO}/${commit}/${f.path}`)
+    const got = sha1(Buffer.concat([Buffer.from(`blob ${buf.length}\0`), buf]))
+    if (got !== f.sha) throw new Error(`${f.path}:git blob ${f.sha} ≠ 實際 ${got}`)
+    fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true })
+    fs.writeFileSync(path.join(root, rel), buf)
+    blobs[rel] = f.sha
+  }
+  return { root, commit: /** @type {string} */ (commit), blobs }
+}
+const git = gitRef ? await fetchPob2(gitRef) : null
+const DATA = git ? path.join(git.root, 'Data') : path.resolve(process.env.INIT_CWD ?? process.cwd(), /** @type {string} */ (fromArg))
 const POB_ROOT = path.dirname(DATA)
 const MANIFEST_XML = path.join(POB_ROOT, 'manifest.xml')
 const OUT_DIR = path.join(ROOT, 'data', 'poe2', 'desecration')
@@ -67,11 +106,12 @@ const BASE_TAGS = new Set([
   'intjewel', 'mace', 'one_hand_weapon', 'quiver', 'ring', 'sceptre',
   'shield', 'spear', 'staff', 'str_armour', 'str_dex_armour',
   'str_dex_int_armour', 'str_int_armour', 'strjewel', 'sword', 'talisman',
-  'two_hand_weapon', 'wand', 'warstaff', 'weapon'
+  'two_hand_weapon', 'wand', 'warstaff', 'weapon',
+  // 1.0 新武器種類(陷阱):自己的一般池與三神專屬池都以 `trap` tag 抽
+  'trap'
 ])
 const EXCLUDED_CATEGORIES = new Set([
-  'charm', 'fishing_rod', 'flask', 'incursion_limb', 'transcendent_limb',
-  'trap', 'traptool'
+  'charm', 'fishing_rod', 'flask', 'incursion_limb', 'prospero_s_coin', 'transcendent_limb'
 ])
 /** PoB 權重表漏了基底 tag 的兩條(poenavi 手動補) */
 const MISSING_PROFILE_OVERRIDES = {
@@ -172,7 +212,9 @@ function parseBaseProfiles (/** @type {string} */ basesDir) {
   for (const name of fs.readdirSync(basesDir).filter(f => f.endsWith('.lua')).sort()) {
     const text = readText(path.join(basesDir, name))
     for (const m of text.matchAll(BASE_RE)) {
-      const [, baseName, body] = m
+      const body = m[2]
+      // PoB2 0.24 起鍵是 Metadata 路徑、英文名在 `name`;之前鍵就是英文名。同名不同底材(兩種 Studded Boots)取第一個
+      const baseName = body.match(/\bname = "([^"]+)"/)?.[1] ?? m[1]
       const t = body.match(/\btype = "([^"]+)"/)
       const tg = body.match(/\btags = \{([^}]*)\}/)
       if (!t || !tg) continue
@@ -199,16 +241,24 @@ function spawnWeight (/** @type {ModRow} */ row, /** @type {Profile} */ profile)
   return 0
 }
 
+/** 三神標記:`modTags`;1.0 的陷阱詞綴 `modTags` 是空的,只在權重鍵帶(`AbyssMod*` 才看,別的池也有這些鍵) */
+function godTags (/** @type {ModRow} */ row) {
+  const tagged = row.mod_tags.filter(t => NAMED_DESECRATION_TAGS.has(t))
+  if (tagged.length || !row.mod_id.startsWith('AbyssMod')) return tagged
+  return row.weights.filter(([k, v]) => v > 0 && NAMED_DESECRATION_TAGS.has(k)).map(([k]) => k)
+}
+
+const HAN_RE = /\p{Script=Han}/u
+
 /** @returns {ModRow[]} */
 function classify (/** @type {ModRow[]} */ rows, /** @type {Profile[]} */ profiles) {
   /** @type {ModRow[]} */
   const selected = []
   for (const row of rows) {
-    const modTags = new Set(row.mod_tags)
     const positive = row.weights.filter(([, v]) => v > 0).map(([k]) => k)
     let pool
     if ((row.source === 'ModItem' || row.source === 'ModJewel') && positive.some(t => BASE_TAGS.has(t))) pool = 'normal'
-    else if (row.source === 'ModVeiled' && [...modTags].some(t => NAMED_DESECRATION_TAGS.has(t))) pool = 'desecration_exclusive'
+    else if (row.source === 'ModVeiled' && godTags(row).length) pool = 'desecration_exclusive'
     else if (row.source === 'ModVeiled' && row.mod_id.startsWith('AbyssModJewel')) pool = 'desecration_exclusive_jewel'
     else continue
     let applicable = profiles.filter(p => spawnWeight(row, p) > 0).map(p => p.id)
@@ -285,15 +335,20 @@ function loadStats () {
   }
   /** @type {Map<string, StatLine>} ref → cmn-Hant 同 ref 的第一列(`matchers[0].string` = 繁中模板,其餘 matcher = 其他寫法) */
   const zhByRef = new Map()
+  /** @type {Map<string, StatLine>} 交易站 id → cmn-Hant 第一列;只在同 ref 沒有繁中時用(英文分兩句、繁中同一句:「Causes #% increased Stun Buildup」) */
+  const zhById = new Map()
   for (const s of /** @type {StatLine[]} */ (readNdjson(STATS_ZH))) {
-    if (!zhByRef.has(s.ref) && s.matchers?.[0]) zhByRef.set(s.ref, s)
+    if (!s.matchers?.[0]?.string?.trim()) continue
+    if (!zhByRef.has(s.ref)) zhByRef.set(s.ref, s)
+    for (const ids of Object.values(s.trade?.ids ?? {})) for (const id of ids) if (!zhById.has(id)) zhById.set(id, s)
   }
-  return { byHash, zhByRef }
+  return { byHash, zhByRef, zhById }
 }
 
 /**
  * exile-appraiser(WP-S 揭露面板 OCR):同一 ref 的其他繁中寫法(遊戲實際顯示可能是 `技能增加#%精魂保留效用`,
- * `text.zh` 只收了 `增加#%精魂保留效用`)。去重、去掉等於 `text.zh` 的那個與空字串;不含 `#` 的寫法也收(比對時當精確文字)。
+ * `text.zh` 只收了 `增加#%精魂保留效用`)。去重(只差 `+#` / `#` 也算同一個,OCR 比對不分)、去掉等於 `text.zh` 的那個與空字串;
+ * 不含 `#` 的寫法也收(比對時當精確文字);`text.zh` 是中文時不收 cmn-Hant 裡還沒翻譯的英文舊寫法。
  * `negate` = 這個寫法顯示的極性與 **`text.zh`** 相反(stats.ndjson 的 negate 是相對英文 `ref`;
  * `text.zh` 本身相對 ref 的極性 = matchers[0].negate XOR 產生器的 increased/reduced 翻轉,兩者再 XOR)。
  * @param {StatLine | undefined} line
@@ -304,10 +359,12 @@ function loadStats () {
 function textVariants (line, textZh, textNegated) {
   /** @type {Array<{ text: string, negate?: true }>} */
   const out = []
-  const seen = new Set([textZh])
+  const keyOf = (/** @type {string} */ s) => s.replaceAll('+#', '#')
+  const seen = new Set([keyOf(textZh)])
   for (const m of line?.matchers ?? []) {
-    if (!m.string?.trim() || seen.has(m.string)) continue
-    seen.add(m.string)
+    if (!m.string?.trim() || seen.has(keyOf(m.string))) continue
+    if (HAN_RE.test(textZh) && !HAN_RE.test(m.string)) continue
+    seen.add(keyOf(m.string))
     out.push(Boolean(m.negate) !== textNegated ? { text: m.string, negate: true } : { text: m.string })
   }
   return out
@@ -357,7 +414,7 @@ function buildParts (/** @type {ModRow} */ row, /** @type {ReturnType<typeof loa
     const stat = slot?.desecrated ?? slot?.explicit
     if (!stat) continue
     const en = stat.ref
-    const zhLine = stats.zhByRef.get(stat.ref)
+    const zhLine = stats.zhByRef.get(stat.ref) ?? stats.zhById.get(`desecrated.stat_${hash}`) ?? stats.zhById.get(`explicit.stat_${hash}`)
     const zh = zhLine?.matchers[0].string ?? ''
     // exile-appraiser 追加:模板本身跨兩行(`…gain an\nadditional…`)而 PoB 把它拆成兩段文字 → 接回一段
     const lines = en.includes('\n') && descriptions.length === en.split('\n').length ? [descriptions.join('\n')] : descriptions
@@ -427,7 +484,6 @@ if (!pob2Version) {
   console.error(`manifest.xml 讀不到版本號:${MANIFEST_XML}`)
   process.exit(1)
 }
-const sha1 = (/** @type {Buffer} */ b) => crypto.createHash('sha1').update(b).digest('hex')
 const sha256 = (/** @type {string} */ p) => crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex')
 /** @type {Record<string, string>} */
 const pob2Files = {}
@@ -438,6 +494,8 @@ const lockedFiles = [
   ...fs.readdirSync(basesDir).filter(f => f.endsWith('.lua')).sort().map(f => `Data/Bases/${f}`)
 ]
 for (const rel of lockedFiles) {
+  // 上游 commit:抓的時候已逐檔驗過 git blob sha1(dev 分支的 manifest.xml 到發版才更新,不能拿來驗)
+  if (git) { pob2Files[rel] = git.blobs[rel]; continue }
   const want = manifestXml.match(new RegExp(`<File name="${escapeRe(rel)}"[^>]*sha1="([0-9a-f]+)"`))?.[1]
   const buf = fs.readFileSync(path.join(POB_ROOT, rel))
   // 與 PoB 自己的 UpdateCheck.lua 相同:sha1(content) 或 sha1(content 的 LF 換成 CRLF)任一相符即可
@@ -482,7 +540,7 @@ for (const row of rows) {
     required_level: row.level,
     profile_tiers: row.tiers,
     // exile-appraiser 追加:三神專屬詞綴屬於哪位神(modTags 的 ulaman_mod / amanamu_mod / kurgal_mod),UI 顯示 pool 名用
-    ...(row.pool === 'desecration_exclusive' ? { gods: row.mod_tags.filter(t => NAMED_DESECRATION_TAGS.has(t)).map(t => t.replace(/_mod$/, '')).sort(cmpStr) } : {}),
+    ...(row.pool === 'desecration_exclusive' ? { gods: godTags(row).map(t => t.replace(/_mod$/, '')).sort(cmpStr) } : {}),
     parts
   })
 }
@@ -519,8 +577,9 @@ for (const [name, set] of uniqueProfiles) {
 const sortedBaseProfiles = Object.fromEntries(Object.entries(baseProfiles).sort(([a], [b]) => cmpStr(a, b)))
 
 const source = {
-  pob2: 'https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2',
+  pob2: `https://github.com/${POB2_REPO}`,
   pob2Version,
+  ...(git ? { pob2Commit: git.commit } : {}),
   files: pob2Files,
   statsCommit,
   statsSha256: {
@@ -555,7 +614,7 @@ fs.mkdirSync(OUT_DIR, { recursive: true })
 fs.writeFileSync(path.join(OUT_DIR, 'tiers.json'), JSON.stringify(tiers) + '\n')
 fs.writeFileSync(path.join(OUT_DIR, 'base_profiles.json'), JSON.stringify({ schema: 1, pob2Version, profiles: sortedBaseProfiles }, null, 1) + '\n')
 
-console.log(`PoB2 ${pob2Version}(${mismatched.length ? `⚠ ${mismatched.length} 個檔與 manifest 不符` : 'manifest.xml sha1 全符'})`)
+console.log(git ? `PoB2 ${pob2Version} 之後的 commit ${git.commit}(git blob sha1 全符)` : `PoB2 ${pob2Version}(${mismatched.length ? `⚠ ${mismatched.length} 個檔與 manifest 不符` : 'manifest.xml sha1 全符'})`)
 console.log(`profiles: ${profiles.length}`)
 console.log(`entries: ${entries.length}(${Object.entries(byPool).map(([k, v]) => `${k} ${v}`).join(' / ')})`)
 console.log(`fully matchable: ${entries.length - skipped.length};unparsed: ${skipped.length};polarity adjusted: ${polarity.length}`)
@@ -583,8 +642,10 @@ console.log(`base_profiles: ${Object.keys(sortedBaseProfiles).length}(unique ${u
 if (!args.includes('--no-manifest')) {
   execFileSync(process.execPath, [
     path.join(ROOT, 'scripts', 'verify-data-manifest.mjs'), '--write', '--prefix', 'data/poe2/desecration',
-    '--commit', pob2Files['Data/ModVeiled.lua'],
-    '--source', `PoB2 ${pob2Version} Data/*.lua + stats.ndjson`,
-    '--path', 'scripts/build-desecration-tiers.mjs(PathOfBuildingCommunity-PoE2-Portable/Data;commit 欄 = manifest.xml 的 ModVeiled.lua sha1)'
+    '--commit', git ? git.commit : pob2Files['Data/ModVeiled.lua'],
+    '--source', git ? `PoB2 ${git.commit.slice(0, 9)}(${pob2Version} 之後)src/Data/*.lua + stats.ndjson` : `PoB2 ${pob2Version} Data/*.lua + stats.ndjson`,
+    '--path', git
+      ? 'scripts/build-desecration-tiers.mjs --git(commit 欄 = PoB2 上游 commit)'
+      : 'scripts/build-desecration-tiers.mjs(PathOfBuildingCommunity-PoE2-Portable/Data;commit 欄 = manifest.xml 的 ModVeiled.lua sha1)'
   ], { stdio: 'inherit' })
 }

@@ -19,7 +19,8 @@ const data: DesecrationData = {
 };
 
 function load(name: string): OcrTextLine[] {
-  const snap = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures/ocr", `${name}.ocr.json`), "utf8")) as {
+  // 英文截圖是 0.5 拍的:冰冷傷害 28–45 在 1.0 是 28–43(同 ocr-match-en.test.ts)
+  const snap = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures/ocr", `${name}.ocr.json`), "utf8").replace(/\b45(?= COLD)/g, "43")) as {
     scale: number;
     lines: OcrTextLine[];
   };
@@ -104,8 +105,8 @@ describe("profile 提示與面板不符 → 否決提示(hint-rejected)", () => 
     });
   }
 
-  it("使用者實機:Militant Bow 提示下第 1 組(火焰穿透)對得上、第 2 / 3 組對不上 → hintNoMatch = 2", () => {
+  it("使用者實機:Militant Bow 提示下火焰穿透對得上、物理傷害對不上 → hintNoMatch = 1(冰冷傷害換成 28–43 後弓也擲得出)", () => {
     const r = ok(matchReveal(load("well-of-souls-weapon-en-04"), data, { lang: "en", refName: "Militant Bow" }));
-    expect(r.rejectedHint!.hintNoMatch).toBe(2);
+    expect(r.rejectedHint!.hintNoMatch).toBe(1);
   });
 });

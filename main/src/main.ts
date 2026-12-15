@@ -5,7 +5,9 @@ import { describeStartError, uiohookGate } from './uiohook-gate'
 import { uIOhook, UiohookKey } from 'uiohook-napi'
 import { StashScroll } from './stash-scroll'
 import { CtrlWatcher } from './ctrl-watch'
+import { HotkeyPriority } from './hotkey-priority'
 import { OVERLAY_WINDOW_OPTS } from 'electron-overlay-window'
+import { overlayBorderOpts } from './windowing/overlay-bounds'
 import fs from 'node:fs/promises'
 import fsSync from 'node:fs'
 import path from 'node:path'
@@ -14,6 +16,7 @@ import { format } from 'node:util'
 import type { ClientLogStatus, ConfigChangedEvent, GameId, HostConfigForMain, HostFetchInit, HotkeyRegistration, ItemTextEvent, PerfState, RegexPasteResult, RuneshapeUiState, SettingsTabId, TrackAreaOpts, WindowMode } from '@ipc/types'
 import { abortHostFetch, abortKeyOf, hostFetch, installCookiePatch } from './http'
 import { Shortcuts, normalizeHotkey } from './Shortcuts'
+import { Poe2GameConfig, poe2ConfigPaths } from './game-config'
 import { nextScanPaused, stashHotkeyAction } from './shortcut-actions'
 import { RegexPaster, regexToastMessage } from './regex-paste'
 import { scanConfigKey } from './scan-config'
@@ -353,6 +356,7 @@ function createWindow (mode: WindowMode): BrowserWindow {
     ? new BrowserWindow({
       icon: iconPath(),
       ...OVERLAY_WINDOW_OPTS,
+      ...overlayBorderOpts(process.platform),
       width: 800,
       height: 600,
       title: 'ExileAppraiser',
@@ -889,6 +893,9 @@ if (!skipStartup) app.whenReady().then(() => {
     const b = poeWindow?.bounds
     return b && b.width > 0 && b.height > 0 ? { x: b.x, y: b.y, width: b.width, height: b.height } : null
   }
+  // 查價熱鍵優先:處理期間三個掃描不擷取 / 不 OCR(同步工作會卡住熱鍵回呼與剪貼簿;hotkey-priority.ts)。shortcuts 在下方建立
+  const hotkeyPriority = new HotkeyPriority({ reading: () => shortcuts.clipboard.isPolling })
+  const hotkeyHold = () => hotkeyPriority.held()
   const scanEnv = () => ({ overlay: windowMode === 'overlay', gameActive: Boolean(poeWindow?.isActive), bounds: gameBounds() })
   /** code review 第 B 批:提示畫在遊戲所在螢幕的工作區;沒有遊戲視窗(視窗模式 / 還沒 attach)→ 主螢幕 */
   const gameToastArea = (): WorkArea => {
@@ -938,6 +945,7 @@ if (!skipStartup) app.whenReady().then(() => {
       intervalMs: hostCfg?.revealIntervalMs ?? DEFAULT_SCAN_INTERVAL_MS
     }),
     env: scanEnv,
+    hotkeyHold,
     ocrBusy: () => runeshapeScan.busy,
     capture: scanCapture,
     locateOcr: sharedLocateOcr,
@@ -960,6 +968,7 @@ if (!skipStartup) app.whenReady().then(() => {
       intervalMs: hostCfg?.runeshapeIntervalMs ?? DEFAULT_SCAN_INTERVAL_MS
     }),
     env: scanEnv,
+    hotkeyHold,
     textLang: ocrTextLang,
     ocrBusy: () => revealScan.busy,
     capture: scanCapture,
@@ -995,6 +1004,7 @@ if (!skipStartup) app.whenReady().then(() => {
     // 熱鍵顯示模式:按了熱鍵卻連續幾次沒偵測到倉庫 → 已停止偵測,提示一次
     onArmMiss: () => { presentToast(stashArmMissToastMessage(toastLang(hostCfg?.uiLanguage)), gameToastArea()) },
     env: scanEnv,
+    hotkeyHold,
     capture: scanCapture,
     // overlay screenshot 全黑鎖存(全螢幕獨占)期間不擷取(否則每 tick 走 getSources 卡 main 300–480 ms)
     captureBlackMs: () => clientCapture.blackLatchRemainingMs(),
@@ -1032,10 +1042,12 @@ if (!skipStartup) app.whenReady().then(() => {
     overlay,
     poeWindow,
     areaTracker,
+    gameConfig: new Poe2GameConfig(poe2ConfigPaths(process.platform, name => app.getPath(name))),
     // 第五輪 30.4:熱鍵查價讀剪貼簿前,被閒置隱藏的 overlay 先顯示(renderer 隱藏期間收不到視窗位置更新)
     beforeItemCopy: () => { overlayIdle?.wake('熱鍵查價') },
     onItem: (e: ItemTextEvent) => {
       send('item-text', e)
+      hotkeyPriority.noteItem()
       // 2026-11-09:poedb 熱鍵只開網頁,不叫出查價視窗。
       // 使用者要求瀏覽器到前景:Windows 只讓「前景程式」開的視窗搶到前景 → 先讓 overlay 取得焦點(熱鍵剛按下,允許),
       // 之後 renderer 送 open-external 時由我們這個前景程式開瀏覽器。視窗模式沒有 overlay,維持原狀。
@@ -1104,6 +1116,7 @@ if (!skipStartup) app.whenReady().then(() => {
   // 第五輪 30.1(使用者裁定):再縮小為「遊戲前景 + 按住 Ctrl」才持有;Ctrl 由常駐 PowerShell 輪詢 GetAsyncKeyState 偵測(ctrl-watch.ts,
   // 只在遊戲前景 + 功能開著時輪詢,不裝掛鉤);輪詢器用不了(沒有 PowerShell 等)→ 退回前景期間一直持有
   const ctrlWatch = windowMode === 'overlay' && poeWindow ? new CtrlWatcher() : undefined
+  ctrlWatch?.onState((s) => { hotkeyPriority.setCtrl(s) })
   app.on('will-quit', () => { ctrlWatch?.dispose() })
   const stashScroll = windowMode === 'overlay' && poeWindow
     ? new StashScroll({

@@ -191,6 +191,20 @@ export function reservedShortcuts (cfg: ActionCfg): string[] {
   return [...new Set(all.filter(Boolean).map(k => normalizeHotkey(k)).filter(isGameReservedHotkey))]
 }
 
+/**
+ * 依序按下複製鍵 `combo` 時會不會湊成已註冊的熱鍵(`heldMods` = 使用者仍按著的修飾鍵)。回傳被湊成的熱鍵,沒有 → null。
+ * 例:遊戲的顯示進階詞綴鍵設成 F8,而 Ctrl + F8 是本程式的熱鍵。
+ */
+export function ownShortcutHitBy (combo: string, heldMods: string[], actions: ShortcutAction[]): string | null {
+  const keys = combo.split(' + ')
+  const mods = [...heldMods, ...keys.filter(isModKey)]
+  for (const key of keys.filter(k => !isModKey(k))) {
+    const pressed = hotkeyToString([...mods, key])
+    if (actions.some(a => a.shortcut === pressed)) return pressed
+  }
+  return null
+}
+
 /** 兩份動作清單(熱鍵字串 + 動作內容 + keepModKeys)完全相同 → true。設定頁每打一個字都會送 host-config,相同就不必重註冊全域熱鍵。 */
 export function sameShortcutActions (a: ShortcutAction[], b: ShortcutAction[]): boolean {
   return JSON.stringify(a) === JSON.stringify(b)

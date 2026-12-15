@@ -31,6 +31,16 @@ const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object
 const nullableOf = <T extends string>(v: unknown, allowed: readonly string[]): T | null | undefined =>
   v === null ? null : (typeof v === 'string' && allowed.includes(v)) ? v as T : undefined
 
+/**
+ * 目前有效的上架時間限制(null = 沒有):按鈕標示與「查到 0 筆」提示用(2026-12-13,GitHub issue #111)。
+ * PoE1 切離線會自動帶「至多 2 個月」,那不是使用者選的限制,不提示。
+ */
+export function listedLimit (trade: { listed?: string | null, offline?: boolean }, game: 'poe1' | 'poe2'): Listed | null {
+  if (!trade.listed || !LISTED.includes(trade.listed)) return null
+  if (game === 'poe1' && trade.offline && trade.listed === '2months') return null
+  return trade.listed as Listed
+}
+
 /** 設定檔讀入:逐欄驗值,壞值丟棄(一代不是物件只清那一代) */
 export function normOnlineFilterMemory (v: unknown): OnlineFilterMemory {
   const out = defaultOnlineFilterMemory()

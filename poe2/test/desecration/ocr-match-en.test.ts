@@ -33,8 +33,9 @@ interface Snap {
   lines: OcrTextLine[];
   locate: { scale: number; lines: OcrTextLine[] };
 }
+// 截圖是 0.5 拍的(冰冷傷害 28–45);1.0 這一階改成 23–28 / 35–43 → 把 45 換成 43,其餘照 OCR 原文
 const snap = JSON.parse(
-  fs.readFileSync(path.join(__dirname, "fixtures/ocr/well-of-souls-weapon-en-04.ocr.json"), "utf8"),
+  fs.readFileSync(path.join(__dirname, "fixtures/ocr/well-of-souls-weapon-en-04.ocr.json"), "utf8").replace(/\b45(?= COLD)/g, "43"),
 ) as Snap;
 const X3: OcrTextLine[] = snap.lines.map((l) => ({ text: l.text, x: l.x / snap.scale, y: l.y / snap.scale, w: l.w / snap.scale, h: l.h / snap.scale }));
 const X1: OcrTextLine[] = snap.locate.lines.map((l) => ({ text: l.text, x: l.x, y: l.y, w: l.w, h: l.h }));
@@ -48,7 +49,7 @@ function ok(r: RevealMatchResult) {
 /** 每組:[行文字, Tier, pool, mod id] */
 const EXPECTED: Array<[string, number, string, string]> = [
   ["ATTACKS WITH THIS WEAPON PENETRATE 25% FIRE RESISTANCE", 1, "desecration_exclusive", "AbyssModGenWeaponAmanamuPrefixFirePenetration"],
-  ["ADDS 28 TO 45 COLD DAMAGE", 6, "normal", "LocalAddedColdDamageTwoHand5"],
+  ["ADDS 28 TO 43 COLD DAMAGE", 6, "normal", "LocalAddedColdDamageTwoHand5"],
   ["ADDS 23 TO 54 PHYSICAL DAMAGE", 3, "normal", "LocalAddedPhysicalDamageTwoHand7"],
 ];
 
@@ -59,7 +60,7 @@ describe("① 真實英文截圖 well-of-souls-weapon-en-04(en-US 語言包)", (
       "THE WELL OF SOULR",
       "ATTACKS WITH THIS WEAPON PENETRATE 25% FIRE",
       "RESISTANCE",
-      "ADDS 28 TO 45 COLD DAMAGE",
+      "ADDS 28 TO 43 COLD DAMAGE",
       "ADDS 23 TO 54 PHYSICAL DAMAGE",
       "CONFIRM",
     ]);
@@ -92,10 +93,10 @@ describe("① 真實英文截圖 well-of-souls-weapon-en-04(en-US 語言包)", (
     expect(matchReveal(X3, data).ok).toBe(false);
   });
 
-  it("數值落在範圍外就不是那一條(28–45 的冷傷不會被當成別的 Tier)", () => {
-    const m = matchLine("ADDS 28 TO 45 COLD DAMAGE", data, "en")!;
+  it("數值落在範圍外就不是那一條(28–43 的冷傷不會被當成別的 Tier)", () => {
+    const m = matchLine("ADDS 28 TO 43 COLD DAMAGE", data, "en")!;
     expect(m.skeleton).toBe("adds#to#colddamage");
-    expect(m.values).toEqual([28, 45]);
+    expect(m.values).toEqual([28, 43]);
     expect(m.hits[0].fuzzy).toBe(false);
   });
 });
@@ -103,10 +104,10 @@ describe("① 真實英文截圖 well-of-souls-weapon-en-04(en-US 語言包)", (
 describe("② 英文模板 round-trip(text.en + text.enVariants)", () => {
   const idx = ocrIndex(data, "en");
   const fill = (t: string, v: number) => t.replace(/#/g, String(v));
-  it("索引:669 個 skeleton(英文 670 個寫法);繁中索引不受影響(706)", () => {
-    expect(idx.list.length).toBe(669);
+  it("索引:727 個 skeleton;繁中索引不受影響(787)", () => {
+    expect(idx.list.length).toBe(727);
     expect(idx.lang).toBe("en");
-    expect(ocrIndex(data).list.length).toBe(706);
+    expect(ocrIndex(data).list.length).toBe(787);
     expect(ocrIndex(data, "zh")).toBe(ocrIndex(data));
   });
   it("每個英文寫法填入數字、轉成 small caps 大寫 + 字間多一個空白 → 精確命中自己的 part", () => {
@@ -137,7 +138,7 @@ describe("② 英文模板 round-trip(text.en + text.enVariants)", () => {
 
 describe("③ 英文正規化與模糊", () => {
   it("normalizeOcrTextEn:大小寫、刪空白與 `'`、全形、破折號", () => {
-    expect(normalizeOcrTextEn("ADDS 28 TO 45 COLD DAMAGE")).toBe("adds28to45colddamage");
+    expect(normalizeOcrTextEn("ADDS 28 TO 43 COLD DAMAGE")).toBe("adds28to43colddamage");
     expect(normalizeOcrTextEn("Thrud’s  Might")).toBe("thrudsmight");
     expect(normalizeOcrTextEn("＋１５％ to Fire Resistance")).toBe("+15%tofireresistance");
     expect(normalizeOcrTextEn("Non–Channelling")).toBe("non-channelling");
@@ -198,12 +199,12 @@ describe("③ 英文正規化與模糊", () => {
 
 describe("④ main 的面板定位(英文索引)與否決規則", () => {
   const li = buildLocateIndex(tiers, "en");
-  it("索引帶 lang: en、669 個;繁中索引沒有 lang(706)", () => {
+  it("索引帶 lang: en、727 個;繁中索引沒有 lang(787)", () => {
     expect(li.lang).toBe("en");
-    expect(li.list.length).toBe(669);
+    expect(li.list.length).toBe(727);
     const zh = buildLocateIndex(tiers);
     expect("lang" in zh).toBe(false);
-    expect(zh.list.length).toBe(706);
+    expect(zh.list.length).toBe(787);
   });
   for (const [label, lines] of [["×1", X1], ["×3", X3]] as const) {
     it(`${label}:4 行像詞綴(含折行兩半)、裁切框包住三個選項、checkRegion 通過`, () => {
@@ -211,7 +212,7 @@ describe("④ main 的面板定位(英文索引)與否決規則", () => {
       expect(hits.hits.map((l) => l.text)).toEqual([
         "ATTACKS WITH THIS WEAPON PENETRATE 25% FIRE",
         "RESISTANCE",
-        "ADDS 28 TO 45 COLD DAMAGE",
+        "ADDS 28 TO 43 COLD DAMAGE",
         "ADDS 23 TO 54 PHYSICAL DAMAGE",
       ]);
       const loc = locatePanel(lines, li, BOUNDS)!;
@@ -237,7 +238,7 @@ describe("④ main 的面板定位(英文索引)與否決規則", () => {
     expect(vetoLineReason("Item Level 82", "en")).toBe("keyword");
     expect(vetoLineReason("Requires Level 65", "en")).toBe("keyword");
     expect(vetoLineReason("+3% to Quality of all Skills", "en")).toBeNull();
-    expect(vetoLineReason("ADDS 28 TO 45 COLD DAMAGE", "en")).toBeNull();
+    expect(vetoLineReason("ADDS 28 TO 43 COLD DAMAGE", "en")).toBeNull();
     expect(vetoLineReason("CONFIRM", "en")).toBeNull();
     // 繁中規則看英文 → 不是 CJK,不否決(兩種語言互不影響)
     expect(vetoLineReason("Requires: Level 65")).toBeNull();
@@ -271,7 +272,7 @@ describe("⑤ 負樣本:英文物品浮窗(合成,依真實浮窗的行距)不�
       ['{ Prefix Modifier "Tempered" (Tier: 3) }', 5],
       ["Adds 23 to 54 Physical Damage", 6.45],
       ['{ Prefix Modifier "Frosted" (Tier: 6) }', 7.9],
-      ["Adds 28 to 45 Cold Damage", 9.35],
+      ["Adds 28 to 43 Cold Damage", 9.35],
       ['{ Suffix Modifier "of Infusion" (Tier: 1) }', 10.8],
       ["Attacks with this Weapon Penetrate 25% Fire Resistance", 12.25],
     ]);
@@ -284,7 +285,7 @@ describe("⑤ 負樣本:英文物品浮窗(合成,依真實浮窗的行距)不�
   it("一般複製的稀有裝備:5 條詞綴連續 → 否決(組數 / 行數)", () => {
     const lines = tip([
       ["Adds 23 to 54 Physical Damage", 0],
-      ["Adds 28 to 45 Cold Damage", 1.45],
+      ["Adds 28 to 43 Cold Damage", 1.45],
       ["+120 to Accuracy Rating", 2.9],
       ["15% increased Attack Speed", 4.35],
       ["+25% to Fire Resistance", 5.8],

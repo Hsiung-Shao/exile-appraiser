@@ -65,7 +65,7 @@ beforeAll(async () => {
 describe("資料載入", () => {
   it("init() 經 DataSource 載入 tiers.json 與 base_profiles.json", () => {
     const data = desecrationData();
-    expect(data?.tiers.entries.length).toBe(1713);
+    expect(data?.tiers.entries.length).toBe(1722);
     expect(data?.baseProfiles.profiles["Luxurious Slippers"]).toMatch(/^p\d{3}$/);
   });
 });

@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { setupTests } from "@specs/vitest.setup";
-import { init, ITEM_BY_TRANSLATED } from "@/assets/data";
+import { init, ITEM_BY_REF, ITEM_BY_TRANSLATED } from "@/assets/data";
 import { parseClipboard } from "@/parser";
 
 /**
@@ -47,6 +47,24 @@ describe("同名物品查詢收齊每一筆", () => {
       .flatMap((g) => g.filter((r) => !set.has(`${r.refName}|${r.unique!.base}`)).map((r) => r.refName));
     expect(bad).toEqual([]);
   });
+
+  // 查詢端從索引記的那一列往下讀相鄰的同名列;索引只記第一段時,開季規則加在檔尾的新底材永遠查不到
+  // (2026-12-13 使用者回報:1.0 換底材的午夜護鏈 / 麻布腰帶 查成舊版的生皮腰帶;共 12 件傳奇)
+  for (const lang of ["cmn-Hant", "en"]) {
+    it(`${lang}:資料裡的每一列傳奇,依英文名與顯示名都查得到`, async () => {
+      const fs = await import("node:fs");
+      const path = await import("node:path");
+      await init(lang);
+      type Row = { name: string, refName: string, namespace: string, unique?: { base: string } };
+      const rows = (fs.readFileSync(path.resolve(__dirname, `../../data/poe2/${lang}/items.ndjson`), "utf8").split(/\r?\n/).filter(Boolean)
+        .map((l: string) => JSON.parse(l)) as Row[]).filter((r) => r.unique);
+      const has = (got: Array<{ refName: string, unique?: { base: string } }> | undefined, r: Row) =>
+        got?.some((x) => x.refName === r.refName && x.unique?.base === r.unique!.base);
+      const missing = rows.filter((r) => !has(ITEM_BY_REF("UNIQUE", r.refName), r) || !has(ITEM_BY_TRANSLATED("UNIQUE", r.name), r));
+      await init("cmn-Hant");
+      expect(missing.map((r) => `${r.refName}|${r.unique!.base}`)).toEqual([]);
+    });
+  }
 
   it("傳奇十字弓(壁壘猛禽)的底材 緊繃十字弓 只留 Tense Crossbow 那個變體", () => {
     const text = ["物品種類: 十字弓", "稀有度: 傳奇", "壁壘猛禽", "緊繃十字弓", "--------", "物品等級: 80"].join("\r\n") + "\r\n";

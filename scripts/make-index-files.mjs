@@ -14,6 +14,9 @@ const LANGUAGES = ['en', 'cmn-Hant']
 /** 去掉名稱標記(括號內沒有 #)與它前面的一個空白;與 poe1/src/assets/data/index.ts 的同名函式逐字相同。 @param {string} s */
 const stripNameMarkers = (s) => s.replace(/ ?\([^)#]*\)/g, '')
 
+/** PoE2 版:括號也可能是全形;與 poe2/src/assets/data/index.ts 的同名函式逐字相同。 @param {string} s */
+const stripNameMarkersPoe2 = (s) => s.replace(/ ?[(（][^)）#]*[)）]/g, '')
+
 /** @param {'poe1' | 'poe2'} game */
 export function makeIndexFiles (game = 'poe1') {
   if (game === 'poe2') return makePoe2IndexFiles(path.resolve(__dirname, '../data/poe2'))
@@ -167,7 +170,7 @@ function makePoe1IndexFiles (DATA_DIR) {
  * PoE2:底是 ee2-patched `renderer/src/assets/make-index-files.mjs`(2026-11-18 起資料由本專案維護,已不與 E 比對),與 poe1 版的差異:
  * - stats:沒有進階寫法的 `string`、以及 `advanced` 都進索引;有進階寫法的 `string` 只在沒被別條佔用時才進
  *   (2026-11-27:隨機基石的一般句「Blood Magic」等跟獨立基石同字;PoE2 stats 無群組列)。
- * - items:名稱索引與 refName 索引共用 `namespace::refName` 去重;同名不同 refName 各一筆,查詢端(`ITEM_BY_TRANSLATED`)收齊同 hash 的每一筆。
+ * - items:每一段相鄰的同名列記一筆(名稱索引依 `namespace::refName::name`、refName 索引依 `namespace::refName`);同名不同 refName 各一筆,查詢端(`ITEM_BY_TRANSLATED`)收齊同 hash 的每一筆。
  * @param {string} DATA_DIR
  */
 function makePoe2IndexFiles (DATA_DIR) {
@@ -200,6 +203,9 @@ function makePoe2IndexFiles (DATA_DIR) {
         ;(matcher.advanced ? plain : matchers).push({ start, hash: Number(fnv1a(matcher.string, { size: 32 })) })
         if (matcher.advanced) {
           matchers.push({ start, hash: Number(fnv1a(matcher.advanced, { size: 32 })) })
+          // 1.0 進階複製把名稱範圍印成「(...)」(GitHub issue #124)→ 另以「\0 + 去掉標記的句子」進索引,同 PoE1
+          const bare = stripNameMarkersPoe2(matcher.advanced)
+          if (bare !== matcher.advanced) matchers.push({ start, hash: Number(fnv1a('\0' + bare, { size: 32 })) })
         }
       }
       start = end + 1
@@ -214,45 +220,31 @@ function makePoe2IndexFiles (DATA_DIR) {
 
   for (const lang of LANGUAGES) {
     const ndjson = fs.readFileSync(path.join(DATA_DIR, `${lang}/items.ndjson`), { encoding: 'utf-8' })
-    /** @type{Map<string, { hashName: number, hashRefName: number, start: number }>} */
-    const startsByName = new Map()
+    // 查詢端(poe2 `commonFind`)從索引記的那一列往下讀**相鄰**的同名列 → 每一段不相鄰的同名列都要記開頭。
+    // 只記第一段的話,開季規則加在檔尾的列永遠查不到(2026-12-13:午夜護鏈 / 麻布腰帶 等 12 件 1.0 換底材的傳奇查成舊底材)。
+    // 同 refName 不同譯名(1.0.0.1 起兩個底材都叫 Studded Boots:鉚釘長靴、鑲釘長靴)在名稱索引各自一段。
+    /** @type{Array<{ hash: number, start: number }>} */
+    const byRef = []
+    /** @type{Array<{ hash: number, start: number }>} */
+    const byName = []
+    let prevRef = ''
+    let prevName = ''
     let start = 0
     while (start !== ndjson.length) {
       const end = ndjson.indexOf('\n', start)
       const item = JSON.parse(ndjson.slice(start, end))
-      const key = `${item.namespace}::${item.refName}`
-      if (!startsByName.has(key)) {
-        startsByName.set(key, {
-          hashName: Number(fnv1a(`${item.namespace}::${item.name}`, { size: 32 })),
-          hashRefName: Number(fnv1a(`${item.namespace}::${item.refName}`, { size: 32 })),
-          start
-        })
-      }
+      const refKey = `${item.namespace}::${item.refName}`
+      const nameKey = `${refKey}::${item.name}`
+      if (refKey !== prevRef) byRef.push({ start, hash: Number(fnv1a(refKey, { size: 32 })) })
+      if (nameKey !== prevName) byName.push({ start, hash: Number(fnv1a(`${item.namespace}::${item.name}`, { size: 32 })) })
+      prevRef = refKey
+      prevName = nameKey
       start = end + 1
     }
-    // 名稱索引另收「同 refName、不同譯名」的列(與 PoE1 版相同的鍵):1.0.0.1 起 GGPK 有兩個英文都叫
-    // Studded Boots 的底材(FourBootsDex4 = 鉚釘長靴、FourBootsDex4Cruel = 鑲釘長靴),只收第一列的話
-    // 「鑲釘長靴」依名字永遠查不到。en 索引不變(同 refName 的列名稱也相同)。
-    /** @type{Map<string, { hash: number, start: number }>} */
-    const byName = new Map()
-    {
-      let s = 0
-      while (s !== ndjson.length) {
-        const e = ndjson.indexOf('\n', s)
-        const item = JSON.parse(ndjson.slice(s, e))
-        const nameKey = `${item.namespace}::${item.refName}::${item.name}`
-        if (!byName.has(nameKey)) {
-          byName.set(nameKey, { hash: Number(fnv1a(`${item.namespace}::${item.name}`, { size: 32 })), start: s })
-        }
-        s = e + 1
-      }
-    }
-    const lineStarts = Array.from(startsByName.values())
-    const nameStarts = Array.from(byName.values()).sort((a, b) => a.hash - b.hash)
-    fs.writeFileSync(path.join(DATA_DIR, lang, 'items-name.index.bin'), toIndex(nameStarts))
-    lineStarts.sort((a, b) => a.hashRefName - b.hashRefName)
-    fs.writeFileSync(path.join(DATA_DIR, lang, 'items-ref.index.bin'),
-      toIndex(lineStarts.map(e => ({ hash: e.hashRefName, start: e.start }))))
+    byName.sort((a, b) => a.hash - b.hash)
+    fs.writeFileSync(path.join(DATA_DIR, lang, 'items-name.index.bin'), toIndex(byName))
+    byRef.sort((a, b) => a.hash - b.hash)
+    fs.writeFileSync(path.join(DATA_DIR, lang, 'items-ref.index.bin'), toIndex(byRef))
   }
 }
 

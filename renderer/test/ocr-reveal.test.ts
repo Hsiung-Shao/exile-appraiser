@@ -33,7 +33,8 @@ describe('OCR 框選結束後回到設定(設定視窗)', () => {
 const fmt: BadgeFormat = {
   tier: tierText,
   pool: c => c.pool === 'normal' ? '一般' : c.pool,
-  range: c => c.ranges.map(r => r ? `${r[0]}–${r[1]}` : '?').join(' / ')
+  range: c => c.ranges.map(r => r ? `${r[0]}–${r[1]}` : '?').join(' / '),
+  noNumber: () => '數字沒讀到'
 }
 
 const line = (text: string, y: number, matched = true) => ({ text, x: 400, y, w: 120, h: 24, match: matched ? { norm: text } : null })
@@ -52,6 +53,30 @@ describe('tierText', () => {
     expect(tierText({ tier: 4, tierRange: [4, 4] })).toBe('T4')
     expect(tierText({ tier: undefined, tierRange: [3, 5] })).toBe('T3–T5')
     expect(tierText({ tier: undefined, tierRange: [2, 2] })).toBe('T2')
+  })
+})
+
+describe('漏讀數字的組(GitHub issue #121)', () => {
+  const cand = (tier: number, lo: number, hi: number) => ({ tier, tierRange: [tier, tier] as [number, number], pool: 'normal' as const, ranges: [[lo, hi]] as Array<[number, number]>, fuzzy: true, entryIds: [`e${tier}`] })
+  const group = (over: object) => ({ lines: [line('+最大能量護盾', 525)], rect: { x: 400, y: 525, w: 120, h: 24 }, candidates: [cand(1, 61, 73), cand(5, 31, 35), cand(8, 8, 14)], partial: false, ...over })
+  const rows = (over: object, showAll = false) =>
+    layoutBadges({ ok: true, groups: [group(over)], profileExact: false, profileSource: 'all' }, { w: 1920, h: 1080 }, { w: 1920, h: 1080 }, fmt, { showAll })[0]
+  it('不挑第一個階級:列出可能的階級範圍並註明數字沒讀到', () => {
+    const b = rows({ numberMissing: true })
+    expect(b.rows.map(r => r.text)).toEqual(['≈ T1–T8? · 數字沒讀到'])
+    expect(b.more).toBe(0)
+  })
+  it('設定「全部列出」時照樣逐條列;只有一個候選時照列那一個', () => {
+    expect(rows({ numberMissing: true }, true).rows).toHaveLength(3)
+    expect(rows({ numberMissing: true, candidates: [cand(5, 31, 35)] }).rows.map(r => r.text)).toEqual(['≈ T5? · 一般 · 31–35'])
+  })
+  it('數字有讀到 → 行為不變', () => {
+    const b = rows({})
+    expect(b.rows.map(r => r.text)).toEqual(['≈ T1? · 一般 · 61–73'])
+    expect(b.more).toBe(2)
+  })
+  it('三語都有字串', () => {
+    for (const l of [zhHant, en]) expect(l.ppz.ocr.number_missing).toBeTruthy()
   })
 })
 

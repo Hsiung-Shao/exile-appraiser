@@ -145,7 +145,8 @@ export default defineComponent({
       badges.value = layoutBadges(last.r, last.client, { w: window.innerWidth, h: window.innerHeight }, {
         tier: tierText,
         pool: c => Poe2.revealPoolLabel(c, tr),
-        range: c => Poe2.revealRangeLabel(c.ranges)
+        range: c => Poe2.revealRangeLabel(c.ranges),
+        noNumber: () => t('ppz.ocr.number_missing')
       }, { showAll: config.revealShowAllCandidates, metrics: badgeMetrics(revealBadgeFontPx(config.ocrBadgeStyle, fsBasePx())) })
       // 畫出來之後量實際高度再排一次(換了字體:字型檔載入完成後字寬 / 行高才定 → `loadingdone` 再量)
       void requestRestack()

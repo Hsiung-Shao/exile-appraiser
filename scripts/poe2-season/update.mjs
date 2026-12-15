@@ -15,7 +15,7 @@ import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { planCondForms, planZhForms, planStatText, planTradeText, toMatcherText, planNewStats, cmpKey, betterOf } from '../poe1-season/lib.mjs'
-import { applyAppI18nFixes, applyGenericReplace, applyItemPlan, applyStatPlan, applyTradeIdPlan, dropStaleUniqueSpellings, planExtraZh, renameItemDropIds, planGeneric, planItemNames, planLeadingNumber, planNewItems, planTradeIds, planAllocates, planPrefixedTexts, staleUniqueKeys, applyZhStatFixes, planNewTradeStats, applyNewTradeStats, planTrapGrants, ggpkForSharedRules, withNameRange, planUntranslated, planTradeStatic, planParseOnly } from './lib.mjs'
+import { applyAppI18nFixes, applyGenericReplace, applyItemPlan, applyStatPlan, applyTradeIdPlan, dropStaleUniqueSpellings, planExtraZh, renameItemDropIds, planGeneric, planItemNames, planLeadingNumber, planNewItems, forgedBases, planTradeIds, planAllocates, applyAllocates, planPrefixedTexts, staleUniqueKeys, applyZhStatFixes, planNewTradeStats, applyNewTradeStats, planTrapGrants, ggpkForSharedRules, withNameRange, planUntranslated, planTwTexts, planTradeStatic, planParseOnly, applyAffinities, promoteTranslated, applyHomonyms } from './lib.mjs'
 import { setGameVersion } from '../season/lib.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
@@ -84,7 +84,7 @@ const renamedItems = enItems.map((r, i) => {
 const tradeStatic = planTradeStatic({ items: renamedItems, tradeStatic: JSON.parse(fs.readFileSync(path.join(ROOT, 'data/poe2/trade/intl/static.json'), 'utf8')).result })
 for (const [i, e] of tradeStatic.edits) itemNames.edits.set(i, { ...itemNames.edits.get(i), ...e })
 const listed = new Set(tradeItems.flatMap((/** @type {any} */ g) => g.entries).map((/** @type {any} */ e) => e.type))
-const newItems = itemsGgpk ? planNewItems({ items: renamedItems, ggpk: itemsGgpk, tradeItems: [...tradeItems, { id: 'currency', entries: tradeStatic.missing.filter(t => !listed.has(t)).map(type => ({ type })) }] }) : { rows: [], rejects: [] }
+const newItems = itemsGgpk ? planNewItems({ items: renamedItems, ggpk: itemsGgpk, tradeItems: [...tradeItems, { id: 'currency', entries: tradeStatic.missing.filter(t => !listed.has(t)).map(type => ({ type })) }, { id: 'armour', entries: forgedBases(itemsGgpk) }] }) : { rows: [], rejects: [] }
 for (const row of newItems.rows) {
   const s = row.en.namespace !== 'UNIQUE' && row.en.craftable?.category !== 'Map' && tradeStatic.staticOf(row.en.refName)
   if (s) for (const r of [row.en, row.zh]) Object.assign(r, { tradeTag: s.tradeTag }, s.icon ? { icon: s.icon } : {})
@@ -96,7 +96,12 @@ const nameEdits = [...itemNames.edits.values()].filter(e => e.refName || e.zh ||
 const intlTradeStats = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/poe2/trade/intl/stats.json'), 'utf8')).result.flatMap((/** @type {any} */ g) => g.entries)
 const ids = planTradeIds({ enStats: rows(text.en), tradeStats: intlTradeStats })
 // 規則 P8:「Allocates X」新天賦的選項(要 --from:繁中名取 GGPK passiveskills)
-const allocates = itemsGgpk ? planAllocates({ enStats: rows(text.en), tradeStats: intlTradeStats, passives: itemsGgpk.passives ?? {} }) : { adds: [], rejects: [] }
+// 有塗油配方的天賦不等交易站列出(要有人掛才會出現;2026-12-13 實測國際服收清單外的選項,沒人賣 = 0 筆)
+const ALLOCATES_ID = 'enchant.stat_2954116742|'
+const allocateOptions = [...intlTradeStats.filter((/** @type {any} */ e) => e.id.includes('.stat_2954116742|')),
+  ...Object.keys(itemsGgpk?.anoints ?? {}).filter(id => itemsGgpk.passiveIds[id]?.en).map(id => ({ id: ALLOCATES_ID + id, text: `Allocates ${itemsGgpk.passiveIds[id].en.trim()}` }))]
+const allocates = itemsGgpk ? planAllocates({ enStats: rows(text.en), tradeStats: allocateOptions, passives: itemsGgpk.passives ?? {}, zhStats: rows(text['cmn-Hant']), passiveIds: itemsGgpk.passiveIds, anoints: itemsGgpk.anoints }) : { adds: [], rejects: [] }
+const renames = Object.fromEntries(LANGS.map(lang => [lang, applyAllocates(text[lang], lang, { ...itemsGgpk, tradeValues: new Set(allocateOptions.map(e => Number(e.id.split('|')[1]))) })]))
 adds.push(...allocates.adds)
 // 技能英文名 → 繁中(資料的寶石列優先,再補 GGPK activeskills 英文唯一對到一個繁中的;P10 的「Grants Skill」用)
 function skillNames () {
@@ -125,7 +130,7 @@ console.log(`陷阱固定賦予技能(規則 P11,只解析):新增 ${trapGrants.
 for (const [ref, types] of Object.entries(newStats.twins)) for (const [type, list] of Object.entries(types)) ((ids.fill[ref] ??= {})[type] ??= []).push(...list)
 
 // 前面各規則的結果(--write 寫這份)
-const final = Object.fromEntries(LANGS.map(lang => [lang, applyNewTradeStats(applyTradeIdPlan(applyGenericReplace(applyStatPlan(text[lang], lang, { adds }), lang, generic.replace), ids), lang, newStats)]))
+const final = Object.fromEntries(LANGS.map(lang => [lang, applyNewTradeStats(applyTradeIdPlan(applyGenericReplace(applyStatPlan(renames[lang].text, lang, { adds }), lang, generic.replace), ids), lang, newStats)]))
 // 規則 P12(2026-12-12,以市集真實掛單比對出來的):同一條詞綴依數值有好幾種寫法(「擊中會穿刺冰凍敵人」/「…3 次」、更多 / 更少、
 // 100% 時另一句),資料只有交易站那一種 → 用 PoE1 規則 21 補齊(物品描述檔:PoE2 副檔名 .csd、地圖 = endgame_map_stat_descriptions)
 // 規則 P13:英文現行句在 GGPK 對到的繁中句,繁中資料完全沒有(= 繁中客戶端未解析)→ 補上(PoE1 規則 20)
@@ -137,6 +142,17 @@ for (const lang of LANGS) final[lang] = applyStatPlan(final[lang], lang, { adds:
 // 規則 P14:還沒翻譯的句子、改字後與別列同字的 id
 const loose = ggpk ? planUntranslated({ enStats: rows(final.en), zhStats: rows(final['cmn-Hant']), ggpkNew: ggpkForSharedRules(ggpk.stats.new), tradeStats: intlTradeStats, toMatcherText }) : { zhAdds: [], fill: {} }
 for (const lang of LANGS) final[lang] = applyTradeIdPlan(applyStatPlan(final[lang], lang, { adds: loose.zhAdds }), { fill: loose.fill })
+// 規則 P18:台服交易站的繁中寫法(不用 GGPK)
+const twTradeStats = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/poe2/trade/tw/stats.json'), 'utf8')).result.flatMap((/** @type {any} */ g) => g.entries)
+const twTexts = planTwTexts({ zhStats: rows(final['cmn-Hant']), twStats: twTradeStats })
+final['cmn-Hant'] = applyStatPlan(final['cmn-Hant'], 'cmn-Hant', { adds: twTexts.adds })
+// 規則 P19:「賦予 <等階> X 親和」選項;譯文排到暫放的英文前面
+const affinities = Object.fromEntries(LANGS.map(lang => [lang, applyAffinities(final[lang], lang, { intl: intlTradeStats, tw: twTradeStats, ggpk: itemsGgpk?.affinities })]))
+for (const lang of LANGS) final[lang] = affinities[lang].text
+const promoted = promoteTranslated(final['cmn-Hant'])
+final['cmn-Hant'] = promoted.text
+console.log(`親和選項(規則 P19):en +${affinities.en.added} / 繁中 +${affinities['cmn-Hant'].added};譯文排到英文前面 ${promoted.changed} 條`)
+for (const a of twTexts.adds) console.log('台服交易站寫法(規則 P18) +', a.ref, '=>', a.matcher.string)
 if (args.includes('--verbose')) { for (const a of loose.zhAdds) console.log('P14 +', a.ref, '=>', JSON.stringify(a.matcher)); console.log('P14 fill', JSON.stringify(loose.fill)); for (const a of zhForms.adds) console.log('P13 +', a.ref, '=>', JSON.stringify(a.matcher)); for (const a of cond.adds) console.log('P12 +', a.lang, a.ref, '=>', JSON.stringify(a.matcher)); for (const r of cond.rejects) console.log('P12 x', r.reason, r.lang, r.ref, '=>', r.to) }
 
 // 規則 P5:繁中介面字串的譯文修正(GitHub issue #96)
@@ -163,7 +179,7 @@ const summary = [
         `繁中缺的寫法(規則 P13):繁中 +${zhForms.adds.length}、拒收 ${zhForms.rejects.length}`,
         `同一條詞綴的其他寫法(規則 P12):en +${cond.adds.filter(a => a.lang === 'en').length} / 繁中 +${cond.adds.filter(a => a.lang !== 'en').length}、拒收 ${cond.rejects.length}`,
         `還沒翻譯的句子(規則 P14):繁中 +${loose.zhAdds.length}、同字別列補 id ${Object.keys(loose.fill).length} 列`,
-        `配置天賦選項(規則 P8):兩語各 +${allocates.adds.length / 2} 個 matcher、判不準 ${allocates.rejects.length}`]
+        `配置天賦選項(規則 P8):en +${allocates.adds.filter(a => a.lang === 'en').length} / 繁中 +${allocates.adds.filter(a => a.lang !== 'en').length} 個 matcher、判不準 ${allocates.rejects.length}`]
     : [])
 ]
 console.log(summary.join('\n'))
@@ -177,9 +193,20 @@ if (shared.a.rejects.length + shared.b.rejects.length) console.log('規則 A / B
 if (generic.replace.length) console.log('英文換句:', JSON.stringify(generic.replace))
 if (itemNames.merged.length) console.log('改名撞名(沒換):', itemNames.merged.join(';'))
 if (itemNames.rejects.length) console.log('物品名稱判不準:', itemNames.rejects.join(';'))
+for (const lang of LANGS) console.log(`配置天賦改名(規則 P8)${lang}:${renames[lang].renamed.length} 個、補塗油配方 ${renames[lang].oils} 個`)
 if (allocates.rejects.length) console.log('配置天賦判不準:', allocates.rejects.join(';'))
 if (newItems.rejects.length) console.log('補物品拒收:', newItems.rejects.join(';'))
 if (i18n.rejects.length) console.log('介面字串目前值既不是舊譯文也不是新譯文(不動,請人工看):', JSON.stringify(i18n.rejects))
+
+const finalItems = Object.fromEntries(LANGS.map(lang => [lang, dropStaleUniqueSpellings(applyItemPlan(fs.readFileSync(itemsFile(lang), 'utf8'), lang, { edits: itemNames.edits, rows: newItems.rows }), tradeUniques, stale)]))
+// 規則 P20:繁中同名的不同物品填分辨條件(要 --from;只動繁中檔)。複合技能寶石的種類在 GGPK 沒有名稱,當成技能寶石
+if (itemsGgpk) {
+  const classes = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/poe2/item-classes/item-classes.json'), 'utf8')).classes
+  const classZh = { 'Meta Skill Gem': '技能寶石', ...Object.fromEntries(classes.map((/** @type {any} */ c) => [c.id, c.zh])) }
+  const h = applyHomonyms(finalItems['cmn-Hant'], { bases: itemsGgpk.bases.new, info: itemsGgpk.info, supportTexts: itemsGgpk.supportTexts, classZh })
+  finalItems['cmn-Hant'] = h.text
+  console.log(`繁中同名物品(規則 P20):填分辨條件 ${h.changed} 列、分不出來 ${h.open.length}${h.open.length ? `:${h.open.join(';')}` : ''}`)
+}
 
 if (!args.includes('--write')) {
   console.log('(沒帶 --write,沒有寫任何資料檔)')
@@ -187,7 +214,7 @@ if (!args.includes('--write')) {
 }
 if (generic.remove.length) console.log('GGPK 拿掉的句子(matcher 只加不刪,請人工看):', JSON.stringify(generic.remove, null, 1))
 for (const lang of LANGS) fs.writeFileSync(file(lang), final[lang])
-for (const lang of LANGS) fs.writeFileSync(itemsFile(lang), dropStaleUniqueSpellings(applyItemPlan(fs.readFileSync(itemsFile(lang), 'utf8'), lang, { edits: itemNames.edits, rows: newItems.rows }), tradeUniques, stale))
+for (const lang of LANGS) fs.writeFileSync(itemsFile(lang), finalItems[lang])
 // 相關物品(item-drop.json)的 id 跟著改名(規則 P6;id 用英文 refName,所以只看英文資料的同一列)
 {
   const dropFile = path.join(ROOT, 'data/poe2/item-drop.json')

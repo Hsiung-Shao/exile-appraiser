@@ -126,6 +126,8 @@ export interface RevealGroup {
   candidates: RevealCandidate[];
   /** 組內有對不上的行(候選只根據命中的行) */
   partial: boolean;
+  /** 組內有行漏讀數字(GitHub issue #121):階級沒辦法用數值判定,候選只根據文字 */
+  numberMissing?: true;
 }
 
 /**
@@ -289,10 +291,14 @@ export function matchLine(text: string, data: DesecrationData, lang: OcrTextLang
   const { skeleton, values } = ocrSkeleton(norm);
   const exact = idx.bySkeleton.get(skeleton);
   if (exact) return { norm, skeleton, values, hits: [{ info: exact, score: 1, fuzzy: false }] };
-  let fuzzyHits = idx.fuzzyHits.get(skeleton);
+  // 行首只剩正負號、數字沒讀到(「+最大生命」)→ 補回 `#` 再比(同 ocr-locate `nearestTemplates`;字少時差一個字就低於模糊門檻)
+  const lookup = skeleton.replace(/^[+-](?!#)/, "#");
+  const restored = lookup !== skeleton ? idx.bySkeleton.get(lookup) : undefined;
+  if (restored) return { norm, skeleton, values, hits: [{ info: restored, score: 1, fuzzy: true }] };
+  let fuzzyHits = idx.fuzzyHits.get(lookup);
   if (fuzzyHits === undefined) {
-    fuzzyHits = fuzzyMatch(idx, skeleton);
-    idx.fuzzyHits.set(skeleton, fuzzyHits);
+    fuzzyHits = fuzzyMatch(idx, lookup);
+    idx.fuzzyHits.set(lookup, fuzzyHits);
   }
   // 每次回傳新物件(快取裡的 hits 不外流,呼叫端改了也不影響下一次)
   return fuzzyHits ? { norm, skeleton, values, hits: fuzzyHits.map((h) => ({ ...h })) } : null;
@@ -324,6 +330,11 @@ function fuzzyMatch(idx: OcrIndex, skeleton: string): TemplateHit[] | null {
     hits.push({ info, score: sim, fuzzy: true });
   }
   return hits.length ? hits : null;
+}
+
+/** 模糊命中、數值個數比每個命中的模板都少 = OCR 漏讀數字 */
+function missesNumber(match: LineMatch | null): boolean {
+  return match != null && match.hits.every((h) => h.info.refs.every((r) => r.slots.length > match.values.length));
 }
 
 /** 動態槽的數值(OCR 數值個數與模板槽數不同 → null = 只靠文字) */
@@ -790,6 +801,7 @@ export function matchReveal(
       rect: union(sorted),
       candidates: toCandidates(s.covers, profiles!),
       partial: s.partial,
+      ...(sorted.some((l) => missesNumber(l.match)) ? { numberMissing: true as const } : {}),
     };
   });
   return rejectedHint

@@ -13,7 +13,7 @@
  * - `theme` / `accent` / `fsBase` = 外觀(src/web/useTheme.ts 寫到 <html>)
  */
 import { nextTick, reactive, shallowRef, watch } from 'vue'
-import { REALMS, useEnglishNames, type Game, type Language, type Realm } from '@exile-appraiser/core/realm'
+import { REALMS, normPoe2TradeWeb, useEnglishNames, type Game, type Language, type Poe2TradeWeb, type Realm } from '@exile-appraiser/core/realm'
 import type { PriceCheckWidget } from './overlay/interfaces'
 import type { ChatCommand, HostConfigForMain, HotkeyRegistration, OcrLangSetting, OcrRegion, RegexBookmarkHotkey, StashSearchEntry } from '@ipc/types'
 import { regexBookmarkHotkeyList } from './regex/bookmark-hotkeys'
@@ -32,6 +32,7 @@ import { migratePoe1TownPreset, migratePoe2InterludePreset, normRoute, presetRou
 import { defaultListingLayout, normListingLayout } from './price-panel/listing-layout'
 import { DEFAULT_SHOW_MECHANISM, normShowMechanism } from './price-panel/mechanism-visibility'
 import { defaultOnlineFilterMemory, normOnlineFilterMemory } from './price-panel/online-filter-memory'
+import { defaultListingCurrencyPairs, normListingCurrencyPairs } from './price-panel/currency-pair'
 import { normMapCheckBookmark, type MapCheckRef } from './map-check-bookmark'
 
 /** 介面字串語言(與客戶端語言 `language` 分開)。 */
@@ -71,6 +72,8 @@ export interface Config {
   leagueSeenBy: Record<Game, Partial<Record<Realm, string>>>
   accountName: string
   restoreClipboard: boolean
+  /** 2026-12-15:PoE2 國際服交易站網頁網域(core `setPoe2TradeWeb`;只影響開給玩家的網頁) */
+  poe2TradeWeb: Poe2TradeWeb
   /** 快速查價主鍵(APT 語意:不含修飾鍵,如 `D`);實際熱鍵 = hotkeyHold + hotkey。 */
   hotkey: string
   /** 快速查價按住的修飾鍵(`Ctrl` / `Alt`);放開後移動滑鼠面板就關。 */
@@ -264,7 +267,8 @@ export function defaultPriceCheck (): PriceCheckWidget {
     savedAugments: {},
     listingLayout: defaultListingLayout(), // 查價面板 B 改版 P4:掛單方塊 / 長條
     showMechanism: DEFAULT_SHOW_MECHANISM, // 2026-10-16:查價面板「機制」開關
-    onlineFilterMemory: defaultOnlineFilterMemory() // 2026-10-29:掛單卡「線上」選單自動記住
+    onlineFilterMemory: defaultOnlineFilterMemory(), // 2026-10-29:掛單卡「線上」選單自動記住
+    listingCurrencyPair: defaultListingCurrencyPairs() // 2026-12-15:掛單卡只看 D/C、D/E、E/C 標價
   }
 }
 
@@ -390,6 +394,7 @@ function createConfig (): Config {
     leagueSeenBy: { poe1: {}, poe2: {} } as Record<Game, Partial<Record<Realm, string>>>,
     accountName: '',
     restoreClipboard: false,
+    poe2TradeWeb: 'pathofexile2' as Poe2TradeWeb,
     hotkey: 'D',
     hotkeyHold: 'Ctrl',
     hotkeyLocked: 'Ctrl + Alt + D',
@@ -502,6 +507,7 @@ function serialize (): string {
   const { hotkey, hotkeyHold, hotkeyLocked, overlayKey, windowTitleBy, autoSwitchGame, overlayMode, overlayBackgroundClose } = config
   return JSON.stringify({
     configVersion, game, realm, language, uiLanguage, theme, accent, fsBase, bg: config.bg, leagueBy, leagueSeenBy: config.leagueSeenBy, accountName, restoreClipboard,
+    poe2TradeWeb: config.poe2TradeWeb,
     hotkey, hotkeyHold, hotkeyLocked, overlayKey, windowTitleBy, autoSwitchGame, overlayMode, overlayBackgroundClose,
     priceCheck,
     ocrLang: config.ocrLang,
@@ -583,6 +589,7 @@ function applyLoaded (raw: string) {
     'hotkeyHold', 'hotkeyLocked', 'overlayKey', 'autoSwitchGame', 'overlayMode', 'overlayBackgroundClose'] as const) {
     if (loaded[key] !== undefined) (config as any)[key] = loaded[key]
   }
+  config.poe2TradeWeb = normPoe2TradeWeb(loaded.poe2TradeWeb) // 壞值 / 舊檔 → pathofexile2.com
   // 舊版設定 `hotkey: 'Ctrl+D'`(整組)→ APT 語意:主鍵 `D` + 按住 `Ctrl`
   if (loaded.hotkey?.includes('+') && loaded.hotkeyHold === undefined) {
     const keys = loaded.hotkey.split('+').map(k => k.trim()).filter(Boolean)
@@ -625,6 +632,7 @@ function applyLoaded (raw: string) {
   config.priceCheck.listingLayout = normListingLayout(config.priceCheck.listingLayout) // 壞值逐欄回預設
   config.priceCheck.showMechanism = normShowMechanism(config.priceCheck.showMechanism) // 壞值回關
   config.priceCheck.onlineFilterMemory = normOnlineFilterMemory(config.priceCheck.onlineFilterMemory) // 壞值逐欄丟棄
+  config.priceCheck.listingCurrencyPair = normListingCurrencyPairs(config.priceCheck.listingCurrencyPair) // 壞值逐欄回全部
   // 視窗標題改成每遊戲一格;舊版單一 `windowTitle` 併入當時 game 那格(已有 windowTitleBy 的不動)
   const titles = { ...fresh.windowTitleBy }
   for (const g of ['poe1', 'poe2'] as const) {

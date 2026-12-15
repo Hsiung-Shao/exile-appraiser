@@ -47,6 +47,8 @@ export interface Poe2RevealGroup {
   rect: { x: number, y: number, w: number, h: number }
   candidates: Poe2RevealCandidate[]
   partial: boolean
+  /** 組內有行漏讀數字:階級只能列範圍(GitHub issue #121) */
+  numberMissing?: true
 }
 /** 2026-10-03:profile 提示(最近查價的物品)與面板不符而被否決的原因(poe2 `ocr-match.ts` `RevealRejectedHint`) */
 export interface Poe2RevealRejectedHint {

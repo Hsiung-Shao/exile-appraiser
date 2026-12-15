@@ -18,7 +18,7 @@ const parse = (line: string) =>
   tryParseTranslation({ string: line, unscalable: false }, ModifierType.Explicit, undefined)?.stat.ref;
 
 describe("基石名一般句解析成獨立基石詞綴", () => {
-  for (const name of ["Blood Magic", "Giant's Blood", "Iron Reflexes", "Glancing Blows", "Pain Attunement", "Eldritch Battery", "Vaal Pact"]) {
+  for (const name of ["Blood Magic", "Giant's Blood", "Iron Reflexes", "Glancing Blows", "Ancestral Bond", "Pain Attunement", "Eldritch Battery", "Vaal Pact"]) {
     it(`${name} → 自己那條`, () => {
       expect(parse(name)).toBe(name);
     });

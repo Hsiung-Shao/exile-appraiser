@@ -7,7 +7,7 @@ import type { ItemFilters, StatFilter } from "../filters/interfaces";
 import { RateLimiter } from "./RateLimiter";
 import { Cache } from "./Cache";
 import { ParsedItem, ItemCategory } from "@/parser";
-import { REALMS, type Realm } from "@exile-appraiser/core/realm";
+import { REALMS, tradeWebUrl, type Realm } from "@exile-appraiser/core/realm";
 import type { TradeContext } from "@exile-appraiser/core/games/adapter";
 
 import { activeTradeContext } from "./context";
@@ -16,6 +16,16 @@ export { activeTradeContext, setTradeContextProvider } from "./context";
 /** exile-appraiser: 上游同名函式(原本 re-export 自 @/web/Config 的 poeWebApi):目前 realm 的 host。 */
 export function getTradeEndpoint(): string {
   return REALMS[activeTradeContext().realm].host;
+}
+
+/** exile-appraiser: 交易站網頁網址(上游各元件自己組 `?q=`;國際服 1.0 起是 pathofexile2.com,不吃 `?q=`,見 core `tradeWebUrl`) */
+export function makeTradeUrl(
+  kind: "search" | "exchange",
+  league: string,
+  request: { query: unknown },
+  searchId?: string,
+): string {
+  return tradeWebUrl(activeTradeContext().realm, "poe2", kind, league, request, searchId);
 }
 
 export interface Account {

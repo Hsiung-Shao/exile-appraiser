@@ -14,7 +14,7 @@ import { poe1Adapter, browserDataSource } from '@exile-appraiser/poe1'
 import { setTradeContextProvider } from '@/web/price-check/trade/common'
 import { configureDisplayZh as configurePoe1DisplayZh, scheduleDisplayZhPreload as schedulePoe1DisplayZhPreload } from '@/web/price-check/trade/display-zh'
 import * as Poe2 from '@poe2-entry'
-import type { Game, Language } from '@exile-appraiser/core/realm'
+import { setPoe2TradeWeb, type Game, type Language } from '@exile-appraiser/core/realm'
 import type { TradeContext } from '@exile-appraiser/core/games/adapter'
 import { dataLanguage, loadedGame } from './web/games/active'
 import { bgImageUrl, useBackground, useTheme } from './web/useTheme'
@@ -90,6 +90,8 @@ async function boot () {
   })
   setTradeContextProvider(tradeContext)
   Poe2.setTradeContextProvider(tradeContext)
+  // 2026-12-15:PoE2 國際服交易站網頁網域(設定 › 查價;core `tradeWebUrl` 讀)
+  watch(() => AppConfig().poe2TradeWeb, (v) => { setPoe2TradeWeb(v) }, { immediate: true })
   // PoE2 parser / filters 讀的設定(E 原本直接讀 AppConfig)
   // 第 27 步:`language` 不從設定給 —— adapter 依目前資料集的語系自己設(國際服會依複製文字自動判斷語言)
   Poe2.setHostOptionsProvider(() => ({

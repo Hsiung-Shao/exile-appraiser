@@ -7,6 +7,8 @@
   baseitemtypes 每個 Metadata Id 的英文 / 繁中名、words(傳奇名)以內部名 Text 為鍵的顯示名 Text2。
 - 抽取快取 <ggpk2_zh>/cache(SOURCE.json 的 game_version 必須等於新版):新版底材的物品種類、格子大小、標籤,
   新增列用。版面取 layout_poe2.FULL_LAYOUT(ItemClass / Width / Height / Tags 皆有逐列證據)。
+- 塗油配方(blightcraftingrecipes → results → passiveskills):天賦圖 id → 情緒編號「a,b,c」
+  (2026-12-13 與資料既有的 856 個逐一相同;版面:recipes 結果@8、材料陣列@24,results 天賦@24)。
 - 新版 passiveskills 的英文 → 繁中名(規則 P8「Allocates X」新天賦用;同一個英文有兩種繁中 = null,判不準)。
 """
 import json
@@ -52,6 +54,58 @@ def passives(vid):
     return res
 
 
+def passive_ids(vid):
+    """圖 id → 名字。圖 id 在 offset 48(u16;2026-12-12 以交易站「Allocates X」909 個選項的 id 全數對上)。"""
+    t = poe2_dat.Table(root / "cache" / "data" / "balance" / "passiveskills.datc64")
+    zh = dict(con.execute(
+        "select ident, zh_tw from cell where version_id = ? and tbl = 'passiveskills' and col = 'Name'", (vid,)))
+    at = layout_poe2.FULL_LAYOUT["passiveskills"]["columns"] if "passiveskills" in layout_poe2.FULL_LAYOUT else {}
+    name = at.get("Name", {}).get("offset", 50)
+    return {struct.unpack_from("<H", t.data, t.cell_offset(r, 48))[0]: {"en": t.read_string(r, name), "zh": zh.get(t.read_string(r, 0))}
+            for r in range(t.rows)}
+
+
+def anoints():
+    rec, res, ps = (poe2_dat.Table(root / "cache" / "data" / "balance" / f"{t}.datc64")
+                    for t in ("blightcraftingrecipes", "blightcraftingresults", "passiveskills"))
+    assert rec.row_size == 40 and res.row_size == 40, "塗油配方表的列寬變了:先重驗版面"
+    u64 = lambda t, r, o: struct.unpack_from("<Q", t.data, t.cell_offset(r, o))[0]  # noqa: E731
+    ids = {}
+    for r in range(rec.rows):
+        cnt, off = struct.unpack_from("<QQ", rec.data, rec.cell_offset(r, 24))
+        k = u64(rec, r, 8)
+        p = u64(res, k, 24) if k < res.rows else ps.rows
+        if p < ps.rows:
+            graph = struct.unpack_from("<H", ps.data, ps.cell_offset(p, 48))[0]
+            ids[graph] = ",".join(str(struct.unpack_from("<Q", rec.var, off + i * 16)[0]) for i in range(cnt))
+    return ids
+
+
+def affinities():
+    """親和詞綴(1.0 傳奇珠寶):值 @16(u32,各等階從 1 起)、名稱 @20;值與交易站選項逐一核對由 applyAffinities 做。"""
+    t = poe2_dat.Table(root / "cache" / "data" / "balance" / "affinities.datc64")
+    assert t.row_size == 184, "affinities 列寬變了:先重驗版面"
+    return [{"value": struct.unpack_from("<I", t.data, t.cell_offset(r, 16))[0], "en": t.read_string(r, 20)} for r in range(t.rows)]
+
+
+def support_texts(vid):
+    """輔助寶石底材 → 說明文字繁中(規則 P20 分辨同名寶石):skillgems 底材@0、gemeffects 陣列@140
+    (1.0.0.3 以沃拉娜的圍攻實機文字逐字核對)。"""
+    sg, ge, bt = (poe2_dat.Table(root / "cache" / "data" / "balance" / f"{t}.datc64") for t in ("skillgems", "gemeffects", "baseitemtypes"))
+    assert sg.row_size == 250, "skillgems 列寬變了:先重驗版面"
+    zh = dict(con.execute("select ident, zh_tw from cell where version_id = ? and tbl = 'gemeffects' and col = 'SupportText'", (vid,)))
+    res = {}
+    for r in range(sg.rows):
+        (k,) = struct.unpack_from("<Q", sg.data, sg.cell_offset(r, 0))
+        cnt, off = struct.unpack_from("<QQ", sg.data, sg.cell_offset(r, 140))
+        if k >= bt.rows or not cnt:
+            continue
+        (g,) = struct.unpack_from("<Q", sg.var, off)
+        if g < ge.rows and zh.get(ge.read_string(g, 0)):
+            res[bt.read_string(k, 0)] = zh[ge.read_string(g, 0)]
+    return res
+
+
 stamp = json.loads((root / "cache" / "SOURCE.json").read_text(encoding="utf-8"))
 if stamp.get("game_version") != new[1]:
     sys.exit(f"cache 是 {stamp.get('game_version')},版本庫最新是 {new[1]}:先跑 snapshot.py")
@@ -77,4 +131,8 @@ out.write_text(json.dumps({
     "words": {"old": words(old[0]), "new": words(new[0])},
     "info": info,
     "passives": passives(new[0]),
+    "passiveIds": passive_ids(new[0]),
+    "anoints": anoints(),
+    "affinities": affinities(),
+    "supportTexts": support_texts(new[0]),
 }, ensure_ascii=False), encoding="utf-8")
