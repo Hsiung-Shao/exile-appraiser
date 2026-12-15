@@ -48,6 +48,8 @@ export const SETTINGS_TABS: readonly SettingsTabDef[] = [
   { id: 'boss', key: 'ppz.tab_boss', lead: 'ppz.tab_lead.boss', group: 'tools', poe1Only: true, fill: true, icon: 'M12 2 4 6v6c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V6Z M9 12l2 2 4-4' },
   { id: 'atlas', key: 'ppz.tab_atlas', lead: 'ppz.tab_lead.atlas', group: 'tools', poe1Only: true, fill: true, icon: 'M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20 M2 12h20 M12 2a15 15 0 0 1 0 20 M12 2a15 15 0 0 0 0 20' },
   { id: 'track', key: 'ppz.tab_track', lead: 'ppz.tab_lead.track', group: 'tools', fill: true, icon: 'M3 3v18h18 M7 15l4-4 3 3 6-6' },
+  // 2026-12-15 過濾器同步(分支開發中,不合併;main/src/filter-sync/、docs/filter-sync.md)
+  { id: 'filter', key: 'ppz.tab_filter', lead: 'ppz.tab_lead.filter', group: 'tools', beta: true, icon: 'M3 4h18l-7 8v6l-4 2v-8z' },
   { id: 'log', key: 'ppz.tab_log', lead: 'ppz.tab_lead.log', group: 'tools', fill: true, icon: 'M8 6h13 M8 12h13 M8 18h13 M3 6h.01 M3 12h.01 M3 18h.01' },
   { id: 'about', key: 'ppz.tab_about', lead: 'ppz.tab_lead.about', group: 'tools', icon: 'M2 12a10 10 0 1 0 20 0a10 10 0 1 0-20 0 M12 16v-4 M12 8h.01' }
 ]

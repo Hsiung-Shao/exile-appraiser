@@ -31,7 +31,7 @@ describe('分頁表與舊 id 映射', () => {
     expect(SETTINGS_TAB_GROUPS.map(g => g.id)).toEqual(['settings', 'features', 'tools'])
     expect(SETTINGS_TABS.filter(t => t.group === 'settings').map(t => t.id)).toEqual(['general', 'game', 'hotkeys', 'startup'])
     expect(SETTINGS_TABS.filter(t => t.group === 'features').map(t => t.id)).toEqual(['price-check', 'stash', 'chat', 'recognition', 'timer', 'guide'])
-    expect(SETTINGS_TABS.filter(t => t.group === 'tools').map(t => t.id)).toEqual(['regex', 'dust', 'boss', 'atlas', 'track', 'log', 'about'])
+    expect(SETTINGS_TABS.filter(t => t.group === 'tools').map(t => t.id)).toEqual(['regex', 'dust', 'boss', 'atlas', 'track', 'filter', 'log', 'about'])
     // 每頁都有圖示與頁首說明
     for (const t of SETTINGS_TABS) {
       expect(t.icon, t.id).toMatch(/^M/)

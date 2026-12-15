@@ -1,6 +1,6 @@
 // ⚠ 必須是第一個 import:uiohook-napi 被任何模組載入之前,原生模組路徑過長時改從短路徑載入(uiohook-prebuild.ts)
 import { uiohookPrebuildResult } from './uiohook-prebuild-init'
-import { app, BrowserWindow, clipboard, dialog, Menu, nativeImage, net, powerMonitor, protocol, screen, shell, Tray, type BrowserWindowConstructorOptions, type WebContents } from 'electron'
+import { app, BrowserWindow, clipboard, dialog, Menu, nativeImage, net, powerMonitor, protocol, safeStorage, screen, shell, Tray, type BrowserWindowConstructorOptions, type WebContents } from 'electron'
 import { describeStartError, uiohookGate } from './uiohook-gate'
 import { uIOhook, UiohookKey } from 'uiohook-napi'
 import { StashScroll } from './stash-scroll'
@@ -46,6 +46,10 @@ import {
   reminderMessage, type ReminderAction, type ReminderButton, type ReminderMessage, type ReminderTarget
 } from './update-reminder'
 import { APP_USER_MODEL_ID, createDesktopShortcut } from './desktop-shortcut'
+import { FilterSyncService } from './filter-sync/service'
+import { filterSyncBaseFrom } from './filter-sync/core'
+import { filterSyncToast } from './filter-sync/notice'
+import { filterSyncFetch } from './http'
 import { DEFAULT_SCAN_INTERVAL_MS, RuneshapeScan } from './ocr/runeshape-scan'
 import { StashScan } from './ocr/stash-scan'
 import { DEFAULT_CLIENT_LOGS, GameLogWatcher, resolveClientLogPath } from './game-log'
@@ -1779,8 +1783,47 @@ if (!skipStartup) app.whenReady().then(() => {
     return names
   }
 
+  // ---- 2026-12-15 過濾器同步(分支開發中;規格 FilterBlade docs/ea-sync.md、本 repo docs/filter-sync.md) ----
+  // 沒配對不發任何請求;檢查時機 = 啟動、遊戲視窗附著(overlay 模式)、每 6 小時、立即檢查(scheduler.ts)。只提示重新載入,不送按鍵。
+  const filterSync = new FilterSyncService({
+    baseUrl: filterSyncBaseFrom(process.argv, app.isPackaged),
+    dataDir: path.join(app.getPath('userData'), 'filter-sync'),
+    documentsDir: app.getPath('documents'),
+    fetch: filterSyncFetch,
+    crypt: {
+      available: () => safeStorage.isEncryptionAvailable(),
+      encrypt: (plain) => safeStorage.encryptString(plain),
+      decrypt: (data) => safeStorage.decryptString(data)
+    },
+    notify: (n) => { presentToast(filterSyncToast(toastLang(hostCfg?.uiLanguage), n), gameToastArea()) },
+    onChange: (v) => { send('filter-sync-state', v) }
+  })
+  void filterSync.load().then(() => { filterSync.scheduler.onStartup() }, (e) => { console.warn('[filter-sync] 載入失敗', e) })
+  poeWindow?.onAttach(() => { filterSync.scheduler.onGameStart() })
+  const pickFilterFolder = async (): Promise<string | null> => {
+    const opts = { title: 'Path of Exile 過濾器資料夾', properties: ['openDirectory' as const] }
+    const res = win && !win.isDestroyed() ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts)
+    return res.canceled || !res.filePaths.length ? null : res.filePaths[0]
+  }
+
   // ---- 所有 IPC handler 的登錄表(ipcMain 與瀏覽器預覽共用;見 host-handlers.ts) ----
   const table: HandlerTable = {
+    // 過濾器同步:會寫遊戲資料夾 / 存憑證 → 預覽端一律不開放;事件 filter-sync-state 不進 PREVIEW_EVENTS
+    'filter-sync-get': { kind: 'invoke', preview: false, fn: () => filterSync.view() },
+    'filter-sync-pair': { kind: 'invoke', preview: false, fn: (_c: HandlerCtx, code: unknown) => filterSync.pair(typeof code === 'string' ? code : '') },
+    'filter-sync-check': { kind: 'invoke', preview: false, fn: () => filterSync.checkNow() },
+    'filter-sync-unlink': { kind: 'invoke', preview: false, fn: () => filterSync.unlink() },
+    'filter-sync-restore': { kind: 'invoke', preview: false, fn: (_c: HandlerCtx, id: unknown) => filterSync.restore(typeof id === 'string' ? id : '') },
+    'filter-sync-resolve': { kind: 'invoke', preview: false, fn: (_c: HandlerCtx, overwrite: unknown) => filterSync.resolveConflict(overwrite === true) },
+    'filter-sync-pick-folder': {
+      kind: 'invoke',
+      preview: false,
+      fn: async (_c: HandlerCtx, reset: unknown) => {
+        if (reset === true) return await filterSync.setFolder(null)
+        const dir = await pickFilterFolder()
+        return dir == null ? { ok: true, view: await filterSync.view() } : await filterSync.setFolder(dir)
+      }
+    },
     'app-version': { kind: 'sync', fn: () => app.getVersion() },
     'window-mode': { kind: 'sync', fn: () => windowMode },
     'focus-game': { kind: 'send', fn: () => { overlay?.assertGameActive() } },

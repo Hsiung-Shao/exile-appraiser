@@ -49,7 +49,8 @@ describe('設定', () => {
     expect(isTabVisible('guide', 'poe2')).toBe(true)
     expect(resolveSettingsTab('guide', 'poe2')).toBe('guide')
     // 2026-12-07 使用者:先以 beta 合併 → 選單與頁首標 Beta(只有章節助手)
-    expect(SETTINGS_TABS.filter(x => x.beta).map(x => x.id)).toEqual(['guide'])
+    // 2026-12-15 過濾器同步(分支開發中)也標 Beta
+    expect(SETTINGS_TABS.filter(x => x.beta).map(x => x.id)).toEqual(['guide', 'filter'])
     const sw = read('renderer/src/web/settings/SettingsWindow.vue')
     expect(sw).toContain('v-if="tb.beta"')
     expect(sw).toContain('v-if="isBeta"')

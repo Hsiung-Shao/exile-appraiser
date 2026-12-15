@@ -1,0 +1,50 @@
+# 過濾器同步(分支開發中)
+
+狀態:**2026-12-15 起在分支上開發,不合併、不發布、不收費**。等 GGG 回覆「程式寫入 `.filter`」與訂閱制是否允許、付款方式確定後再決定上線。
+
+規格只有一份,在過濾器網站的 repo(私有):`FilterBlade/docs/ea-sync.md`。這裡只記 EA 這邊怎麼實作;規格有缺漏或要改 API,先和網站那邊對齊,不要自己決定。
+
+## 分工
+
+- 網站伺服器:產生過濾器、判斷訂閱(402)、保存玩家設定。
+- EA(本 repo,公開 MIT):配對、定時下載、驗證、備份、寫入遊戲資料夾、還原。**不放過濾器引擎、不改過濾器內容、不做任何付費判斷**,伺服器回的 `{ error }` 原樣顯示。
+
+## 程式位置
+
+| 檔案 | 內容 |
+|---|---|
+| `main/src/filter-sync/core.ts` | 純函式:主機常數 `FILTER_SYNC_BASE` / `FILTER_SYNC_DEV_BASE`、`isFilterSyncUrl`、檔名清理、回應分類與驗證(SHA-256 / 8 MB / 代別)、Retry-After、備份輪替 |
+| `main/src/filter-sync/scheduler.ts` | 檢查時機:啟動、遊戲附著、每 6 小時、立即檢查(兩次至少隔 60 秒)、429 / 503 重試最多 3 次 |
+| `main/src/filter-sync/service.ts` | 配對 / 檢查 / 寫入 / 備份 / 還原 / 解除;依賴全部注入 |
+| `main/src/filter-sync/notice.ts` | 右下角通知字串(只提示在遊戲按「重新載入」,不送按鍵) |
+| `main/src/http.ts` | `ALLOWED_HOSTS` 加入過濾器主機;`filterSyncFetch` 回原始位元組、不帶 cookie、記錄不寫標頭 |
+| `main/src/main.ts` | 建立服務、接 `poeWindow.onAttach`、IPC `filter-sync-*`(全部 `preview: false`)、事件 `filter-sync-state`(不進 `PREVIEW_EVENTS`) |
+| `renderer/src/web/settings/tabs/FilterSync.vue` | 設定 › 工具 › 過濾器(Beta) |
+
+## 行為重點
+
+- **沒配對不發任何請求**(排程的 `enabled()` = 有憑證且有代別)。
+- 主機:正式版只准 `https://poe-loot-filter.jerry29221979.workers.dev`;開發版(未封裝)可用 `--filter-sync-base=http://localhost:5198` 改連本機測試伺服器,其他值一律忽略。
+- 檢查時機:EA 啟動時、overlay 模式遊戲視窗附著時(`GameWindow.onAttach`)、其他時間每 6 小時、玩家按「立即檢查」。**window 模式沒有遊戲附著事件**,只有啟動 / 6 小時 / 立即檢查。啟動時遊戲已開著 → 兩個時機 60 秒內只檢查一次。
+- 狀態碼:200 驗證後寫入;304 只更新上次檢查;401 刪憑證、顯示「已解除連結」;402 顯示伺服器訊息、不重試;429 / 503 依 `Retry-After`(夾在 5 秒 ~ 1 小時)最多再試 3 次。
+- 驗證:`X-Content-SHA256` 對本文**位元組**(不經 `text()`,BOM 照留)、小於 8 MB、`X-Filter-Game` 等於配對時的代別;不符就丟棄並記錄。
+- 檔名:`X-Filter-File` 解碼 → 只留最後一段 → 去掉 `<>:"|?*` 與控制字元、結尾的點與空白 → 副檔名一定是 `.filter`;Windows 保留名加 `_`。
+- 資料夾:預設 `文件\My Games\Path of Exile 2`(poe2)/ `Path of Exile`(poe1),可在設定頁改;不存在就報錯、不自己建立;拒絕路徑中有 `onlinefilters` 的資料夾。改資料夾會清 ETag(下次重新下載)。
+- 只覆蓋自己寫的檔案:記住上次寫入的檔名 + 雜湊。資料夾裡的同名檔和記錄不同 → 新版暫存在 `userData/filter-sync/pending.filter`,通知玩家,設定頁出現「備份後覆蓋 / 保留我的檔案」;保留 = 記下這一版的 ETag,同一版不再問。
+- 安全寫入:同資料夾暫存檔(`.<檔名>.<亂數>.ea-tmp`)寫好再 rename;失敗時原檔不動、暫存檔刪掉。
+- 備份:覆蓋 / 還原前把目前的檔存到 `userData/filter-sync/backups/<檔名>/<毫秒>.filter`,每份過濾器保留最近 3 版;還原後的檔當成 EA 自己寫的。
+- 憑證:`safeStorage` 加密存 `userData/filter-sync/token.bin`;不可用就只放記憶體(設定頁提示下次啟動要重新配對)。憑證不進記錄、不進 `state.json`、不給 renderer。
+- 解除連結:送 `DELETE /api/sync/device`(失敗照樣刪本機憑證),遊戲資料夾的檔案、備份與自訂資料夾留著。
+- 不模擬按鍵:只用右下角通知提示「選項 › 遊戲 › 物品過濾器 › 重新載入」(守則 14)。
+
+## 測試
+
+- `main/test/filter-sync.test.ts`:檔名清理、主機白名單、回應分類(200 / 304 / 401 / 402 / 429 / 503 / 其他)、雜湊 / 代別 / 大小驗證、排程(假時鐘)、服務(暫存資料夾 + 假 fetch):配對 → 寫入 → 304 → 新版備份 → 還原 → 解除、只覆蓋自己寫的檔案、備份輪替、safeStorage 不可用、資料夾規則、BOM、安全寫入、IPC 守門。
+- 端到端(手動):真的 HTTP 假伺服器 + 真的檔案系統跑過一次(2026-12-15)。
+
+## 待實機確認
+
+- Electron 裡的 `filterSyncFetch`(session fetch、`redirect: 'error'`)連正式主機 / 本機 5198。
+- `safeStorage` 在使用者電腦上可用、重新啟動後憑證還在。
+- overlay 模式遊戲啟動時的檢查、右下角通知出現在遊戲螢幕。
+- 設定頁「更改…」資料夾對話框。

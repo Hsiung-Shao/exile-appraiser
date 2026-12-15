@@ -11,6 +11,7 @@
 import type { HostApi, ItemTextEvent, HostConfigForMain, FocusChangeEvent, TrackAreaOpts, WindowMode, GameId, ClientLogStatus, GameAreaEvent, GameLevelEvent, GuideAction, TimerAction } from '@ipc/types'
 import type { ConfigChangedEvent, HotkeyRegistration, OcrAvailability, OcrRegionPickTarget, RevealScanEvent, SettingsTabId, LegacySettingsTabId, UpdaterInfo } from '@ipc/types'
 import type { LogEntry, LogSnapshot, PerfRendererReport, PerfState, PerfStateEvent, RuneshapeScanEvent, RuneshapeStats, RuneshapeUiState, ScanMaskReport, OverlayContentState, StashCursorEvent, StashDumpResult, StashScanEvent, StashStats } from '@ipc/types'
+import type { FilterSyncActionResult, FilterSyncView } from '@ipc/types'
 import type { RegexBookmarkRunEvent, RegexPasteRequest, RegexPasteResult, RegexShareRequest } from '@ipc/types'
 import { shallowRef } from 'vue'
 import type { HttpFetch } from '@exile-appraiser/core/http'
@@ -298,6 +299,31 @@ class HostTransport {
       const r = await window.host?.createDesktopShortcut?.()
       return r?.ok ? 'done' : (r?.reason ?? 'failed')
     } catch { return 'failed' }
+  }
+
+  // ---- 2026-12-15 過濾器同步(main/src/filter-sync/;只有 Electron 視窗) ----
+  get canFilterSync (): boolean { return !this.isPreview && typeof window.host?.filterSyncGet === 'function' }
+  async filterSyncGet (): Promise<FilterSyncView | null> { return this.canFilterSync ? ((await window.host?.filterSyncGet?.()) ?? null) : null }
+  /** 呼叫失敗(IPC 拋錯)當成 `{ ok: false }`,錯誤字串給畫面顯示 */
+  async filterSync (action: 'pair' | 'check' | 'unlink' | 'restore' | 'resolve' | 'folder', arg?: string | boolean): Promise<FilterSyncActionResult | null> {
+    if (!this.canFilterSync) return null
+    const h = window.host!
+    try {
+      switch (action) {
+        case 'pair': return await h.filterSyncPair!(String(arg ?? ''))
+        case 'check': return await h.filterSyncCheck!()
+        case 'unlink': return await h.filterSyncUnlink!()
+        case 'restore': return await h.filterSyncRestore!(String(arg ?? ''))
+        case 'resolve': return await h.filterSyncResolve!(arg === true)
+        case 'folder': return await h.filterSyncPickFolder!(arg === true)
+      }
+    } catch (e) {
+      const view = await this.filterSyncGet()
+      return view ? { ok: false, error: e instanceof Error ? e.message : String(e), view } : null
+    }
+  }
+  onFilterSyncState (cb: (v: FilterSyncView) => void): () => void {
+    return (this.canFilterSync ? window.host?.onFilterSyncState?.(cb) : undefined) ?? (() => {})
   }
 
   // ---- 第 29 步:設定 › 記錄 › 效能(main/src/perf/perf-monitor.ts;只有 Electron 視窗) ----

@@ -12,7 +12,19 @@
 import { app, session } from 'electron'
 import type { HostFetchInit, HostFetchResult } from '@ipc/types'
 
-const ALLOWED_HOSTS = new Set(['www.pathofexile.com', 'pathofexile.tw', 'poe.ninja'])
+import { FILTER_SYNC_HOST, isFilterSyncUrl } from './filter-sync/core'
+
+/**
+ * 2026-12-15 過濾器同步(分支開發中):加入過濾器網站主機(`FILTER_SYNC_HOST`,常數在 filter-sync/core.ts)。
+ * 開發版(未封裝)另外允許 `http://localhost:5198`;正式版只准 https(`isAllowedFetchUrl`)。
+ */
+const ALLOWED_HOSTS = new Set(['www.pathofexile.com', 'pathofexile.tw', 'poe.ninja', FILTER_SYNC_HOST])
+
+/** session fetch 能不能送出這個網址:白名單主機的 https;開發版另加本機的過濾器測試伺服器 */
+export function isAllowedFetchUrl (url: URL, isPackaged: boolean): boolean {
+  if (url.protocol === 'https:' && ALLOWED_HOSTS.has(url.host)) return true
+  return isFilterSyncUrl(url, isPackaged)
+}
 
 /**
  * Set-Cookie 剝 `Partitioned` 的範圍:`ALLOWED_HOSTS`(session fetch 要帶的 cookie)與驗證視窗會碰到的
@@ -105,7 +117,7 @@ export function httpLogLine (method: string, url: URL, res: Pick<HostFetchResult
 
 export async function hostFetch (url: string, init: HostFetchInit = {}, abortKey?: string): Promise<HostFetchResult> {
   const parsed = new URL(url)
-  if (parsed.protocol !== 'https:' || !ALLOWED_HOSTS.has(parsed.host)) {
+  if (!isAllowedFetchUrl(parsed, app.isPackaged)) {
     throw new Error(`refused host: ${parsed.host}`)
   }
   const headers: Record<string, string> = { ...(init.headers ?? {}) }
@@ -158,5 +170,36 @@ export async function hostFetch (url: string, init: HostFetchInit = {}, abortKey
   } finally {
     clearTimeout(timer)
     if (abortKey !== undefined && inflight.get(abortKey) === ctrl) inflight.delete(abortKey)
+  }
+}
+
+/**
+ * 過濾器同步專用(main/src/filter-sync/service.ts):回原始位元組(SHA-256 要對本文位元組算,`text()` 會吃掉 BOM)。
+ * 只准過濾器網站(`isFilterSyncUrl`);不帶 cookie;記錄只寫方法 / 路徑 / 狀態,**不寫標頭**(Authorization 帶裝置憑證)。
+ */
+export async function filterSyncFetch (
+  url: string, init: { method: 'GET' | 'POST' | 'DELETE', headers: Record<string, string>, body?: string }
+): Promise<{ status: number, headers: { get: (name: string) => string | null }, body: Uint8Array }> {
+  const parsed = new URL(url)
+  if (!isFilterSyncUrl(parsed, app.isPackaged)) throw new Error(`refused host: ${parsed.host}`)
+  const ctrl = new AbortController()
+  const timer = setTimeout(() => { ctrl.abort(new Error('timeout')) }, DEFAULT_FETCH_TIMEOUT_MS)
+  const started = Date.now()
+  try {
+    const res = await session.defaultSession.fetch(url, {
+      method: init.method,
+      headers: { ...init.headers, 'User-Agent': app.userAgentFallback },
+      body: init.body,
+      credentials: 'omit',
+      redirect: 'error',
+      signal: ctrl.signal
+    })
+    const body = new Uint8Array(await res.arrayBuffer())
+    console.log(`[http] ${init.method} ${parsed.host}${parsed.pathname} → ${res.status}(${Date.now() - started} ms,${body.byteLength} bytes)`)
+    return { status: res.status, headers: { get: (n: string) => res.headers.get(n) }, body }
+  } catch (e) {
+    throw new Error(ctrl.signal.aborted ? `request timed out: ${parsed.host}${parsed.pathname}` : `${parsed.host}${parsed.pathname}: ${e instanceof Error ? e.message : String(e)}`)
+  } finally {
+    clearTimeout(timer)
   }
 }

@@ -104,6 +104,7 @@ import GuideTab from './tabs/Guide.vue'
 import RegexTab from './tabs/Regex.vue'
 import DustTab from './tabs/Dust.vue'
 import PriceTrackTab from './tabs/PriceTrack.vue'
+import FilterSyncTab from './tabs/FilterSync.vue'
 import BossProfitTab from './tabs/BossProfit.vue'
 import AtlasTab from './tabs/Atlas.vue'
 import LogTab from './tabs/Log.vue'
@@ -149,6 +150,7 @@ export default defineComponent({
       boss: BossProfitTab,
       atlas: AtlasTab,
       track: PriceTrackTab,
+      filter: FilterSyncTab,
       log: LogTab,
       about: AboutTab
     }

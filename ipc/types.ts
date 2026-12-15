@@ -498,7 +498,7 @@ export interface ConfigChangedEvent {
  * 2026-11-18 重整成三組:設定(一般 / 遊戲與視窗 / 熱鍵 / 啟動與更新)、功能(查價 / 倉庫 / 聊天指令 / 自動辨識 / 計時器)、
  * 工具(正則 / 拆粉排行 / 記錄與效能 / 關於)。舊值 `stash-chat` 仍可送(`LegacySettingsTabId`),renderer `resolveSettingsTab` 映射到新分頁。
  */
-export type SettingsTabId = 'general' | 'game' | 'hotkeys' | 'startup' | 'price-check' | 'stash' | 'chat' | 'recognition' | 'timer' | 'guide' | 'regex' | 'dust' | 'boss' | 'atlas' | 'track' | 'log' | 'about'
+export type SettingsTabId = 'general' | 'game' | 'hotkeys' | 'startup' | 'price-check' | 'stash' | 'chat' | 'recognition' | 'timer' | 'guide' | 'regex' | 'dust' | 'boss' | 'atlas' | 'track' | 'filter' | 'log' | 'about'
 /** 已不存在的分頁 id(`stash-chat` 拆成倉庫 / 聊天指令) */
 export type LegacySettingsTabId = 'stash-chat'
 
@@ -742,6 +742,17 @@ export interface HostApi {
   openConfigFolder?: () => Promise<void>
   /** 設定 › 一般 › 建立桌面捷徑(只有 Electron 視窗;dev = 開發模式不建立) */
   createDesktopShortcut?: () => Promise<{ ok: true, path: string } | { ok: false, reason: 'dev' | 'failed' }>
+  /** 2026-12-15 過濾器同步(分支開發中;main/src/filter-sync/):狀態、配對、檢查、還原、解除。只有 Electron 視窗(`preview: false`) */
+  filterSyncGet?: () => Promise<FilterSyncView>
+  filterSyncPair?: (code: string) => Promise<FilterSyncActionResult>
+  filterSyncCheck?: () => Promise<FilterSyncActionResult>
+  filterSyncUnlink?: () => Promise<FilterSyncActionResult>
+  filterSyncRestore?: (id: string) => Promise<FilterSyncActionResult>
+  /** 資料夾裡的同名檔案不是 EA 寫的:true = 備份後覆蓋、false = 放棄這一版 */
+  filterSyncResolve?: (overwrite: boolean) => Promise<FilterSyncActionResult>
+  /** 選資料夾(對話框);reset = 回到預設資料夾 */
+  filterSyncPickFolder?: (reset?: boolean) => Promise<FilterSyncActionResult>
+  onFilterSyncState?: (cb: (v: FilterSyncView) => void) => () => void
   /** 第 29 步:效能診斷狀態。瀏覽器預覽 shim 沒有這三個方法(`preview: false`)。 */
   perfGet?: () => Promise<PerfState>
   /** 第 29 步:開 / 關效能診斷(存進 userData/perf.json,立即生效);回傳新狀態 */
@@ -794,3 +805,33 @@ declare global {
     host?: HostApi
   }
 }
+
+/** 2026-12-15 過濾器同步(main/src/filter-sync/service.ts `FilterSyncService.view`)給設定 › 過濾器顯示的狀態;不含憑證 */
+export interface FilterSyncView {
+  linked: boolean
+  /** 憑證有用 safeStorage 存檔(false = 不能存,下次啟動要重新配對) */
+  persisted: boolean
+  game: 'poe1' | 'poe2' | null
+  name: string | null
+  file: string | null
+  folder: string | null
+  folderCustom: boolean
+  folderExists: boolean
+  lastCheckAt: number | null
+  lastCheckTrigger: string | null
+  lastCheckOutcome: 'updated' | 'unchanged' | 'conflict' | 'error' | null
+  lastUpdateAt: number | null
+  /** settings = 玩家改了設定、prices = 物價自動套用、restore = 還原備份 */
+  lastReason: 'settings' | 'prices' | 'restore' | null
+  /** 伺服器產生這一版的時間(X-Filter-Updated) */
+  filterUpdated: string | null
+  message: { kind: 'error' | 'info', text: string } | null
+  /** 有一版等玩家決定要不要覆蓋(資料夾裡的同名檔案不是 EA 寫的) */
+  conflict: { file: string, receivedAt: number } | null
+  backups: Array<{ id: string, at: number, size: number }>
+  busy: boolean
+  nextCheckAt: number | null
+  manualReadyAt: number | null
+}
+
+export type FilterSyncActionResult = { ok: true, view: FilterSyncView } | { ok: false, error: string, view: FilterSyncView }

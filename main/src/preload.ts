@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { HostApi, HostFetchInit, HostConfigForMain, ItemTextEvent, FocusChangeEvent, TrackAreaOpts, WindowMode, GameId, UpdaterInfo, SettingsTabId, LegacySettingsTabId, ConfigChangedEvent, OcrRegionPickTarget, RevealScanEvent, RuneshapeScanEvent, RuneshapeUiState, StashCursorEvent, StashScanEvent, ScanMaskReport, LogEntry, OverlayContentState, RegexBookmarkRunEvent, RegexPasteRequest, RegexShareRequest, PerfRendererReport, PerfStateEvent, GameAreaEvent, GameLevelEvent, GuideAction, TimerAction } from '@ipc/types'
+import type { HostApi, HostFetchInit, HostConfigForMain, ItemTextEvent, FocusChangeEvent, TrackAreaOpts, WindowMode, GameId, UpdaterInfo, SettingsTabId, LegacySettingsTabId, ConfigChangedEvent, OcrRegionPickTarget, RevealScanEvent, RuneshapeScanEvent, RuneshapeUiState, StashCursorEvent, StashScanEvent, ScanMaskReport, LogEntry, OverlayContentState, RegexBookmarkRunEvent, RegexPasteRequest, RegexShareRequest, PerfRendererReport, PerfStateEvent, GameAreaEvent, GameLevelEvent, GuideAction, TimerAction, FilterSyncView } from '@ipc/types'
 
 function subscribe<T> (channel: string, cb: (e: T) => void): () => void {
   const listener = (_: unknown, e: T) => cb(e)
@@ -109,6 +109,15 @@ const api: HostApi = {
   openConfigFolder: () => ipcRenderer.invoke('config-open-folder'),
   // 設定 › 啟動與更新 › 建立桌面捷徑(只有 Electron 視窗)
   createDesktopShortcut: () => ipcRenderer.invoke('desktop-shortcut-create'),
+  // 2026-12-15 過濾器同步(分支開發中;只有 Electron 視窗)
+  filterSyncGet: () => ipcRenderer.invoke('filter-sync-get'),
+  filterSyncPair: (code: string) => ipcRenderer.invoke('filter-sync-pair', code),
+  filterSyncCheck: () => ipcRenderer.invoke('filter-sync-check'),
+  filterSyncUnlink: () => ipcRenderer.invoke('filter-sync-unlink'),
+  filterSyncRestore: (id: string) => ipcRenderer.invoke('filter-sync-restore', id),
+  filterSyncResolve: (overwrite: boolean) => ipcRenderer.invoke('filter-sync-resolve', overwrite),
+  filterSyncPickFolder: (reset?: boolean) => ipcRenderer.invoke('filter-sync-pick-folder', reset === true),
+  onFilterSyncState: (cb: (v: FilterSyncView) => void) => subscribe('filter-sync-state', cb),
   // 第 29 步:設定 › 記錄 › 效能(只有 Electron 視窗)
   perfGet: () => ipcRenderer.invoke('perf-get'),
   perfSet: (on: boolean) => ipcRenderer.invoke('perf-set', on),
