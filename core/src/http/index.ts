@@ -1,6 +1,6 @@
 export { RateLimiter } from './RateLimiter'
 export { Cache } from './Cache'
-export { withRetryAfter, parseRetryAfter } from './retry-after'
+export { withRetryAfter, parseRetryAfter, formatWait, rateLimitMessage } from './retry-after'
 export type { RetryAfterOptions } from './retry-after'
 export type { HttpFetch, HttpRequestInit, HttpResponse } from './HttpClient'
 export { tradeListError } from './trade-response'

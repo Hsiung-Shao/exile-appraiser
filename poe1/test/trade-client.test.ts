@@ -1,7 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { init } from '@/assets/data'
 import type { HttpFetch, HttpResponse } from '@exile-appraiser/core/http'
-import { withRetryAfter, parseRetryAfter } from '@exile-appraiser/core/http'
+import { withRetryAfter, parseRetryAfter, formatWait, rateLimitMessage } from '@exile-appraiser/core/http'
 import { tradeSession, resetTradeSessions } from '@/web/price-check/trade/common'
 import { requestTradeResultList, requestResults } from '@/web/price-check/trade/pathofexile-trade'
 import { createPresets, createTradeRequest, searchPrices, bulkPrices, bulkHaveCurrencies } from '../src/index'
@@ -263,5 +263,25 @@ describe('429 Retry-After', () => {
       { sleep: async () => { throw new Error('不應等待') }, maxWaitSeconds: 60 })
     expect((await tooLong('https://example.invalid/x')).status).toBe(429)
     expect(calls).toBe(1)
+  })
+
+  it('#142 還是 429:json() 丟中文說明(要等多久、約幾點解除),不再是伺服器的 Rate limit exceeded', async () => {
+    const limited = withRetryAfter(async () => response(429, { error: { code: 3, message: 'Rate limit exceeded' } }, { 'retry-after': '600' }),
+      { sleep: async () => { throw new Error('不應等待') } })
+    const res = await limited('https://example.invalid/x')
+    await expect(res.json()).rejects.toThrow(/交易站目前限制查詢次數.*請等 10 分鐘.*解除/)
+    expect(await res.text()).toContain('Rate limit exceeded')
+
+    let calls = 0
+    const again = withRetryAfter(async () => { calls++; return response(429, {}, { 'retry-after': calls === 1 ? '2' : '90' }) },
+      { sleep: async () => {} })
+    await expect((await again('https://example.invalid/x')).json()).rejects.toThrow(/請等 1 分 30 秒/)
+    expect(calls).toBe(2)
+  })
+
+  it('rateLimitMessage / formatWait', () => {
+    expect(formatWait(45)).toEqual({ zh: '45 秒', en: '45 s' })
+    expect(formatWait(600)).toEqual({ zh: '10 分鐘', en: '10 min' })
+    expect(rateLimitMessage(600, new Date(2026, 11, 16, 9, 55))).toContain('約 10:05 解除')
   })
 })
