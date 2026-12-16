@@ -120,6 +120,11 @@ export function layoutRunePrices (
   const sx = client.w > 0 ? viewport.w / client.w : 1
   const sy = client.h > 0 ? viewport.h / client.h : 1
   const out: RuneBadgeView[] = []
+  // 2026-12-16(使用者回報兩列時徽章一列一個位置):面板的列文字靠右對齊,所有徽章共用一條右緣,
+  // 不各自跟 OCR 行框走(行框會少讀尾字 / 多帶面板花紋)。取右緣的上中位數:兩列時 = 較右那條,徽章不壓到文字
+  // (壓到文字時遮罩會把尾字抹掉,下一次 OCR 行框又變短,偏移就卡住)
+  const rights = rows.filter(r => !r.offPanel && !r.undiscovered).map(r => r.x + r.w).sort((a, b) => a - b)
+  const rightEdge = rights.length ? rights[Math.floor(rights.length / 2)] : 0
   rows.forEach((r, i) => {
     // 面板外的列、「未發現」(尚未解鎖的配方)不畫徽章
     if (r.offPanel || r.undiscovered) return
@@ -137,7 +142,7 @@ export function layoutRunePrices (
     const base = {
       key: `${i}:${Math.round(r.y)}`,
       rowIndex: i,
-      left: Math.round((r.x + r.w) * sx + BADGE_GAP_PX),
+      left: Math.round(rightEdge * sx + BADGE_GAP_PX),
       top: Math.round((r.y + r.h / 2) * sy),
       quantity: r.quantity,
       lowConfidence: false,

@@ -82,6 +82,21 @@ describe('layoutRunePrices', () => {
     expect(b.top).toBe(Math.round(415 / 2))
   })
 
+  it('同一面板的徽章共用一條右緣(上中位數;兩列 = 較右那條),面板外 / 未發現的列不算', () => {
+    const two = layoutRunePrices([
+      row({ refName: 'Ancient Rune of Control', w: 170 }), // 少讀尾字 → 右緣 1170
+      row({ refName: 'Ancient Rune of Control', y: 440, w: 230 }) // 多帶花紋 → 1230
+    ], priceOf, { w: 2000, h: 1000 }, { w: 2000, h: 1000 }, th)
+    expect(two.map(b => b.left)).toEqual([1230 + BADGE_GAP_PX, 1230 + BADGE_GAP_PX])
+    const three = layoutRunePrices([
+      row({ refName: 'Ancient Rune of Control', w: 170 }),
+      row({ refName: 'Ancient Rune of Control', y: 440, w: 200 }),
+      row({ refName: 'Ancient Rune of Control', y: 480, w: 260 }),
+      row({ refName: 'Ancient Rune of Control', y: 520, w: 900, offPanel: true })
+    ], priceOf, { w: 2000, h: 1000 }, { w: 2000, h: 1000 }, th)
+    expect(three.map(b => b.left)).toEqual([1200, 1200, 1200].map(x => x + BADGE_GAP_PX))
+  })
+
   it('三段顏色 + 神聖石切換 + 數量(依總價上色,單價另列)', () => {
     const v = layoutRunePrices([
       row({ refName: 'Ancient Rune of Control' }), // 1 ex → mid

@@ -274,7 +274,7 @@ npx electron main/dist/main.js --runeshape-selftest <png> [--runeshape-selftest-
 
 ## 徽章不被自己擷取(效能修正第 18 步,2026-10-02)
 
-擷取(overlay `screenshot()` / desktopCapturer)會截到 overlay 自己。符文徽章畫在每列右側(左緣 = 列右緣 + 14 px、垂直置中):
+擷取(overlay `screenshot()` / desktopCapturer)會截到 overlay 自己。符文徽章畫在每列右側(左緣 = 面板共用右緣 + 14 px、垂直置中;共用右緣 = 要畫的列右緣的上中位數,兩列時取較右那條,2026-12-16 起,原本各列跟自己的行框走,行框少讀尾字 / 多帶花紋時一列一個位置):
 - **手動框**:框通常比面板寬,徽章落在區域內 → WinRT 把徽章文字讀成多餘的列(合成實驗 skills-01:多出 `6崇高(0`、`丨市80`、`市益` 等被判成面板外的「?」列;
   rewards-02 dpr 1.5:列尾多雜字)。
 - **自動定位框**:右側只外擴 0.6 行高,徽章幾乎都在框外(實驗 4 個情境 OCR 行與無徽章相同);徽章字級很大或面板右緣不齊時仍可能壓進框內。
