@@ -155,8 +155,8 @@ describe('PoE2 GitHub issue 的實機文字', () => {
     expect(presets[0].filters.mapTier).toEqual({ value: 15, disabled: false })
   })
 
-  it('#131 #133 #141 #146 箭袋後綴「有+#%滿溢機率穿透一個目標」(1.0 新寫法)', () => {
-    for (const [n, v] of [[131, 21], [133, 12], [141, 18], [146, 100]] as const) {
+  it('#131 #133 #141 #146 #149 箭袋後綴「有+#%滿溢機率穿透一個目標」(1.0 新寫法)', () => {
+    for (const [n, v] of [[131, 21], [133, 12], [141, 18], [146, 100], [149, 100]] as const) {
       const item = read(`issue-${n}.cmn-Hant.txt`)
       expect(unknownOf(item)).toEqual([])
       expect(rollsOf(item, '#% chance to Pierce an Enemy')).toEqual([v])
