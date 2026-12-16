@@ -269,7 +269,12 @@ function itemTextToSections(text: string) {
   performance.mark("itemTextToSections");
   // exile-appraiser: 譯文引用了不存在的關鍵字時,遊戲會把標記原樣印出來(「混沌[Resistance|抗性]為0」,GitHub issue #123)→ 整份先換成顯示文字;
   // 沒有 | 的 [關鍵字] 同樣只留裡面的字(GGPK 英文「[Impales] # times on Hit」引用的關鍵字也不存在)
-  const lines = text.replace(/\[(?:[^[\]|\r\n]*\|)?([^[\]|\r\n]+)\]/g, "$1").split(/\r?\n/);
+  // exile-appraiser: 1.0 譯文夾著零寬空白(「…所掉落的\u200b探險日誌數量」,GitHub issue #132)→ 去掉,否則逐字比對不到
+  const lines = text.replace(/\[(?:[^[\]|\r\n]*\|)?([^[\]|\r\n]+)\]/g, "$1").replace(/[\u200b\u200c\u200d\ufeff]/g, "").split(/\r?\n/);
+  // exile-appraiser: 名牌區名稱後面的「‹…›」(「深淵之喚 ‹3.6C›」,GitHub issue #136;遊戲的物品標記,不是名稱)→ 去掉
+  for (let i = 0; i < lines.length && lines[i] !== "--------"; i++) {
+    lines[i] = lines[i].replace(/\s*‹[^›]*›$/, "");
+  }
   if (lines[lines.length - 1] === "") {
     lines.pop();
   }

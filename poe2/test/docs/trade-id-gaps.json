@@ -19,6 +19,18 @@
  "explicit.stat_3076483222|64921": "Sacrifice up to 10 Vaal Orbs to receive double on Trial completion",
  "explicit.stat_3076483222|6774": "Sacrifice up to 3 Perfect Exalted Orbs to receive double on Trial completion",
  "explicit.stat_3076483222|8084": "Sacrifice up to 10 Greater Exalted Orbs to receive double on Trial completion",
+ "fractured.forgemarked|1": "Forgemark (Weapons)",
+ "fractured.forgemarked|10": "Forgemark (Jewel)",
  "fractured.forgemarked|11": "Bloodmarked by Komaki",
+ "fractured.forgemarked|12": "Bloodmarked by Eldra",
+ "fractured.forgemarked|13": "Bloodmarked by Rithva",
+ "fractured.forgemarked|14": "Bloodmarked by Sevira (Jewellery)",
+ "fractured.forgemarked|2": "Greater Forgemark (Weapons)",
+ "fractured.forgemarked|3": "Perfect Forgemark (Weapons)",
+ "fractured.forgemarked|5": "Greater Forgemark (Armour)",
+ "fractured.forgemarked|6": "Perfect Forgemark (Armour)",
+ "fractured.forgemarked|7": "Forgemark (Jewellery)",
+ "fractured.forgemarked|8": "Greater Forgemark (Jewellery)",
+ "fractured.forgemarked|9": "Perfect Forgemark (Jewellery)",
  "skill.poison_coating": "Grants Skill: Level # DNT Poison Coating"
 }

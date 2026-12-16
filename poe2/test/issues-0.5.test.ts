@@ -155,6 +155,61 @@ describe('PoE2 GitHub issue 的實機文字', () => {
     expect(presets[0].filters.mapTier).toEqual({ value: 15, disabled: false })
   })
 
+  it('#131 #133 #141 #146 #149 箭袋後綴「有+#%滿溢機率穿透一個目標」(1.0 新寫法)', () => {
+    for (const [n, v] of [[131, 21], [133, 12], [141, 18], [146, 100], [149, 100]] as const) {
+      const item = read(`issue-${n}.cmn-Hant.txt`)
+      expect(unknownOf(item)).toEqual([])
+      expect(rollsOf(item, '#% chance to Pierce an Enemy')).toEqual([v])
+    }
+  })
+
+  it('#132 碑牌詞綴文字夾著零寬空白也認得', () => {
+    const item = read('issue-132.cmn-Hant.txt')
+    expect(unknownOf(item)).toEqual([])
+    expect(rollsOf(item, '#% increased Quantity of Expedition Logbooks dropped by Runic Monsters in Map')).toEqual([24])
+  })
+
+  it('#134 血肉坩堝「荒野湧浪咒(...)」= 隨機基石選項 32(Wildsurge Incantation)', () => {
+    const item = read('issue-134.cmn-Hant.txt')
+    expect(unknownOf(item)).toEqual([])
+    const s = item.statsByType.find(s => s.stat.ref === "#(Ancestral Bond-Zealot's Oath)")!
+    expect(s.sources[0].stat.roll?.value).toBe(32)
+  })
+
+  it('#135 信仰棱鏡「全部潛影撤離技能+2等級」= 選項 278(1.0.0.4.2 GGPK skillgemsforuniquestat,交易站還沒列出)', () => {
+    const item = read('issue-135.cmn-Hant.txt')
+    expect(unknownOf(item)).toEqual([])
+    const s = item.statsByType.find(s => s.stat.ref === '# to Level of all # Skills')!
+    expect(s.sources[0].stat.translation.value).toBe(278)
+    expect(s.sources[0].contributes!.value).toBe(2)
+  })
+
+  it('#136 名稱後面的「‹3.6C›」不影響認物品(深淵之喚)', () => {
+    const item = read('issue-136.cmn-Hant.txt')
+    expect(item.info.refName).toBe('Abyssus')
+    expect(unknownOf(item)).toEqual([])
+  })
+
+  it('#148 阿茲里的蔑視「10%的承受傷害會穿透能量護盾」', () => {
+    const item = read('issue-148.cmn-Hant.txt')
+    expect(unknownOf(item)).toEqual([])
+    expect(rollsOf(item, '#% of Damage taken bypasses Energy Shield')).toEqual([10])
+  })
+
+  it('#138 戰士之血「效果期間內#%的承受傷害會補償為生命」', () => {
+    const item = read('issue-138.cmn-Hant.txt')
+    expect(unknownOf(item)).toEqual([])
+    expect(rollsOf(item, '#% of Damage taken during effect Recouped as Life')).toEqual([29])
+  })
+
+  it('#139 #140 #143–#145 #147 囚籠猛獸(遊戲新譯名,GGPK 還沒有)認得', () => {
+    for (const n of [139, 140, 143, 144, 145, 147]) {
+      const item = read(`issue-${n}.cmn-Hant.txt`)
+      expect(item.info.refName).toBe('Caged Mammoth')
+      expect(unknownOf(item)).toEqual([])
+    }
+  })
+
   it('#129 秘傳十字弓固定詞綴「融合技能有#%機率會使投射物數量變為兩倍」(另一種實機寫法)送 implicit id;#130 硬幣(0.6.1 回報,目前認得)', () => {
     const bow = read('issue-129.cmn-Hant.txt')
     expect(unknownOf(bow)).toEqual([])

@@ -46,7 +46,9 @@ export function planLeadingNumber ({ zhStats }) {
 export const EXTRA_ZH_MATCHERS = [
   { ref: 'Grants Skill: Raise Shield', zh: '賦予技能: 舉盾', current: true, old: '賦予技能: 展開護盾', evidence: 'GitHub issue #3 + 資料「賦予技能: 等級 # 舉盾」' },
   { ref: '#% increased Light Radius', zh: '照亮範圍增加#%', evidence: 'GitHub issue #122 實機剪貼簿(1.0.0.3 的 GGPK 仍是「增加#%照亮範圍」,沒有這個寫法)' },
-  { ref: '#% chance to double Projectiles of Merging Skills', zh: '融合技能有#%機率會使投射物數量變為兩倍', evidence: 'GitHub issue #129 實機剪貼簿(秘傳十字弓固定詞綴;#114 等的「有#%機率會使融合技能的…」也是實機寫法,兩種並存)' }
+  { ref: '#% chance to double Projectiles of Merging Skills', zh: '融合技能有#%機率會使投射物數量變為兩倍', evidence: 'GitHub issue #129 實機剪貼簿(秘傳十字弓固定詞綴;#114 等的「有#%機率會使融合技能的…」也是實機寫法,兩種並存)' },
+  { ref: '#% chance to Pierce an Enemy', zh: '有+#%滿溢機率穿透一個目標', evidence: 'GitHub issue #131 #133 #141 實機剪貼簿(1.0 箭袋後綴;資料原本是「有#%滿溢機率穿透一名敵人」)' },
+  { ref: '#% of Damage taken during effect Recouped as Life', zh: '效果期間內#%的承受傷害會補償為生命', evidence: 'GitHub issue #138 實機剪貼簿(戰士之血)' }
 ]
 
 /** 規則 P2:`EXTRA_ZH_MATCHERS` → 繁中多一個 matcher @returns {{ adds: any[] }} */
@@ -459,6 +461,13 @@ export function applyAppI18nFixes (text, fixes = APP_I18N_FIXES) {
 // GGPK = scripts/poe2-season/dump_items.py 的輸出(版本庫最新兩個完整版本 + 新版抽取快取)。
 
 const DNT = (/** @type {string} */ s) => /^\[DNT/.test(s)
+/**
+ * 物品繁中名的實機修正(逐條列依據):GGPK 還沒有譯名、遊戲已經印繁中的(線上修補帶來的翻譯,本機 GGPK 沒有)。
+ * 在規則 P6 之後套用;GGPK 之後有了一樣的譯名就是重複,不同的話以這裡為準(要人工看)。
+ */
+export const EXTRA_ITEM_ZH = [
+  { refName: 'Caged Mammoth', zh: '囚籠猛獸', evidence: 'GitHub issue #139 #140 #143 #144 實機剪貼簿(GGPK 1.0.0.3.3 words 沒有繁中,資料原本是英文名)' }
+]
 /** 交易站物品群組(查價會遇到的;sanctum / wombgift / map 另有處理,不在這裡補) */
 export const TRADE_ITEM_GROUPS = ['accessory', 'armour', 'weapon', 'flask', 'jewel', 'currency', 'gem']
 /** GGPK 物品種類 → 資料的 craftable.category,資料本身推不出來時用(寶石類資料用的名字與 GGPK 不同) */
@@ -919,6 +928,66 @@ export function planTrapGrants ({ skills, have }) {
     rows.push({ ref, better: 0, en: [{ string: ref }], zh: [{ string: `賦予技能: ${[...zhs][0]}` }], ids: null })
   }
   return rows
+}
+
+/**
+ * 規則 P21(2026-12-16,GitHub issue #134):隨機基石珠寶(`#(Ancestral Bond-Zealot's Oath)`,選項型 `explicit.stat_3831171903|N`)
+ * 的繁中寫法跟 GGPK `passiveskills` 的基石名(遊戲印「荒野湧浪咒(...)」;資料原本只有暫放的英文名與 0.x 的舊譯名)。
+ * 每個交易站選項:英文缺就補 `{string: 名稱, advanced: 名稱(Ancestral Bond-Zealot's Oath), value}`;繁中有 GGPK 譯名就放一條現行寫法
+ * (帶 `(...)` 的進階寫法),同 value 其他沒標的 matcher 標 superseded。GGPK 沒有譯名(或同名多譯)的選項繁中照英文。只加不刪。
+ * @param {string} fileText @param {string} lang
+ * @param {{ intl: Array<{id:string,text:string}>, passives?: Record<string, string | null> }} o
+ * @returns {{ text: string, added: number }}
+ */
+/**
+ * 規則 P22(2026-12-16,GitHub issue #135):「全部 X 技能等級」(`# to Level of all # Skills`,選項型 `explicit.stat_448592698|N`)
+ * 的選項取 GGPK `skillgemsforuniquestat`(dump_items.py `uniqueStatSkills`;1.0.0.3.3 的 244 筆 = 交易站 1–244 逐一相同)。
+ * 交易站還沒列出的新選項(1.0.0.4.2 增為 301 筆,潛影撤離 = 278)兩語補帶 `value` 的 matcher:
+ * 英文「# to Level of all X Skills」、繁中「全部X技能#等級」(同資料既有寫法)。已有的 value 不動(名稱以交易站為準),名稱帶 `{0}` 的不收。
+ * @param {string} fileText @param {string} lang @param {{ skills?: Array<{value:number,en:string,zh:string|null}> }} o
+ * @returns {{ text: string, added: number }}
+ */
+export function applyUniqueStatSkills (fileText, lang, { skills = [] }) {
+  const eol = fileText.includes('\r\n') ? '\r\n' : '\n'
+  let added = 0
+  const text = fileText.split(eol).map(line => {
+    if (!line.includes('"ref": "# to Level of all # Skills"')) return line
+    const stat = JSON.parse(line)
+    if (stat.ref !== '# to Level of all # Skills') return line
+    const have = new Set(stat.matchers.map((/** @type {any} */ m) => m.value))
+    for (const k of [...skills].sort((a, b) => a.value - b.value)) {
+      if (have.has(k.value) || /[{}]/.test(k.en)) continue
+      const name = lang === 'en' ? k.en : (k.zh || k.en)
+      stat.matchers.push({ string: lang === 'en' ? `# to Level of all ${name} Skills` : `全部${name}技能#等級`, value: k.value })
+      added++
+    }
+    return added ? pyDumps(stat) : line
+  }).join(eol)
+  return { text, added }
+}
+
+export const RANDOM_KEYSTONE = { ref: "#(Ancestral Bond-Zealot's Oath)", id: 'explicit.stat_3831171903' }
+export function applyRandomKeystones (fileText, lang, { intl, passives = {} }) {
+  const eol = fileText.includes('\r\n') ? '\r\n' : '\n'
+  let added = 0
+  const options = intl.filter(e => e.id.startsWith(RANDOM_KEYSTONE.id + '|')).map(e => ({ value: Number(e.id.split('|')[1]), en: e.text.trim() }))
+  const text = fileText.split(eol).map(line => {
+    if (!line.includes(JSON.stringify(RANDOM_KEYSTONE.ref).slice(1, -1))) return line
+    const stat = JSON.parse(line)
+    if (stat.ref !== RANDOM_KEYSTONE.ref) return line
+    const before = JSON.stringify(stat.matchers)
+    for (const { value, en } of options.sort((a, b) => a.value - b.value)) {
+      const zh = lang === 'en' ? null : passives[en]?.trim()
+      const name = zh || en
+      const advanced = zh ? `${zh}(...)` : `${en}(Ancestral Bond-Zealot's Oath)`
+      if (stat.matchers.some((/** @type {any} */ m) => m.value === value && m.string === name && !m.superseded)) continue
+      for (const m of stat.matchers) if (m.value === value && !m.superseded) m.superseded = true
+      stat.matchers.push({ string: name, advanced, value })
+      added++
+    }
+    return JSON.stringify(stat.matchers) === before ? line : pyDumps(stat)
+  }).join(eol)
+  return { text, added }
 }
 
 /**

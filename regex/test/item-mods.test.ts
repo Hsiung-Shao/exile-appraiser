@@ -113,7 +113,7 @@ describe('排除統計(資料同步後數字變了要看過再改)', () => {
       // 2026-12-11 同日:PoE1 規則 A / B 與 P9 補 1.0 改字的新寫法(舊句 superseded),遊戲兩種寫法並存的 18 條改列 multi_form(1280 → 1264)
       entries: 1567,
       merged: 0,
-      excluded: { decimal: 29, multi_value: 634, multi_form: 55, multiline: 43, missing_lang: 2, no_unique: 1, too_long: 13 }
+      excluded: { decimal: 29, multi_value: 633, multi_form: 56, multiline: 43, missing_lang: 2, no_unique: 1, too_long: 13 } // 2026-12-16 GGPK 1.0.0.4.2「Grants Skill: Sigil of Power」繁中改成「賦予技能：」(遊戲譯文漏技能名)→ 兩種寫法 multi_value → multi_form
     })
     for (const g of GAMES) {
       const d = DATA[g]

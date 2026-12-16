@@ -1,4 +1,4 @@
-import type { HttpFetch } from './HttpClient'
+import type { HttpFetch, HttpResponse } from './HttpClient'
 
 /**
  * 429 處理(借自 poenavi):讀 `Retry-After` 等待後**重試一次**;沒給就等 60 秒;上限可調。
@@ -26,6 +26,37 @@ export function parseRetryAfter (headers: Headers, fallbackSeconds = 60): number
   return fallbackSeconds
 }
 
+/** 秒數 → 「45 秒」「10 分鐘」「1 分 30 秒」/「45 s」「10 min」「1 min 30 s」 */
+export function formatWait (seconds: number): { zh: string, en: string } {
+  const s = Math.max(1, Math.ceil(seconds))
+  if (s < 60) return { zh: `${s} 秒`, en: `${s} s` }
+  const m = Math.floor(s / 60); const r = s % 60
+  return r ? { zh: `${m} 分 ${r} 秒`, en: `${m} min ${r} s` } : { zh: `${m} 分鐘`, en: `${m} min` }
+}
+
+/**
+ * 交易站限流的說明(GitHub issue #142:原本只顯示伺服器的「Rate limit exceeded」,使用者看不懂、也不知道要等多久)。
+ * `now` 給解除時間用(測試可注入)。
+ */
+export function rateLimitMessage (seconds: number, now = new Date()): string {
+  const w = formatWait(seconds)
+  const until = new Date(now.getTime() + Math.max(1, Math.ceil(seconds)) * 1000)
+  const hhmm = `${String(until.getHours()).padStart(2, '0')}:${String(until.getMinutes()).padStart(2, '0')}`
+  return `交易站目前限制查詢次數(限流),請等 ${w.zh}(約 ${hhmm} 解除)後再查價 / The trade site is rate limiting requests; try again in ${w.en} (around ${hhmm})`
+}
+
+/** 還是 429 的回應:`json()` 改成丟出中文說明(交易層讀到 `error.message` 前就會丟) */
+function explainRateLimited (res: HttpResponse, seconds: number): HttpResponse {
+  const message = rateLimitMessage(seconds)
+  return {
+    ok: res.ok,
+    status: res.status,
+    headers: res.headers,
+    text: async () => await res.text(),
+    json: async () => { throw new Error(message) }
+  }
+}
+
 export function withRetryAfter (http: HttpFetch, opts: RetryAfterOptions = {}): HttpFetch {
   const maxWait = opts.maxWaitSeconds ?? 60
   const sleep = opts.sleep ?? ((ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms)))
@@ -33,9 +64,10 @@ export function withRetryAfter (http: HttpFetch, opts: RetryAfterOptions = {}): 
     const first = await http(url, init)
     if (first.status !== 429) return first
     const seconds = parseRetryAfter(first.headers)
-    if (seconds > maxWait) return first
+    if (seconds > maxWait) return explainRateLimited(first, seconds)
     opts.onWait?.(seconds)
     await sleep(seconds * 1000)
-    return http(url, init)
+    const second = await http(url, init)
+    return second.status === 429 ? explainRateLimited(second, parseRetryAfter(second.headers)) : second
   }
 }
