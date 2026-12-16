@@ -1104,6 +1104,12 @@ export class PanelScan {
           `${timings.locateMs != null ? `定位 ${timings.locateMs} ms、` : ''}${d}(${timings.diffMs} ms)、OCR ${timings.ocrWallMs} ms(行程內 ${res.ms}${timings.retry ? ',直書重試' : ''}${timings.reread ? `,漏數字 ${timings.reread} 行 ×1 補讀` : ''})、` +
           `總計 ${timings.totalMs} ms${cap.masked ? `、遮掉自己的徽章 ${cap.masked} 塊` : ''};${res.lines.length} 行 → ${rows.length} 列(面板命中 ${panelRows}${cls.veto ? `;不是面板:${cls.veto}` : ''})` +
           `${this.logRepeats ? `;其間 ${this.logRepeats} 次結果與前一行相同未記` : ''}`)
+        // 2026-12-16 診斷(使用者回報符文兩列時徽章偏掉):列框與遮罩(client 實體像素),對照截圖找偏移來源
+        if (rows.length) {
+          const box = (r: { x: number, y: number, w: number, h: number }) => `(${Math.round(r.x)},${Math.round(r.y)} ${Math.round(r.w)}x${Math.round(r.h)})`
+          const masks = cap.maskRects?.length ? `;遮罩 ${cap.maskRects.map(m => box({ x: m.x + cap.offset.x, y: m.y + cap.offset.y, w: m.w, h: m.h })).join(' ')}` : ''
+          this.log(`${this.tag} 列框(client ${cap.client.w}x${cap.client.h}):${rows.map(r => `${box(r)} ${r.text.replace(/\s+/g, '')}`).join(' | ')}${masks}`)
+        }
         this.lastLogKey = logKey
         this.logRepeats = 0
       } else {
