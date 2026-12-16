@@ -22,7 +22,8 @@
 
     <section v-if="!view.linked" class="card" data-filter-sync="pair">
       <div class="card-head"><span class="label">{{ t('ppz.filter_sync.section_pair') }}</span></div>
-      <p class="note">{{ t('ppz.filter_sync.lead_pair') }}</p>
+      <p class="note">{{ t('ppz.filter_sync.lead_pair') }} <button class="btn ghost sm" data-action="filter-sync-open-site" @click="openSite">{{ t('ppz.filter_sync.open_site') }} ↗</button></p>
+      <p class="note">{{ t('ppz.filter_sync.public_test') }}</p>
       <div class="srow">
         <span class="k">{{ t('ppz.filter_sync.pair_label') }}</span>
         <div class="ctl">
@@ -61,6 +62,7 @@
         <span class="k">{{ t('ppz.filter_sync.next_check') }}<small class="k-sub">{{ t('ppz.filter_sync.schedule_hint') }}</small></span>
         <div class="ctl">{{ view.nextCheckAt ? fmt(view.nextCheckAt) : '—' }}</div>
       </div>
+      <p class="note" data-filter-sync="public-test">{{ t('ppz.filter_sync.public_test') }}</p>
       <p v-if="!view.persisted" class="warn-text">{{ t('ppz.filter_sync.not_persisted') }}</p>
     </section>
 
@@ -107,6 +109,9 @@ import { useI18n } from 'vue-i18n'
 import type { FilterSyncView } from '@ipc/types'
 import { Host } from '@/web/background/IPC'
 
+/** ExileFilter 網站(與 main/src/filter-sync/core.ts FILTER_SYNC_BASE 同一個網址) */
+const FILTER_SITE = 'https://filter.hsiungshao.com'
+
 export default defineComponent({
   setup () {
     const { t, locale } = useI18n()
@@ -141,6 +146,7 @@ export default defineComponent({
       const r = await run('pair', code.value)
       if (r?.ok) code.value = ''
     }
+    const openSite = () => { void Host.openExternal(FILTER_SITE) }
     async function unlink () {
       await run('unlink')
       confirmUnlink.value = false
@@ -177,7 +183,7 @@ export default defineComponent({
       if (tick) clearInterval(tick)
     })
 
-    return { t, available, view, error, busy, code, confirmUnlink, fmt, sizeText, run, pair, unlink, lastCheckText, lastUpdateText, manualWait }
+    return { t, available, view, error, busy, code, confirmUnlink, openSite, fmt, sizeText, run, pair, unlink, lastCheckText, lastUpdateText, manualWait }
   }
 })
 </script>

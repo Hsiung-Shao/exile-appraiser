@@ -10,7 +10,8 @@ export function filterSyncToast (lang: ToastLang, n: SyncNotice): ToastMessage {
   if (n.kind === 'updated') {
     const why = n.reason === 'prices'
       ? (en ? ' (price tiers changed)' : '(物價分級變了)')
-      : n.reason === 'settings' ? (en ? ' (settings changed)' : '(設定變了)') : ''
+      : n.reason === 'settings' ? (en ? ' (settings changed)' : '(設定變了)')
+        : n.reason === 'author' ? (en ? ' (author updated it)' : '(作者更新了)') : ''
     return {
       lang,
       title: en ? `Loot filter updated: ${n.name}${why}` : `過濾器已更新:${n.name}${why}`,

@@ -93,6 +93,11 @@ describe('回應分類與驗證', () => {
     const r = classifyFilterResponse(200, hdr(good), body, 'poe2', 0)
     expect(r).toMatchObject({ kind: 'new', etag: '"v2"', file: '我的.filter', game: 'poe2', reason: 'prices' })
   })
+  it('X-Filter-Reason:settings / prices / author 照收,其他值當 null', () => {
+    expect(classifyFilterResponse(200, hdr({ ...good, 'x-filter-reason': 'author' }), body, 'poe2', 0)).toMatchObject({ kind: 'new', reason: 'author' })
+    expect(classifyFilterResponse(200, hdr({ ...good, 'x-filter-reason': 'whatever' }), body, 'poe2', 0)).toMatchObject({ kind: 'new', reason: null })
+    expect(filterSyncToast('cmn-Hant', { kind: 'updated', name: 'X', reason: 'author' }).title).toContain('作者更新了')
+  })
   it('SHA-256 不符 / 大寫雜湊也比對 / 沒有標頭', () => {
     expect(classifyFilterResponse(200, hdr({ ...good, 'x-content-sha256': sha('other') }), body, 'poe2', 0)).toMatchObject({ kind: 'invalid', problem: 'sha256' })
     expect(classifyFilterResponse(200, hdr({ ...good, 'x-content-sha256': sha(body).toUpperCase() }), body, 'poe2', 0).kind).toBe('new')

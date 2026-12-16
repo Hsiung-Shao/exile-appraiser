@@ -115,7 +115,8 @@ export function serverErrorText (body: Uint8Array | string): string | null {
 
 export interface HeaderGetter { get: (name: string) => string | null }
 
-export type FilterReason = 'settings' | 'prices'
+/** 2026-12-16 加 `author`(社群過濾器作者更新;伺服器之後送這個值才會顯示,沒送照舊是 settings) */
+export type FilterReason = 'settings' | 'prices' | 'author'
 
 /** `GET /api/sync/filter` 的回應分類(驗證 200 的本文也在這裡做) */
 export type FilterResponse =
@@ -156,7 +157,7 @@ export function classifyFilterResponse (
     file: sanitizeFilterFileName(headers.get('x-filter-file')),
     game,
     updated: headers.get('x-filter-updated'),
-    reason: reason === 'settings' || reason === 'prices' ? reason : null
+    reason: reason === 'settings' || reason === 'prices' || reason === 'author' ? reason : null
   }
 }
 

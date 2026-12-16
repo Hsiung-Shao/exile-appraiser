@@ -824,7 +824,7 @@ export interface FilterSyncView {
   lastCheckOutcome: 'updated' | 'unchanged' | 'conflict' | 'error' | null
   lastUpdateAt: number | null
   /** settings = 玩家改了設定、prices = 物價自動套用、restore = 還原備份 */
-  lastReason: 'settings' | 'prices' | 'restore' | null
+  lastReason: 'settings' | 'prices' | 'author' | 'restore' | null
   /** 伺服器產生這一版的時間(X-Filter-Updated) */
   filterUpdated: string | null
   message: { kind: 'error' | 'info', text: string } | null

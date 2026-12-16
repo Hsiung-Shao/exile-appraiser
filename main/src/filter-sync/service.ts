@@ -77,7 +77,7 @@ export const SYNC_TEXT = {
   badCode: '配對碼要是 8 個英數字(例如 K7QM-2XPD)。',
   pairFailed: '配對失敗,請到網站重新取得配對碼。',
   pairBadResponse: '伺服器回應格式不對,配對沒有完成。',
-  network: '連不上過濾器網站,稍後會再試。',
+  network: '連不上 ExileFilter 網站,稍後會再試。',
   unlinked: '已解除連結。',
   notLinked: '尚未連結過濾器。',
   noToken: '這台電腦不能安全保存憑證,重新啟動後要重新配對。',

@@ -486,7 +486,9 @@
     "tab_track": "物價追蹤",
     "tab_filter": "過濾器",
     "filter_sync": {
-      "lead_pair": "在過濾器網站按「連結 EA」取得 8 碼配對碼(10 分鐘內有效),貼到這裡。",
+      "lead_pair": "在 ExileFilter 網站的「用 ExileAppraiser 自動更新」按「免費連結」(或「連結」)取得 8 碼配對碼(10 分鐘內有效),貼到這裡。",
+      "open_site": "開啟 ExileFilter",
+      "public_test": "自動更新目前是公開測試,期間免費;之後可能改為 Patreon 訂閱開通,確定前會先公告、不會自動扣款。停止更新時,遊戲資料夾裡已寫入的過濾器會保留。",
       "section_pair": "連結過濾器",
       "pair_label": "配對碼",
       "pair_placeholder": "K7QM-2XPD",
@@ -512,6 +514,7 @@
       "trigger_paired": "配對後",
       "reason_settings": "設定變了",
       "reason_prices": "物價自動套用",
+      "reason_author": "作者更新了",
       "reason_restore": "還原備份",
       "check_now": "立即檢查",
       "checking": "檢查中…",
@@ -1646,7 +1649,7 @@
       "atlas": "輿圖天賦配點、最少點規劃、星盤綢帶與版本比較",
       "boss": "各王一場的期望收益、門票成本與利潤,價格來自 poe.ninja",
       "track": "poe.ninja 上的通貨與物品價格;釘選的會列在懸浮選單",
-      "filter": "網站產生的掉落過濾器,自動下載到遊戲資料夾(測試中)",
+      "filter": "ExileFilter 網站產生的掉落過濾器,自動下載到遊戲資料夾(公開測試)",
       "log": "只存在這台電腦,回報問題時自己複製貼上",
       "about": "版本、資料來源、社群與致謝",
       "guide": "在遊戲畫面上提示這一區要做什麼"

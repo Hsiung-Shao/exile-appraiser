@@ -486,7 +486,9 @@
     "tab_track": "Price track",
     "tab_filter": "Loot filter",
     "filter_sync": {
-      "lead_pair": "On the loot filter website press “Link EA” to get an 8-character pairing code (valid for 10 minutes) and paste it here.",
+      "lead_pair": "On the ExileFilter website, under “Auto-update with ExileAppraiser”, press the link button to get an 8-character pairing code (valid for 10 minutes) and paste it here.",
+      "open_site": "Open ExileFilter",
+      "public_test": "Auto-update is in a free public test. It may later require a Patreon subscription; this will be announced first and nothing is charged automatically. If updates stop, the filter already in your game folder is kept.",
       "section_pair": "Link a loot filter",
       "pair_label": "Pairing code",
       "pair_placeholder": "K7QM-2XPD",
@@ -512,6 +514,7 @@
       "trigger_paired": "after pairing",
       "reason_settings": "settings changed",
       "reason_prices": "price tiers changed",
+      "reason_author": "author updated it",
       "reason_restore": "restored backup",
       "check_now": "Check now",
       "checking": "Checking…",
@@ -1658,7 +1661,7 @@
       "atlas": "Atlas passive planning, fewest-point planner, astrolabes, threads and version compare",
       "boss": "Expected revenue, entry cost and profit per boss kill, priced from poe.ninja",
       "track": "Currency and item prices from poe.ninja; pinned ones show in the float menu",
-      "filter": "Loot filters built on the website, downloaded into the game folder (beta)",
+      "filter": "Loot filters built on the ExileFilter website, downloaded into the game folder (public test)",
       "log": "Kept on this PC only; copy and paste it yourself when reporting a problem",
       "about": "Version, data sources, community and credits",
       "guide": "Shows what to do in the current zone"
