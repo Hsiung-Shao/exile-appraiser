@@ -9,7 +9,7 @@ import * as path from 'path'
 export type FilterGame = 'poe1' | 'poe2'
 
 /** 正式主機(之後可能換網域,只改這裡) */
-export const FILTER_SYNC_BASE = 'https://poe-loot-filter.jerry29221979.workers.dev'
+export const FILTER_SYNC_BASE = 'https://filter.hsiungshao.com'
 /** 開發版另外允許的本機測試伺服器(`npm run preview`);正式版只准 https */
 export const FILTER_SYNC_DEV_BASE = 'http://localhost:5198'
 export const FILTER_SYNC_HOST = new URL(FILTER_SYNC_BASE).host

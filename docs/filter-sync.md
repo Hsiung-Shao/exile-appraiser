@@ -24,7 +24,7 @@
 ## 行為重點
 
 - **沒配對不發任何請求**(排程的 `enabled()` = 有憑證且有代別)。
-- 主機:正式版只准 `https://poe-loot-filter.jerry29221979.workers.dev`;開發版(未封裝)可用 `--filter-sync-base=http://localhost:5198` 改連本機測試伺服器,其他值一律忽略。
+- 主機:正式版只准 `https://filter.hsiungshao.com`;開發版(未封裝)可用 `--filter-sync-base=http://localhost:5198` 改連本機測試伺服器,其他值一律忽略。
 - 檢查時機:EA 啟動時、overlay 模式遊戲視窗附著時(`GameWindow.onAttach`)、其他時間每 6 小時、玩家按「立即檢查」。**window 模式沒有遊戲附著事件**,只有啟動 / 6 小時 / 立即檢查。啟動時遊戲已開著 → 兩個時機 60 秒內只檢查一次。
 - 狀態碼:200 驗證後寫入;304 只更新上次檢查;401 刪憑證、顯示「已解除連結」;402 顯示伺服器訊息、不重試;429 / 503 依 `Retry-After`(夾在 5 秒 ~ 1 小時)最多再試 3 次。
 - 驗證:`X-Content-SHA256` 對本文**位元組**(不經 `text()`,BOM 照留)、小於 8 MB、`X-Filter-Game` 等於配對時的代別;不符就丟棄並記錄。
