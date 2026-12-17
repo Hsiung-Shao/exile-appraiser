@@ -48,7 +48,11 @@ export const EXTRA_ZH_MATCHERS = [
   { ref: '#% increased Light Radius', zh: '照亮範圍增加#%', evidence: 'GitHub issue #122 實機剪貼簿(1.0.0.3 的 GGPK 仍是「增加#%照亮範圍」,沒有這個寫法)' },
   { ref: '#% chance to double Projectiles of Merging Skills', zh: '融合技能有#%機率會使投射物數量變為兩倍', evidence: 'GitHub issue #129 實機剪貼簿(秘傳十字弓固定詞綴;#114 等的「有#%機率會使融合技能的…」也是實機寫法,兩種並存)' },
   { ref: '#% chance to Pierce an Enemy', zh: '有+#%滿溢機率穿透一個目標', evidence: 'GitHub issue #131 #133 #141 實機剪貼簿(1.0 箭袋後綴;資料原本是「有#%滿溢機率穿透一名敵人」)' },
-  { ref: '#% of Damage taken during effect Recouped as Life', zh: '效果期間內#%的承受傷害會補償為生命', evidence: 'GitHub issue #138 實機剪貼簿(戰士之血)' }
+  { ref: '#% of Damage taken during effect Recouped as Life', zh: '效果期間內#%的承受傷害會補償為生命', evidence: 'GitHub issue #138 實機剪貼簿(戰士之血)' },
+  // 1.0.0.5 碑牌:遊戲印的寫法在 GGPK 描述檔(含 tablet_stat_descriptions)都找不到(資料是「增加#%地圖內的怪物群大小」等)
+  { ref: '#% increased Pack Size in Map', zh: '增加 #% 地圖內的怪物群大小', evidence: 'GitHub issue #151 實機剪貼簿(探險碑牌,數字兩側有空白)' },
+  { ref: 'Map contains #% increased number of Runic Monster Markers', zh: '增加 #% 地圖中含有的符文怪物印記的數量', evidence: 'GitHub issue #151 實機剪貼簿(探險碑牌)' },
+  { ref: 'Map has # additional random Modifier', zh: '地圖有#個額外隨機詞綴', evidence: 'GitHub issue #158 實機剪貼簿(輻照碑牌;資料是「地圖有#個額外詞綴」「…額外變動詞綴」)' }
 ]
 
 /** 規則 P2:`EXTRA_ZH_MATCHERS` → 繁中多一個 matcher @returns {{ adds: any[] }} */
@@ -1327,4 +1331,43 @@ export function planParseOnly ({ ggpkNew, haveEn, haveZh, tradeIds, toMatcherTex
     rows.push({ ref: f.en, better: 0, en: [{ string: f.en }], zh: [{ string: f.zh }], ids: { explicit: f.options.map(n => `explicit.forgemarked|${n}`).filter(id => tradeIds.has(id)) } })
   }
   return { rows, rejects }
+}
+
+/**
+ * 規則 P23(2026-12-18,GitHub issue #154):「Notable / Small Passive Skills in Radius also grant X」組合句只收了交易站那一句(增加),
+ * X 本身那一列的其他寫法(減少 / 舊寫法)沒有 → 時迭珠寶「範圍內核心天賦也會賦予 減少2(5-2)%…」認不得。
+ * 組合句 = 前綴 + X 的某一句(旗標相同);前綴唯一、X 恰好一列時,把 X 的其他寫法加上同一個前綴(旗標照抄),
+ * 新句已是別列的寫法就不加。兩語各自處理。
+ * @returns {Array<{ lang: string, ref: string, matcher: any }>}
+ */
+export function planRadiusForms ({ enStats, zhStats }) {
+  const adds = []
+  const same = (/** @type {any} */ a, /** @type {any} */ b) => Boolean(a.negate) === Boolean(b.negate) && a.value === b.value
+  for (const [lang, stats] of /** @type {const} */ ([['en', enStats], ['cmn-Hant', zhStats]])) {
+    const byRef = new Map()
+    for (const s of stats) byRef.set(s.ref, [...(byRef.get(s.ref) ?? []), s])
+    const owner = new Map()
+    for (const s of stats) for (const m of s.matchers ?? []) if (!owner.has(m.string)) owner.set(m.string, s.ref)
+    for (const s of stats) {
+      const m = /^(?:Notable|Small) Passive Skills in Radius also grant (.+)$/.exec(s.ref)
+      const bases = m ? byRef.get(m[1]) : undefined
+      if (!bases || bases.length !== 1 || (byRef.get(s.ref) ?? []).length !== 1) continue
+      const base = bases[0]
+      const prefixes = new Set()
+      for (const cm of s.matchers) for (const bm of base.matchers) if (cm.string.length > bm.string.length && cm.string.endsWith(bm.string) && same(cm, bm)) prefixes.add(cm.string.slice(0, -bm.string.length))
+      if (prefixes.size !== 1) continue
+      const [prefix] = prefixes
+      const current = s.matchers.filter((/** @type {any} */ x) => !x.superseded)
+      for (const bm of base.matchers) {
+        const string = prefix + bm.string
+        if (s.matchers.some((/** @type {any} */ x) => x.string === string) || owner.has(string)) continue
+        // 同方向(旗標相同)已有現行寫法 → 只供解析(標 superseded),否則正則物品詞綴數值頁當成多種寫法而排除
+        const superseded = bm.superseded || current.some((/** @type {any} */ x) => same(x, bm))
+        const matcher = { string, ...(bm.negate ? { negate: true } : {}), ...(bm.value !== undefined ? { value: bm.value } : {}), ...(superseded ? { superseded: true } : {}) }
+        if (!superseded) current.push(matcher)
+        adds.push({ lang, ref: s.ref, matcher })
+      }
+    }
+  }
+  return adds
 }

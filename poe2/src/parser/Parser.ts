@@ -265,6 +265,9 @@ function parseClipboardInner(
   }
 }
 
+// exile-appraiser: 英文 client_strings 的 UNSCALABLE_VALUE(data/poe2/en/client_strings.js),繁中客戶端也會印出來(#156)
+const UNSCALABLE_VALUE_EN = " — Unscalable Value";
+
 function itemTextToSections(text: string) {
   performance.mark("itemTextToSections");
   // exile-appraiser: 譯文引用了不存在的關鍵字時,遊戲會把標記原樣印出來(「混沌[Resistance|抗性]為0」,GitHub issue #123)→ 整份先換成顯示文字;
@@ -274,6 +277,15 @@ function itemTextToSections(text: string) {
   // exile-appraiser: 名牌區名稱後面的「‹…›」(「深淵之喚 ‹3.6C›」,GitHub issue #136;遊戲的物品標記,不是名稱)→ 去掉
   for (let i = 0; i < lines.length && lines[i] !== "--------"; i++) {
     lines[i] = lines[i].replace(/\s*‹[^›]*›$/, "");
+  }
+  for (let i = 0; i < lines.length; i++) {
+    // exile-appraiser: 技能等級被加過時賦予技能那行多印「 (最大等級 N)」(GGPK clientstrings2 ItemDisplayGrantsSkillModified
+    // 「等級 {1} {0} (最大等級 {2})」/「Level {1} {0} (Max Level {2})」;GitHub issue #150 #152 #160)→ 去掉,上限不影響查價
+    lines[i] = lines[i].replace(/^((?:賦予技能: 等級|Grants Skill: Level) \d+ .+?) \((?:最大等級|Max Level) \d+\)$/, "$1");
+    // exile-appraiser: 繁中客戶端裡還沒翻譯的英文句,行尾也是英文的「— Unscalable Value」(GitHub issue #156)→ 換成客戶端語言的寫法
+    if (lines[i].endsWith(UNSCALABLE_VALUE_EN) && !lines[i].endsWith(_$.UNSCALABLE_VALUE)) {
+      lines[i] = lines[i].slice(0, -UNSCALABLE_VALUE_EN.length) + _$.UNSCALABLE_VALUE;
+    }
   }
   if (lines[lines.length - 1] === "") {
     lines.pop();

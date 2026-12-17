@@ -570,6 +570,29 @@ export interface PricingResult {
   gone?: boolean;
 }
 
+/**
+ * exile-appraiser(2026-12-18,GitHub issue #153):一條詞綴有好幾個交易站 id(多半是局部 / 全域兩個 stat,
+ * 例 `# to Armour (Local)` 與 `# to Armour`)時上游各開一個 count 群組;匿名查詢啟用中的這種群組三組以上
+ * 就回 400「Query is too complex」(實測:兩組可以、三組被拒;沒勾的群組不算)。
+ * 達到門檻時把啟用中的併成一組、min = 組數(同 PoE1 #48 的併組);兩組以下照上游。
+ * 代價:一件物品同時中同一條的兩個 id 時算兩條,條件比原本寬鬆(總比整個查不到好)。
+ */
+export const MULTI_ID_GROUP_MERGE_AT = 3;
+function mergeMultiIdGroups(
+  stats: TradeRequest["query"]["stats"],
+  groups: TradeRequest["query"]["stats"],
+) {
+  const live = groups.filter((g) => !g.disabled);
+  if (live.length < MULTI_ID_GROUP_MERGE_AT) return;
+  for (const g of live) stats.splice(stats.indexOf(g), 1);
+  stats.push({
+    type: "count",
+    value: { min: live.length },
+    disabled: false,
+    filters: live.flatMap((g) => g.filters),
+  });
+}
+
 export function createTradeRequest(
   filters: ItemFilters,
   stats: StatFilter[],
@@ -1199,6 +1222,7 @@ export function createTradeRequest(
   // }
 
   const qAnd = query.stats[0];
+  const multiIdGroups: TradeRequest["query"]["stats"] = []; // exile-appraiser: #153 併組用
   for (const stat of stats) {
     if (stat.statRef === "Only affects Passives in # Ring") {
       // The ring size is an *option* stat, so the filter carries `option`, not
@@ -1241,14 +1265,18 @@ export function createTradeRequest(
     if (stat.tradeId.length === 1) {
       qAnd.filters.push(tradeIdToQuery(stat.tradeId[0], stat));
     } else {
-      query.stats.push({
-        type: "count",
+      const group = {
+        type: "count" as const,
         value: { min: 1 },
         disabled: stat.disabled,
         filters: stat.tradeId.map((id) => tradeIdToQuery(id, stat)),
-      });
+      };
+      multiIdGroups.push(group);
+      query.stats.push(group);
     }
   }
+  // exile-appraiser: 啟用中的多 id 群組三組以上併成一組(GitHub issue #153,見 mergeMultiIdGroups)
+  mergeMultiIdGroups(query.stats, multiIdGroups);
 
   // exile-appraiser: 2026-10-16 機制選擇(mechanism-toggle.ts):勾選中、模式一般、來源本身是破裂 / 工藝 / 褻瀆的列,
   // 該機制的 ids 合併成一個 not 群組(只排除來源本身的機制;符文 / 一般隨機不排除);已被勾選列直接送出的 id 不放。

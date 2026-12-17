@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { planItemNames, planNewItems, forgedBases, applyItemPlan, renameItemDropIds, applyAllocates, planAllocates, planSameHashIds, stripGgpkMarkup, planGeneric, pyDumps, planPrefixedTexts, planNewTradeStats, applyNewTradeStats, applyZhStatFixes, ggpkForSharedRules, planUntranslated, planTwTexts, withNameRange, planTradeStatic, planParseOnly, applyAffinities, promoteTranslated, applyHomonyms } from '../../scripts/poe2-season/lib.mjs'
+import { planItemNames, planNewItems, forgedBases, applyItemPlan, renameItemDropIds, applyAllocates, planAllocates, planSameHashIds, stripGgpkMarkup, planGeneric, pyDumps, planPrefixedTexts, planNewTradeStats, applyNewTradeStats, applyZhStatFixes, ggpkForSharedRules, planUntranslated, planTwTexts, withNameRange, planTradeStatic, planParseOnly, applyAffinities, promoteTranslated, applyHomonyms, planRadiusForms } from '../../scripts/poe2-season/lib.mjs'
 import { toMatcherText, cmpKey, betterOf, planNewStats } from '../../scripts/poe1-season/lib.mjs'
 
 /** 2026-12-11 PoE2 1.0.0.1 開季加的賽季規則(P6 / P7 / P8、同雜湊補 id、GGPK 標記、相關物品改名),合成輸入。 */
@@ -445,5 +445,40 @@ describe('planTwTexts(規則 P18:台服交易站的繁中寫法)', () => {
     const zhStats = [stat('# A', ['甲#'], 'explicit.a'), stat('# B', ['乙#'], 'explicit.b'), stat('# C', ['丙#'], 'explicit.c'), stat('# D', ['丁#'], 'explicit.d')]
     const twStats = [{ id: 'explicit.a', text: '甲+# (部分)' }, { id: 'explicit.b', text: '甲#' }, { id: 'explicit.c', text: '含1個#' }, { id: 'explicit.c', text: '丙' }, { id: 'explicit.d', text: '# D' }]
     expect(planTwTexts({ zhStats, twStats }).adds).toEqual([])
+  })
+})
+
+describe('planRadiusForms(規則 P23:「範圍內天賦也會賦予 X」跟著 X 本身的寫法)', () => {
+  const row = (ref: string, matchers: any[]) => ({ ref, better: 1, matchers, trade: { ids: { explicit: ['explicit.x'] } } })
+  const base = (lang: 'en' | 'zh') => lang === 'en'
+    ? row('#% increased Slowing', [{ string: '#% increased Slowing' }, { string: '#% reduced Slowing', negate: true }, { string: 'old #% Slowing', superseded: true }])
+    : row('#% increased Slowing', [{ string: '增加#%緩速' }, { string: '減少#%緩速', negate: true }])
+  const comp = (lang: 'en' | 'zh') => lang === 'en'
+    ? row('Notable Passive Skills in Radius also grant #% increased Slowing', [{ string: 'Notable Passive Skills in Radius also grant #% increased Slowing' }])
+    : row('Notable Passive Skills in Radius also grant #% increased Slowing', [{ string: '範圍內核心天賦也會賦予 增加#%緩速' }])
+  // 失敗代表:組合句只收了增加,減少(GitHub issue #154 時迭綠寶石「範圍內核心天賦也會賦予 減少2(5-2)%…」)認不得
+  it('補 X 的其他寫法(帶 negate / superseded 旗標),兩語都補', () => {
+    const adds = planRadiusForms({ enStats: [base('en'), comp('en')], zhStats: [base('zh'), comp('zh')] })
+    expect(adds).toEqual([
+      { lang: 'en', ref: comp('en').ref, matcher: { string: 'Notable Passive Skills in Radius also grant #% reduced Slowing', negate: true } },
+      { lang: 'en', ref: comp('en').ref, matcher: { string: 'Notable Passive Skills in Radius also grant old #% Slowing', superseded: true } },
+      { lang: 'cmn-Hant', ref: comp('zh').ref, matcher: { string: '範圍內核心天賦也會賦予 減少#%緩速', negate: true } }
+    ])
+  })
+  // 失敗代表:X 有兩種同方向的現行寫法時,組合句也多一個現行寫法 → 正則「物品詞綴數值」頁當成多種寫法而排除
+  it('組合句同方向已有現行寫法 → 補上的標 superseded(只供解析)', () => {
+    const b = row('#% increased Pack', [{ string: '增加#%怪物群' }, { string: '增加#%地圖怪物群' }])
+    const c = row('Small Passive Skills in Radius also grant #% increased Pack', [{ string: '範圍內小型天賦也會賦予 增加#%怪物群' }])
+    expect(planRadiusForms({ enStats: [], zhStats: [b, c] })).toEqual([
+      { lang: 'cmn-Hant', ref: c.ref, matcher: { string: '範圍內小型天賦也會賦予 增加#%地圖怪物群', superseded: true } }
+    ])
+  })
+  // 失敗代表:找不到前綴(組合句不是「前綴 + X 的某一句」)、X 有好幾列、或新句已是別列的寫法時還硬加
+  it('判不準就不加', () => {
+    const odd = row(comp('zh').ref, [{ string: '範圍內核心天賦會賦予緩速' }])
+    expect(planRadiusForms({ enStats: [], zhStats: [base('zh'), odd] })).toEqual([])
+    expect(planRadiusForms({ enStats: [], zhStats: [base('zh'), base('zh'), comp('zh')] })).toEqual([])
+    const taken = row('Other', [{ string: '範圍內核心天賦也會賦予 減少#%緩速' }])
+    expect(planRadiusForms({ enStats: [], zhStats: [base('zh'), comp('zh'), taken] })).toEqual([])
   })
 })

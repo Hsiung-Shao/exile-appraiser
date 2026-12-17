@@ -1,0 +1,88 @@
+import * as fs from 'node:fs'
+import * as path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { beforeAll, describe, expect, it } from 'vitest'
+import { init } from '@/assets/data'
+import { parseClipboard } from '@/parser'
+import type { ParsedItem } from '@/parser/ParsedItem'
+import { createPresets, createTradeRequest } from '../src/index'
+import { setupTests } from './vitest.setup'
+
+/** GitHub issue #150–#160 的 PoE2 實機剪貼簿(繁中客戶端,1.0.0.5)。 */
+const HERE = path.dirname(fileURLToPath(import.meta.url))
+const read = (n: number): ParsedItem => {
+  const r = parseClipboard(fs.readFileSync(path.join(HERE, 'docs', `issue-${n}.cmn-Hant.txt`), 'utf8'))
+  if (r.isErr()) throw new Error(`#${n} 解析失敗:${r.error}`)
+  return r.value
+}
+const unknownOf = (item: ParsedItem): string[] => item.unknownModifiers.map(u => u.text)
+const valuesOf = (item: ParsedItem, ref: string): number[] =>
+  item.statsByType.filter(s => s.stat.ref === ref).flatMap(s => s.sources.map(x => x.contributes?.value ?? (x.stat.roll?.value as number)))
+const opts = { league: 'Standard', realm: 'intl' as const, clientLanguage: 'cmn-Hant' as const, searchStatRange: 10, currency: null, collapseListings: 'api' as const, activateStockFilter: false, merchantOnly: false }
+const requestOf = (item: ParsedItem, presetId?: string) => {
+  const { presets, active } = createPresets(item, opts)
+  const preset = presets.find(p => p.id === (presetId ?? active))!
+  return createTradeRequest(preset as any, item) as any
+}
+
+beforeAll(async () => {
+  setupTests({ language: 'cmn-Hant' })
+  await init('cmn-Hant')
+})
+
+describe('PoE2 GitHub issue #150–#160', () => {
+  // 失敗代表:技能等級被加過時遊戲印的「 (最大等級 N)」(GGPK ItemDisplayGrantsSkillModified)讓賦予技能整行認不得
+  it('#150 #152 破浪者、#160 重革腰帶:「賦予技能: 等級 N X (最大等級 M)」認得、等級照讀', () => {
+    expect(unknownOf(read(150))).toEqual([])
+    expect(valuesOf(read(150), 'Grants Skill: Level # Anchor Drop')).toEqual([16])
+    expect(valuesOf(read(152), 'Grants Skill: Level # Anchor Drop')).toEqual([17])
+    const belt = read(160)
+    expect(unknownOf(belt)).toEqual([])
+    expect(valuesOf(belt, 'Grants Skill: Level # Purity of Ice')).toEqual([16])
+  })
+
+  // 失敗代表:1.0.0.5 遊戲印的碑牌寫法(GGPK 描述檔沒有,實機剪貼簿)認不得
+  it('#151 探險碑牌、#158 輻照碑牌:碑牌詞綴的實機寫法', () => {
+    const exp = read(151)
+    expect(unknownOf(exp)).toEqual([])
+    expect(valuesOf(exp, '#% increased Pack Size in Map')).toEqual([7])
+    expect(valuesOf(exp, 'Map contains #% increased number of Runic Monster Markers')).toEqual([15])
+    const irr = read(158)
+    expect(unknownOf(irr)).toEqual([])
+    expect(valuesOf(irr, 'Map has # additional random Modifier')).toEqual([1])
+  })
+
+  // 失敗代表:三組以上的多 id 詞綴(局部 / 全域兩個 id)各自一組 → 匿名查詢回 400 Query is too complex(2026-12-18 實測:兩組可以、三組被拒)
+  it('#153 指揮官護手:啟用的多 id 群組三組以上併成一組(min = 組數),兩組以下照舊', () => {
+    const item = read(153)
+    expect(unknownOf(item)).toEqual([])
+    const base = requestOf(item, 'filters.preset_base_item').query.stats
+    const live = base.filter((g: any) => g.type === 'count' && !g.disabled)
+    expect(live).toHaveLength(1)
+    expect(live[0].value).toEqual({ min: 3 })
+    expect(live[0].filters.map((f: any) => f.id).sort()).toEqual(['explicit.stat_210067635', 'explicit.stat_2144192055', 'explicit.stat_3484657501', 'explicit.stat_53045048', 'explicit.stat_681332047', 'explicit.stat_809229260'])
+    // 偽屬性查法:三組都沒勾(disabled),交易站不算,照舊各自一組
+    const pseudo = requestOf(item, 'filters.preset_pseudo').query.stats
+    expect(pseudo.filter((g: any) => g.type === 'count')).toHaveLength(3)
+  })
+
+  // 失敗代表:「範圍內核心天賦也會賦予」組合句只收了增加,減少(數值範圍 5-2)認不得
+  it('#154 時迭綠寶石:「範圍內核心天賦也會賦予 減少#%…」', () => {
+    const item = read(154)
+    expect(unknownOf(item)).toEqual([])
+    expect(valuesOf(item, 'Notable Passive Skills in Radius also grant #% increased Slowing Potency of Debuffs on You')).toEqual([-2])
+  })
+
+  // 失敗代表:繁中客戶端裡還沒翻譯的句子,行尾是英文「— Unscalable Value」,沒去掉就比對不到
+  it('#156 烈焰之擊(台服):英文句 + 英文「— Unscalable Value」也認得', () => {
+    const item = read(156)
+    expect(unknownOf(item)).toEqual([])
+    expect(item.statsByType.some(s => s.stat.ref === 'Every 4 seconds, Recover 4 Life for every # Life Recovery per second from Regeneration')).toBe(true)
+  })
+
+  // 0.8.0 回報時認不得、目前資料已認得(只補樣本);#159 是交易站 HTTP 502(伺服器端),物品本身解析正常
+  it('#157 普洛斯彼羅之幣、#159 灌注箭袋:沒有未解析詞綴', () => {
+    expect(unknownOf(read(157))).toEqual([])
+    expect(unknownOf(read(159))).toEqual([])
+  })
+})
