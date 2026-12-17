@@ -335,7 +335,7 @@ describe('planTradeTags(規則 38:兌換代碼跟著交易站兌換清單)', () 
   it('applyItemPlan 兩語都改,拿掉代碼時保留 exchangeable', () => {
     const rows = [item('Chaos Orb', 'chaos'), item('Mortal Grief', 'grie'), item("Brinehook's Ducat", 'brinehooks-ducat')]
     const tags = planTradeTags({ enItems: rows, tradeStatic })
-    for (const lang of ['en', 'cmn-Hant']) {
+    for (const lang of ['en', 'cmn-Hant'] as const) {
       const out = parseRows(applyItemPlan(toFile(rows), lang, { tags }))
       expect(out[0]).toEqual(rows[0])
       expect(out[1].tradeTag).toBe('mortal-grief')
