@@ -815,6 +815,26 @@ export function planItems ({ enItems, baseOld, baseNew, tradeStatic }) {
 }
 
 /**
+ * 規則 38(2026-12-18):大宗兌換代碼跟著交易站 `/api/trade/data/static`(同 PoE2 規則 P15)。
+ * 代碼不在清單裡,`/exchange` 回 400「No valid exchange `want` tags were found.」、整件查不到
+ * (資料從 Awakened PoE Trade 帶來的阿茲里碎片 `grie`、Ducat、部分 Astrolabe、3.30 移除的聖甲蟲)。
+ * 過期的代碼:清單有同名物品就換成它的代碼,沒有就拿掉(`exchangeable` 留著 → 改走一般搜尋)。
+ * 傳奇不處理;沒有代碼的列不在這裡補(補了會把一般搜尋改成大宗兌換,行為改變另外決定)。
+ * @returns {Record<string, string | null>} refName → 新代碼(null = 拿掉)
+ */
+export function planTradeTags ({ enItems, tradeStatic }) {
+  const entries = tradeStatic.filter(e => e.id !== 'sep')
+  const ids = new Set(entries.map(e => e.id))
+  const byText = new Map(entries.map(e => [e.text, e.id]))
+  /** @type {Record<string, string | null>} */ const out = {}
+  for (const r of enItems) {
+    if (r.namespace === 'UNIQUE' || !r.tradeTag || ids.has(r.tradeTag)) continue
+    out[r.refName] = byText.get(r.refName) ?? null
+  }
+  return out
+}
+
+/**
  * 規則 6:交易站新上架的傳奇(名稱專案完全沒有的才加;同名換底材的舊版變體不處理)。
  * 繁中名取 GGPK words(英文名對到恰好一個繁中名),底材必須已在資料裡;否則拒收。
  * @returns {{ adds: any[], rejects: any[] }}
@@ -2071,7 +2091,7 @@ function applyStatPlanNoMerge (fileText, lang, { adds = [], replace = {}, remove
  * @param {'en' | 'cmn-Hant'} lang
  * @param {{ renames?: any[], adds?: any[], uniques?: any[], bases?: any[], gems?: any[], zhNames?: any[], builds?: any[] }} [plan]
  */
-export function applyItemPlan (fileText, lang, { renames = [], adds = [], uniques = [], bases = [], gems = [], zhNames = [], builds = [] } = {}) {
+export function applyItemPlan (fileText, lang, { renames = [], adds = [], uniques = [], bases = [], gems = [], zhNames = [], builds = [], tags = /** @type {Record<string, string | null>} */ ({}) } = {}) {
   let warrant // 既有的契約書列,新流派的契約書照它抄欄位
   const warrantTypes = new Set()
   const zhName = new Map(lang === 'cmn-Hant' ? zhNames.map(z => [`${z.namespace ?? 'UNIQUE'}|${z.refName}`, z.zh]) : [])
@@ -2087,6 +2107,12 @@ export function applyItemPlan (fileText, lang, { renames = [], adds = [], unique
       item.tradeTag = r.tradeTag
     }
     have.add(item.refName)
+    let tagged = false
+    if (item.namespace !== 'UNIQUE' && item.tradeTag && Object.hasOwn(tags, item.refName) && item.tradeTag !== tags[item.refName]) {
+      if (tags[item.refName] === null) delete item.tradeTag
+      else item.tradeTag = tags[item.refName]
+      tagged = true
+    }
     if (item.refName === 'Mercenary Warrant') { warrant ??= item; warrantTypes.add(item.tradeType) }
     if (item.namespace === 'GEM') gemIcon.set(item.refName, item.icon)
     const z = zhName.get(`${item.namespace}|${item.refName}`)
@@ -2094,7 +2120,7 @@ export function applyItemPlan (fileText, lang, { renames = [], adds = [], unique
       item.name = z
       return true
     }
-    return Boolean(r)
+    return Boolean(r) || tagged
   })
   const fresh = adds.filter(a => !have.has(a.refName)).map(a => ({
     name: nameOf(a.refName, a.zh), refName: a.refName, namespace: 'ITEM', tradeTag: a.tradeTag, exchangeable: true, icon: a.icon

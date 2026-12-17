@@ -12,8 +12,8 @@ import { fileURLToPath } from 'node:url'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 export const CATALOG_FILE = path.join(ROOT, 'poe1/test/docs/trade-catalog.json')
 
-/** items / filters = 交易站回應(`{ result }`);回傳寫進檔的物件 */
-export function buildTradeCatalog (/** @type {any} */ items, /** @type {any} */ filters, /** @type {string} */ itemsDate, /** @type {string} */ filtersDate) {
+/** items / filters / exchange = 交易站回應(`{ result }`;exchange = `/api/trade/data/static`,舊存檔沒有就省略);回傳寫進檔的物件 */
+export function buildTradeCatalog (/** @type {any} */ items, /** @type {any} */ filters, /** @type {string} */ itemsDate, /** @type {string} */ filtersDate, /** @type {any} */ exchange = undefined) {
   const category = filters.result.find((/** @type {any} */ g) => g.id === 'type_filters')
     ?.filters.find((/** @type {any} */ f) => f.id === 'category')
   if (!category) throw new Error('filters 存檔沒有 type_filters.category')
@@ -26,14 +26,16 @@ export function buildTradeCatalog (/** @type {any} */ items, /** @type {any} */ 
     categories: category.option.options.map((/** @type {any} */ o) => o.id).filter(Boolean).sort(),
     types: [...types].sort(),
     // 查詢送的 `X_filters.filters.Y` 要在這裡找得到(poe1/test/trade-filter-ids.test.ts)
-    filters: filters.result.flatMap((/** @type {any} */ g) => g.filters.map((/** @type {any} */ f) => `${g.id}.${f.id}`)).sort()
+    filters: filters.result.flatMap((/** @type {any} */ g) => g.filters.map((/** @type {any} */ f) => `${g.id}.${f.id}`)).sort(),
+    // 大宗兌換代碼(2026-12-18,規則 38):資料的 tradeTag 都要在這裡(poe1/test/trade-exchange-tags.test.ts),否則 /exchange 回 400
+    ...(exchange ? { exchange: exchange.result.flatMap((/** @type {any} */ g) => g.entries.map((/** @type {any} */ e) => e.id)).filter((/** @type {string} */ id) => id !== 'sep').sort() } : {})
   }
 }
 
 export function writeTradeCatalog (/** @type {Parameters<typeof buildTradeCatalog>} */ ...a) {
   const out = buildTradeCatalog(...a)
   fs.writeFileSync(CATALOG_FILE, JSON.stringify(out, null, 1) + '\n')
-  console.log(`寫入 ${path.relative(ROOT, CATALOG_FILE)}:類別 ${out.categories.length}、基底 ${out.types.length}、篩選欄位 ${out.filters.length}`)
+  console.log(`寫入 ${path.relative(ROOT, CATALOG_FILE)}:類別 ${out.categories.length}、基底 ${out.types.length}、篩選欄位 ${out.filters.length}、兌換代碼 ${out.exchange?.length ?? '(沒給)'}`)
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

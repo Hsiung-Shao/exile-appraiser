@@ -15,7 +15,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { BETTER_OVERRIDES, eachStat, applyItemPlan, applyStatPlan, planDeadIds, planGems, planItems, planMercenaryBuilds, planMercenarySkills, planSplitStats, planExtraZh, planNamedSlots, planTimelessJewels, planFixedCase, planFlagMerge, planIndexableSkills, planDropNoIdStats, planZhForms, planCondForms, planEffectStats, planFillIds, planGrantsSkill, planMinionDoubled, planRandomSkillGem, planCitadel, planUniqueZhNames, planBaseZhNames, planNewStats, planStatText, planSupportGemNames, planGrownPassives, planPassiveRenames, planForbiddenNotables, planMergeDuplicates, planSharedZh, planPresenceForms, planRoomNames, planTypeIds, planTradeBases, planTradeText, planOtherTradeTexts, planUniques } from './lib.mjs'
+import { BETTER_OVERRIDES, eachStat, applyItemPlan, applyStatPlan, planDeadIds, planGems, planItems, planMercenaryBuilds, planMercenarySkills, planSplitStats, planExtraZh, planNamedSlots, planTimelessJewels, planFixedCase, planFlagMerge, planIndexableSkills, planDropNoIdStats, planZhForms, planCondForms, planEffectStats, planFillIds, planGrantsSkill, planMinionDoubled, planRandomSkillGem, planCitadel, planUniqueZhNames, planBaseZhNames, planNewStats, planStatText, planSupportGemNames, planGrownPassives, planPassiveRenames, planForbiddenNotables, planMergeDuplicates, planSharedZh, planPresenceForms, planRoomNames, planTypeIds, planTradeBases, planTradeTags, planTradeText, planOtherTradeTexts, planUniques } from './lib.mjs'
 import { CATALOG_FILE, writeTradeCatalog } from './dump-trade-catalog.mjs'
 import { setGameVersion } from '../season/lib.mjs'
 
@@ -116,7 +116,8 @@ const gems = planGems({ enItems: rows(text['en/items']), tradeItems, gems: ggpk.
 const builds = planMercenaryBuilds({ enItems: rows(text['en/items']), builds: ggpk.builds ?? [], tradeItems })
 const zhNames = planUniqueZhNames({ zhItems: rows(text['cmn-Hant/items']), words: ggpk.words })
 const baseZhNames = planBaseZhNames({ zhItems: rows(text['cmn-Hant/items']), baseOld: ggpk.base.old, baseNew: ggpk.base.new })
-const itemPlan = { ...items, bases: bases.adds, uniques: uniques.adds, gems: gems.adds, zhNames: [...zhNames, ...baseZhNames], builds: builds.adds }
+const tradeTags = planTradeTags({ enItems: rows(text['en/items']), tradeStatic })
+const itemPlan = { ...items, tags: tradeTags, bases: bases.adds, uniques: uniques.adds, gems: gems.adds, zhNames: [...zhNames, ...baseZhNames], builds: builds.adds }
 const betterFix = [...eachStat(afterB)].filter(s => s.ref in BETTER_OVERRIDES && s.better !== BETTER_OVERRIDES[s.ref]).length
 const fill = planFillIds({ enStats: afterB, tradeStats })
 const typeIds = planTypeIds({ enStats: afterB, zhStats: afterA['cmn-Hant'], tradeStats, ggpkNew: ggpk.stats.new })
@@ -141,6 +142,7 @@ const rejects = [...ruleA.rejects.map(r => ({ rule: '改字 A', ...r })), ...rul
 const count = (list, lang) => list.filter(a => a.lang === lang).length
 const summary = [
   `GGPK ${ggpk.old.gameVersion}(v${ggpk.old.id})→ ${ggpk.new.gameVersion}(v${ggpk.new.id},build ${ggpk.new.ggpkBuild});交易站 ${flag('--trade-dir') ? '讀存檔' : fetchedAt}`,
+  `兌換代碼過期(規則 38):換新代碼 ${Object.values(tradeTags).filter(Boolean).length}、拿掉 ${Object.values(tradeTags).filter(v => v === null).length}`,
   `改字 A(GGPK 鍵):en +${count(ruleA.adds, 'en')} / 繁中 +${count(ruleA.adds, 'cmn-Hant')} 個 matcher,涉及 ${new Set(ruleA.adds.map(a => a.ref)).size} 條詞綴`,
   `改字 B(交易站現行文字):en +${count(ruleB.adds, 'en')} / 繁中 +${count(ruleB.adds, 'cmn-Hant')} 個 matcher`,
   `賦予技能(規則 13):en +${count(grants.adds, 'en')} / 繁中 +${count(grants.adds, 'cmn-Hant')} 個 matcher`,
@@ -179,6 +181,7 @@ if (flag('--report')) {
     '> 由 `scripts/poe1-season/update.mjs --report` 產生,勿手改。', '', ...summary.map(s => `- ${s}`), '',
     '## 物品改名', table(['舊名', '新名', '繁中', 'tradeTag'], items.renames.map(r => [r.from, r.to, r.zh, r.tradeTag])), '',
     '## 物品新增', table(['英文', '繁中', 'tradeTag'], items.adds.map(r => [r.refName, r.zh, r.tradeTag])), '',
+    '## 兌換代碼過期(規則 38)', table(['物品', '新代碼(空 = 拿掉,改走一般搜尋)'], Object.entries(tradeTags).map(([k, v]) => [k, v ?? ''])), '',
     '## 新底材', table(['英文', '繁中', '類別'], bases.adds.map(r => [r.refName, r.zh, r.category])), '',
     '## 新傳奇', table(['英文', '繁中', '底材'], uniques.adds.map(r => [r.refName, r.zh, r.base])), '',
     '## 新變異寶石', table(['英文', '繁中', '原版', '分支'], gems.adds.map(r => [r.refName, r.zh, r.normal, r.disc])), '',
@@ -221,7 +224,7 @@ fs.writeFileSync(TRADE_STATS_FILE, JSON.stringify(tradeBody.stats))
 auto.push(`交易站 stats 快照 ${path.relative(ROOT, TRADE_STATS_FILE)}`)
 if (tradeBody.filters) {
   const day = fetchedAt.slice(0, 10)
-  writeTradeCatalog(tradeBody.items, tradeBody.filters, day, day)
+  writeTradeCatalog(tradeBody.items, tradeBody.filters, day, day, tradeBody.static)
   auto.push(`交易站類別 / 基底 ${path.relative(ROOT, CATALOG_FILE)}`)
 } else auto.push('(--trade-dir 沒有 filters.json,trade-catalog.json 沒更新)')
 node(['regex/scripts/gen-item-mod-forms.mjs'])

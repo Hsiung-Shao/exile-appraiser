@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { toMatcherText, planStatText, planTradeText, planOtherTradeTexts, planDeadIds, planItems, applyStatPlan, applyItemPlan, planUniques, planTradeBases, planSupportGemNames, planGems, planMinionDoubled, planRandomSkillGem, planNewStats, planGrantsSkill, planFillIds, planEffectStats, planTypeIds, planRoomNames, planCitadel, planExtraZh, planZhForms, planCondForms, planMercenaryBuilds, planNamedSlots, planTimelessJewels, planFixedCase, planMercenarySkills, EXTRA_ZH_MATCHERS, planGrownPassives, planPassiveRenames, planForbiddenNotables, planMergeDuplicates, planFlagMerge, planIndexableSkills, planDropNoIdStats, planSharedZh, planPresenceForms, planBaseZhNames, betterOf, BETTER_OVERRIDES } from '../../scripts/poe1-season/lib.mjs'
+import { toMatcherText, planStatText, planTradeText, planOtherTradeTexts, planDeadIds, planItems, applyStatPlan, applyItemPlan, planUniques, planTradeBases, planSupportGemNames, planGems, planMinionDoubled, planRandomSkillGem, planNewStats, planGrantsSkill, planFillIds, planEffectStats, planTypeIds, planRoomNames, planCitadel, planExtraZh, planZhForms, planCondForms, planMercenaryBuilds, planNamedSlots, planTimelessJewels, planFixedCase, planMercenarySkills, EXTRA_ZH_MATCHERS, planGrownPassives, planPassiveRenames, planForbiddenNotables, planMergeDuplicates, planFlagMerge, planIndexableSkills, planDropNoIdStats, planSharedZh, planPresenceForms, planBaseZhNames, planTradeTags, betterOf, BETTER_OVERRIDES } from '../../scripts/poe1-season/lib.mjs'
 
 /**
  * 賽季更新腳本的純函式測試(合成輸入,不讀 data/)。
@@ -311,6 +311,37 @@ describe('planItems / applyItemPlan', () => {
     expect(enOut.at(-1)).toEqual(row('Abyss Thread', 'Abyss Thread', 'abyss-thread', 'https://web.poecdn.com/gen/image/thread.png'))
     expect(zhOut.at(-1)).toEqual(row('深淵絲線', 'Abyss Thread', 'abyss-thread', 'https://web.poecdn.com/gen/image/thread.png'))
     expect(enOut.map((r: any) => r.refName)).not.toContain('Not On Trade')
+  })
+})
+
+describe('planTradeTags(規則 38:兌換代碼跟著交易站兌換清單)', () => {
+  const item = (refName: string, tradeTag?: string, namespace = 'ITEM') => ({ name: refName, refName, namespace, ...(tradeTag ? { tradeTag } : {}), exchangeable: true })
+  const tradeStatic = [
+    { id: 'chaos', text: 'Chaos Orb' },
+    { id: 'mortal-grief', text: 'Mortal Grief' },
+    { id: 'sep', text: '' }
+  ]
+  // 失敗代表:交易站已經不收的代碼還留著 → 大宗兌換回 400「No valid exchange `want` tags were found.」,整件查不到
+  it('交易站不收的代碼:同名有新代碼就換、沒有就拿掉(改走一般搜尋)', () => {
+    const rows = [item('Chaos Orb', 'chaos'), item('Mortal Grief', 'grie'), item("Brinehook's Ducat", 'brinehooks-ducat')]
+    expect(planTradeTags({ enItems: rows, tradeStatic })).toEqual({ 'Mortal Grief': 'mortal-grief', "Brinehook's Ducat": null })
+  })
+  // 失敗代表:動到沒過期的代碼、沒代碼的列、傳奇(傳奇不走大宗兌換)
+  it('有效代碼、沒有代碼、傳奇都不動', () => {
+    const rows = [item('Chaos Orb', 'chaos'), item('Engineer\'s Orb'), item('Mortal Grief', 'gone', 'UNIQUE')]
+    expect(planTradeTags({ enItems: rows, tradeStatic })).toEqual({})
+  })
+  // 失敗代表:兩語檔沒有一起改、或改到別列 / 刪掉 exchangeable
+  it('applyItemPlan 兩語都改,拿掉代碼時保留 exchangeable', () => {
+    const rows = [item('Chaos Orb', 'chaos'), item('Mortal Grief', 'grie'), item("Brinehook's Ducat", 'brinehooks-ducat')]
+    const tags = planTradeTags({ enItems: rows, tradeStatic })
+    for (const lang of ['en', 'cmn-Hant']) {
+      const out = parseRows(applyItemPlan(toFile(rows), lang, { tags }))
+      expect(out[0]).toEqual(rows[0])
+      expect(out[1].tradeTag).toBe('mortal-grief')
+      expect('tradeTag' in out[2]).toBe(false)
+      expect(out[2].exchangeable).toBe(true)
+    }
   })
 })
 
