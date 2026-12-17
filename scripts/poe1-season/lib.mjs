@@ -2089,7 +2089,7 @@ function applyStatPlanNoMerge (fileText, lang, { adds = [], replace = {}, remove
  * 套用物品計畫(renames / adds)到一份 items.ndjson 文字
  * @param {string} fileText
  * @param {'en' | 'cmn-Hant'} lang
- * @param {{ renames?: any[], adds?: any[], uniques?: any[], bases?: any[], gems?: any[], zhNames?: any[], builds?: any[] }} [plan]
+ * @param {{ renames?: any[], adds?: any[], uniques?: any[], bases?: any[], gems?: any[], zhNames?: any[], builds?: any[], tags?: Record<string, string | null> }} [plan]
  */
 export function applyItemPlan (fileText, lang, { renames = [], adds = [], uniques = [], bases = [], gems = [], zhNames = [], builds = [], tags = /** @type {Record<string, string | null>} */ ({}) } = {}) {
   let warrant // 既有的契約書列,新流派的契約書照它抄欄位
