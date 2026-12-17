@@ -5,5 +5,20 @@
  "MapFragment|implicit|Deified": "en:unknown zh:unknown",
  "MapKey|explicit|16% increased Atlas Drops in this Area": "en:unknown zh:unknown",
  "Map|explicit|16% increased Atlas Drops in this Area": "en:unknown zh:unknown",
- "MiscMapItem|explicit|16% increased Atlas Drops in this Area": "en:unknown zh:unknown"
+ "MiscMapItem|explicit|16% increased Atlas Drops in this Area": "en:unknown zh:unknown",
+ "Unique Helmet|explicit|Socketed Gems are Supported by Level 1 Bloodthirst": "mismatch en:Socketed Gems are Supported by Level # Bloodthirst (Random Support Gem) zh:Socketed Gems are Supported by Level # Bloodlust (Random Support Gem)",
+ "Unique Helmet|explicit|Socketed Gems are Supported by Level 1 Excommunicate": "en:ok zh:unknown",
+ "Unique Helmet|explicit|Socketed Gems are Supported by Level 1 More Duration": "en:ok zh:unknown",
+ "Unique Helmet|explicit|Socketed Gems are Supported by Level 1 Overexertion": "en:ok zh:unknown",
+ "Unique Helmet|explicit|Socketed Gems are Supported by Level 1 Windbursts": "en:ok zh:unknown",
+ "Unique Ring|explicit|Socketed Gems are Supported by Level 1 Bloodthirst": "mismatch en:Socketed Gems are Supported by Level # Bloodthirst (Random Support Gem) zh:Socketed Gems are Supported by Level # Bloodlust (Random Support Gem)",
+ "Unique Ring|explicit|Socketed Gems are Supported by Level 1 Excommunicate": "en:ok zh:unknown",
+ "Unique Ring|explicit|Socketed Gems are Supported by Level 1 More Duration": "en:ok zh:unknown",
+ "Unique Ring|explicit|Socketed Gems are Supported by Level 1 Overexertion": "en:ok zh:unknown",
+ "Unique Ring|explicit|Socketed Gems are Supported by Level 1 Windbursts": "en:ok zh:unknown",
+ "Unique Sceptre|explicit|Socketed Gems are Supported by Level 1 Bloodthirst": "mismatch en:Socketed Gems are Supported by Level # Bloodthirst (Random Support Gem) zh:Socketed Gems are Supported by Level # Bloodlust (Random Support Gem)",
+ "Unique Sceptre|explicit|Socketed Gems are Supported by Level 1 Excommunicate": "en:ok zh:unknown",
+ "Unique Sceptre|explicit|Socketed Gems are Supported by Level 1 More Duration": "en:ok zh:unknown",
+ "Unique Sceptre|explicit|Socketed Gems are Supported by Level 1 Overexertion": "en:ok zh:unknown",
+ "Unique Sceptre|explicit|Socketed Gems are Supported by Level 1 Windbursts": "en:ok zh:unknown"
 }

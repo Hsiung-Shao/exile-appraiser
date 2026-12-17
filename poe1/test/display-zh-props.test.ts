@@ -76,7 +76,7 @@ describe('Q 屬性名繁中化', () => {
       ['Quality (Rarity)', '品質(稀有度)'],
       ['Quality (Pack Size)', '品質(怪物群大小)'],
       ['Quality (Divination Cards)', '品質(命運卡)'],
-      ['Quality (Scarabs)', '品質(聖甲蟲)'],
+      ['Quality (Threads)', '品質(綢帶)'], // 3.30.0.9 GGPK MapScarabQuality 改成綢帶(原 Quality (Scarabs) / 品質(聖甲蟲))
       ['Quality (Currency)', '品質(通貨)'],
       ['Quality (Prefix Modifiers)', '品質(前綴)'],
       ['Quality (Suffix Modifiers)', '品質(後綴)']

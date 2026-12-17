@@ -1657,7 +1657,8 @@ export const LOOKUP_NAME_FALLBACK = {
 export function planDropNoIdStats ({ enStats, keep = [] }) {
   const skip = new Set(keep)
   return {
-    drop: [...statsByRef(enStats)].filter(([ref, list]) => !skip.has(ref) && list.every(s => !allIds(s).length) &&
+    // 類型鍵還在(空清單)= 交易站拿掉 id 後刻意留著只解析的列,不刪(2026-12-17)
+    drop: [...statsByRef(enStats)].filter(([ref, list]) => !skip.has(ref) && list.every(s => !Object.keys(s.trade?.ids ?? {}).length) &&
       list.some(s => s.fromAreaMods || /\bScarabs?\b/.test(ref))).map(([ref]) => ref)
   }
 }
@@ -2030,13 +2031,17 @@ function applyStatPlanNoMerge (fileText, lang, { adds = [], replace = {}, remove
         if (!m.superseded && /[A-Za-z]{3}/.test(m.string) && !/[^\x00-\x7f]/.test(m.string)) { m.superseded = true; changed = true }
       }
     }
+    const emptied = []
     for (const [type, ids] of Object.entries(stat.trade?.ids ?? {})) {
       const next = uniq(ids.filter(id => !gone.has(id)).map(id => replace[id] ?? id))
       if (next.length === ids.length && next.every((id, i) => id === ids[i])) continue
       if (next.length) stat.trade.ids[type] = next
-      else delete stat.trade.ids[type]
+      else { delete stat.trade.ids[type]; emptied.push(type) }
       changed = true
     }
+    // 整列一個 id 都不剩 → 清空的類型留下空清單(2026-12-17,同 PoE2 規則 P4 / PoE1 規則 34):解析器看類型鍵在不在決定認不認得,
+    // 刪鍵 = 詞綴變未解析;空清單 = 認得、不送查詢(3.30.0.9 交易站拿掉瑪文邀請 / 祭壇鑰匙固定詞綴的 id)。還有別的類型有 id 時照舊刪鍵
+    if (emptied.length && !allIds(stat).length) for (const type of emptied) stat.trade.ids[type] = []
     const attach = (byType, accept = (/** @type {string} */ _id) => true) => {
       for (const [type, ids] of Object.entries(byType)) {
         for (const id of ids) {

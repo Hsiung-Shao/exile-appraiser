@@ -246,6 +246,18 @@ describe('planDeadIds / applyStatPlan', () => {
     expect('explicit' in out[0].trade.ids).toBe(false)
   })
 
+  // 失敗代表:交易站拿掉詞綴唯一的 id 時整個 trade.ids 變空 → 解析器認不得(3.30.0.9 瑪文邀請 / 祭壇鑰匙的固定詞綴)
+  it('移除後整列沒有任何 id 時,清空的類型留下空清單(只解析、不送查詢)', () => {
+    const rows = [
+      stat('Modifiers to Item Quantity affect the amount of rewards dropped by the boss by #% of their value', [{ string: 'q' }], { implicit: ['implicit.stat_dead'] }),
+      stat('Two', [{ string: 'two' }], { explicit: ['explicit.stat_dead2'], fractured: ['fractured.stat_dead2'] })
+    ]
+    const plan = planDeadIds({ enStats: rows, tradeStats: [] })
+    const out = parseRows(applyStatPlan(toFile(rows), 'en', { replace: plan.replace, remove: plan.remove }))
+    expect(out[0].trade.ids).toEqual({ implicit: [] })
+    expect(out[1].trade.ids).toEqual({ explicit: [], fractured: [] })
+  })
+
   it('同文字有兩個替代時不替換、移除並記 ambiguous', () => {
     const rows = [stat('Delta', [{ string: 'Delta' }], { explicit: ['explicit.stat_dead'] })]
     const tradeStats = [
@@ -1925,6 +1937,14 @@ describe('planDropNoIdStats(規則 33:刪掉沒有交易站 id 的聖甲蟲與�
     expect(planDropNoIdStats({ enStats: twin }).drop).toEqual([])
     const group = [{ resolve: { strat: 'trivial-merge' }, stats: [stat(ref, [{ string: 'a' }], {}), stat(ref, [{ string: 'b' }])] }]
     expect(planDropNoIdStats({ enStats: group }).drop).toEqual([])
+  })
+  // 失敗代表:交易站拿掉 id 後刻意留下空清單的列(只解析)被當成「沒有 id」刪掉(3.30.0.9 瑪文邀請的區域固定詞綴)
+  it('類型鍵還在(空清單)的列不刪;沒有任何類型鍵的照刪', () => {
+    const kept = [
+      { ...stat('Modifiers to Item Quantity will affect the number of encounter rewards dropped by #% of their value', [{ string: 'e' }], { implicit: [] }), fromAreaMods: 'yes' },
+      { ...stat("Area contains an additional Smuggler's Cache", [{ string: 'y' }], {}), fromAreaMods: 'yes' }
+    ]
+    expect(planDropNoIdStats({ enStats: kept }).drop).toEqual(["Area contains an additional Smuggler's Cache"])
   })
   // 失敗代表:同一輪 fill / extra 正要補上 id 的列被刪(這是它唯一能恢復的路)
   it('同一輪要補 id 的 ref 不刪', () => {

@@ -6,5 +6,6 @@ export const RENAMED_ENTRY_IDS: Readonly<Record<string, string>> = {
   stat_3227145554: 'indexable_support_133', // Impending Doom
   stat_4096329121: 'indexable_support_168', // Living Lightning
   stat_254728692: 'indexable_support_33', // Pierce
-  stat_2910545715: 'indexable_support_148' // Prismatic Burst
+  stat_2910545715: 'indexable_support_148', // Prismatic Burst
+  stat_1169502663: 'effect_2455845502' // Grants Level # Frostbite Skill
 }

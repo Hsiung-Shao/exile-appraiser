@@ -3,6 +3,6 @@
  * 2026-11-25 起由 scripts/poe{1,2}-season/update.mjs --write 依 GGPK 新版的 game_version 自動寫(scripts/season/lib.mjs setGameVersion)。
  */
 export const SUPPORTED_GAME_VERSIONS = {
-  poe1: '3.30.0e',
+  poe1: '3.30.0.9',
   poe2: '1.0.0.5'
 } as const

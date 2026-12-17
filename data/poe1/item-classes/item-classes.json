@@ -3,13 +3,13 @@
   "source": {
     "tables": "itemclasses(Name)+ clientstrings(Text,白名單)+ alternatequalitytypes(Description)+ keywordpopups(Term,白名單)",
     "sha256": {
-      "itemclasses": "ae5f620c8167bf60ddeb638ffe631616d6fe199c57dea97efde2b2ebd81858d3",
-      "clientstrings": "1a00ded04f9f1ce888bceae162fc60ef2aeedb8aeeb7222b97e8990cb0ae59ec",
-      "alternatequalitytypes": "efd5f26dbf3b4401a41b5e92121eb9944204a63e42da93d6d974a69130ce32f5",
-      "keywordpopups": "417507ab455ddda0ba6d5284a537f081d4c2e161212c6ce77ba88d57eb881555"
+      "itemclasses": "ca98a36c779e983c9fd23361e551cd3d831c504bc836a56c7f0dfa580e757775",
+      "clientstrings": "ef5b8b02974d6814eec209e636b7dce60281b4a249811746b884777c98d99224",
+      "alternatequalitytypes": "665c0088125343d68cc864b542ac524c26ee6fdabc90b77df97e2b11aed80621",
+      "keywordpopups": "b4955dfc8a1dda8dc9c9660f38786aab49cead98af9311504624ff999b149ee3"
     },
-    "ggpkVersion": "3.29.3",
-    "extractedAt": "2026-10-23T22:55:35+00:00"
+    "ggpkVersion": "3.30.0.9",
+    "extractedAt": "2026-12-17T04:08:04+00:00"
   },
   "classes": [
     {
@@ -458,6 +458,11 @@
       "zh": "遺鑰"
     },
     {
+      "id": "Viscera",
+      "en": "Viscera",
+      "zh": "臟器"
+    },
+    {
       "id": "Wand",
       "en": "Wands",
       "zh": "法杖"
@@ -796,8 +801,8 @@
     },
     {
       "id": "alternatequalitytypes:MapScarabQuality",
-      "en": "Quality (Scarabs)",
-      "zh": "品質(聖甲蟲)"
+      "en": "Quality (Threads)",
+      "zh": "品質(綢帶)"
     },
     {
       "id": "keywordpopups:Intangibility",

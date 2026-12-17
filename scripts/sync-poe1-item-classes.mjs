@@ -11,7 +11,7 @@
 // GGPK = 第一真值;本腳本**不翻譯、不補值、不改字**(只去掉頭尾空白),以 Id 排序(語言無關鍵;不用 row 當鍵)。
 // 守門(任一不符 exit 1):
 //   * 每列 table / column 正確、id / en / tc 非空、id 不重複
-//   * en / tc 不得含顯示標記 `[…]` 或格式佔位 `{0}`
+//   * en / tc 不得含顯示標記 `[…]` 或格式佔位 `{0}`(EXTRA_STRING_TABLES 的屬性名先剝標記再檢查)
 //   * 白名單每個 id 都必須找得到
 // 輸出不含時間戳:同一份來源重跑逐位元組相同。
 import fs from 'node:fs'
@@ -98,10 +98,16 @@ if (meta && meta.game && meta.game !== 'poe1') {
 /** @type {string[]} */
 const errors = []
 /**
+ * 剝 GGPK 顯示標記 `[Tag]` / `[Tag|文字]`(= sync-poe2-item-classes.mjs,EE2 `parseAffixStrings`)。
+ * 只用在 EXTRA_STRING_TABLES 的屬性名(3.30.0.9 `alternatequalitytypes#MapScarabQuality`「Quality ([Thread|Threads])」);
+ * 類別名與 clientstrings 白名單出現標記仍拒絕(先確認顯示規則)。
+ */
+const stripMarkup = (/** @type {string} */ s) => s.replace(/\[([^\]|]+)\|?([^\]]*)\]/g, (_, a, b) => b || a)
+/**
  * @param {Array<{ table: string, id: string, column: string, en: string, tc: string }>} rows
  * @param {string} table @param {string} column @param {Set<string> | null} only
  */
-function collect (rows, table, column, only) {
+function collect (rows, table, column, only, strip = false) {
   /** @type {Array<{ id: string, en: string, zh: string }>} */
   const out = []
   const seen = new Set()
@@ -110,8 +116,8 @@ function collect (rows, table, column, only) {
     const where = `${r.table}#${r.id}`
     if (r.table !== table) errors.push(`${where}:table ≠ ${table}`)
     if (r.column !== column) errors.push(`${where}:column = ${r.column}(預期 ${column})`)
-    const en = (r.en ?? '').trim()
-    const zh = (r.tc ?? '').trim()
+    const en = (strip ? stripMarkup(r.en ?? '') : (r.en ?? '')).trim()
+    const zh = (strip ? stripMarkup(r.tc ?? '') : (r.tc ?? '')).trim()
     if (!r.id || !en || !zh) { errors.push(`${where}:id / en / tc 有空值`); continue }
     if (seen.has(r.id)) errors.push(`${where}:id 重複`)
     seen.add(r.id)
@@ -134,7 +140,7 @@ const extraSha = {}
 for (const { table, column, ids } of EXTRA_STRING_TABLES) {
   const src = readTable(table)
   extraSha[table] = src.sha256
-  const got = collect(src.rows.filter(r => r.column === column), table, column, ids && new Set(ids))
+  const got = collect(src.rows.filter(r => r.column === column), table, column, ids && new Set(ids), true)
   if (!got.length) errors.push(`${table}.${column}:沒有任何列`)
   for (const id of ids ?? []) {
     if (!got.some(s => s.id === id)) errors.push(`${table}#${id}:白名單的 id 在來源找不到`)
