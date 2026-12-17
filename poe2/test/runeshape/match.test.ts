@@ -271,12 +271,12 @@ describe("配方結果(GGPK expedition2recipes → data/poe2/runeshape/recipes.j
   const row = (text: string, y = 0): RuneshapeOcrRow => ({ text, x: 100, y, w: 200, h: 20 });
   const file = JSON.parse(fs.readFileSync(path.join(__dirname, "../../../data/poe2/runeshape/recipes.json"), "utf8")) as RuneshapeRecipesFile;
 
-  it("資料:29 筆、schema 1、記 GGPK 版本;[Rarity|X] 標記剝成 X", () => {
+  it("資料:30 筆、schema 1、記 GGPK 版本;[Rarity|X] 標記剝成 X", () => {
     expect(file.schema).toBe(1);
-    expect(file.recipes).toHaveLength(29);
+    expect(file.recipes).toHaveLength(30);
     expect(file.source.table).toBe("expedition2recipes");
     expect(file.source.ggpkVersion).toMatch(/^\d+\.\d+/);
-    expect(RUNESHAPE_RECIPES?.recipes).toHaveLength(29);
+    expect(RUNESHAPE_RECIPES?.recipes).toHaveLength(30);
     for (const r of file.recipes) {
       expect(r.zhPlain, r.id).not.toMatch(/[[\]|]/);
       expect(r.enPlain, r.id).not.toMatch(/[[\]|]/);
@@ -284,7 +284,7 @@ describe("配方結果(GGPK expedition2recipes → data/poe2/runeshape/recipes.j
     expect(file.recipes.find((r) => r.id === "3SlotUniqueBodyArmour1")).toMatchObject({ zh: "[Rarity|傳奇]胸甲", zhPlain: "傳奇胸甲", enPlain: "Unique Body Armour" });
   });
 
-  it("29 筆 round-trip:繁中泛稱當 OCR 列 → recipe、refName = 英文、無 ninja 鍵、數量 1", () => {
+  it("30 筆 round-trip:繁中泛稱當 OCR 列 → recipe、refName = 英文、無 ninja 鍵、數量 1", () => {
     const rows = matchRunesRows(file.recipes.map((r, i) => row(r.zhPlain, i * 30)));
     expect(rows.map((r) => [r.kind, r.refName, r.recipeId, r.match, r.quantity, r.ninjaKey, r.unpriced])).toEqual(
       file.recipes.map((r) => ["recipe", r.enPlain, r.id, "exact", 1, null, "recipe"]),

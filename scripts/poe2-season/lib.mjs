@@ -304,6 +304,16 @@ export function planTradeIds ({ enStats, tradeStats }) {
     const k = `${typeOf(e.id)}\n${cmpKey(e.text.replace(/ \(Local\)$/, ''))}`
     byTypeText.set(k, [...(byTypeText.get(k) ?? []), e.id])
   }
+  // 同文找不到時的後援:交易站把 # 寫成數字(1.0.0.5:`explicit.stat_175767143`「Recover 4 Life for every # …」換成
+  // `explicit.stat_2262081212`「… for every 0.5 …」)。只收同類型、沒被任何詞綴用掉的 id,候選要唯一
+  const used = new Set(enStats.flatMap(s => Object.values(s.trade?.ids ?? {}).flat().map(id => String(id).split('|')[0])))
+  const NUM = '[+-]?\\d+(?:\\.\\d+)?'
+  const literalCands = (/** @type {Set<string>} */ texts, /** @type {string} */ type) => {
+    const res = [...texts].filter(t => t.includes('#')).map(t => new RegExp(`^${t.split('#').map(p => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join(NUM)}$`))
+    if (!res.length) return []
+    return [...new Set(tradeStats.filter(e => !e.id.includes('|') && typeOf(e.id) === type && !used.has(e.id) &&
+      res.some(re => re.test(cmpKey(e.text.replace(/ \(Local\)$/, ''))))).map(e => e.id))]
+  }
   /** @type {Record<string, string>} */
   const replace = {}
   const remove = new Set()
@@ -313,7 +323,8 @@ export function planTradeIds ({ enStats, tradeStats }) {
     for (const id of Object.values(stat.trade?.ids ?? {}).flat()) {
       const bare = String(id)
       if (live(bare) || bare in replace || remove.has(bare)) continue
-      const cands = [...new Set([...texts].flatMap(t => byTypeText.get(`${typeOf(bare)}\n${t}`) ?? []))]
+      let cands = [...new Set([...texts].flatMap(t => byTypeText.get(`${typeOf(bare)}\n${t}`) ?? []))]
+      if (!cands.length) cands = literalCands(texts, typeOf(bare))
       if (cands.length === 1) replace[bare] = cands[0]
       else {
         remove.add(bare)

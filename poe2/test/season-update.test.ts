@@ -112,6 +112,29 @@ describe('planTradeIds / applyTradeIdPlan(規則 P4:交易站 id 跟著國際服
     expect(p.fill).toEqual({ 'Fresh # text': { rune: ['rune.stat_fill'] } })
   })
 
+  it('同文找不到時:交易站把 # 寫成數字的同類型 id(唯一、沒被別列用掉)也算替換(1.0.0.5 回復 4 生命 0.5)', () => {
+    const t = [
+      { id: 'explicit.stat_lit', text: 'Recover 4 Life for every 0.5 Regen' },
+      { id: 'explicit.stat_two_a', text: 'Gain 1 per 2 thing' },
+      { id: 'explicit.stat_two_b', text: 'Gain 1 per 3 thing' },
+      { id: 'explicit.stat_used', text: 'Taken 5 text' },
+      { id: 'rune.stat_other_type', text: 'Typed 7 text' },
+      { id: 'explicit.stat_word', text: 'Recover 4 Life for every some Regen' }
+    ]
+    const rows = [
+      row('Recover 4 Life for every # Regen', { explicit: ['explicit.stat_dead1'] }),
+      row('Gain 1 per # thing', { explicit: ['explicit.stat_dead2'] }),
+      row('Taken # text', { explicit: ['explicit.stat_dead3'] }),
+      row('Taken 5 text', { explicit: ['explicit.stat_used'] }),
+      row('Typed # text', { explicit: ['explicit.stat_dead4'] })
+    ]
+    const p = planTradeIds({ enStats: rows, tradeStats: t })
+    expect(p.replace).toEqual({ 'explicit.stat_dead1': 'explicit.stat_lit' })
+    // 反例:候選兩個(判不準)、唯一候選已被別列用掉、只有別種類型、# 換成文字 → 一律只移除
+    expect(p.remove.sort()).toEqual(['explicit.stat_dead2', 'explicit.stat_dead3', 'explicit.stat_dead4'])
+    expect(p.rejects.find((r: any) => r.id === 'explicit.stat_dead2')?.candidates).toEqual(['explicit.stat_two_a', 'explicit.stat_two_b'])
+  })
+
   it('寫入:只重寫有變動的列、清空的類型留下空清單(解析器靠鍵認詞綴);跑到計畫為空後檔案不變', () => {
     const file = toFile(en())
     const out = applyTradeIdPlan(file, planTradeIds({ enStats: en(), tradeStats: trade }))

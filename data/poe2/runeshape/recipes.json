@@ -3,9 +3,9 @@
   "source": {
     "table": "expedition2recipes",
     "column": "Description",
-    "sha256": "9d33c0f326f59e1a4baeb8b72b7d467e88a6a6969bcb1a07388abd1712fd79e8",
-    "ggpkVersion": "4.5.5.2",
-    "extractedAt": "2026-09-14T17:03:00+00:00"
+    "sha256": "d44d26ef79edda60ee036373f79db64c2e6cfd134d1210cd81c5f4671938e7b3",
+    "ggpkVersion": "1.0.0.5",
+    "extractedAt": "2026-12-17T03:47:07+00:00"
   },
   "recipes": [
     {
@@ -168,6 +168,13 @@
       "zh": "[Rarity|傳奇]長杖",
       "enPlain": "Unique Staff",
       "zhPlain": "傳奇長杖"
+    },
+    {
+      "id": "4SlotUniqueSword1",
+      "en": "[Rarity|Unique] Sword",
+      "zh": "[Rarity|傳奇]劍",
+      "enPlain": "Unique Sword",
+      "zhPlain": "傳奇劍"
     },
     {
       "id": "4SlotUniqueTalisman1",
