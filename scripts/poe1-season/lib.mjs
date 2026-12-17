@@ -820,16 +820,18 @@ export function planItems ({ enItems, baseOld, baseNew, tradeStatic }) {
  * (資料從 Awakened PoE Trade 帶來的阿茲里碎片 `grie`、Ducat、部分 Astrolabe、3.30 移除的聖甲蟲)。
  * 過期的代碼:清單有同名物品就換成它的代碼,沒有就拿掉(`exchangeable` 留著 → 改走一般搜尋)。
  * 傳奇不處理;沒有代碼的列不在這裡補(補了會把一般搜尋改成大宗兌換,行為改變另外決定)。
- * @returns {Record<string, string | null>} refName → 新代碼(null = 拿掉)
+ * 以過期的代碼為鍵(不是 refName):同名另一列的有效代碼不會被一起拿掉;同名多筆取第一筆(同規則 2 的 staticByText)。
+ * @returns {Record<string, string | null>} 過期代碼 → 新代碼(null = 拿掉)
  */
 export function planTradeTags ({ enItems, tradeStatic }) {
   const entries = tradeStatic.filter(e => e.id !== 'sep')
   const ids = new Set(entries.map(e => e.id))
-  const byText = new Map(entries.map(e => [e.text, e.id]))
+  const byText = new Map()
+  for (const e of entries) if (!byText.has(e.text)) byText.set(e.text, e.id)
   /** @type {Record<string, string | null>} */ const out = {}
   for (const r of enItems) {
     if (r.namespace === 'UNIQUE' || !r.tradeTag || ids.has(r.tradeTag)) continue
-    out[r.refName] = byText.get(r.refName) ?? null
+    out[r.tradeTag] = byText.get(r.refName) ?? null
   }
   return out
 }
@@ -2108,9 +2110,10 @@ export function applyItemPlan (fileText, lang, { renames = [], adds = [], unique
     }
     have.add(item.refName)
     let tagged = false
-    if (item.namespace !== 'UNIQUE' && item.tradeTag && Object.hasOwn(tags, item.refName) && item.tradeTag !== tags[item.refName]) {
-      if (tags[item.refName] === null) delete item.tradeTag
-      else item.tradeTag = tags[item.refName]
+    if (item.namespace !== 'UNIQUE' && item.tradeTag && Object.hasOwn(tags, item.tradeTag)) {
+      const to = tags[item.tradeTag]
+      if (to === null) delete item.tradeTag
+      else item.tradeTag = to
       tagged = true
     }
     if (item.refName === 'Mercenary Warrant') { warrant ??= item; warrantTypes.add(item.tradeType) }

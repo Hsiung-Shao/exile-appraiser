@@ -181,7 +181,7 @@ if (flag('--report')) {
     '> 由 `scripts/poe1-season/update.mjs --report` 產生,勿手改。', '', ...summary.map(s => `- ${s}`), '',
     '## 物品改名', table(['舊名', '新名', '繁中', 'tradeTag'], items.renames.map(r => [r.from, r.to, r.zh, r.tradeTag])), '',
     '## 物品新增', table(['英文', '繁中', 'tradeTag'], items.adds.map(r => [r.refName, r.zh, r.tradeTag])), '',
-    '## 兌換代碼過期(規則 38)', table(['物品', '新代碼(空 = 拿掉,改走一般搜尋)'], Object.entries(tradeTags).map(([k, v]) => [k, v ?? ''])), '',
+    '## 兌換代碼過期(規則 38)', table(['過期代碼', '新代碼(空 = 拿掉,改走一般搜尋)'], Object.entries(tradeTags).map(([k, v]) => [k, v ?? ''])), '',
     '## 新底材', table(['英文', '繁中', '類別'], bases.adds.map(r => [r.refName, r.zh, r.category])), '',
     '## 新傳奇', table(['英文', '繁中', '底材'], uniques.adds.map(r => [r.refName, r.zh, r.base])), '',
     '## 新變異寶石', table(['英文', '繁中', '原版', '分支'], gems.adds.map(r => [r.refName, r.zh, r.normal, r.disc])), '',

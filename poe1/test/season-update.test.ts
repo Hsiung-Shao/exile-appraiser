@@ -324,7 +324,7 @@ describe('planTradeTags(規則 38:兌換代碼跟著交易站兌換清單)', () 
   // 失敗代表:交易站已經不收的代碼還留著 → 大宗兌換回 400「No valid exchange `want` tags were found.」,整件查不到
   it('交易站不收的代碼:同名有新代碼就換、沒有就拿掉(改走一般搜尋)', () => {
     const rows = [item('Chaos Orb', 'chaos'), item('Mortal Grief', 'grie'), item("Brinehook's Ducat", 'brinehooks-ducat')]
-    expect(planTradeTags({ enItems: rows, tradeStatic })).toEqual({ 'Mortal Grief': 'mortal-grief', "Brinehook's Ducat": null })
+    expect(planTradeTags({ enItems: rows, tradeStatic })).toEqual({ grie: 'mortal-grief', 'brinehooks-ducat': null })
   })
   // 失敗代表:動到沒過期的代碼、沒代碼的列、傳奇(傳奇不走大宗兌換)
   it('有效代碼、沒有代碼、傳奇都不動', () => {
@@ -342,6 +342,20 @@ describe('planTradeTags(規則 38:兌換代碼跟著交易站兌換清單)', () 
       expect('tradeTag' in out[2]).toBe(false)
       expect(out[2].exchangeable).toBe(true)
     }
+  })
+  // 失敗代表:同名另一列的有效代碼被一起拿掉(大宗兌換變一般搜尋;審查 2026-12-18)
+  it('同 refName 兩列:只動代碼過期的那列', () => {
+    const rows = [item('Mortal Grief', 'chaos', 'GEM'), item('Mortal Grief', 'grie-old')]
+    const tags = planTradeTags({ enItems: rows, tradeStatic: [{ id: 'chaos', text: 'Chaos Orb' }] })
+    expect(tags).toEqual({ 'grie-old': null })
+    const out = parseRows(applyItemPlan(toFile(rows), 'en', { tags }))
+    expect(out[0].tradeTag).toBe('chaos')
+    expect('tradeTag' in out[1]).toBe(false)
+  })
+  // 失敗代表:兌換清單同名多筆時取到跟規則 2 不同的代碼
+  it('兌換清單同名多筆 → 取第一筆', () => {
+    const s = [{ id: 'a', text: 'X' }, { id: 'b', text: 'X' }]
+    expect(planTradeTags({ enItems: [item('X', 'old')], tradeStatic: s })).toEqual({ old: 'a' })
   })
 })
 
