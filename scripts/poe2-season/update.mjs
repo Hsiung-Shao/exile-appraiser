@@ -15,7 +15,7 @@ import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { planCondForms, planZhForms, planStatText, planTradeText, toMatcherText, planNewStats, cmpKey, betterOf } from '../poe1-season/lib.mjs'
-import { applyAppI18nFixes, applyGenericReplace, applyItemPlan, applyStatPlan, applyTradeIdPlan, dropStaleUniqueSpellings, planExtraZh, renameItemDropIds, planGeneric, planItemNames, planLeadingNumber, planNewItems, forgedBases, planTradeIds, planAllocates, applyAllocates, planPrefixedTexts, staleUniqueKeys, applyZhStatFixes, planNewTradeStats, applyNewTradeStats, planTrapGrants, ggpkForSharedRules, withNameRange, planUntranslated, planTwTexts, planTradeStatic, planParseOnly, applyAffinities, applyRandomKeystones, applyUniqueStatSkills, EXTRA_ITEM_ZH, promoteTranslated, applyHomonyms, planRadiusForms } from './lib.mjs'
+import { applyAppI18nFixes, applyGenericReplace, applyItemPlan, applyStatPlan, applyTradeIdPlan, dropStaleUniqueSpellings, planExtraZh, renameItemDropIds, planGeneric, planItemNames, planLeadingNumber, planNewItems, forgedBases, planTradeIds, planAllocates, applyAllocates, planPrefixedTexts, staleUniqueKeys, applyZhStatFixes, planNewTradeStats, applyNewTradeStats, planTrapGrants, ggpkForSharedRules, withNameRange, planUntranslated, planTwTexts, planTradeStatic, planParseOnly, applyAffinities, applyRandomKeystones, applyUniqueStatSkills, EXTRA_ITEM_ZH, promoteTranslated, applyHomonyms, planRadiusForms, applyMissingNegate } from './lib.mjs'
 import { setGameVersion } from '../season/lib.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
@@ -164,6 +164,10 @@ console.log(`全部 X 技能等級(規則 P22):en +${uss.en.added} / 繁中 +${u
 const radius = planRadiusForms({ enStats: rows(final.en), zhStats: rows(final['cmn-Hant']) })
 for (const lang of LANGS) final[lang] = applyStatPlan(final[lang], lang, { adds: radius })
 console.log(`範圍內天賦組合句(規則 P23):en +${radius.filter(a => a.lang === 'en').length} / 繁中 +${radius.filter(a => a.lang === 'cmn-Hant').length}`)
+// 規則 P24:「減少 / reduced」寫法漏了負號
+const negates = Object.fromEntries(LANGS.map(lang => [lang, applyMissingNegate(final[lang])]))
+for (const lang of LANGS) final[lang] = negates[lang].text
+console.log(`減少寫法補負號(規則 P24):en ${negates.en.changed} / 繁中 ${negates['cmn-Hant'].changed}`)
 const promoted = promoteTranslated(final['cmn-Hant'])
 final['cmn-Hant'] = promoted.text
 console.log(`親和選項(規則 P19):en +${affinities.en.added} / 繁中 +${affinities['cmn-Hant'].added};譯文排到英文前面 ${promoted.changed} 條`)

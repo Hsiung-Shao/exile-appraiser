@@ -6,6 +6,7 @@ import { init } from '@/assets/data'
 import { parseClipboard } from '@/parser'
 import type { ParsedItem } from '@/parser/ParsedItem'
 import { createPresets, createTradeRequest } from '../src/index'
+import { mergeMultiIdGroups } from '@/web/price-check/trade/pathofexile-trade'
 import { setupTests } from './vitest.setup'
 
 /** GitHub issue #150–#160 的 PoE2 實機剪貼簿(繁中客戶端,1.0.0.5)。 */
@@ -52,6 +53,15 @@ describe('PoE2 GitHub issue #150–#160', () => {
     expect(valuesOf(irr, 'Map has # additional random Modifier')).toEqual([1])
   })
 
+  // 失敗代表:「減少」寫法漏了負號(規則 P24),數值讀成正的、查價條件方向相反
+  it('碑牌「減少#%地圖內的怪物群大小」讀成負值', () => {
+    const text = fs.readFileSync(path.join(HERE, 'docs', 'issue-151.cmn-Hant.txt'), 'utf8').replace('增加 7(5-7)% 地圖內的怪物群大小', '減少7%地圖內的怪物群大小')
+    const r = parseClipboard(text)
+    if (r.isErr()) throw new Error(String(r.error))
+    expect(unknownOf(r.value)).toEqual([])
+    expect(valuesOf(r.value, '#% increased Pack Size in Map')).toEqual([-7])
+  })
+
   // 失敗代表:三組以上的多 id 詞綴(局部 / 全域兩個 id)各自一組 → 匿名查詢回 400 Query is too complex(2026-12-18 實測:兩組可以、三組被拒)
   it('#153 指揮官護手:啟用的多 id 群組三組以上併成一組(min = 組數),兩組以下照舊', () => {
     const item = read(153)
@@ -64,6 +74,25 @@ describe('PoE2 GitHub issue #150–#160', () => {
     // 偽屬性查法:三組都沒勾(disabled),交易站不算,照舊各自一組
     const pseudo = requestOf(item, 'filters.preset_pseudo').query.stats
     expect(pseudo.filter((g: any) => g.type === 'count')).toHaveLength(3)
+  })
+
+  // 失敗代表:門檻只算多 id 群組 —— 交易站算的是全部啟用中的 count 群組(2026-12-18 實測:兩組多 id + 一組空詞綴 count → 400,
+  // 兩組多 id + 一組 not → 200,併成一組 + 空詞綴 → 200)
+  it('#153 門檻看全部啟用中的 count 群組;not 與沒勾的不算;只有一組多 id 可併時不動', () => {
+    const multi = (a: string) => ({ type: 'count' as const, value: { min: 1 }, disabled: false, filters: [{ id: a + 'L' }, { id: a }] })
+    const empty = { type: 'count' as const, value: { min: 1, max: 1 }, disabled: false, filters: [{ id: 'pseudo.pseudo_number_of_empty_prefix_mods' }] }
+    const not = { type: 'not' as const, disabled: false, filters: [{ id: 'x' }] }
+    const and = { type: 'and' as const, filters: [] }
+    const run = (stats: any[], multis: any[]) => { mergeMultiIdGroups(stats, multis); return stats }
+
+    const a = multi('a'), b = multi('b')
+    expect(run([and, empty, a, b], [a, b]).map(g => g.type + (g.value?.min ?? ''))).toEqual(['and', 'count1', 'count2'])
+
+    const c = multi('c'), d = multi('d')
+    expect(run([and, c, d, not], [c, d])).toEqual([and, c, d, not])
+
+    const e = multi('e'), off = { ...multi('f'), disabled: true }
+    expect(run([and, empty, { ...empty }, e, off], [e, off])).toHaveLength(5)
   })
 
   // 失敗代表:「範圍內核心天賦也會賦予」組合句只收了增加,減少(數值範圍 5-2)認不得

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { planItemNames, planNewItems, forgedBases, applyItemPlan, renameItemDropIds, applyAllocates, planAllocates, planSameHashIds, stripGgpkMarkup, planGeneric, pyDumps, planPrefixedTexts, planNewTradeStats, applyNewTradeStats, applyZhStatFixes, ggpkForSharedRules, planUntranslated, planTwTexts, withNameRange, planTradeStatic, planParseOnly, applyAffinities, promoteTranslated, applyHomonyms, planRadiusForms } from '../../scripts/poe2-season/lib.mjs'
+import { planItemNames, planNewItems, forgedBases, applyItemPlan, renameItemDropIds, applyAllocates, planAllocates, planSameHashIds, stripGgpkMarkup, planGeneric, pyDumps, planPrefixedTexts, planNewTradeStats, applyNewTradeStats, applyZhStatFixes, ggpkForSharedRules, planUntranslated, planTwTexts, withNameRange, planTradeStatic, planParseOnly, applyAffinities, promoteTranslated, applyHomonyms, planRadiusForms, applyMissingNegate } from '../../scripts/poe2-season/lib.mjs'
 import { toMatcherText, cmpKey, betterOf, planNewStats } from '../../scripts/poe1-season/lib.mjs'
 
 /** 2026-12-11 PoE2 1.0.0.1 開季加的賽季規則(P6 / P7 / P8、同雜湊補 id、GGPK 標記、相關物品改名),合成輸入。 */
@@ -480,5 +480,27 @@ describe('planRadiusForms(規則 P23:「範圍內天賦也會賦予 X」跟著 X
     expect(planRadiusForms({ enStats: [], zhStats: [base('zh'), base('zh'), comp('zh')] })).toEqual([])
     const taken = row('Other', [{ string: '範圍內核心天賦也會賦予 減少#%緩速' }])
     expect(planRadiusForms({ enStats: [], zhStats: [base('zh'), comp('zh'), taken] })).toEqual([])
+  })
+})
+
+describe('applyMissingNegate(規則 P24:「減少」寫法漏了負號)', () => {
+  const line = (ref: string, matchers: any[]) => JSON.stringify({ ref, better: 1, matchers })
+  // 失敗代表:「減少 5% 地圖內的怪物群大小」被讀成 +5%(EE2 帶來的資料漏了 negate),查價條件方向相反
+  it('有只差「增加 / increased」的對應句、自己沒負號 → 補 negate(含明寫 false),兩語都處理', () => {
+    const zh = line('#% increased Pack Size in Map', [{ string: '增加#%地圖內的怪物群大小' }, { string: '減少#%地圖內的怪物群大小' }])
+    const en = line('Monsters have #% increased Effectiveness', [{ string: '#% increased Effectiveness of Monsters in your Maps' }, { string: '#% reduced Effectiveness of Monsters in your Maps', negate: false }])
+    const z = applyMissingNegate(zh)
+    expect(z.changed).toBe(1)
+    expect(JSON.parse(z.text).matchers[1]).toEqual({ string: '減少#%地圖內的怪物群大小', negate: true })
+    expect(JSON.parse(applyMissingNegate(en).text).matchers[1].negate).toBe(true)
+  })
+  // 失敗代表:沒有對應句(「隨飛行距離減少」只是說明)、對應句本身帶負號、帶固定值的句子被誤改
+  it('判不準就不動', () => {
+    const cases = [
+      line('# more', [{ string: '造成#%更多傷害，隨飛行距離減少' }]),
+      line('#% reduced X', [{ string: '減少#%甲', negate: true }, { string: '增加#%甲', negate: true }]),
+      line('#% increased Y', [{ string: '增加#%乙' }, { string: '減少5%乙', value: 5 }])
+    ]
+    for (const c of cases) expect(applyMissingNegate(c)).toEqual({ text: c, changed: 0 })
   })
 })

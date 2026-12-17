@@ -615,9 +615,11 @@ function templateOf (s: StatLite, arb?: readonly string[]): Template {
   if (single.length > 1) {
     const forms = single.map(m => m.trim())
     const core = coreForm(forms)
-    if (core) t = core
+    const picked = (arb ?? []).filter(f => (f.match(/#/g) ?? []).length === 1).map(f => f.trim())
+    // 仲裁優先於「被其他寫法包含的那種」:仲裁說兩種都在遊戲裡出現時,短的整行片段中不了長的
+    // (2026-12-18:「#% reduced Pack Size in Map」補了負號後只剩兩種增加寫法,原本會取短的、漏掉 … in Map)
+    if (core && !picked.length) t = core
     else {
-      const picked = (arb ?? []).filter(f => (f.match(/#/g) ?? []).length === 1).map(f => f.trim())
       if (!picked.length) return { reason: 'multi_form' }
       viaArb = true
       if (picked.length === 1) t = picked[0]

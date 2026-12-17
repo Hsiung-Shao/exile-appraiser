@@ -572,18 +572,20 @@ export interface PricingResult {
 
 /**
  * exile-appraiser(2026-12-18,GitHub issue #153):一條詞綴有好幾個交易站 id(多半是局部 / 全域兩個 stat,
- * 例 `# to Armour (Local)` 與 `# to Armour`)時上游各開一個 count 群組;匿名查詢啟用中的這種群組三組以上
- * 就回 400「Query is too complex」(實測:兩組可以、三組被拒;沒勾的群組不算)。
- * 達到門檻時把啟用中的併成一組、min = 組數(同 PoE1 #48 的併組);兩組以下照上游。
- * 代價:一件物品同時中同一條的兩個 id 時算兩條,條件比原本寬鬆(總比整個查不到好)。
+ * 例 `# to Armour (Local)` 與 `# to Armour`)時上游各開一個 count 群組;匿名查詢啟用中的 count 群組三組以上
+ * 就回 400「Query is too complex」(實測:多 id 三組被拒、兩組可以;兩組多 id + 一組空詞綴 count 也被拒,
+ * 換成 not 群組就可以 → 交易站算的是全部啟用中的 count 群組;沒勾的不算)。
+ * 達到門檻、而且至少有兩組多 id 群組可併時,把啟用中的多 id 群組併成一組、min = 組數(同 PoE1 #48 的併組);
+ * 其他 count 群組(空詞綴等)不動。代價:一件物品同時中同一條的兩個 id 時算兩條,條件比原本寬鬆(總比整個查不到好)。
  */
-export const MULTI_ID_GROUP_MERGE_AT = 3;
-function mergeMultiIdGroups(
+export const COUNT_GROUP_LIMIT = 3;
+export function mergeMultiIdGroups(
   stats: TradeRequest["query"]["stats"],
   groups: TradeRequest["query"]["stats"],
 ) {
   const live = groups.filter((g) => !g.disabled);
-  if (live.length < MULTI_ID_GROUP_MERGE_AT) return;
+  const counts = stats.filter((g) => g.type === "count" && !g.disabled).length;
+  if (counts < COUNT_GROUP_LIMIT || live.length < 2) return;
   for (const g of live) stats.splice(stats.indexOf(g), 1);
   stats.push({
     type: "count",
@@ -1275,7 +1277,7 @@ export function createTradeRequest(
       query.stats.push(group);
     }
   }
-  // exile-appraiser: 啟用中的多 id 群組三組以上併成一組(GitHub issue #153,見 mergeMultiIdGroups)
+  // exile-appraiser: 啟用中的 count 群組三組以上時併掉多 id 群組(GitHub issue #153,見 mergeMultiIdGroups)
   mergeMultiIdGroups(query.stats, multiIdGroups);
 
   // exile-appraiser: 2026-10-16 機制選擇(mechanism-toggle.ts):勾選中、模式一般、來源本身是破裂 / 工藝 / 褻瀆的列,

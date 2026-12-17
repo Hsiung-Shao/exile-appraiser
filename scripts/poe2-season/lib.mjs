@@ -1371,3 +1371,35 @@ export function planRadiusForms ({ enStats, zhStats }) {
   }
   return adds
 }
+
+/**
+ * 規則 P24(2026-12-18):「減少 / 更少 / reduced / less」寫法漏了負號(專案最初從 EE2 帶來的資料:
+ * 「減少#%地圖內的怪物群大小」「#% reduced Effectiveness of Monsters in your Maps」沒有 negate,數值讀成正的)。
+ * 同一列有一句只差在「增加 / 更多 / increased / more」、本身沒負號也沒固定值 → 這句補 `negate: true`(明寫 false 也改)。
+ * 沒有對應句的不動(「隨飛行距離減少」只是說明文字)。
+ * @returns {{ text: string, changed: number }}
+ */
+export function applyMissingNegate (fileText) {
+  /** 英文要整個字(less 不能比到 unless / lessened),中文直接比字 */
+  const swaps = [['減少', '增加'], ['更少', '更多'], ['reduced', 'increased'], ['less', 'more']]
+    .map(([r, i]) => ({ re: new RegExp(/^[a-z]/.test(r) ? `\\b${r}\\b` : r, 'g'), i }))
+  const eol = fileText.includes('\r\n') ? '\r\n' : '\n'
+  let n = 0
+  const text = fileText.split(eol).map(line => {
+    if (!line.trim()) return line
+    const stat = JSON.parse(line)
+    const plain = new Set((stat.matchers ?? []).filter((/** @type {any} */ m) => !m.negate && m.value === undefined).map((/** @type {any} */ m) => m.string))
+    let changed = false
+    for (const m of stat.matchers ?? []) {
+      if (m.negate || m.value !== undefined) continue
+      const swap = swaps.find(w => { w.re.lastIndex = 0; return w.re.test(m.string) })
+      if (!swap) continue
+      if (!plain.has(m.string.replace(swap.re, swap.i))) continue
+      m.negate = true
+      changed = true
+      n++
+    }
+    return changed ? pyDumps(stat) : line
+  }).join(eol)
+  return { text: n ? text : fileText, changed: n }
+}
