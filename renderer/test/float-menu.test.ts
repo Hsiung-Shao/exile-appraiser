@@ -237,7 +237,7 @@ describe('2026-10-15 A 版(指令面板)接線守門', () => {
     expect(m).not.toMatch(/\.load\(/)
     const rp = read('renderer/src/web/overlay/use-rate-pair.ts') + read('renderer/src/web/overlay/RatePicker.vue')
     expect(rp).not.toMatch(/queuePricesFetch|refresh|\.load\(/)
-    expect(m).toContain('useRatePair()')
+    expect(m).toContain('useRatePairs()')
     expect(m).toContain("import PriceSparkline from '@/web/ui/PriceSparkline.vue'")
     expect(rp).toContain('currencyIcon(game.value')
   })

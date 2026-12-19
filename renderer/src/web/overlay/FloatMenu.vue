@@ -59,13 +59,13 @@
       <section v-if="showInfo" class="fm-group" data-group="market">
         <div class="fm-grp">{{ t('ppz.menu.grp_market') }}</div>
         <div class="fm-row fm-info" data-menu="market" :data-state="market ? 'ok' : 'none'">
-          <span class="fm-ic"><img v-if="ratePair.a.value.icon" :src="ratePair.a.value.icon" alt=""></span>
+          <span class="fm-ic"><img v-if="rateRow.a.icon" :src="rateRow.a.icon" alt=""></span>
           <span v-if="market" class="fm-main">
-            <span class="fm-rate-line"><template v-if="market.left === '1'">1</template><b v-else class="num">{{ market.left }}</b> <button type="button" class="fm-cur-btn" :title="t('ppz.rate.change', { name: ratePair.a.value.name })" data-action="rate-a" @click="ratePair.toggle('a')">{{ ratePair.a.value.name }}</button> = <b class="num">{{ market.right }}</b><img v-if="ratePair.b.value.icon" class="fm-cur" :src="ratePair.b.value.icon" alt=""> <button type="button" class="fm-cur-btn" :title="t('ppz.rate.change', { name: ratePair.b.value.name })" data-action="rate-b" @click="ratePair.toggle('b')">{{ ratePair.b.value.name }}</button></span>
+            <span class="fm-rate-line"><template v-if="market.left === '1'">1</template><b v-else class="num">{{ market.left }}</b> <button type="button" class="fm-cur-btn" :title="t('ppz.rate.change', { name: rateRow.a.name })" data-action="rate-a" @click="ratePairs.toggle(0, 'a')">{{ rateRow.a.name }}</button> = <b class="num">{{ market.right }}</b><img v-if="rateRow.b.icon" class="fm-cur" :src="rateRow.b.icon" alt=""> <button type="button" class="fm-cur-btn" :title="t('ppz.rate.change', { name: rateRow.b.name })" data-action="rate-b" @click="ratePairs.toggle(0, 'b')">{{ rateRow.b.name }}</button></span>
             <span class="fm-sub">{{ t('ppz.menu.market_sub') }} <span v-if="market.change != null" class="fm-delta" :data-tone="market.tone">{{ changeText(market.change) }}</span></span>
           </span>
-          <span v-else-if="ratePair.snap.value" class="fm-main">
-            <span class="fm-rate-line"><button type="button" class="fm-cur-btn" data-action="rate-a" @click="ratePair.toggle('a')">{{ ratePair.a.value.name }}</button> : <button type="button" class="fm-cur-btn" data-action="rate-b" @click="ratePair.toggle('b')">{{ ratePair.b.value.name }}</button></span>
+          <span v-else-if="ratePairs.snap.value" class="fm-main">
+            <span class="fm-rate-line"><button type="button" class="fm-cur-btn" data-action="rate-a" @click="ratePairs.toggle(0, 'a')">{{ rateRow.a.name }}</button> : <button type="button" class="fm-cur-btn" data-action="rate-b" @click="ratePairs.toggle(0, 'b')">{{ rateRow.b.name }}</button></span>
             <span class="fm-sub">{{ t('ppz.rate.no_price') }}</span>
           </span>
           <span v-else class="fm-main">
@@ -76,7 +76,7 @@
             <price-sparkline :points="market.points" :draw-min="market.drawMin" :draw-max="market.drawMax" :tone="market.tone" />
           </span>
         </div>
-        <rate-picker v-if="ratePair.snap.value && ratePair.picking.value" :state="ratePair" />
+        <rate-picker v-if="ratePairs.snap.value && ratePairs.picking.value" :state="ratePairs" />
       </section>
       <section v-if="showInfo" class="fm-group" data-group="stash">
         <div class="fm-row fm-info" :class="{ off: stashOff }" data-menu="stash" :data-disabled="stashOff ? 'true' : 'false'">
@@ -281,7 +281,7 @@ import { quickNoticeKey } from '@/web/regex/quick-geom'
 import { BUILTIN_CHEAT_SHEET, SHEET_ZOOM_MAX, addSheetFiles, bookmarkActionFor, cheatSheetUrl, floatMenuPlace, floatMenuPosOf, sheetPan, sheetViewFit, sheetZoomAt, sheetZoomRect, type FloatMenuToggleKey, type SheetView } from './float-menu-geom'
 import { MENU_CHIPS, filterMenuItems, menuItemsOf, menuKey, menuRows, rateDotOf, type MenuChip, type MenuItem, type MenuTool } from './float-menu-items'
 import { floatMenuChip, floatMenuQuery, floatMenuSection, floatMenuSel } from './float-menu-state'
-import { useRatePair } from './use-rate-pair'
+import { useRatePairs } from './use-rate-pair'
 import RatePicker from './RatePicker.vue'
 import { timerAction } from './timer-state'
 import { stashValue, stashValueText } from './stash-value'
@@ -344,8 +344,10 @@ const rateTitle = computed(() => rateDot.value.tone === 'wait' ? t('ppz.menu.rat
 let ratePoll: ReturnType<typeof setInterval> | null = null
 
 // ---- 市況(只讀既有快照;換聯盟 / 遊戲時 Prices.ts 自己讀新目標的快取) ----
-const ratePair = useRatePair()
-const market = ratePair.rate
+// 選單只顯示第一組(查價面板最多三組)
+const ratePairs = useRatePairs()
+const rateRow = computed(() => ratePairs.rows.value[0])
+const market = computed(() => rateRow.value.rate)
 /** 倉庫本頁價值(2026-10-15):倉庫疊層算好的整頁價值(stash-value.ts);PoE1 且疊層顯示中有數量才有 */
 /** 倉庫列停用:不是 PoE1,或台服(倉庫價格只支援國際服,main 不掃描) */
 const stashOff = computed(() => config.game !== 'poe1' || config.realm === 'tw')

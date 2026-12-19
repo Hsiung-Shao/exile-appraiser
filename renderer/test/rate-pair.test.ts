@@ -3,7 +3,7 @@ import * as fs from 'node:fs'
 import * as path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import type { NinjaSnapshot } from '@exile-appraiser/core/ninja'
-import { CHAOS_KEY, DIVINE_KEY, EXALTED_KEY, defaultRatePair, marketRateOf, normRatePair, pickRate, ratePickRows } from '../src/web/overlay/market-rate'
+import { CHAOS_KEY, DIVINE_KEY, EXALTED_KEY, defaultPairOf, defaultRatePairs, marketRateOf, nextRatePair, normRatePairs, pickRate, ratePickRows } from '../src/web/overlay/market-rate'
 import { trackRowOf, trackRowsOf } from '../src/web/overlay/price-track'
 
 const e = (c: number, s?: number[], t = 'Currency') => ({ c, n: 9, lc: false, t, s, sc: s?.at(-1) })
@@ -16,15 +16,24 @@ const P1 = snap('poe1', {
 const at = { game: 'poe1', league: 'L' } as const
 
 describe('匯率列', () => {
-  it('設定:沒有 / 壞值 / 兩邊相同 → 那一代回預設,另一代照留', () => {
-    expect(normRatePair(undefined)).toEqual(defaultRatePair())
+  it('設定:沒有 / 壞值 → 回預設一組;壞的那組丟掉、最多三組', () => {
+    expect(normRatePairs(undefined)).toEqual(defaultRatePairs())
     const mine = { a: 'currency|Mirror of Kalandra', b: DIVINE_KEY }
-    expect(normRatePair({ poe1: mine, poe2: { a: DIVINE_KEY, b: DIVINE_KEY } })).toEqual({ poe1: mine, poe2: defaultRatePair().poe2 })
-    expect(normRatePair({ poe1: { a: 'unique|X|Y', b: CHAOS_KEY } }).poe1).toEqual(defaultRatePair().poe1)
+    expect(normRatePairs({ poe1: [null, mine, { a: DIVINE_KEY, b: DIVINE_KEY }, { a: 'unique|X|Y', b: CHAOS_KEY }], poe2: [] }))
+      .toEqual({ poe1: [mine], poe2: defaultRatePairs().poe2 })
+    expect(normRatePairs({ poe1: [mine, mine, mine, mine] }).poe1).toHaveLength(3)
+  })
+
+  it('加一組:主要通貨裡還沒顯示的組合(對調算同一組)', () => {
+    const one = defaultRatePairs().poe2
+    const two = [...one, nextRatePair(one, 'poe2')]
+    expect(two[1]).toEqual({ a: DIVINE_KEY, b: CHAOS_KEY })
+    expect(nextRatePair(two, 'poe2')).toEqual({ a: CHAOS_KEY, b: EXALTED_KEY })
+    expect(nextRatePair([{ a: CHAOS_KEY, b: DIVINE_KEY }], 'poe1')).toEqual({ a: DIVINE_KEY, b: EXALTED_KEY })
   })
 
   it('選到另一邊正在用的通貨 = 對調', () => {
-    const p = defaultRatePair().poe2
+    const p = defaultPairOf('poe2')
     expect(pickRate(p, 'a', CHAOS_KEY)).toEqual({ a: CHAOS_KEY, b: EXALTED_KEY })
     expect(pickRate(p, 'a', EXALTED_KEY)).toEqual({ a: EXALTED_KEY, b: DIVINE_KEY })
     expect(pickRate(p, 'b', EXALTED_KEY)).toEqual(p)
@@ -66,8 +75,14 @@ describe('匯率列', () => {
     expect(keys('Currency', 'doctor')).toEqual([])
   })
 
+  it('選擇面板跟著查價面板 / 物品 / 遊戲收起;名稱跟著資料語言重查', () => {
+    const read = (p: string) => fs.readFileSync(path.resolve(__dirname, '../src/web', p), 'utf8')
+    expect(read('App.vue')).toContain('watch([panelVisible, itemKey, ratePairs.game], () => { ratePairs.close() })')
+    expect(read('overlay/use-rate-pair.ts')).toMatch(/function rowOf[^}]*void tag\.value/)
+  })
+
   it('設定檔四處都接上', () => {
     const src = fs.readFileSync(path.resolve(__dirname, '../src/web/Config.ts'), 'utf8')
-    for (const s of ['ratePair: RatePairConfig', 'ratePair: defaultRatePair()', 'ratePair: config.ratePair', 'normRatePair(loaded.ratePair)']) expect(src).toContain(s)
+    for (const s of ['ratePairs: RatePairConfig', 'ratePairs: defaultRatePairs()', 'ratePairs: config.ratePairs', 'normRatePairs(loaded.ratePairs)']) expect(src).toContain(s)
   })
 })

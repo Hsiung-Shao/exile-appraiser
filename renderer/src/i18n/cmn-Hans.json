@@ -415,6 +415,8 @@
     "related_items_scale_hint": "查价面板旁同组碎片与可换物品的字与图标大小;100% = APT 原本大小,并随界面字号缩放。",
     "highest_volume": "成交量最大:",
     "rate": {
+      "add": "再加一组汇率",
+      "remove": "移除这组",
       "pick_a": "选择左边的通货",
       "pick_b": "选择右边的通货",
       "search": "搜索通货…",

@@ -15,6 +15,8 @@ import { Host } from '../src/web/background/IPC'
 import { useLeagues } from '../src/web/background/Leagues'
 import { ensureStateLoaded, useRegexStore } from '../src/web/regex/store'
 import FloatMenu from '../src/web/overlay/FloatMenu.vue'
+import RateBoxes from '../src/web/overlay/RateBoxes.vue'
+import { useRatePairs } from '../src/web/overlay/use-rate-pair'
 import { floatMenuChip, floatMenuQuery, floatMenuSection, floatMenuSel, floatMenuTrackGroup } from '../src/web/overlay/float-menu-state'
 import { usePoeninja } from '../src/web/background/Prices'
 import { normPriceTrack } from '../src/web/overlay/price-track'
@@ -319,8 +321,8 @@ describe('F6 市況列', () => {
     await settle()
     click(findAll(container, byAttr('data-key', 'currency|Chaos Orb'))[0])
     await settle()
-    expect(AppConfig().ratePair.poe2).toEqual({ a: 'currency|Divine Orb', b: 'currency|Chaos Orb' })
-    expect(AppConfig().ratePair.poe1).toEqual({ a: 'currency|Divine Orb', b: 'currency|Chaos Orb' })
+    expect(AppConfig().ratePairs.poe2).toEqual([{ a: 'currency|Divine Orb', b: 'currency|Chaos Orb' }])
+    expect(AppConfig().ratePairs.poe1).toEqual([{ a: 'currency|Divine Orb', b: 'currency|Chaos Orb' }])
     expect(text(one(container, 'data-menu', 'market'))).toMatch(/1 神聖石 = 9\.6 混沌石/)
     expect(findAll(container, byAttr('data-rate-picker'))).toHaveLength(0)
     click(byAction(container, 'rate-a')[0])
@@ -334,6 +336,28 @@ describe('F6 市況列', () => {
     await settle()
     expect(text(one(container, 'data-menu', 'market'))).toMatch(/1 神聖石 = 611 崇高石/)
     expect(ninjaRequests().length).toBe(before)
+    // 查價面板的匯率列:最多三組、各自選、可移除;選單只跟第一組
+    const Boxes = defineComponent({ setup: () => { const state = useRatePairs(); return () => h(RateBoxes, { state }) } })
+    const panel = mount(Boxes, [i18nPlugin()])
+    const boxes = () => findAll(panel.container, byAttr('data-divine-rate'))
+    expect(boxes()).toHaveLength(1)
+    click(byAction(panel.container, 'rate-add')[0]); await settle()
+    click(byAction(panel.container, 'rate-add')[0]); await settle()
+    expect(boxes()).toHaveLength(3)
+    expect(byAction(panel.container, 'rate-add')).toHaveLength(0)
+    click(byAction(panel.container, 'rate-a')[1]); await settle()
+    click(findAll(panel.container, byAttr('data-key', 'currency|Mirror of Kalandra'))[0]); await settle()
+    expect(AppConfig().ratePairs.poe2.map(p => p.a)).toEqual(['currency|Divine Orb', 'currency|Mirror of Kalandra', 'currency|Chaos Orb'])
+    expect(text(one(container, 'data-menu', 'market'))).toMatch(/1 神聖石 = 611 崇高石/)
+    click(byAction(panel.container, 'rate-a')[0]); await settle()
+    click(byAction(panel.container, 'rate-remove')[0]); await settle()
+    expect(boxes()).toHaveLength(2)
+    expect(AppConfig().ratePairs.poe2[0].a).toBe('currency|Mirror of Kalandra')
+    expect(findAll(panel.container, byAttr('data-rate-picker'))).toHaveLength(0)
+    click(byAction(panel.container, 'rate-a')[0]); await settle()
+    click(byAction(panel.container, 'rate-reset')[0]); await settle()
+    expect(AppConfig().ratePairs.poe2).toEqual([{ a: 'currency|Divine Orb', b: 'currency|Exalted Orb' }])
+    panel.app.unmount()
     expect(errors).toEqual([])
     app.unmount()
   })

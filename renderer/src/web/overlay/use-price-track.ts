@@ -141,7 +141,7 @@ export function usePriceTrack () {
   }
 
   return {
-    lookup, t, config, ninja, game, track, enabled, entries, pinned, units, unit, snap, loading, allRows, pinnedRows, ageText,
+    lookup, tag, t, config, ninja, game, track, enabled, entries, pinned, units, unit, snap, loading, allRows, pinnedRows, ageText,
     running: quickRunning, groupLabel, variantOf, changeText, priceOf, trendIn, refresh, stashSearch, currencyIcon
   }
 }

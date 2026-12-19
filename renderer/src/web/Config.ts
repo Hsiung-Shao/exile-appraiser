@@ -26,7 +26,7 @@ import { normSettingsFontSize, normSettingsWindow, type SettingsWindowRect } fro
 import { RELATED_SCALE_DEFAULT, normRelatedItemsScale } from './related-items-scale'
 import { normFloatMenuPos, normOverlayPos, type FloatMenuPos, type OverlayPos } from './overlay/float-menu-geom'
 import { defaultGuideConfig, normGuideConfig, type CampaignGuideConfig } from './overlay/guide-config'
-import { defaultRatePair, normRatePair, type RatePairConfig } from './overlay/market-rate'
+import { defaultRatePairs, normRatePairs, type RatePairConfig } from './overlay/market-rate'
 import { defaultPriceTrack, normPriceTrack, type PriceTrackConfig } from './overlay/price-track'
 import { TIMER_DISPLAYS, TIMER_MODES, TIMER_SCALE_DEFAULT, TIMER_SCALE_MAX, TIMER_SCALE_MIN, clampInt, normTimerSound, type TimerDisplay, type TimerMode, type TimerSound } from './overlay/timer-display'
 import { migratePoe1TownPreset, migratePoe2InterludePreset, normRoute, presetRoute, type Route } from '../../../core/src/speedrun/routes'
@@ -194,8 +194,8 @@ export interface Config {
    * 「最貴」每組筆數。只在 renderer 用,不進 host-config(overlay/price-track.ts)。
    */
   priceTrack: PriceTrackConfig
-  /** 2026-12-19:匯率列(查價面板最上方、懸浮選單市況)比較哪兩種通貨,兩代各一組(overlay/market-rate.ts) */
-  ratePair: RatePairConfig
+  /** 2026-12-19:匯率列(查價面板最上方、懸浮選單市況)比較哪兩種通貨:兩代各自 1–3 組,懸浮選單用第一組(overlay/market-rate.ts) */
+  ratePairs: RatePairConfig
   /** 2026-11-09(移植 APT):游標下物品開 poedb / poe2db 頁的熱鍵(預設空 = 不註冊;兩種視窗模式都有) */
   hotkeyPoedb: string
   /** 2026-11-13(移植 APT / EE2 `openWiki`):游標下物品開 poewiki / poe2wiki 頁的熱鍵(預設空;註冊條件同 poedb) */
@@ -449,7 +449,7 @@ function createConfig (): Config {
     cheatSheetZoom: null as SettingsWindowRect | null,
     stashValueCard: null as OverlayPos | null,
     priceTrack: defaultPriceTrack(),
-    ratePair: defaultRatePair(),
+    ratePairs: defaultRatePairs(),
     hotkeyPoedb: '',
     hotkeyWiki: '',
     hotkeyMapCheck: '',
@@ -554,7 +554,7 @@ function serialize (): string {
     cheatSheetZoom: config.cheatSheetZoom,
     stashValueCard: config.stashValueCard,
     priceTrack: config.priceTrack,
-    ratePair: config.ratePair,
+    ratePairs: config.ratePairs,
     hotkeyPoedb: config.hotkeyPoedb,
     hotkeyWiki: config.hotkeyWiki,
     hotkeyMapCheck: config.hotkeyMapCheck,
@@ -715,7 +715,7 @@ function applyLoaded (raw: string) {
   config.stashValueCard = normOverlayPos(loaded.stashValueCard)
   // 2026-11-30:物價追蹤(設定檔沒有 → 預設;純量欄位壞值逐欄回預設,釘選清單只確認是陣列)
   config.priceTrack = normPriceTrack(loaded.priceTrack)
-  config.ratePair = normRatePair(loaded.ratePair)
+  config.ratePairs = normRatePairs(loaded.ratePairs)
   // 2026-11-09:poedb / 計時器(舊設定檔沒有 / 壞值 → 空熱鍵、active、null)
   config.hotkeyPoedb = typeof loaded.hotkeyPoedb === 'string' ? loaded.hotkeyPoedb : fresh.hotkeyPoedb
   config.hotkeyWiki = typeof loaded.hotkeyWiki === 'string' ? loaded.hotkeyWiki : fresh.hotkeyWiki

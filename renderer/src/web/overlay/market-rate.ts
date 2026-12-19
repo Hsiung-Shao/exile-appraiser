@@ -2,7 +2,7 @@
  * 匯率列(查價面板最上方、懸浮選單「市況」):「通貨 A : 通貨 B」+ 7 天走勢,**只讀 poe.ninja 既有快照**(`usePoeninja().snapshot`),
  * 不觸發上網(不呼叫 `queuePricesFetch`,維持第 30.8 步閒置降耗;使用者裁定)。
  *
- * - 2026-12-19(使用者要求):兩種通貨可自己選,兩代各記一組(設定 `ratePair`);預設 PoE1 神聖石 : 混沌石、PoE2 神聖石 : 崇高石。
+ * - 2026-12-19(使用者要求):兩種通貨可自己選,查價面板最多三組、懸浮選單顯示第一組,兩代各記各的(設定 `ratePairs`);預設 PoE1 神聖石 : 混沌石、PoE2 神聖石 : 崇高石。
  *   值是快照鍵(`currency|<英文名>`,語言無關)。選擇面板 `RatePicker.vue`,共用狀態 `use-rate-pair.ts`。
  * - 比值 = 兩邊的混沌價相除;走勢 = 兩列走勢相除(price-track.ts `trendBetween`;PoE2 神聖石 : 崇高石 = 崇高石列逐點反算)。
  * - A 比 B 便宜時左右順序不變、改寫數量(「200 混沌石 = 1 神聖石」)。
@@ -20,22 +20,37 @@ export const EXALTED_KEY = 'currency|Exalted Orb'
 export const MAIN_KEYS: readonly string[] = [DIVINE_KEY, EXALTED_KEY, CHAOS_KEY]
 
 export interface RatePair { a: string, b: string }
-export type RatePairConfig = Record<NinjaGame, RatePair>
+export type RatePairConfig = Record<NinjaGame, RatePair[]>
 export type RateSide = keyof RatePair
+/** 查價面板最上方最多幾組(使用者 2026-12-19) */
+export const RATE_PAIR_MAX = 3
 
-export function defaultRatePair (): RatePairConfig {
-  return { poe1: { a: DIVINE_KEY, b: CHAOS_KEY }, poe2: { a: DIVINE_KEY, b: EXALTED_KEY } }
+export function defaultPairOf (game: NinjaGame): RatePair {
+  return { a: DIVINE_KEY, b: game === 'poe2' ? EXALTED_KEY : CHAOS_KEY }
+}
+export function defaultRatePairs (): RatePairConfig {
+  return { poe1: [defaultPairOf('poe1')], poe2: [defaultPairOf('poe2')] }
 }
 
-/** 設定檔沒有 / 壞值 / 兩邊相同 → 那一代回預設 */
-export function normRatePair (v: unknown): RatePairConfig {
-  const out = defaultRatePair()
+/** 設定檔沒有 / 沒有任何一組有效 → 那一代回預設一組;壞掉或兩邊相同的那組丟掉,最多 `RATE_PAIR_MAX` 組 */
+export function normRatePairs (v: unknown): RatePairConfig {
+  const out = defaultRatePairs()
   const ok = (k: unknown): k is string => typeof k === 'string' && /^currency\|./.test(k)
   for (const g of ['poe1', 'poe2'] as const) {
-    const p = (v as Partial<Record<NinjaGame, Partial<RatePair>>> | null | undefined)?.[g]
-    if (ok(p?.a) && ok(p.b) && p.a !== p.b) out[g] = { a: p.a, b: p.b }
+    const list = (v as Partial<Record<NinjaGame, unknown>> | null | undefined)?.[g]
+    if (!Array.isArray(list)) continue
+    const good = (list as Array<Partial<RatePair> | null>)
+      .flatMap(p => p && ok(p.a) && ok(p.b) && p.a !== p.b ? [{ a: p.a, b: p.b }] : [])
+      .slice(0, RATE_PAIR_MAX)
+    if (good.length) out[g] = good
   }
   return out
+}
+
+/** 「+」加的那一組:主要通貨的組合裡還沒顯示的第一個(左右對調算同一組) */
+export function nextRatePair (pairs: readonly RatePair[], game: NinjaGame): RatePair {
+  const options: RatePair[] = [defaultPairOf(game), { a: DIVINE_KEY, b: CHAOS_KEY }, { a: DIVINE_KEY, b: EXALTED_KEY }, { a: CHAOS_KEY, b: EXALTED_KEY }]
+  return options.find(o => !pairs.some(p => (p.a === o.a && p.b === o.b) || (p.a === o.b && p.b === o.a))) ?? options[0]
 }
 
 /** 選了一邊;選到另一邊正在用的通貨 = 兩邊對調 */
@@ -72,7 +87,7 @@ function chaosOf (snap: NinjaSnapshot, key: string): number {
 
 export function marketRateOf (snap: NinjaSnapshot | null, target: { game: NinjaGame, league: string } | null, pair?: RatePair): MarketRate | null {
   if (!snap || !target || snap.game !== target.game || snap.league !== target.league) return null
-  const { a, b } = pair ?? defaultRatePair()[snap.game]
+  const { a, b } = pair ?? defaultPairOf(snap.game)
   const ca = chaosOf(snap, a)
   const cb = chaosOf(snap, b)
   if (!(ca > 0 && cb > 0)) return null
