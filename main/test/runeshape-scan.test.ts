@@ -6,7 +6,7 @@ import {
   type Fingerprint, type ScanCapture, type ScanClock, type ScanConfig, type ScanEnv
 } from '../src/ocr/runeshape-scan'
 import {
-  IDLE_BACKOFF_MAX_MS, LARGE_DIFF_THRESHOLDS, LOCATE_BACKOFF_MAX_MS, REPEAT_ROWS_MS, SharedLocateOcr, idleGapMs, isLargeChange, locateGapMs, rowsSignature, tileMaxDiff
+  IDLE_BACKOFF_MAX_MS, LARGE_DIFF_THRESHOLDS, LOCATE_BACKOFF_MAX_MS, REPEAT_ROWS_MS, REREAD_DRY_MS, SharedLocateOcr, idleGapMs, isLargeChange, locateGapMs, rowsSignature, tileMaxDiff
 } from '../src/ocr/panel-scan'
 
 /** 手動推進的假時鐘:`advance(ms)` 依序觸發到期的計時器 */
@@ -448,6 +448,19 @@ describe('沒開面板不出現徽章、兩列面板正常(2026-12-19 使用者�
       expect(names(h)).toEqual(['3x 完美混沌石', 'lx 奧爾羅斯的傳奇'])
     }
   })
+  it('每個倍率都補不到 → 同一份文字 5 秒內不再補讀,之後會再試', async () => {
+    const frag = [TITLE, at('富', 1136, 304, 20), at('lx 奧爾羅斯的傳奇', 1010, 412, 190)]
+    const h = harness()
+    const scales: number[] = []
+    const scan = h.scan as unknown as { deps: { capture: (b: unknown) => Promise<ScanCapture> }, baseline: unknown }
+    const capture = scan.deps.capture
+    scan.deps.capture = async (b) => ({ ...await capture(b), recognize: async (_r, s) => { scales.push(s); return { lines: frag, ms: 5 } } })
+    const read = async (): Promise<number[]> => { scales.length = 0; scan.baseline = null; await h.scan.tick(); return [...scales] }
+    expect(await read()).toEqual([3, 1, 2, 1.5])
+    expect(await read()).toEqual([3])
+    await h.clk.advance(REREAD_DRY_MS)
+    expect(await read()).toEqual([3, 1, 2, 1.5])
+  })
   it('×1 還是缺 → 再用 ×2;都補不到就送讀得到的列', async () => {
     const second = at('lx 奧爾羅斯的傳奇', 1010, 412, 190)
     const frag = [TITLE, at('富', 1136, 304, 20), second]
@@ -462,6 +475,22 @@ describe('沒開面板不出現徽章、兩列面板正常(2026-12-19 使用者�
       expect(names(h)).toContain('lx 奧爾羅斯的傳奇')
       expect(names(h).includes('3x 高階富豪石')).toBe(at2 !== frag)
     }
+  })
+  // 失敗代表:收徽章的那個 tick 被查價 / 別的辨識擋下,面板恢復原樣後一直判「沒變」,徽章不再出現
+  it('收徽章的那個 tick 沒辨識到 → 面板恢復原樣時重讀,徽章回來', async () => {
+    const h = harness()
+    await h.scan.tick()
+    h.state.frame = fp(120)
+    h.state.busy = true
+    const scan = h.scan as unknown as { deps: { ocrBusy: () => boolean } }
+    let n = 0
+    scan.deps.ocrBusy = () => ++n > 1 // 擷取前還沒忙、擷取後才忙
+    expect(await h.scan.tick()).toEqual({ kind: 'busy' })
+    expect(h.events.at(-1)?.reason).toBe('empty')
+    h.state.frame = fp(10)
+    scan.deps.ocrBusy = () => false
+    expect((await h.scan.tick()).kind).toBe('ocr')
+    expect(h.events.at(-1)?.reason).toBe('rows')
   })
   it('徽章顯示中關掉面板(畫面大半改變)→ 辨識前就先收徽章,失焦回來也一樣;小變化不收', async () => {
     for (const blur of [false, true]) {

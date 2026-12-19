@@ -234,3 +234,20 @@ describe('combine:自訂文字', () => {
     expect(r.customLength).toBe(charCount('"6 連結"') + 1 + charCount('品質\\+20%') + 1)
   })
 })
+
+// 失敗代表:「#% ...by #%」的片段縮成 `%$`,在「含任一個」接上數值條件後每張地圖都亮(2026-12-20)
+it('詞綴片段不會命中地圖屬性行(物品稀有度: +5% 之類)', () => {
+  for (const [pages, id] of [[poe1, 'map_mods'], [poe2, 'waystone_mods']] as const) {
+    const p = page(pages, id)
+    for (const lang of ['zh', 'en'] as const) {
+      const lines = (lang === 'zh' ? p.propertyZh : p.propertyEn)!.map(l => l.replace('#', '5'))
+      expect(lines.length).toBeGreaterThan(5)
+      const bad: string[] = []
+      p.entries.forEach((e, i) => {
+        const q = combine({ lang, mode: 'any', pages: [{ page: p, picks: [i] }] }).query.replace(/"/g, '')
+        if (q && lines.some(l => new RegExp(q, 'im').test(l))) bad.push(`${e.id} ${q}`)
+      })
+      expect(bad).toEqual([])
+    }
+  }
+})

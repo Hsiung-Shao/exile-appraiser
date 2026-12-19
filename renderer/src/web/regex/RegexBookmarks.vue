@@ -199,7 +199,7 @@ import { useHotkeyIssues } from '@/web/settings/useHotkeyIssues'
 import {
   GAMES, addBookmarkFolder, bookmarkGroupsOf, deleteBookmark, deleteBookmarkFolder, gameLabel, loadBookmark, moveBookmarkFolder,
   moveBookmarkStep, moveBookmarkToFolder, pagePickCount, renameBookmark, renameBookmarkFolder, saveBookmark, setBookmarkFolderCollapsed,
-  setBookmarkHotkey, updateBookmark, useRegexStore, bookmarkReveal, bookmarkSaveRequest, customBookmarkDraft, saveCustomBookmark, updateCustomBookmark
+  setBookmarkHotkey, updateBookmark, useRegexStore, bookmarkRemap, bookmarkReveal, bookmarkSaveRequest, customBookmarkDraft, saveCustomBookmark, updateCustomBookmark
 } from './store'
 import type { RegexBookmark } from '@exile-appraiser/regex'
 
@@ -288,6 +288,21 @@ export default defineComponent({
     const drag = shallowRef<{ src: DragSrc, x: number, y: number, active: boolean, pointerId: number, el: Element } | null>(null)
     const dropAt = shallowRef<DropAt | null>(null)
     const groupsEl = ref<HTMLElement | null>(null)
+
+    // 另一端存檔換掉整份書籤:開著的對話框改指到同一個書籤的新位置;對方刪掉了 → 關閉(編輯框留著,儲存時當新書籤,打好的字不丟)
+    watch(bookmarkRemap, (to) => {
+      if (!to) return
+      endDrag(null, false)
+      if (delIdx.value >= 0) delIdx.value = to(delIdx.value)
+      const n = nameModal.value
+      if (n && n.index >= 0) {
+        const i = to(n.index)
+        if (i < 0) nameModal.value = null
+        else n.index = i
+      }
+      const c = customModal.value
+      if (c && c.index >= 0) c.index = to(c.index)
+    }, { flush: 'sync' })
 
     function isDrop (kind: DropAt['kind'], key: number | string): boolean {
       const d = dropAt.value

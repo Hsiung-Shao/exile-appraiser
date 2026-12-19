@@ -1488,3 +1488,77 @@ export function applyMissingNegate (fileText) {
   }).join(eol)
   return { text: n ? text : fileText, changed: n }
 }
+
+/**
+ * 規則 P27 的逐條修正(PoE2 沿用 EE2 的資料,正負號 / 好壞方向寫錯):
+ * `NEGATE_FIXES` = 這句顯示的數字就是內部值、不該帶負號;`LOWER_IS_BETTER` = 內部值越小越好(「加快 / 減少…對你的效果」這類帶負號的好詞綴,
+ * 沒標會預設找 ≤,只找到更差的)。後者以 PoE1 同句的方向與規則 P24 之前的行為為準。
+ */
+export const NEGATE_FIXES = new Set([
+  '#% slower Curse Activation', '詛咒啟動速度減緩#%',
+  '#% increased chance to Avoid Resolve Loss from Enemy Projectile Hits',
+  '#%增加包含的探險放置距離', '若你近期沒有偏斜擊中，\n避免#%來自偏斜擊中的傷害'
+])
+export const LOWER_IS_BETTER = new Set([
+  '#% faster Curse Activation', '#% Resolve Mitigation from Enemy Hits',
+  "#% chance to Avoid Honour loss from Enemy Hits if you've been Hit Recently",
+  "#% reduced Slowing Potency of Debuffs on You if you've used a Charm Recently", '#% reduced effect of Curses on you',
+  '#% to Fire Resistance while on Low Life', '# to all Attributes per Level', 'Undead Minions have #% reduced Reservation',
+  'Players gain #% reduced Flask Charges', 'Players have #% less Recovery Rate of Life and Energy Shield',
+  '#% less effect of Curses on Monsters', '#% increased Poison Duration on you'
+])
+export function applySignFixes (/** @type {string} */ fileText) {
+  const eol = fileText.includes('\r\n') ? '\r\n' : '\n'
+  let changed = 0
+  const out = fileText.split(eol).map(line => {
+    if (!line.trim()) return line
+    const s = JSON.parse(line)
+    let hit = false
+    for (const m of s.matchers ?? []) if (m.negate && NEGATE_FIXES.has(m.string)) { delete m.negate; hit = true }
+    if (LOWER_IS_BETTER.has(s.ref) && s.better !== -1) { s.better = -1; hit = true }
+    if (hit) changed++
+    return hit ? pyDumps(s) : line
+  }).join(eol)
+  return { text: changed ? out : fileText, changed }
+}
+
+/**
+ * 規則 P27(2026-12-20,GitHub issue #171):交易站把「減少#%冰緩效果」這類詞綴以**正數**記錄,資料要標 `trade.inverted`
+ * 查詢才會把負的內部值轉正;漏標 = 送負數、0 筆。規則 P24 補負號後 22 條沒跟著標(v0.8.1 起查不到)。
+ * 判斷:交易站那個 id 的英文句子 = 我們帶 `negate` 的寫法 → 要標;= 不帶 `negate` 的寫法 → 不能標。對不上或互相矛盾的不動。
+ * (PoE1 資料 5,174 條以同一條件比對全部一致。)繁中列跟著英文同 ref、同 id 的結果。
+ * @param {string} enText @param {string} zhText @param {Map<string, string>} site 交易站 id → 英文句子
+ */
+export function applyInverted (enText, zhText, site) {
+  const norm = (/** @type {string} */ t) => t.replace(/ \(Local\)/g, '').toLowerCase()
+  const key = (/** @type {any} */ s) => s.ref + '|' + JSON.stringify(Object.values(s.trade?.ids ?? {}).flat().sort())
+  /** @type {Map<string, boolean>} */
+  const want = new Map()
+  for (const line of enText.split(/\r?\n/)) {
+    if (!line.trim()) continue
+    const s = JSON.parse(line)
+    const seen = new Set()
+    for (const id of Object.values(s.trade?.ids ?? {}).flat()) {
+      const t = site.get(id)
+      if (!t?.includes('#')) continue
+      for (const m of s.matchers ?? []) if (norm(m.string) === norm(t)) seen.add(!!m.negate)
+    }
+    if (seen.size === 1) want.set(key(s), [...seen][0])
+  }
+  const run = (/** @type {string} */ text) => {
+    const eol = text.includes('\r\n') ? '\r\n' : '\n'
+    let changed = 0
+    const out = text.split(eol).map(line => {
+      if (!line.trim()) return line
+      const s = JSON.parse(line)
+      const w = want.get(key(s))
+      if (w === undefined || w === !!s.trade.inverted) return line
+      if (w) s.trade.inverted = true
+      else delete s.trade.inverted
+      changed++
+      return pyDumps(s)
+    }).join(eol)
+    return { text: changed ? out : text, changed }
+  }
+  return { en: run(enText), 'cmn-Hant': run(zhText) }
+}

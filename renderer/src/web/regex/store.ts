@@ -187,6 +187,34 @@ export function ensureStateLoaded (): Promise<void> {
   return stateLoading
 }
 
+/** 最近一次套用外部狀態時,舊書籤位置 → 新位置(-1 = 對方刪掉了);開著的對話框據此跟著換 */
+export const bookmarkRemap = shallowRef<((index: number) => number) | null>(null)
+
+function bookmarkRemapOf (old: RegexBookmark[], next: RegexBookmark[]): (index: number) => number {
+  const id = (b: RegexBookmark) => JSON.stringify([b.game, b.folder ?? '', b.name])
+  const body = (b: RegexBookmark) => JSON.stringify([b.game, b.page, b.mode, b.lang, b.keys])
+  return (index) => {
+    const b = old[index]
+    if (!b) return -1
+    // 同名同資料夾的第幾個;改名 / 換資料夾 → 內容相同且只有一個才認
+    const nth = old.slice(0, index).filter(x => id(x) === id(b)).length
+    const same = next.map((x, i) => ({ x, i })).filter(({ x }) => id(x) === id(b))
+    const exact = same.filter(({ x }) => body(x) === body(b))
+    if (exact.length === 1) return exact[0].i
+    if (same.length === old.filter(x => id(x) === id(b)).length) return same[nth].i
+    const moved = next.map((x, i) => ({ x, i })).filter(({ x }) => body(x) === body(b))
+    return same.length === 0 && moved.length === 1 ? moved[0].i : -1
+  }
+}
+
+/** 存下來的數值若還用舊的項目 id(資料併列前的 `X|ref`)換成現行 id,不然勾選還原得到、數值卻回到預設 */
+function remapItemModNumeric (game: RegexGame): void {
+  const id = ITEM_MOD_PAGE_IDS[game]
+  const page = itemModsReady(game) ? catalogues[game].cat?.pages.find(p => p.id === id) : undefined
+  const key = numericKeyOf(id)
+  if (page && ui.numeric[key]) ui.numeric[key] = remapAlgoValues(page as AlgoPage, ui.numeric[key])
+}
+
 /**
  * 另一端(遊戲內視窗 ↔ 瀏覽器設定頁)存了正則狀態:換成那一份並重新還原勾選,不回存。
  * 目前看的遊戲 / 頁不跟著跳。本地有還沒寫出去的改動 → 略過,等本地寫出後由對方套用(最後寫入者勝)。
@@ -198,12 +226,15 @@ export function applyExternalState (contents: string, source = ''): void {
     console.warn(`[regex] regex-state-changed from ${source}:內容無法解析,略過`)
     return
   }
+  const old = ui.bookmarks
   Object.assign(ui, r.state)
+  bookmarkRemap.value = bookmarkRemapOf(old, ui.bookmarks)
   const shown = notice.value
   restored.clear()
   for (const g of GAMES) {
     const cat = catalogues[g].cat
     if (!cat) continue
+    remapItemModNumeric(g)
     for (const p of cat.pages) {
       picks[p.id] = []
       delete keptKeys[p.id]
@@ -383,6 +414,7 @@ function onCatalogueReady (cat: RegexCatalogue): void {
 
 let saveTimer: ReturnType<typeof setTimeout> | null = null
 let saving: Promise<void> = Promise.resolve()
+let writing = 0
 
 export function scheduleSave (): void {
   if (!stateLoaded.value) return
@@ -395,6 +427,7 @@ export function flushSave (): Promise<void> {
   if (saveTimer) { clearTimeout(saveTimer); saveTimer = null }
   if (!stateLoaded.value) return saving
   const text = serializeRegexState(ui)
+  writing++
   saving = saving.then(async () => {
     try {
       await Host.regexStateSave(text)
@@ -402,13 +435,16 @@ export function flushSave (): Promise<void> {
     } catch (e) {
       saveError.value = e instanceof Error ? e.message : String(e)
       console.error('[regex] regex_state 存檔失敗', e)
+    } finally {
+      writing--
     }
   })
   return saving
 }
 
+/** 有還沒寫完的存檔(排定中或寫入中) */
 export function hasPendingSave (): boolean {
-  return saveTimer != null
+  return saveTimer != null || writing > 0
 }
 
 // ---- 選擇 ----------------------------------------------------------------------
@@ -943,7 +979,11 @@ export function loadBookmark (index: number): void {
   // 物品詞綴數值頁還沒載入:先載,載完再套用書籤
   if (isItemModPageId(b.page)) {
     const g: RegexGame = b.page === ITEM_MOD_PAGE_IDS.poe2 ? 'poe2' : 'poe1'
-    if (!itemModsReady(g)) { void ensureItemMods(g).then(ok => { if (ok) loadBookmark(index) }); return }
+    if (!itemModsReady(g)) {
+      // 載入期間位置可能變(另一端同步、刪除)→ 載完以物件重找
+      void ensureItemMods(g).then(ok => { const i = ui.bookmarks.indexOf(b); if (ok && i >= 0) loadBookmark(i) })
+      return
+    }
   }
   const target = pageById(b.page)
   const cat = target ? catalogues[target.game].cat : null

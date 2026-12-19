@@ -60,6 +60,9 @@ export interface RegexPage {
   entries: RegexEntry[]
   ambientZh: string[]
   ambientEn: string[]
+  /** 地圖 / 換界石的屬性行(「物品稀有度: +#%」):載入時由 labels 組出,只給避讓用(否則片段 `%$` 會命中每張地圖) */
+  propertyZh?: string[]
+  propertyEn?: string[]
   namePrefixZh: string[]
   nameSuffixZh: string[]
   namePrefixEn: string[]
@@ -164,13 +167,28 @@ export function parseRegexCatalogue (input: string | unknown, game: RegexGame): 
     }
     if (page.entries.length) pages.push(page)
   }
+  const labels = isObj(doc.labels) ? parseLabels(doc.labels) : null
+  for (const p of pages) {
+    if (!PROPERTY_PAGES.has(p.id)) continue
+    p.propertyZh = propertyLines(labels?.zh)
+    p.propertyEn = propertyLines(labels?.en)
+  }
   return {
     game,
     schema: typeof doc.schema === 'number' ? doc.schema : 0,
     source: typeof doc.source === 'string' ? doc.source : '',
     pages,
-    labels: isObj(doc.labels) ? parseLabels(doc.labels) : null
+    labels
   }
+}
+
+/** 物品上另外印「標籤: +N%」屬性行的頁(地圖 / 換界石) */
+const PROPERTY_PAGES = new Set(['map_mods', 'waystone_mods'])
+
+function propertyLines (labels: Record<string, string> | undefined): string[] {
+  return Object.entries(labels ?? {})
+    .filter(([k]) => /^ItemDisplayMap(?!Tier)/.test(k))
+    .map(([, v]) => `${v.replace(/[\s:：#]+$/u, '')}: +#%`)
 }
 
 /** 未知的 kind 當 mods(新版產生器加了本版不認得的種類時,至少還能當語料頁用) */
@@ -235,7 +253,7 @@ export function entryLines (d: RegexEntry, lang: RegexLang): { texts: string[], 
 export function pageAmbient (page: RegexPage, lang: RegexLang): Ambient {
   const zh = lang === 'zh'
   return {
-    lines: zh ? page.ambientZh : page.ambientEn,
+    lines: [...(zh ? page.ambientZh : page.ambientEn), ...(zh ? page.propertyZh : page.propertyEn) ?? []],
     nameLeft: zh ? page.namePrefixZh : page.namePrefixEn,
     nameRight: zh ? page.nameSuffixZh : page.nameSuffixEn
   }

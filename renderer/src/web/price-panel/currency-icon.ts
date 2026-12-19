@@ -3,5 +3,7 @@
 export type CurrencyIconKey = 'exa' | 'divine' | 'chaos' | 'annul' | 'wisdom'
 
 export function currencyIcon (game: 'poe1' | 'poe2', key: CurrencyIconKey): string {
-  return game === 'poe2' ? `/images/poe2/${key}.png` : `/images/${key}.png`
+  const url = game === 'poe2' ? `/images/poe2/${key}.png` : `/images/${key}.png`
+  // 瀏覽器設定頁的網址帶 token 路徑(/t/<token>/),根目錄底下沒有圖 → 用相對路徑
+  return globalThis.location?.pathname?.startsWith('/t/') ? `.${url}` : url
 }

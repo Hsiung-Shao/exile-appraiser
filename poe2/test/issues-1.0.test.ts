@@ -132,3 +132,40 @@ describe('PoE2 GitHub issue #161–#170', () => {
     for (const n of [162, 165, 166, 167, 168, 169, 170]) expect([n, unknownOf(read(n))]).toEqual([n, []])
   })
 })
+
+describe('PoE2 GitHub issue #171:交易站以正數記錄的「減少」詞綴(規則 P27)', () => {
+  /** 勾起全部詞綴 → 送出的 id → 值 */
+  const valuesSent = (item: ParsedItem): Record<string, unknown> => {
+    const { presets, active } = createPresets(item, opts)
+    const preset = presets.find(p => p.id === active)! as any
+    for (const s of preset.stats) s.disabled = false
+    const q = createTradeRequest(preset, item) as any
+    return Object.fromEntries(q.query.stats.flatMap((g: any) => g.filters).map((f: any) => [f.id, f.value]))
+  }
+  // 失敗代表:規則 P24 補負號後沒標 inverted,冰緩 / 感電送 max: -44 之類的負數,交易站一定 0 筆(v0.8.1–v0.8.3)
+  it('銅鬚:減少冰緩 / 點燃 / 感電都送正的下限', () => {
+    const item = read(171)
+    expect(unknownOf(item)).toEqual([])
+    const v = valuesSent(item) as Record<string, { min?: number, max?: number }>
+    for (const id of ['explicit.stat_1478653032', 'explicit.stat_1269971728', 'explicit.stat_3801067695']) {
+      expect(v[id]?.min, id).toBeGreaterThan(30)
+      expect(v[id]?.max, id).toBeUndefined()
+    }
+  })
+  // 失敗代表:好詞綴找 ≤(只找到更差的),或壞詞綴找 ≥
+  it('方向:減少詛咒效果 / 加快詛咒啟動找 ≥,更少生命找 ≤', () => {
+    const text = (line: string) => ['物品種類: 戒指', '稀有度: 稀有', '測試 戒環', '紫晶戒指', '--------', '物品等級: 80', '--------', line].join('\r\n')
+    const send = (line: string, id: string) => {
+      const r = parseClipboard(text(line))
+      if (r.isErr()) throw new Error(String(r.error))
+      expect(unknownOf(r.value)).toEqual([])
+      return valuesSent(r.value)[id] as { min?: number, max?: number }
+    }
+    const curse = send('{ 前綴: "測試" }\r\n減少20%你身上的詛咒效果', 'explicit.stat_3407849389')
+    expect(curse.min).toBeGreaterThan(0); expect(curse.max).toBeUndefined()
+    const fast = send('{ 前綴: "測試" }\r\n詛咒啟動速度加快20%', 'explicit.stat_1104825894')
+    expect(fast.min).toBeGreaterThan(0); expect(fast.max).toBeUndefined()
+    const life = send('{ 前綴: "測試" }\r\n20%更少最大生命', 'explicit.stat_1633735772')
+    expect(life.max).toBeGreaterThan(0); expect(life.min).toBeUndefined()
+  })
+})

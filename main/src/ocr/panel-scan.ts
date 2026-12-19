@@ -290,6 +290,9 @@ export const PANEL_GONE_RATIO = 0.5
 
 /** 像面板但沒找到標題 / 確認鈕:證據可能在區域外(差分看不到)→ 畫面沒變也隔一段時間再試,每次加倍、最長這麼久 */
 export const UNSURE_RETRY_MAX_MS = 10_000
+/** 補讀沒有改善後,同一份文字多久內不再補讀 */
+export const REREAD_DRY_MS = 5000
+
 export function unsureGapMs (tries: number, intervalMs: number): number {
   return Math.min(UNSURE_RETRY_MAX_MS, intervalMs * 2 ** Math.max(0, tries - 1))
 }
@@ -569,6 +572,8 @@ export class PanelScan {
   private goneSent = false
   /** 像面板但證據不足:連續幾次、上次什麼時候(`unsureGapMs`) */
   private unsure = { tries: 0, at: 0 }
+  /** 每個倍率都補不到的那份文字:同一份文字 `REREAD_DRY_MS` 內不再補讀(否則畫面一直動時每次都多跑三遍 OCR) */
+  private rereadDry: { sig: string, at: number } | null = null
   private tight: { key: string, rect: PhysRect, scale: number } | null = null
   /** manual:連續幾次區域 OCR 沒有列(退避用;找到面板 / 大幅變化 / 暫停歸零) */
   private idleOcrs = 0
@@ -942,6 +947,9 @@ export class PanelScan {
   private async rereadMissed (cap: ScanCapture, rect: PhysRect, scale: number, r: { lines: OcrTextLine[], ms: number }, timings: RuneshapeTimings): Promise<{ lines: OcrTextLine[], ms: number } | null> {
     const again = scale > 1 ? this.detector.reread?.(r.lines) : null
     if (!again) return r
+    const sig = r.lines.map(l => l.text).join('\n')
+    const now = (this.deps.clock ?? REAL_CLOCK).now()
+    if (this.rereadDry?.sig === sig && now - this.rereadDry.at < REREAD_DRY_MS) return r
     if (await this.yieldForHotkey()) return null
     timings.reread = again.count
     try {
@@ -954,6 +962,7 @@ export class PanelScan {
         if (!need) break
         if (await this.yieldForHotkey()) return null
       }
+      this.rereadDry = need && r.lines.map(l => l.text).join('\n') === sig ? { sig, at: now } : null
       return r
     } catch (e) {
       this.log(`${this.tag} 漏讀補讀失敗,用原本的結果:${e instanceof Error ? e.message : String(e)}`)
@@ -1095,7 +1104,7 @@ export class PanelScan {
       const key = rectKey(cap, rect)
       const t1 = now()
       let fp = cap.fingerprint(rect)
-      const base = this.baseline?.key === key ? this.baseline.fp : null
+      let base = this.baseline?.key === key ? this.baseline.fp : null
       const diff = base ? frameDiff(base, fp) : null
       timings.diffMs = now() - t1
       if (diff) timings.diff = { mean: Math.round(diff.mean * 100) / 100, changedRatio: Math.round(diff.changedRatio * 10000) / 10000 }
@@ -1105,6 +1114,9 @@ export class PanelScan {
         this.shown = false
         this.shownFp = null
         this.goneSent = true
+        // 徽章已收:基準一起丟,這個 tick 若被查價熱鍵 / OCR 忙碌擋下,面板恢復原樣時才會重讀(不然一直是「沒變」、徽章不回來)
+        this.baseline = null
+        base = null
       }
       const retryUnsure = this.unsure.tries > 0 && now() - this.unsure.at >= unsureGapMs(this.unsure.tries, clampScanInterval(cfg.intervalMs))
       if (base && !retryUnsure && !isChanged(diff, this.deps.thresholds)) {

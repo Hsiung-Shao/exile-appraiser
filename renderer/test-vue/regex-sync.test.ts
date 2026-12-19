@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { defaultRegexState, parseRegexState, serializeRegexState } from '@exile-appraiser/regex'
 import { Host } from '@/web/background/IPC'
 import {
-  applyExternalState, bookmarkGroupsOf, ensureStarted, flushSave, hasPendingSave, picksOf, saveCustomBookmark, togglePickOn, useRegexStore
+  applyExternalState, bookmarkGroupsOf, bookmarkRemap, ensureStarted, flushSave, hasPendingSave, picksOf, saveCustomBookmark, togglePickOn, useRegexStore
 } from '@/web/regex/store'
 
 describe('regex-state-changed', () => {
@@ -48,6 +48,30 @@ describe('regex-state-changed', () => {
     applyExternalState(serializeRegexState(defaultRegexState()))
     expect(useRegexStore().ui.bookmarks).toHaveLength(before + 1)
     await flushSave()
+  })
+
+  // 失敗代表:遊戲內開著「刪除 B」時瀏覽器刪掉 A,按確認刪到的是 C
+  it('對方刪除 / 移動書籤 → 舊位置換成同一個書籤的新位置,被刪的 = -1', async () => {
+    const s = defaultRegexState()
+    const bm = (name: string, key: string) => ({ name, page: '@custom', game: 'poe2' as const, mode: 'any' as const, lang: 'zh' as const, keys: [key], alt: [''] })
+    s.bookmarks = [bm('A', 'a'), bm('B', 'b'), bm('C', 'c'), bm('C', 'c2')]
+    applyExternalState(serializeRegexState(s))
+    s.bookmarks = [bm('C', 'c2'), bm('B 改名', 'b'), bm('C', 'c')]
+    applyExternalState(serializeRegexState(s))
+    expect([0, 1, 2, 3].map(bookmarkRemap.value!)).toEqual([-1, 1, 2, 0])
+  })
+
+  it('自己的存檔還在寫入中 → 不套用對方的,免得畫面與檔案內容互換', async () => {
+    let done = (): void => {}
+    vi.spyOn(Host, 'regexStateSave').mockImplementation(async () => { await new Promise<void>(resolve => { done = resolve }) })
+    saveCustomBookmark('poe2', '寫入中', 'x')
+    const p = flushSave()
+    await Promise.resolve(); await Promise.resolve()
+    expect(hasPendingSave()).toBe(true)
+    applyExternalState(serializeRegexState(defaultRegexState()))
+    expect(useRegexStore().ui.bookmarks.map(b => b.name)).toContain('寫入中')
+    done(); await p
+    expect(hasPendingSave()).toBe(false)
   })
 
   it('main 寫檔後廣播、瀏覽器設定頁收得到、preload 略過自己存的', () => {

@@ -464,7 +464,7 @@ export function missedRuneRows(input: OcrTextLine[], lang: OcrTextLang = "zh"): 
   if (!p.sure && rows.length === 1) return true;
   return input.some((l) => {
     const mine = lang === "en" ? /[A-Za-z]/.test(l.text) : CJK.test(l.text);
-    return mine && !isRunePanelTitle(l.text, lang) && (!title || cy(l) > cy(title)) &&
+    return mine && !isRunePanelTitle(l.text, lang) && !isTabTitle(l.text, lang) && (!title || cy(l) > cy(title)) &&
       l.x > box.x - PAD_LEFT_LINES * lineH && right(l) < edge - RIGHT_ALIGN_LINES * lineH &&
       cy(l) > box.y - ROW_GAP_LINES * lineH && cy(l) < box.y + box.h + ROW_GAP_LINES * lineH &&
       !rows.some((r) => Math.abs(cy(r) - cy(l)) <= 0.5 * lineH);

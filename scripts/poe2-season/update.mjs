@@ -15,7 +15,7 @@ import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { planCondForms, planZhForms, planStatText, planTradeText, toMatcherText, planNewStats, cmpKey, betterOf } from '../poe1-season/lib.mjs'
-import { applyAppI18nFixes, applyGenericReplace, applyItemPlan, applyStatPlan, applyTradeIdPlan, dropStaleUniqueSpellings, planExtraZh, renameItemDropIds, planGeneric, planItemNames, planLeadingNumber, planNewItems, forgedBases, exchangeOnlyItems, siblingIcon, planTradeIds, planAllocates, applyAllocates, planPrefixedTexts, staleUniqueKeys, applyZhStatFixes, planNewTradeStats, applyNewTradeStats, planTrapGrants, ggpkForSharedRules, withNameRange, planUntranslated, planTwTexts, planTradeStatic, planParseOnly, applyAffinities, applyRandomKeystones, applyUniqueStatSkills, grantedSkills, grantedSkillsText, planGrantedSkillZh, EXTRA_ITEM_ZH, promoteTranslated, applyHomonyms, planRadiusForms, applyMissingNegate } from './lib.mjs'
+import { applyAppI18nFixes, applyGenericReplace, applyItemPlan, applyStatPlan, applyTradeIdPlan, dropStaleUniqueSpellings, planExtraZh, renameItemDropIds, planGeneric, planItemNames, planLeadingNumber, planNewItems, forgedBases, exchangeOnlyItems, siblingIcon, planTradeIds, planAllocates, applyAllocates, planPrefixedTexts, staleUniqueKeys, applyZhStatFixes, planNewTradeStats, applyNewTradeStats, planTrapGrants, ggpkForSharedRules, withNameRange, planUntranslated, planTwTexts, planTradeStatic, planParseOnly, applyAffinities, applyRandomKeystones, applyUniqueStatSkills, grantedSkills, grantedSkillsText, planGrantedSkillZh, EXTRA_ITEM_ZH, promoteTranslated, applyHomonyms, planRadiusForms, applyMissingNegate, applyInverted, applySignFixes } from './lib.mjs'
 import { setGameVersion } from '../season/lib.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
@@ -156,7 +156,8 @@ final['cmn-Hant'] = applyStatPlan(final['cmn-Hant'], 'cmn-Hant', { adds: twTexts
 const affinities = Object.fromEntries(LANGS.map(lang => [lang, applyAffinities(final[lang], lang, { intl: intlTradeStats, tw: twTradeStats, ggpk: itemsGgpk?.affinities })]))
 for (const lang of LANGS) final[lang] = affinities[lang].text
 // 規則 P21:隨機基石珠寶的繁中基石名(GGPK passiveskills;要 --from)
-const keystones = Object.fromEntries(LANGS.map(lang => [lang, applyRandomKeystones(final[lang], lang, { intl: intlTradeStats, passives: itemsGgpk?.passives ?? {} })]))
+// 沒有 --from 就沒有譯名,不跑(否則會把英文基石名塞進繁中資料)
+const keystones = Object.fromEntries(LANGS.map(lang => [lang, itemsGgpk ? applyRandomKeystones(final[lang], lang, { intl: intlTradeStats, passives: itemsGgpk.passives }) : { text: final[lang], added: 0 }]))
 for (const lang of LANGS) final[lang] = keystones[lang].text
 console.log(`隨機基石珠寶(規則 P21):en +${keystones.en.added} / 繁中 +${keystones['cmn-Hant'].added}`)
 // 規則 P22:「全部 X 技能等級」交易站還沒列出的新選項(GGPK skillgemsforuniquestat;要 --from)
@@ -182,6 +183,12 @@ console.log(`範圍內天賦組合句(規則 P23):en +${radius.filter(a => a.lan
 const negates = Object.fromEntries(LANGS.map(lang => [lang, applyMissingNegate(final[lang])]))
 for (const lang of LANGS) final[lang] = negates[lang].text
 console.log(`減少寫法補負號(規則 P24):en ${negates.en.changed} / 繁中 ${negates['cmn-Hant'].changed}`)
+// 規則 P27:負號補完後,交易站以正數記錄的「減少」句要標 inverted(issue #171)
+const signs = Object.fromEntries(LANGS.map(lang => [lang, applySignFixes(final[lang])]))
+for (const lang of LANGS) final[lang] = signs[lang].text
+const inverted = applyInverted(final.en, final['cmn-Hant'], new Map(intlTradeStats.map((/** @type {any} */ e) => [e.id, e.text])))
+for (const lang of LANGS) final[lang] = inverted[lang].text
+console.log(`交易站正負號(規則 P27):en ${inverted.en.changed} / 繁中 ${inverted['cmn-Hant'].changed};逐條修正 en ${signs.en.changed} / 繁中 ${signs['cmn-Hant'].changed}`)
 const promoted = promoteTranslated(final['cmn-Hant'])
 final['cmn-Hant'] = promoted.text
 console.log(`親和選項(規則 P19):en +${affinities.en.added} / 繁中 +${affinities['cmn-Hant'].added};譯文排到英文前面 ${promoted.changed} 條`)
