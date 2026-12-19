@@ -29,6 +29,8 @@ describe('classifyTradeError', () => {
     expect(classifyTradeError(await jsonError(503, '<html><script src="/cdn-cgi/challenge-platform/x.js">'))).toEqual({ kind: 'cloudflare', status: 503 })
     expect(classifyTradeError(await jsonError(403, '<html>Forbidden</html>'))).toEqual({ kind: 'cloudflare', status: 403 })
     expect(classifyTradeError(await jsonError(502, '<html><center>cloudflare</center></html>'))).toEqual({ kind: 'service_down', status: 502 })
+    expect(classifyTradeError(await jsonError(403, 'error code: 1020'))).toEqual({ kind: 'cloudflare', status: 403 })
+    expect(classifyTradeError(await jsonError(503, '{"error":{"code":4,"message":"Service Temporarily Unavailable"}}'))).toEqual({ kind: 'service_down', status: 503 })
     expect(classifyTradeError(await jsonError(504, ''))).toEqual({ kind: 'service_down', status: 504 })
     expect(classifyTradeError(tradeListError('search', 503, {})!.message)).toEqual({ kind: 'service_down', status: 503 })
   })
@@ -38,9 +40,16 @@ describe('classifyTradeError', () => {
     expect(classifyTradeError("Error invoking remote method 'http-fetch': Error: request timed out after 30000 ms: www.pathofexile.com/api/trade2/x")).toEqual({ kind: 'network' })
   })
 
+  it('代理 / 傳輸中斷也算網路問題', () => {
+    for (const e of ['SOCKS_CONNECTION_FAILED', 'SOCKET_NOT_CONNECTED', 'INCOMPLETE_CHUNKED_ENCODING', 'CONTENT_LENGTH_MISMATCH']) expect(classifyTradeError(`Error: net::ERR_${e}`), e).toEqual({ kind: 'network' })
+  })
+
   it('可能是程式問題的照舊可回報', async () => {
-    for (const e of ['Query is too complex.', 'Unknown stat provided: skill.x', "Cannot read properties of undefined (reading 'length')", 'refused host: example.com',
-      tradeListError('search', 200, {})!.message, await jsonError(404, '<html></html>'), '', null]) {
+    // 500 的 JSON 不改寫(可能是查詢觸發的)
+    expect(await toResponse({ status: 500, statusText: '', headers: [], body: '{"error":{"message":"Internal error"}}' }).json()).toEqual({ error: { message: 'Internal error' } })
+    for (const e of ['Internal error', 'Query is too complex.', 'Unknown stat provided: skill.x', "Cannot read properties of undefined (reading 'length')", 'refused host: example.com',
+      tradeListError('search', 200, {})!.message, await jsonError(404, '<html></html>'), await jsonError(200, '<html></html>'),
+      await jsonError(404, '<html><script src="/cdn-cgi/challenge-platform/scripts/jsd/main.js">'), '', null]) {
       expect([e, classifyTradeError(e)]).toEqual([e, null])
     }
   })

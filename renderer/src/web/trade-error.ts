@@ -16,7 +16,7 @@ export interface TradeErrorInfo {
   status?: number
 }
 
-const NETWORK_RE = /net::ERR_(?:INTERNET_DISCONNECTED|NETWORK_|NAME_NOT_RESOLVED|NAME_RESOLUTION_FAILED|CONNECTION_|TIMED_OUT|ADDRESS_UNREACHABLE|PROXY_|TUNNEL_|SSL_|CERT_|EMPTY_RESPONSE|HTTP2_|QUIC_)|request timed out after \d+ ms|^Failed to fetch$/
+const NETWORK_RE = /net::ERR_(?:INTERNET_DISCONNECTED|NETWORK_|NAME_NOT_RESOLVED|NAME_RESOLUTION_FAILED|CONNECTION_|TIMED_OUT|ADDRESS_UNREACHABLE|PROXY_|TUNNEL_|SOCKS_|SOCKET_NOT_CONNECTED|SSL_|CERT_|EMPTY_RESPONSE|INCOMPLETE_CHUNKED_ENCODING|CONTENT_LENGTH_MISMATCH|HTTP2_|QUIC_)|request timed out after \d+ ms|^Failed to fetch$/
 
 export function classifyTradeError (error: string | null | undefined): TradeErrorInfo | null {
   if (!error) return null
@@ -38,8 +38,8 @@ export function classifyTradeError (error: string | null | undefined): TradeErro
   if (error.startsWith('交易站要求 Cloudflare 驗證')) return { kind: 'cloudflare', status }
   if (error.startsWith('交易站回傳網頁而不是資料')) {
     if (status === 403) return { kind: 'cloudflare', status }
-    // 其他 4xx(例:404)是網址或請求有問題 → 可回報
-    return status >= 400 && status < 500 ? null : { kind: 'service_down', status }
+    // 其他狀態(404、轉址後的 200 網頁…)是網址或請求有問題 → 可回報
+    return status >= 500 ? { kind: 'service_down', status } : null
   }
   if (error.startsWith('交易站回應格式不對') && status >= 500) return { kind: 'service_down', status }
   return null

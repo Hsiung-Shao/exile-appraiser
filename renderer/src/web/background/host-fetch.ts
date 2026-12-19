@@ -47,10 +47,13 @@ export async function fetchViaHost (host: Pick<HostApi, 'fetch' | 'fetchAbort'>,
 export function toResponse (r: HostFetchResult): Response {
   const res = new Response(r.body, { status: r.status, statusText: r.statusText, headers: r.headers })
   // 交易站維護中 / 被 Cloudflare 擋時回 HTML,json() 的「Unexpected token '<'」看不懂(GitHub issue #45)→ 換成說明
-  // 5xx 而且不是 JSON(空的本文、純文字「Bad gateway」)也一樣
-  if (/^\s*</.test(r.body) || (r.status >= 500 && !/^\s*[{[]/.test(r.body))) {
+  // 403 / 5xx 而且不是 JSON(空的本文、純文字「error code: 1020」「Bad gateway」)、502–504(不管本文)也一樣;
+  // 500 的 JSON 留原文:可能是查詢本身觸發的,要能回報
+  const notJson = !/^\s*[{[]/.test(r.body)
+  if (/^\s*</.test(r.body) || (notJson && (r.status === 403 || r.status >= 500)) || (r.status >= 502 && r.status <= 504)) {
     // 驗證頁的標記(Cloudflare 自己的 502 頁也有「cloudflare」字樣,不能只看那個字);訊息開頭由 trade-error.ts 分類
-    const challenge = /cf-chl|challenge-platform|Just a moment|Attention Required/i.test(r.body)
+    // 只信 403 / 429 / 503:Cloudflare 也會把 challenge-platform 腳本插進一般網頁(404 等)
+    const challenge = [403, 429, 503].includes(r.status) && /cf-chl|challenge-platform|Just a moment|Attention Required/i.test(r.body)
     res.json = async () => {
       if (challenge) throw new Error(`交易站要求 Cloudflare 驗證(HTTP ${r.status}),請到設定開啟驗證視窗 / The trade site requires a Cloudflare check (HTTP ${r.status}); open the check window in settings`)
       throw new Error(`交易站回傳網頁而不是資料(HTTP ${r.status}),可能正在維護或被 Cloudflare 擋下,請稍後再試 / The trade site returned a web page instead of data (HTTP ${r.status}); it may be under maintenance or blocked by Cloudflare, try again later`)
