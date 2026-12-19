@@ -285,6 +285,12 @@ export function idleGapMs (idleOcrs: number, intervalMs: number): number {
   return Math.min(IDLE_BACKOFF_MAX_MS, intervalMs * 2 ** (idleOcrs - IDLE_BACKOFF_AFTER + 1))
 }
 
+/** 像面板但沒找到標題 / 確認鈕:證據可能在區域外(差分看不到)→ 畫面沒變也隔一段時間再試,每次加倍、最長這麼久 */
+export const UNSURE_RETRY_MAX_MS = 10_000
+export function unsureGapMs (tries: number, intervalMs: number): number {
+  return Math.min(UNSURE_RETRY_MAX_MS, intervalMs * 2 ** Math.max(0, tries - 1))
+}
+
 /** 與上次送出內容完全相同的 `rows`:這段時間內不重送(過了照送一次,renderer 的查價興趣 / 耗時顯示不會停住) */
 export const REPEAT_ROWS_MS = 10_000
 
@@ -554,6 +560,8 @@ export class PanelScan {
   /** 直書重試裁出來的面板塊(鍵 = 區域鍵);只在記憶體 */
   /** 最近一次確認是面板的內容簽章(`PanelClassify.key`);沒找到面板就清掉 */
   private confirmedKey: string | null = null
+  /** 像面板但證據不足:連續幾次、上次什麼時候(`unsureGapMs`) */
+  private unsure = { tries: 0, at: 0 }
   private tight: { key: string, rect: PhysRect, scale: number } | null = null
   /** manual:連續幾次區域 OCR 沒有列(退避用;找到面板 / 大幅變化 / 暫停歸零) */
   private idleOcrs = 0
@@ -670,6 +678,7 @@ export class PanelScan {
   /** 退避 / 重送判斷全部回到初始(暫停、框選確認、換模式後) */
   private resetBackoff () {
     this.idleOcrs = 0
+    this.unsure = { tries: 0, at: 0 }
     this.locateMissStreak = 0
     this.locateFp = null
     this.rowsSig = ''
@@ -1069,7 +1078,8 @@ export class PanelScan {
       const diff = base ? frameDiff(base, fp) : null
       timings.diffMs = now() - t1
       if (diff) timings.diff = { mean: Math.round(diff.mean * 100) / 100, changedRatio: Math.round(diff.changedRatio * 10000) / 10000 }
-      if (base && !isChanged(diff, this.deps.thresholds)) {
+      const retryUnsure = this.unsure.tries > 0 && now() - this.unsure.at >= unsureGapMs(this.unsure.tries, clampScanInterval(cfg.intervalMs))
+      if (base && !retryUnsure && !isChanged(diff, this.deps.thresholds)) {
         timings.totalMs = now() - t0
         this.stats.skippedUnchanged++
         this.stats.last = timings
@@ -1078,7 +1088,7 @@ export class PanelScan {
       }
       // 手動區域沒有面板(已送出空結果)時的退避:有變化但不大 → 拉長 OCR 間隔(差分基準不動,下次仍與上次 OCR 的畫面比);
       // 大幅變化(面板出現 / 淡入過半 / 換頁)→ 立即 OCR 並重置
-      if (eff === 'manual' && base && this.idleOcrs >= IDLE_BACKOFF_AFTER) {
+      if (eff === 'manual' && base && !retryUnsure && this.idleOcrs >= IDLE_BACKOFF_AFTER) {
         if (isLargeChange(base, fp)) {
           this.idleOcrs = 0
         } else {
@@ -1113,9 +1123,11 @@ export class PanelScan {
       if (eff === 'manual') this.lastRegionOcrAt = t2
       const newKey = rectKey(cap, rect)
       const res = await this.recognizeRows(cap, rect, newKey, timings)
-      const checked = res && await this.confirmPanel(cap, det.classify(res.lines))
+      const seen = res && det.classify(res.lines)
+      const checked = seen && await this.confirmPanel(cap, seen)
       if (!res || !checked) return { kind: 'hotkey-hold' }
       const cls = checked.cls
+      this.unsure = !cls.found && seen.confirm ? { tries: this.unsure.tries + 1, at: now() } : { tries: 0, at: 0 }
       this.confirmedKey = cls.found ? cls.key ?? null : null
       timings.ocrWallMs = now() - t2
       timings.ocrMs = res.ms + checked.ms

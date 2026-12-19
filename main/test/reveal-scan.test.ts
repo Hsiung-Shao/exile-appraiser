@@ -451,6 +451,19 @@ describe('2026-12-19:沒有「靈魂之井」標題也沒有「確認」→ 不�
     expect(h.events.every(e => e.rows.length === 0)).toBe(true)
     expect(h.logs.some(l => l.includes('附近沒有「靈魂之井」'))).toBe(true)
   })
+  it('面板旁邊另有一簇像詞綴的文字(開著物品浮窗)→ 照樣認得面板', async () => {
+    const det = createRevealDetector(async () => index)
+    await det.ready!()
+    for (const s of [FULL02.lines1!, FULL02.lines]) {
+      if (!det.classify(s).found) continue
+      const c = s.find(l => norm(l.text) === '確認')!
+      for (const k of [12, 18, 30]) {
+        const extra = ['+60 護 甲 值', '+16 最 大 生 命'].map((text, i) => ({ text, x: c.x + k * c.h, y: c.y - 8 * c.h + i * 1.5 * c.h, w: 6 * c.h, h: c.h }))
+        expect(det.classify([...s, ...extra]).found, String(k)).toBe(true)
+      }
+    }
+    expect([FULL02.lines1!, FULL02.lines].some(s => det.classify(s).found)).toBe(true)
+  })
   it('同一份詞綴確認過就不再多讀', async () => {
     const h = harness(CROP01)
     h.state.screen = { ...CROP01, lines1: undefined, lines: CROP01.lines.concat(CROP01.lines1!.filter(l => /確認/.test(norm(l.text)))) }

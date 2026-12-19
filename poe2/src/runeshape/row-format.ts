@@ -266,6 +266,18 @@ export function isRunePanelTitle(text: string, lang: OcrTextLang = "zh"): boolea
   return S.length >= title.length - 1 && 1 - levenshteinCp(S, title) / Math.max(S.length, title.length) >= (lang === "en" ? 0.8 : 0.75);
 }
 
+/**
+ * 符形密典(書本)各分頁的標題是分頁名,不是「符形組合」(使用者英文截圖 Gems / Currency / Uniques / Runes)。
+ * 太常見的字,只在正好位於列的上方時才算(`titleAbove`)。英文標題是手寫字體,常讀錯,認不得就靠「未發現」列或列數。
+ */
+const TAB_TITLES: readonly string[] = ["寶石", "通貨", "傳奇", "符文"];
+const TAB_TITLES_EN: readonly string[] = ["gems", "currency", "uniques", "runes"];
+function isTabTitle(text: string, lang: OcrTextLang): boolean {
+  return lang === "en"
+    ? TAB_TITLES_EN.includes(normalizeOcrTextEn(text).replace(/[^a-z]/g, ""))
+    : TAB_TITLES.includes([...normalizeOcrText(text)].filter((c) => CJK.test(c)).join(""));
+}
+
 // ---------------- 自動定位 ----------------
 
 export interface Rect {
@@ -285,6 +297,8 @@ export const TIDY_RIGHT_LINES = 1.2;
 export const TIDY_MIN_PITCH_LINES = 2.1;
 /** 標題最多在第一列上方這麼多行高(標題下方可能有沒認出的列) */
 export const TITLE_ABOVE_LINES = 14;
+/** 分頁標題最多在第一列上方這麼多行高(截圖 2.8–5.2) */
+export const TAB_TITLE_ABOVE_LINES = 6;
 /** 同一面板的列:右緣(文字靠右對齊)與簇中位數差 ≤ 這麼多行高 */
 export const RIGHT_ALIGN_LINES = 2.5;
 /** 同一面板相鄰兩列的中心距 ≤ 這麼多行高(截圖列距約 2.8 行高;中間夾一列沒前綴的也要接得上) */
@@ -358,40 +372,67 @@ export interface RunePanelFind {
   rows: OcrTextLine[];
   /** 標題會在的範圍(第一列上方) */
   titleArea: Rect;
+  /** 另外讀 `titleArea` 的結果裡有沒有標題(同一座標系) */
+  titled: (lines: OcrTextLine[]) => boolean;
+}
+
+/** 這一行是不是這幾簇列的標題:「符形組合」,或正上方的分頁名 */
+function titleAbove(clusters: OcrTextLine[][], l: OcrTextLine, lineH: number, lang: OcrTextLang): OcrTextLine[][] {
+  if (isRunePanelTitle(l.text, lang)) return underTitle(clusters, l, lineH);
+  if (!isTabTitle(l.text, lang)) return [];
+  return underTitle(clusters, l, lineH).filter((g) => cy(g[0]) - cy(l) <= TAB_TITLE_ABOVE_LINES * lineH && right(l) < median(g.map(right)) - lineH);
+}
+
+/**
+ * 從主簇沿「右緣對齊、相鄰 ≤ `ROW_GAP_LINES`」往上下逐列接:沒有前綴的列(泛稱、未發現)連續好幾列時,面板會被切成兩簇,不可只取一簇。
+ * 右緣被別的工具畫的數字撐寬的列(有前綴、左緣在面板範圍內)也收。
+ */
+function chainRows(seed: OcrTextLine[], lines: OcrTextLine[], lineH: number, top: number, lang: OcrTextLang): OcrTextLine[] {
+  const box = unionRect(seed);
+  const edge = median(seed.map(right));
+  const ok = lines
+    .filter((l) => {
+      if (!hasLangText(l.text, lang) || isRunePanelTitle(l.text, lang) || cy(l) <= top) return false;
+      const d = right(l) - edge;
+      return Math.abs(d) <= RIGHT_ALIGN_LINES * lineH || (d > 0 && isPanelRow(l.text, lang) && l.x < edge && l.x >= box.x - PAD_LEFT_LINES * lineH);
+    })
+    .sort((a, b) => cy(a) - cy(b));
+  const reach = ROW_GAP_LINES * lineH;
+  let lo = cy(seed[0]);
+  let hi = cy(seed[seed.length - 1]);
+  for (const l of ok) if (cy(l) > hi && cy(l) - hi <= reach) hi = cy(l);
+  for (const l of [...ok].reverse()) if (cy(l) < lo && lo - cy(l) <= reach) lo = cy(l);
+  const keep = new Set(ok.filter((l) => cy(l) >= lo && cy(l) <= hi));
+  return lines.filter((l) => keep.has(l));
 }
 
 /**
  * 2026-12-19(使用者回報:沒開面板也出現徽章、兩列時第一列是「?」):一次 OCR 的行裡有沒有符文面板、哪些行是面板的列。
  * 「有一行像 `1x 某物`」不夠:地上物品標籤、聊天、交易訊息、物品說明都有。沒有面板列回 null。
+ * 「未發現」列只有符文面板有,也算列數證據(書本剛開始解鎖時大半是它)。
  */
 export function findRunePanel(input: OcrTextLine[], lang: OcrTextLang = "zh"): RunePanelFind | null {
   const lines = lang === "en" ? joinSplitRowsEn(input) : input;
-  const prefixed = lines.filter((l) => isPanelRow(l.text, lang)).sort((a, b) => cy(a) - cy(b) || a.x - b.x);
-  if (!prefixed.length) return null;
-  const lineH = median(prefixed.map((l) => l.h)) || 1;
-  const clusters = clusterRows(prefixed, lineH);
-  const title = lines.find((l) => isRunePanelTitle(l.text, lang) && underTitle(clusters, l, lineH).length);
-  const tidy = largest(clusterRows(prefixed, lineH, TIDY_RIGHT_LINES).filter((g) => tidyRows(g, lines, lineH, lang)));
-  const best = title ? largest(underTitle(clusters, title, lineH))! : tidy && tidy.length >= RUNE_TIDY_MIN_ROWS ? tidy : largest(clusters)!;
+  const prefixed = new Set(lines.filter((l) => isPanelRow(l.text, lang)));
+  if (!prefixed.size) return null;
+  const lineH = median([...prefixed].map((l) => l.h)) || 1;
+  const evidence = lines.filter((l) => prefixed.has(l) || isUndiscoveredRow(l.text, lang)).sort((a, b) => cy(a) - cy(b) || a.x - b.x);
+  const real = (g: OcrTextLine[]) => g.some((l) => prefixed.has(l));
+  const clusters = clusterRows(evidence, lineH).filter(real);
+  const title = lines.find((l) => titleAbove(clusters, l, lineH, lang).length);
+  const tidy = largest(clusterRows(evidence, lineH, TIDY_RIGHT_LINES).filter((g) => real(g) && tidyRows(g, lines, lineH, lang)));
+  const enough = tidy != null && tidy.length >= RUNE_TIDY_MIN_ROWS;
+  const best = title ? largest(titleAbove(clusters, title, lineH, lang))! : enough ? tidy! : largest(clusters)!;
+  const rows = chainRows(best, lines, lineH, title ? cy(title) : Number.NEGATIVE_INFINITY, lang);
   const box = unionRect(best);
-  const edge = median(best.map(right));
-  const reach = ROW_GAP_LINES * lineH;
-  const rows = lines.filter(
-    (l) =>
-      hasLangText(l.text, lang) &&
-      !isRunePanelTitle(l.text, lang) &&
-      (!title || cy(l) > cy(title)) &&
-      cy(l) >= box.y - reach &&
-      cy(l) <= box.y + box.h + reach &&
-      Math.abs(right(l) - edge) <= RIGHT_ALIGN_LINES * lineH,
-  );
   const x0 = box.x - 22 * lineH;
   const y0 = box.y - TITLE_ABOVE_LINES * lineH;
   return {
-    sure: title != null || best === tidy && tidy.length >= RUNE_TIDY_MIN_ROWS,
-    hits: best.length,
+    sure: title != null || enough,
+    hits: rows.filter((l) => prefixed.has(l)).length,
     rows,
     titleArea: { x: x0, y: y0, w: box.x + box.w + 2 * lineH - x0, h: box.y - y0 },
+    titled: (ls) => ls.some((l) => isRunePanelTitle(l.text, lang) || titleAbove([best], l, lineH, lang).length > 0),
   };
 }
 

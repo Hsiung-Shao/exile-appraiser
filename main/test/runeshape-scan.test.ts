@@ -422,6 +422,39 @@ describe('沒開面板不出現徽章、兩列面板正常(2026-12-19 使用者�
     expect(await h.scan.tick()).toMatchObject({ rows: 2 })
     expect(confirms).toBe(2)
   })
+  const names = (h: Harness) => h.events[0]?.rows.map(r => r.text)
+  const col = (...texts: string[]) => texts.map((t, i) => at(t, 1010, 300 + i * 56))
+  it('中間連續好幾列沒有前綴(泛稱 / 未發現)→ 上下兩段的列都送', async () => {
+    const a = ['1x 崇高石', '維里西姆堆', '隨機通貨', '1x 神聖石', '2x 富豪石']
+    expect(names((await run([TITLE, ...col(...a)])).h)).toEqual(a)
+    const b = ['技能等級20：傳導符文', '技能：排斥', '未發現', '未發現', '未發現', '輔助：震盪符文', '輔助：火焰穿透', '1x 崇高石']
+    expect(names((await run([TITLE, ...col(...b)])).h)).toEqual(b)
+    expect(names((await run(col(...b))).h)).toEqual(b) // 標題沒讀到也一樣
+  })
+  it('右緣被別的工具畫的數字撐寬的列照送', async () => {
+    const wide = { ...at('3x 富豪石 12 0', 1010, 356), w: 150 }
+    expect(names((await run([TITLE, at('1x 崇高石', 1010, 300), wide, at('3x 神聖石', 1010, 412)])).h)).toEqual(['1x 崇高石', '3x 富豪石 12 0', '3x 神聖石'])
+  })
+  it('書本分頁(標題是分頁名):解鎖的只有一兩列也算;分頁名離太遠或不在列上方不算', async () => {
+    const tab = at('寶 石', 900, 245, 44)
+    expect((await run([tab, at('技能：排斥', 1010, 300)])).r).toMatchObject({ rows: 1 })
+    expect((await run(col('技能：排斥', '輔助：震盪符文', '未發現', '未發現', '未發現'))).r).toMatchObject({ rows: 5, panelRows: 2 })
+    expect((await run([{ ...tab, y: 120 }, at('技能：排斥', 1010, 300)])).r).toMatchObject({ rows: 0 })
+    expect((await run([{ ...tab, y: 400 }, at('技能：排斥', 1010, 300)])).r).toMatchObject({ rows: 0 })
+  })
+  it('標題在區域外、晚一點才讀得到:區域沒變也會再試(間隔加倍、最長 10 秒),讀到就顯示', async () => {
+    const h = harness()
+    h.state.lines = col('1x 崇高石', '3x 富豪石')
+    h.state.locateLines = [] // ×1 找標題
+    h.scan.start()
+    await h.clk.advance(60_000)
+    expect(h.events.map(e => e.reason)).toEqual(['empty'])
+    expect(h.state.ocrRects.filter(r => r.rect.width === 500 && r.scale === 3).length).toBeLessThan(13) // 60 秒內不會每秒重讀
+    h.state.locateLines = [TITLE]
+    await h.clk.advance(11_000)
+    expect(h.events.at(-1)).toMatchObject({ reason: 'rows' })
+    expect(h.events.at(-1)!.rows).toHaveLength(2)
+  })
 })
 
 describe('手動區域(runeshapeRegion 有值)', () => {

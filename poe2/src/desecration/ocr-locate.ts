@@ -284,6 +284,8 @@ function shapeOf(
 export interface PanelHits {
   /** 被採用的命中行(可能來自 1 個以上的簇) */
   hits: OcrTextLine[];
+  /** hits 依簇分開(找標題 / 確認鈕要逐簇看:旁邊另一簇文字會把外框中心拉偏) */
+  groups: OcrTextLine[][];
   /** hits 的外框 */
   box: Rect;
   /** 命中行的中位行高 */
@@ -331,8 +333,9 @@ export function findPanelHits(lines: OcrTextLine[], idx: LocateIndex, diag?: Pan
   }
   if (!kept.length) return null;
   const multi = kept.filter((g) => g.length >= 2);
-  const used = multi.length ? multi.flat() : kept.flat();
-  return { hits: used, box: unionRect(used), lineH, clusters: clusters.map((g) => g.length) };
+  const groups = multi.length ? multi : kept;
+  const used = groups.flat();
+  return { hits: used, groups, box: unionRect(used), lineH, clusters: clusters.map((g) => g.length) };
 }
 
 /** 外擴後至少要有這麼高(行高倍數):命中行太少(×1 只認出 1–2 行)時,垂直方向仍要蓋得住 3 組 × 最多 3 行 + 組距 */

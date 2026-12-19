@@ -14,7 +14,7 @@
  */
 import type { RuneshapeScanEvent } from '@ipc/types'
 import type { OcrTextLang, OcrTextLine } from '../../../poe2/src/desecration/ocr-text'
-import { findRunePanel, isRunePanelTitle, locateRunePanel, looksVertical } from '../../../poe2/src/runeshape/row-format'
+import { findRunePanel, locateRunePanel, looksVertical } from '../../../poe2/src/runeshape/row-format'
 import { PanelScan, type PanelDetector, type PanelScanDeps } from './panel-scan'
 
 export {
@@ -30,7 +30,7 @@ const classifyRunes = (lines: OcrTextLine[], lang: OcrTextLang): ReturnType<Pane
   if (p.sure) return { found: true, hits: p.hits, rows: p.rows, key }
   return {
     found: false, hits: p.hits, rows: [], key,
-    confirm: { rows: p.rows, rect: p.titleArea, scales: [3, 1], test: ls => ls.some(l => isRunePanelTitle(l.text, lang)), why: '附近沒有「符形組合」標題' }
+    confirm: { rows: p.rows, rect: p.titleArea, scales: [3, 1], test: p.titled, why: '附近沒有「符形組合」標題' }
   }
 }
 
