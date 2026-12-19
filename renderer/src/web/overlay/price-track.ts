@@ -216,6 +216,10 @@ const ratio = (a: number, u: number): number => u === 0 ? a : ((1 + a / 100) / (
 export function trackTrendIn (game: NinjaGame, prices: Prices | null | undefined, key: string, cur: TrackCurrency): TrackTrend {
   const a = prices ? rowSeries(game, prices, key) : null
   const u = prices ? unitSeries(game, prices, cur) : null
+  return trendOfRatio(a, u)
+}
+
+function trendOfRatio (a: Series | null, u: Series | null): TrackTrend {
   if (!a || !u) return trendOf(undefined, undefined)
   const n = Math.max(a === 'zero' ? 0 : a.s.length, u === 'zero' ? 0 : u.s.length) || (a === 'zero' && u === 'zero' ? 7 : 0)
   const points: Array<number | null> = []
@@ -227,6 +231,13 @@ export function trackTrendIn (game: NinjaGame, prices: Prices | null | undefined
   const ca = a === 'zero' ? 0 : a.sc
   const cu = u === 'zero' ? 0 : u.sc
   return trendOf(points, ca != null && cu != null ? ratio(ca, cu) : undefined)
+}
+
+/** 2026-12-19 匯率列:A 以 B 計的走勢(兩個都是快照鍵;主要通貨的走勢來源同 `unitSeries`)。少了其中一個 → 沒有走勢 */
+export function trendBetween (game: NinjaGame, prices: Prices, a: string, b: string): TrackTrend {
+  const main: Record<string, TrackCurrency> = { [DIVINE_KEY]: 'div', [EXALTED_KEY]: 'exalted', 'currency|Chaos Orb': 'chaos' }
+  const of = (key: string) => (main[key] && unitSeries(game, prices, main[key])) || rowSeries(game, prices, key)
+  return trendOfRatio(of(a), of(b))
 }
 
 /** 名稱 / 圖示查詢(目前資料集的 `ITEM_BY_REF(ns, refName)[0]`);查不到 → undefined */

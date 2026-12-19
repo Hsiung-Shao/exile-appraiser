@@ -124,8 +124,8 @@ describe('F4 PoE1 匯率與走勢', () => {
   it('1 div = N c(divineRate);走勢取 Divine Orb 列、漲跌取 totalChange', async () => {
     const snap = await snapshotOf('poe1')
     const r = marketRateOf(snap, { game: 'poe1', league: 'Allflame' })!
-    expect(r).toMatchObject({ game: 'poe1', to: 'chaos', rate: snap.divineRate, change: 1.02, tone: 'up' })
-    expect(r.text).toBe(String(Math.round(snap.divineRate!)))
+    expect(r).toMatchObject({ left: '1', rate: snap.divineRate, change: 1.02, tone: 'up' })
+    expect(r.right).toBe(String(Math.round(snap.divineRate!)))
     expect(r.points).toEqual([0.22, -0.15, -0.83, 0.05, 0.9, 3.98, 1.02])
     expect(r.drawMin).toBeLessThan(-0.83)
     expect(r.drawMax).toBeGreaterThan(3.98)
@@ -136,9 +136,9 @@ describe('F5 PoE2 匯率與走勢反向', () => {
   it('1 div = divineRate / exaltedRate ex;走勢由 Exalted Orb 列逐點反算(崇高跌 = 神聖漲)', async () => {
     const snap = await snapshotOf('poe2')
     const r = marketRateOf(snap, { game: 'poe2', league: 'Forbidden Rites' })!
-    expect(r.to).toBe('exa')
+    expect(r.left).toBe('1')
     expect(r.rate).toBeCloseTo(610.9, 6)
-    expect(r.text).toBe('611')
+    expect(r.right).toBe('611')
     const ex = snap.prices['currency|Exalted Orb'].s!.filter((p): p is number => p != null)
     expect(r.points).toHaveLength(ex.length)
     r.points.forEach((p, i) => { expect(p).toBeCloseTo((1 / (1 + ex[i] / 100) - 1) * 100, 9) })
@@ -163,9 +163,9 @@ describe('F6(純函式部分)沒快取 / 台服 / 換聯盟中', () => {
   })
   it('PoE2 沒有崇高匯率 → null;沒有走勢 → 有匯率、沒有圖', async () => {
     const snap = await snapshotOf('poe2')
-    expect(marketRateOf({ ...snap, exaltedRate: null }, { game: 'poe2', league: 'Forbidden Rites' })).toBeNull()
     const prices = { ...snap.prices }
     delete prices['currency|Exalted Orb']
+    expect(marketRateOf({ ...snap, prices, exaltedRate: null }, { game: 'poe2', league: 'Forbidden Rites' })).toBeNull()
     const r = marketRateOf({ ...snap, prices }, { game: 'poe2', league: 'Forbidden Rites' })!
     expect(r.points).toEqual([])
     expect(r.change).toBeNull()

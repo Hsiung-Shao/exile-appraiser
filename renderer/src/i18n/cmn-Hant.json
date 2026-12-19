@@ -414,6 +414,18 @@
     "related_items_scale": "相關物品大小",
     "related_items_scale_hint": "查價面板旁同組碎片與可換物品的字與圖示大小;100% = APT 原本大小,並隨介面字級縮放。",
     "highest_volume": "成交量最大:",
+    "rate": {
+      "pick_a": "選擇左邊的通貨",
+      "pick_b": "選擇右邊的通貨",
+      "search": "搜尋通貨…",
+      "group": "類別",
+      "reset": "還原預設",
+      "swap": "左右對調",
+      "change": "{name}:點一下更換",
+      "no_price": "尚無價格",
+      "not_found": "找不到符合的通貨",
+      "more": "還有 {n} 種,請用搜尋縮小範圍"
+    },
     "exchange": {
       "div": "神聖石",
       "exalted": "崇高石",

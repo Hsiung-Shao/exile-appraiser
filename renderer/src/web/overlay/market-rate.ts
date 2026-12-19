@@ -1,33 +1,55 @@
 /**
- * 2026-10-15 懸浮選單 A 版「市況」列:神聖石匯率 + 7 天走勢,**只讀 poe.ninja 既有快照**(`usePoeninja().snapshot`),
+ * 匯率列(查價面板最上方、懸浮選單「市況」):「通貨 A : 通貨 B」+ 7 天走勢,**只讀 poe.ninja 既有快照**(`usePoeninja().snapshot`),
  * 不觸發上網(不呼叫 `queuePricesFetch`,維持第 30.8 步閒置降耗;使用者裁定)。
  *
- * - PoE1:`1 div = divineRate c`,走勢取 `currency|Divine Orb` 列(以混沌石計價的漲跌 %)。
- * - PoE2:`1 div = divineRate / exaltedRate ex`(兩個都是「幾 chaos」);poe.ninja PoE2 以神聖石為主幣,
- *   Divine Orb 列的走勢是對混沌石,不是對崇高石 → 改取 `currency|Exalted Orb` 列(崇高石以神聖石計價的漲跌 %)
- *   逐點反算:崇高石漲 p% ⇔ 神聖石以崇高石計 `1 / (1 + p/100) − 1`(`invertChange`)。
- * - 沒快照 / 沒目標(台服、私人聯盟、還沒選聯盟)/ 快照是別的遊戲或聯盟 → null(畫面「尚無資料」)。
+ * - 2026-12-19(使用者要求):兩種通貨可自己選,兩代各記一組(設定 `ratePair`);預設 PoE1 神聖石 : 混沌石、PoE2 神聖石 : 崇高石。
+ *   值是快照鍵(`currency|<英文名>`,語言無關)。選擇面板 `RatePicker.vue`,共用狀態 `use-rate-pair.ts`。
+ * - 比值 = 兩邊的混沌價相除;走勢 = 兩列走勢相除(price-track.ts `trendBetween`;PoE2 神聖石 : 崇高石 = 崇高石列逐點反算)。
+ * - A 比 B 便宜時左右順序不變、改寫數量(「200 混沌石 = 1 神聖石」)。
+ * - 沒快照 / 沒目標(台服、私人聯盟、還沒選聯盟)/ 快照是別的遊戲或聯盟 / 其中一種沒有價格 → null。
  *
- * 純函式(只 import 型別),`renderer/test/float-menu-items.test.ts` 測(F4–F6)。
+ * 純函式,`renderer/test/float-menu-items.test.ts`(F4–F6)與 `renderer/test/rate-pair.test.ts` 測。
  */
 import type { NinjaGame, NinjaSnapshot } from '@exile-appraiser/core/ninja'
+import { trendBetween, type TrackRow, type TrackTrend } from './price-track'
 
-export interface MarketRate {
-  game: NinjaGame
-  /** 計價通貨:PoE1 混沌石、PoE2 崇高石 */
-  to: 'chaos' | 'exa'
-  /** 1 神聖石 = 幾 `to` */
+export const CHAOS_KEY = 'currency|Chaos Orb'
+export const DIVINE_KEY = 'currency|Divine Orb'
+export const EXALTED_KEY = 'currency|Exalted Orb'
+/** 選擇面板排最前面的主要通貨 */
+export const MAIN_KEYS: readonly string[] = [DIVINE_KEY, EXALTED_KEY, CHAOS_KEY]
+
+export interface RatePair { a: string, b: string }
+export type RatePairConfig = Record<NinjaGame, RatePair>
+export type RateSide = keyof RatePair
+
+export function defaultRatePair (): RatePairConfig {
+  return { poe1: { a: DIVINE_KEY, b: CHAOS_KEY }, poe2: { a: DIVINE_KEY, b: EXALTED_KEY } }
+}
+
+/** 設定檔沒有 / 壞值 / 兩邊相同 → 那一代回預設 */
+export function normRatePair (v: unknown): RatePairConfig {
+  const out = defaultRatePair()
+  const ok = (k: unknown): k is string => typeof k === 'string' && /^currency\|./.test(k)
+  for (const g of ['poe1', 'poe2'] as const) {
+    const p = (v as Partial<Record<NinjaGame, Partial<RatePair>>> | null | undefined)?.[g]
+    if (ok(p?.a) && ok(p.b) && p.a !== p.b) out[g] = { a: p.a, b: p.b }
+  }
+  return out
+}
+
+/** 選了一邊;選到另一邊正在用的通貨 = 兩邊對調 */
+export function pickRate (pair: RatePair, side: RateSide, key: string): RatePair {
+  const other = side === 'a' ? 'b' : 'a'
+  return { [side]: key, [other]: pair[other] === key ? pair[side] : pair[other] } as unknown as RatePair
+}
+
+export interface MarketRate extends TrackTrend {
+  /** 1 個 A = 幾個 B */
   rate: number
-  /** 顯示用數字(≥ 100 取整數,其他 1 位小數) */
-  text: string
-  /** 7 天走勢(漲跌 %;沒有 → []) */
-  points: number[]
-  /** 7 天漲跌 %(沒有走勢 → null) */
-  change: number | null
-  tone: 'up' | 'down' | 'const'
-  /** 走勢圖 y 範圍(同查價面板 PriceTrend 的 deltaFromGraph:上下各留一個標準差,0 時留 1) */
-  drawMin: number
-  drawMax: number
+  /** 顯示的數量:`left` 個 A = `right` 個 B(其中一邊是 1) */
+  left: string
+  right: string
 }
 
 /** 以 A 計的 B 漲 p% → 以 B 計的 A 漲跌 %(百分比) */
@@ -36,57 +58,40 @@ export function invertChange (p: number): number {
   return (1 / (1 + p / 100) - 1) * 100
 }
 
+/** ≥ 100 取整數(千分位),其他 1 位小數 */
 function rateText (n: number): string {
-  return n >= 100 ? String(Math.round(n)) : String(Math.round(n * 10) / 10)
+  return n >= 100 ? Math.round(n).toLocaleString('en-US') : String(Math.round(n * 10) / 10)
 }
 
-export function marketRateOf (snap: NinjaSnapshot | null, target: { game: NinjaGame, league: string } | null): MarketRate | null {
+function chaosOf (snap: NinjaSnapshot, key: string): number {
+  if (key === CHAOS_KEY) return 1
+  if (key === DIVINE_KEY && snap.divineRate) return snap.divineRate
+  if (key === EXALTED_KEY && snap.exaltedRate) return snap.exaltedRate
+  return snap.prices[key]?.c ?? 0
+}
+
+export function marketRateOf (snap: NinjaSnapshot | null, target: { game: NinjaGame, league: string } | null, pair?: RatePair): MarketRate | null {
   if (!snap || !target || snap.game !== target.game || snap.league !== target.league) return null
-  const divine = snap.divineRate
-  if (!divine || !(divine > 0)) return null
-
-  let rate: number
-  let raw: ReadonlyArray<number | null> | undefined
-  let rawChange: number | undefined
-  let invert = false
-  if (snap.game === 'poe2') {
-    const ex = snap.exaltedRate
-    if (!ex || !(ex > 0)) return null
-    rate = divine / ex
-    const row = snap.prices['currency|Exalted Orb']
-    raw = row?.s
-    rawChange = row?.sc
-    invert = true
-  } else {
-    rate = divine
-    const row = snap.prices['currency|Divine Orb']
-    raw = row?.s
-    rawChange = row?.sc
-  }
-
-  const conv = (p: number) => invert ? invertChange(p) : p
-  const points = (raw ?? []).filter((p): p is number => typeof p === 'number' && Number.isFinite(p)).map(conv)
-  let change: number | null = null
-  if (points.length >= 2) change = typeof rawChange === 'number' && Number.isFinite(rawChange) ? conv(rawChange) : points[points.length - 1]
-  const tone = change == null || change === 0 ? 'const' : change > 0 ? 'up' : 'down'
-
-  let drawMin = 0
-  let drawMax = 0
-  if (points.length >= 2) {
-    const mean = points.reduce((a, b) => a + b, 0) / points.length
-    const sd = Math.sqrt(points.map(x => (x - mean) ** 2).reduce((a, b) => a + b, 0) / (points.length - 1))
-    drawMin = Math.min(...points) - (sd || 1)
-    drawMax = Math.max(...points) + (sd || 1)
-  }
+  const { a, b } = pair ?? defaultRatePair()[snap.game]
+  const ca = chaosOf(snap, a)
+  const cb = chaosOf(snap, b)
+  if (!(ca > 0 && cb > 0)) return null
+  const rate = ca / cb
   return {
-    game: snap.game,
-    to: snap.game === 'poe2' ? 'exa' : 'chaos',
     rate,
-    text: rateText(rate),
-    points: points.length >= 2 ? points : [],
-    change,
-    tone,
-    drawMin,
-    drawMax
+    left: rate < 1 ? rateText(1 / rate) : '1',
+    right: rate < 1 ? '1' : rateText(rate),
+    ...trendBetween(snap.game, snap.prices, a, b)
   }
+}
+
+/** 選擇面板的清單:沒搜尋 = 主要通貨(只在「通貨」類)+ 該類依價格;有搜尋 = 全部類別裡符合的(每個字都要出現在名稱 / 英文名) */
+export function ratePickRows (rows: readonly TrackRow[], mains: readonly TrackRow[], group: string, query: string): TrackRow[] {
+  const words = query.normalize('NFKC').toLowerCase().split(/\s+/).filter(Boolean)
+  const rest = rows.filter(r => r.info.kind === 'currency' && !MAIN_KEYS.includes(r.key)).sort((x, y) => y.chaos - x.chaos)
+  if (!words.length) return group === 'Currency' ? [...mains, ...rest.filter(r => r.group === group)] : rest.filter(r => r.group === group)
+  return [...mains, ...rest].filter((r) => {
+    const hay = `${r.name} ${r.info.name}`.normalize('NFKC').toLowerCase()
+    return words.every(w => hay.includes(w))
+  })
 }

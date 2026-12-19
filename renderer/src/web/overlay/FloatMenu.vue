@@ -59,10 +59,14 @@
       <section v-if="showInfo" class="fm-group" data-group="market">
         <div class="fm-grp">{{ t('ppz.menu.grp_market') }}</div>
         <div class="fm-row fm-info" data-menu="market" :data-state="market ? 'ok' : 'none'">
-          <span class="fm-ic"><img :src="currencyIcon(config.game, 'divine')" alt=""></span>
+          <span class="fm-ic"><img v-if="ratePair.a.value.icon" :src="ratePair.a.value.icon" alt=""></span>
           <span v-if="market" class="fm-main">
-            <span class="fm-rate-line">1 {{ t('ppz.menu.cur_divine') }} = <b class="num">{{ market.text }}</b><img class="fm-cur" :src="currencyIcon(config.game, market.to)" alt="">{{ t(market.to === 'exa' ? 'ppz.menu.cur_exa' : 'ppz.menu.cur_chaos') }}</span>
+            <span class="fm-rate-line"><template v-if="market.left === '1'">1</template><b v-else class="num">{{ market.left }}</b> <button type="button" class="fm-cur-btn" :title="t('ppz.rate.change', { name: ratePair.a.value.name })" data-action="rate-a" @click="ratePair.toggle('a')">{{ ratePair.a.value.name }}</button> = <b class="num">{{ market.right }}</b><img v-if="ratePair.b.value.icon" class="fm-cur" :src="ratePair.b.value.icon" alt=""> <button type="button" class="fm-cur-btn" :title="t('ppz.rate.change', { name: ratePair.b.value.name })" data-action="rate-b" @click="ratePair.toggle('b')">{{ ratePair.b.value.name }}</button></span>
             <span class="fm-sub">{{ t('ppz.menu.market_sub') }} <span v-if="market.change != null" class="fm-delta" :data-tone="market.tone">{{ changeText(market.change) }}</span></span>
+          </span>
+          <span v-else-if="ratePair.snap.value" class="fm-main">
+            <span class="fm-rate-line"><button type="button" class="fm-cur-btn" data-action="rate-a" @click="ratePair.toggle('a')">{{ ratePair.a.value.name }}</button> : <button type="button" class="fm-cur-btn" data-action="rate-b" @click="ratePair.toggle('b')">{{ ratePair.b.value.name }}</button></span>
+            <span class="fm-sub">{{ t('ppz.rate.no_price') }}</span>
           </span>
           <span v-else class="fm-main">
             <span>{{ t('ppz.menu.market_none') }}</span>
@@ -72,6 +76,7 @@
             <price-sparkline :points="market.points" :draw-min="market.drawMin" :draw-max="market.drawMax" :tone="market.tone" />
           </span>
         </div>
+        <rate-picker v-if="ratePair.snap.value && ratePair.picking.value" :state="ratePair" />
       </section>
       <section v-if="showInfo" class="fm-group" data-group="stash">
         <div class="fm-row fm-info" :class="{ off: stashOff }" data-menu="stash" :data-disabled="stashOff ? 'true' : 'false'">
@@ -257,7 +262,6 @@
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { RegexGame } from '@exile-appraiser/regex'
-import type { NinjaSnapshot } from '@exile-appraiser/core/ninja'
 import type { RateLimiter } from '@exile-appraiser/core/http/RateLimiter'
 import type { SettingsTabId } from '@ipc/types'
 import { tradeSession as poe1TradeSession } from '@poe1/trade/common'
@@ -266,9 +270,7 @@ import { AppConfig } from '@/web/Config'
 import { regexView } from '@/web/settings/tabState'
 import { Host } from '@/web/background/IPC'
 import { useLeagues } from '@/web/background/Leagues'
-import { usePoeninja } from '@/web/background/Prices'
 import { useRateLimitWait } from '@/web/background/rate-limit-wait'
-import { currencyIcon } from '@/web/price-panel/currency-icon'
 import PriceSparkline from '@/web/ui/PriceSparkline.vue'
 import FloatMenuPriceTrack from './FloatMenuPriceTrack.vue'
 import { bgImageUrl, normBgFile } from '@/web/useTheme'
@@ -279,7 +281,8 @@ import { quickNoticeKey } from '@/web/regex/quick-geom'
 import { BUILTIN_CHEAT_SHEET, SHEET_ZOOM_MAX, addSheetFiles, bookmarkActionFor, cheatSheetUrl, floatMenuPlace, floatMenuPosOf, sheetPan, sheetViewFit, sheetZoomAt, sheetZoomRect, type FloatMenuToggleKey, type SheetView } from './float-menu-geom'
 import { MENU_CHIPS, filterMenuItems, menuItemsOf, menuKey, menuRows, rateDotOf, type MenuChip, type MenuItem, type MenuTool } from './float-menu-items'
 import { floatMenuChip, floatMenuQuery, floatMenuSection, floatMenuSel } from './float-menu-state'
-import { marketRateOf } from './market-rate'
+import { useRatePair } from './use-rate-pair'
+import RatePicker from './RatePicker.vue'
 import { timerAction } from './timer-state'
 import { stashValue, stashValueText } from './stash-value'
 import { RESIZE_EDGES, clampSettingsRect, createRectDrag, edgeCursor, isInteractiveTarget, type DragEdge, type SettingsWindowRect } from '@/web/settings/settings-window-geom'
@@ -341,8 +344,8 @@ const rateTitle = computed(() => rateDot.value.tone === 'wait' ? t('ppz.menu.rat
 let ratePoll: ReturnType<typeof setInterval> | null = null
 
 // ---- 市況(只讀既有快照;換聯盟 / 遊戲時 Prices.ts 自己讀新目標的快取) ----
-const ninja = usePoeninja()
-const market = computed(() => marketRateOf(ninja.snapshot.value as NinjaSnapshot | null, ninja.target.value))
+const ratePair = useRatePair()
+const market = ratePair.rate
 /** 倉庫本頁價值(2026-10-15):倉庫疊層算好的整頁價值(stash-value.ts);PoE1 且疊層顯示中有數量才有 */
 /** 倉庫列停用:不是 PoE1,或台服(倉庫價格只支援國際服,main 不掃描) */
 const stashOff = computed(() => config.game !== 'poe1' || config.realm === 'tw')
@@ -934,7 +937,10 @@ button.fm-row:hover:not(:disabled), .fm-row.sel { background: var(--surface-hove
 .fm-ic img { width: 1.8em; height: 1.8em; }
 .fm-ic svg, .fm-tool svg { width: 1.2em; height: 1.2em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .fm-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.15em; }
-.fm-rate-line { display: flex; align-items: center; gap: 0.3em; white-space: nowrap; }
+/* 自選的通貨名稱可能很長:放不下就換行,不蓋到走勢圖 */
+.fm-rate-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.3em; min-width: 0; white-space: nowrap; }
+.fm-cur-btn { max-width: 100%; overflow: hidden; text-overflow: ellipsis; color: inherit; border-bottom: 1px dotted var(--ink-3); }
+.fm-cur-btn:hover { color: var(--gold); border-bottom-color: currentColor; }
 .fm-rate-line b { font-family: var(--font-mono); }
 .fm-cur { width: 1.4em; height: 1.4em; }
 .fm-sub, .fm-q {

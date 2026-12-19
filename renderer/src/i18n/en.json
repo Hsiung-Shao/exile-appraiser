@@ -414,6 +414,18 @@
     "related_items_scale": "Related items size",
     "related_items_scale_hint": "Text and icon size of the related fragments / rewards beside the price panel; 100% = original APT size, scales with the UI font size.",
     "highest_volume": "Highest volume:",
+    "rate": {
+      "pick_a": "Choose the left currency",
+      "pick_b": "Choose the right currency",
+      "search": "Search currency…",
+      "group": "Category",
+      "reset": "Reset",
+      "swap": "Swap sides",
+      "change": "{name}: click to change",
+      "no_price": "No price yet",
+      "not_found": "No matching currency",
+      "more": "{n} more; search to narrow down"
+    },
     "exchange": {
       "div": "Divine",
       "exalted": "Exalted",

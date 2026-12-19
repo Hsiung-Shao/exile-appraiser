@@ -10,7 +10,7 @@ const read = (p: string) => fs.readFileSync(path.join(ROOT, p), 'utf8')
 describe('拆粉列位置', () => {
   it('App.vue 把拆粉列畫在匯率列裡', () => {
     const app = read('renderer/src/web/App.vue')
-    const row = app.match(/<div v-if="divineRate \|\| dustItem" class="rate-row">[\s\S]*?<\/div><dust-value[^>]*\/><\/div>/)
+    const row = app.match(/<div v-if="ratePair\.snap\.value \|\| dustItem" class="rate-row">[\s\S]*?<\/div><dust-value[^>]*\/><rate-picker[^>]*\/><\/div>/)
     expect(row).not.toBeNull()
     expect(row![0]).toContain('data-divine-rate')
     expect(app).toMatch(/dustItem: computed\(\(\) => loadedGame\.value === 'poe1'/)

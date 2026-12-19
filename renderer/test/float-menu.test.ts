@@ -235,9 +235,11 @@ describe('2026-10-15 A 版(指令面板)接線守門', () => {
     // 呼叫了 → 開選單就上網抓 poe.ninja,第 30.8 步閒置降耗失效
     expect(m).not.toContain('queuePricesFetch')
     expect(m).not.toMatch(/\.load\(/)
-    expect(m).toContain('marketRateOf(ninja.snapshot.value')
+    const rp = read('renderer/src/web/overlay/use-rate-pair.ts') + read('renderer/src/web/overlay/RatePicker.vue')
+    expect(rp).not.toMatch(/queuePricesFetch|refresh|\.load\(/)
+    expect(m).toContain('useRatePair()')
     expect(m).toContain("import PriceSparkline from '@/web/ui/PriceSparkline.vue'")
-    expect(m).toContain('currencyIcon(config.game')
+    expect(rp).toContain('currencyIcon(game.value')
   })
   it('限流點不嵌 RateLimiterState(彈出框往上會出畫面);429 倒數與 App.vue 共用同一份', () => {
     expect(m).not.toMatch(/import [^\n]*RateLimiterState|<rate-limiter-state|<RateLimiterState/)
