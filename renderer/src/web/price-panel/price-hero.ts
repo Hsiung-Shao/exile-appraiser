@@ -97,3 +97,17 @@ export interface StackView {
   have: { count: number, value: Money }
   oneStack?: { count: number, value: Money } | null
 }
+
+/** 通貨交易所一列的文字:不到 1 單位時反寫(「6.7 X = 1 div」),範圍跟著同一個方向 */
+export function exchangeRowText (r: { unit: string, price: number, low: number, high: number, items: number }): { left: string, right: string, range: string, items: string } {
+  const inverse = r.price < 1
+  const f = (v: number) => fmtAmount(v, 'div')
+  const [avg, lo, hi] = inverse ? [1 / r.price, 1 / r.high, 1 / r.low] : [r.price, r.low, r.high]
+  const [a, b] = [f(lo), f(hi)]
+  return {
+    left: inverse ? f(avg) : '1',
+    right: inverse ? '1' : f(avg),
+    range: a === b ? a : `${a} – ${b}`,
+    items: r.items.toLocaleString('en-US')
+  }
+}

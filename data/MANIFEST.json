@@ -36,6 +36,12 @@
       "fetchedAt": "2026-12-09T05:00:00.000Z",
       "generatedAt": "2026-12-09T05:06:34.850Z"
     },
+    "data/poe1/exchange-ids.json": {
+      "repo": "PoE1 GGPK currencyexchange → baseitemtypes;game_version 3.30.0.9",
+      "path": "ggpk_zh/cache/data_all/data/currencyexchange.datc64(維護者本機 GGPK 抽取,不進 git;scripts/sync-exchange-ids.mjs 產生)",
+      "fetchedAt": "2026-12-17T04:07:38.000Z",
+      "generatedAt": "2026-12-19T00:54:39.066Z"
+    },
     "data/poe1/item-classes": {
       "repo": "PoE1 GGPK itemclasses(Name 欄)+ clientstrings(Text 欄白名單)+ alternatequalitytypes(Description 欄)+ keywordpopups(Term 欄白名單);game_version 3.30.0.9;來源檔 sha256 itemclasses ca98a36c779e983c9fd23361e551cd3d831c504bc836a56c7f0dfa580e757775 / clientstrings ef5b8b02974d6814eec209e636b7dce60281b4a249811746b884777c98d99224 / alternatequalitytypes 665c0088125343d68cc864b542ac524c26ee6fdabc90b77df97e2b11aed80621 / keywordpopups b4955dfc8a1dda8dc9c9660f38786aab49cead98af9311504624ff999b149ee3",
       "path": "pob-zh-engine/tools/ggpk_zh/out/poe1/tables/{itemclasses,clientstrings,alternatequalitytypes,keywordpopups}.json(維護者本機 GGPK 抽取,不進 git;scripts/sync-poe1-item-classes.mjs 產生)",
@@ -77,6 +83,12 @@
       "path": "scripts/build-desecration-tiers.mjs --git(commit 欄 = PoB2 上游 commit)",
       "commit": "868135ae474ee4014a32e3bd6a4a1d7a6e1ad4e9",
       "generatedAt": "2026-12-13T19:37:02.977Z"
+    },
+    "data/poe2/exchange-ids.json": {
+      "repo": "PoE2 GGPK currencyexchange → baseitemtypes;game_version 1.0.0.5",
+      "path": "ggpk2_zh/cache/data/balance/currencyexchange.datc64(維護者本機 GGPK 抽取,不進 git;scripts/sync-exchange-ids.mjs 產生)",
+      "fetchedAt": "2026-12-17T03:46:43.000Z",
+      "generatedAt": "2026-12-19T00:54:39.332Z"
     },
     "data/poe2/item-classes": {
       "repo": "PoE2 GGPK itemclasses(Name 欄)+ clientstrings(Text 欄白名單)+ alternatequalitytypes(Description 欄);game_version 1.0.0.5;來源檔 sha256 itemclasses 0fe942af3c0230cc660fb1e5555fd077042d1649aac764dddab07243416e63bc / clientstrings 2e10b47ed6ae054aaf26595cea1caa25df856ae30d6c19251532f53c92b6a7c8 / alternatequalitytypes c03a988372e27ddde89ee95815694ed03d286e84d9c5bdd88ed080055573e91f",
@@ -316,6 +328,10 @@
       "sha256": "a8df7d51a9055797cca889bdf694a796d6dffa1e6ad7a92248258dc2ac88eaaf",
       "bytes": 3097058
     },
+    "data/poe1/exchange-ids.json": {
+      "sha256": "cc2a74c443737421c184ed7b42022d2426ef90db71ae5a310f1e35f4229b8037",
+      "bytes": 69353
+    },
     "data/poe1/item-classes/item-classes.json": {
       "sha256": "29321e7aad9ef3ea9142ff1dabd66696092e3135d5376349d862a6162a41d14d",
       "bytes": 17126
@@ -411,6 +427,10 @@
     "data/poe2/en/stats.ndjson": {
       "sha256": "55ed938cadc743e4a4c9ba63bfdd4b05057452fcd8651770d1289c7123aa8505",
       "bytes": 1116531
+    },
+    "data/poe2/exchange-ids.json": {
+      "sha256": "c99e3c4bd8a843189ae7e352e92b04512e54b653686e871f9900f857f896fb93",
+      "bytes": 50773
     },
     "data/poe2/granted-skills.json": {
       "sha256": "8581ec42878e271c9de728862d6695e4ef82955474f15f16f9891e46ea008d56",

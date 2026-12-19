@@ -13,6 +13,8 @@
       :item="item"
       :filters="itemFilters" />
     <stack-value :filters="itemFilters" :item="item"/>
+    <!-- exile-appraiser: 官方通貨交易所每小時成交(2026-12-19) -->
+    <exchange-card game="poe1" :ref-name="item.info.refName" :item-icon="item.info.icon" :item-name="item.info.name" />
     <filters-block
       ref="filtersComponent"
       :filters="itemFilters"
@@ -68,6 +70,7 @@ import FiltersBlock from './filters/FiltersBlock.vue'
 import { createPresets } from './filters/create-presets'
 import FilterName from './filters/FilterName.vue'
 import PriceTrend from './trends/PriceTrend.vue'
+import ExchangeCard from '@/web/price-panel/ExchangeCard.vue'
 import StackValue from './expected-value/StackValue.vue'
 import { CATEGORY_TO_TRADE_ID, createTradeRequest } from './trade/pathofexile-trade'
 import { queryComplexity } from './trade/query-complexity'
@@ -86,6 +89,7 @@ export default defineComponent({
     FiltersBlock,
     FilterName,
     PriceTrend,
+    ExchangeCard,
     StackValue
   },
   props: {

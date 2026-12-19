@@ -129,7 +129,8 @@ if (GAME === 'poe1') {
 } else log.push({ step: '差異掃描', ok: true, note: 'PoE2 尚未支援(等本機有兩個 PoE2 GGPK 版本)' })
 
 // ---- ④ 正則 ⑤ 物品種類 / 浮窗字串 ----
-step('④ 正則 ⑤ 物品種類 / 浮窗字串')
+step('④ 正則 ⑤ 物品種類 / 浮窗字串 / 通貨交易所清單')
+run('通貨交易所物品清單', ['scripts/sync-exchange-ids.mjs', '--game', GAME, '--from', FROM])
 run('正則資料', ['scripts/gen-regex-data.mjs', '--from', FROM])
 if (GAME === 'poe1') run('PoE1 物品種類 / 浮窗字串', ['scripts/sync-poe1-item-classes.mjs', '--from', FROM])
 else {

@@ -414,6 +414,21 @@
     "related_items_scale": "相關物品大小",
     "related_items_scale_hint": "查價面板旁同組碎片與可換物品的字與圖示大小;100% = APT 原本大小,並隨介面字級縮放。",
     "highest_volume": "成交量最大:",
+    "exchange": {
+      "div": "神聖石",
+      "exalted": "崇高石",
+      "chaos": "混沌石",
+      "title": "通貨交易所",
+      "not_live": "非即時價格",
+      "window": "{from}–{to} 這 1 小時的成交",
+      "note": "官方每小時更新一次的成交彙總,不是現在的價格;遊戲內目前的比例可能不同。",
+      "avg": "平均",
+      "range": "最低 – 最高",
+      "items": "成交件數",
+      "none": "這 1 小時沒有對神聖石、崇高石或混沌石的成交",
+      "loading": "讀取中…",
+      "failed": "暫時拿不到通貨交易所資料"
+    },
     "hero": {
       "loading": "查詢中…",
       "market": "市價",

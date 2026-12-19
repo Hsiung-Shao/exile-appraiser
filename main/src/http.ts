@@ -1,7 +1,7 @@
 /**
  * renderer 的所有對外請求都走這裡(`ipcMain.handle('http-fetch')`):
  * - 用 Electron session 的 fetch 送出,才會帶 Cloudflare 在內建瀏覽器視窗解挑戰時拿到的 cookie;
- * - host 白名單(上游 `proxy.ts` 的 PROXY_HOSTS,縮成本專案會打的三個);
+ * - host 白名單(上游 `proxy.ts` 的 PROXY_HOSTS,縮成本專案會打的);
  * - Cloudflare 的 Set-Cookie 帶 `Partitioned`,Electron 的 net 沒有 partition key 可指定,剝掉才存得進去(上游同一招);
  *   只掛在交易站 / poe.ninja / Cloudflare 挑戰網域(`COOKIE_PATCH_URLS`),其他回應不必回 main JS 一趟;
  * - User-Agent 固定用 `app.userAgentFallback`(內含 `exile-appraiser/<version>`;GGG 靠它擋舊版第三方工具)。
@@ -16,9 +16,10 @@ import { FILTER_SYNC_HOST, isFilterSyncUrl } from './filter-sync/core'
 
 /**
  * 2026-12-15 過濾器同步(分支開發中):加入過濾器網站主機(`FILTER_SYNC_HOST`,常數在 filter-sync/core.ts)。
+ * 2026-12-19:`web.poecdn.com` = 官方通貨交易所每小時成交彙總(core `exchange/`)。
  * 開發版(未封裝)另外允許 `http://localhost:5198`;正式版只准 https(`isAllowedFetchUrl`)。
  */
-const ALLOWED_HOSTS = new Set(['www.pathofexile.com', 'pathofexile.tw', 'poe.ninja', FILTER_SYNC_HOST])
+const ALLOWED_HOSTS = new Set(['www.pathofexile.com', 'pathofexile.tw', 'poe.ninja', 'web.poecdn.com', FILTER_SYNC_HOST])
 
 /** session fetch 能不能送出這個網址:白名單主機的 https;開發版另加本機的過濾器測試伺服器 */
 export function isAllowedFetchUrl (url: URL, isPackaged: boolean): boolean {

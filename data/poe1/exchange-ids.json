@@ -1,0 +1,2787 @@
+{
+ "schema": 1,
+ "ids": {
+  "A Chilling Wind": [
+   "DivinationCards/DivinationCardAChillingWind"
+  ],
+  "A Dab of Ink": [
+   "DivinationCards/DivinationCardADabOfInk"
+  ],
+  "A Dusty Memory": [
+   "DivinationCards/DivinationCardADustyMemory"
+  ],
+  "A Familiar Call": [
+   "DivinationCards/DivinationCardAFamiliarCall"
+  ],
+  "A Fate Worse Than Death": [
+   "DivinationCards/DivinationCardAFateWorseThanDeath"
+  ],
+  "A Modest Request": [
+   "DivinationCards/DivinationCardAModestRequest"
+  ],
+  "A Mother's Parting Gift": [
+   "DivinationCards/DivinationCardAMothersPartingGift"
+  ],
+  "A Note in the Wind": [
+   "DivinationCards/DivinationCardANoteInTheWind"
+  ],
+  "A Sea of Blue": [
+   "DivinationCards/DivinationCardASeaOfBlue"
+  ],
+  "A Stone Perfected": [
+   "DivinationCards/DivinationCardAStonePerfected"
+  ],
+  "Abandoned Wealth": [
+   "DivinationCards/DivinationCardAbandonedWealth"
+  ],
+  "Aberrant Fossil": [
+   "Currency/CurrencyDelveCraftingChaos"
+  ],
+  "Abrasive Catalyst": [
+   "Currency/CurrencyJewelleryQualityAttack"
+  ],
+  "Abyss Thread": [
+   "Threads/ThreadAbyss"
+  ],
+  "Accelerating Catalyst": [
+   "Currency/CurrencyJewelleryQualitySpeed"
+  ],
+  "Acclimatisation": [
+   "DivinationCards/DivinationCardAcclimatisation"
+  ],
+  "Aetheric Fossil": [
+   "Currency/CurrencyDelveCraftingCasterMods"
+  ],
+  "Afarud Enshrouding Crystal": [
+   "Currency/LegionCocoonQuiver"
+  ],
+  "Akil's Prophecy": [
+   "DivinationCards/DivinationCardAkilsProphecy"
+  ],
+  "Al-Hezmin's Crest": [
+   "MapFragments/CurrencySirusFragment1"
+  ],
+  "Alchemy Shard": [
+   "Currency/CurrencyUpgradeToRareShard"
+  ],
+  "Alivia's Grace": [
+   "DivinationCards/DivinationCardAliviasGrace"
+  ],
+  "Allflame Ember of Flesh": [
+   "MapFragments/MeatSackAllflamePack"
+  ],
+  "Allflame Ember of Kulemak": [
+   "MapFragments/BetrayalAllflamePack"
+  ],
+  "Allflame Ember of Propagation": [
+   "MapFragments/PropagationAllflamePack"
+  ],
+  "Allflame Ember of Resplendence": [
+   "MapFragments/ResplendenceAllflamePack"
+  ],
+  "Allflame Ember of Toads": [
+   "MapFragments/ToadAllflamePack"
+  ],
+  "Allflame Ember of the Cloister": [
+   "MapFragments/CloisterAllflamePack"
+  ],
+  "Allflame Ember of the Divine": [
+   "MapFragments/PantheonAllflamePack"
+  ],
+  "Allflame Ember of the Ethereal": [
+   "MapFragments/CleansedAllflamePack"
+  ],
+  "Allflame Ember of the Gilded": [
+   "MapFragments/GoldAllflamePack"
+  ],
+  "Allflame Ember of the Multitude": [
+   "MapFragments/AtlasAllflamePack"
+  ],
+  "Allflame Ember of the Wildwood": [
+   "MapFragments/WildwoodAllflamePack"
+  ],
+  "Alluring Bounty": [
+   "DivinationCards/DivinationCardAlluringBounty"
+  ],
+  "Alone in the Darkness": [
+   "DivinationCards/DivinationCardAloneInTheDarkness"
+  ],
+  "Alteration Shard": [
+   "Currency/CurrencyRerollMagicShard"
+  ],
+  "Altered Perception": [
+   "DivinationCards/DivinationCardAlteredPerception"
+  ],
+  "Amber Oil": [
+   "Currency/Mushrune3"
+  ],
+  "Ambitious Obsession": [
+   "DivinationCards/DivinationCardAmbitiousObsession"
+  ],
+  "An Audience With The King": [
+   "MapFragments/RitualBossFragment"
+  ],
+  "Anarchy's Price": [
+   "DivinationCards/DivinationCardAnarchysPrice"
+  ],
+  "Ancient Orb": [
+   "Currency/CurrencyRerollUnique"
+  ],
+  "Annulment Shard": [
+   "Currency/CurrencyRemoveModShard"
+  ],
+  "Apocalypse": [
+   "DivinationCards/DivinationCardApocalypse"
+  ],
+  "Armourer's Scrap": [
+   "Currency/CurrencyArmourQuality"
+  ],
+  "Armoursmith's Delirium Orb": [
+   "Currency/CurrencyAfflictionOrbArmour"
+  ],
+  "Arrogance of the Vaal": [
+   "DivinationCards/DivinationCardArroganceOfTheVaal"
+  ],
+  "Assassin's Favour": [
+   "DivinationCards/DivinationCardAssassinsFavour"
+  ],
+  "Assassin's Gift": [
+   "DivinationCards/DivinationCardAssassinsGift"
+  ],
+  "Astragali": [
+   "Currency/CurrencyRefreshGambler"
+  ],
+  "Astral Protection": [
+   "DivinationCards/DivinationCardAstralProtection"
+  ],
+  "Atziri's Arsenal": [
+   "DivinationCards/DivinationCardAtzirisArsenal"
+  ],
+  "Audacity": [
+   "DivinationCards/DivinationCardAudacity"
+  ],
+  "Auspicious Ambitions": [
+   "DivinationCards/DivinationCardAuspiciousAmbitions"
+  ],
+  "Avian Pursuit": [
+   "DivinationCards/DivinationCardAvianPursuit"
+  ],
+  "Awakener's Orb": [
+   "AtlasExiles/ApplyInfluence"
+  ],
+  "Awakening Fragment": [
+   "MapFragments/CurrencyUberBossKeySirus"
+  ],
+  "Azure Oil": [
+   "Currency/Mushrune6"
+  ],
+  "Azure Rage": [
+   "DivinationCards/DivinationCardAzureRage"
+  ],
+  "Azyran's Reward": [
+   "DivinationCards/DivinationCardAzyransReward"
+  ],
+  "Baited Expectations": [
+   "DivinationCards/DivinationCardBaitedExpectations"
+  ],
+  "Baran's Crest": [
+   "MapFragments/CurrencySirusFragment2"
+  ],
+  "Beauty Through Death": [
+   "DivinationCards/DivinationCardBeautyThroughDeath"
+  ],
+  "Bestiary Thread": [
+   "Threads/ThreadBestiary"
+  ],
+  "Betrayal Thread": [
+   "Threads/ThreadBetrayal"
+  ],
+  "Bijoux": [
+   "DivinationCards/DivinationCardBijoux"
+  ],
+  "Black Oil": [
+   "Currency/Mushrune9"
+  ],
+  "Blacksmith's Delirium Orb": [
+   "Currency/CurrencyAfflictionOrbWeapons"
+  ],
+  "Blacksmith's Whetstone": [
+   "Currency/CurrencyWeaponQuality"
+  ],
+  "Blazing Fragment": [
+   "MapFragments/CurrencyUberBossKeyExarch"
+  ],
+  "Blessed Orb": [
+   "Currency/CurrencyRerollImplicit"
+  ],
+  "Blight Thread": [
+   "Threads/ThreadBlight"
+  ],
+  "Blighted Delirium Orb": [
+   "Currency/CurrencyAfflictionOrbBlight"
+  ],
+  "Blind Venture": [
+   "DivinationCards/DivinationCardBlindVenture"
+  ],
+  "Bloodstained Fossil": [
+   "Currency/CurrencyDelveCraftingVaal"
+  ],
+  "Boon of Justice": [
+   "DivinationCards/DivinationCardBoonOfJustice"
+  ],
+  "Boon of the First Ones": [
+   "DivinationCards/DivinationCardBoonOfTheFirstOnes"
+  ],
+  "Bound Fossil": [
+   "Currency/CurrencyDelveCraftingMinionsAuras"
+  ],
+  "Bound by Flame": [
+   "DivinationCards/DivinationCardBoundByFlame"
+  ],
+  "Boundless Realms": [
+   "DivinationCards/DivinationCardBoundlessRealms"
+  ],
+  "Bowyer's Dream": [
+   "DivinationCards/DivinationCardBowyersDream"
+  ],
+  "Breach Thread": [
+   "Threads/ThreadBreach"
+  ],
+  "Broken Truce": [
+   "DivinationCards/DivinationCardBrokenTruce"
+  ],
+  "Brother's Gift": [
+   "DivinationCards/DivinationCardBrothersGift"
+  ],
+  "Brother's Stash": [
+   "DivinationCards/DivinationCardBrothersStash"
+  ],
+  "Brotherhood in Exile": [
+   "DivinationCards/DivinationCardBrotherhoodInExile"
+  ],
+  "Brush, Paint and Palette": [
+   "DivinationCards/DivinationCardBrushPaintAndPalette"
+  ],
+  "Burial Medallion": [
+   "Currency/CurrencyRefreshSaga"
+  ],
+  "Burning Blood": [
+   "DivinationCards/DivinationCardBurningBlood"
+  ],
+  "Call to the First Ones": [
+   "DivinationCards/DivinationCardCallToTheFirstOnes"
+  ],
+  "Cartographer's Delight": [
+   "DivinationCards/DivinationCardCartographersDelight"
+  ],
+  "Cartographer's Delirium Orb": [
+   "Currency/CurrencyAfflictionOrbMaps"
+  ],
+  "Chaos Orb": [
+   "Currency/CurrencyRerollRare"
+  ],
+  "Chaos Shard": [
+   "Currency/CurrencyRerollRareShard"
+  ],
+  "Chaotic Astrolabe": [
+   "Currency/AstrolabeUltimatum"
+  ],
+  "Chaotic Disposition": [
+   "DivinationCards/DivinationCardChaoticDisposition"
+  ],
+  "Chasing Risk": [
+   "DivinationCards/DivinationCardChasingRisk"
+  ],
+  "Checkmate": [
+   "DivinationCards/DivinationCardCheckmate"
+  ],
+  "Choking Guilt": [
+   "DivinationCards/DivinationCardChokingGuilt"
+  ],
+  "Chromatic Orb": [
+   "Currency/CurrencyRerollSocketColours"
+  ],
+  "Clear Oil": [
+   "Currency/Mushrune1"
+  ],
+  "Corroded Fossil": [
+   "Currency/CurrencyDelveCraftingBleedPoison"
+  ],
+  "Cosmic Fragment": [
+   "MapFragments/CurrencyUberBossKeyShaper"
+  ],
+  "Costly Curio": [
+   "DivinationCards/DivinationCardCostlyCurio"
+  ],
+  "Council of Cats": [
+   "DivinationCards/DivinationCardCouncilOfCats"
+  ],
+  "Coveted Possession": [
+   "DivinationCards/DivinationCardCovetedPossession"
+  ],
+  "Crescent Splinter": [
+   "MapFragments/CurrencyMavenKeyFragment"
+  ],
+  "Crimson Oil": [
+   "Currency/Mushrune8"
+  ],
+  "Crusader's Exalted Orb": [
+   "AtlasExiles/AddModToRareCrusader"
+  ],
+  "Cryptic Astrolabe": [
+   "Currency/StackedAstrolabe"
+  ],
+  "Crystallised Rancour": [
+   "Currency/HarvestSeedFaridun"
+  ],
+  "Cursed Poppet": [
+   "MapFragments/CurrencyAuguryBossKey"
+  ],
+  "Cursed Words": [
+   "DivinationCards/DivinationCardCursedWords"
+  ],
+  "Damnation": [
+   "DivinationCards/DivinationCardDamnation"
+  ],
+  "Dark Dreams": [
+   "DivinationCards/DivinationCardDarkDreams"
+  ],
+  "Dark Temptation": [
+   "DivinationCards/DivinationCardDarkTemptation"
+  ],
+  "Darker Half": [
+   "DivinationCards/DivinationCardDarkerHalf"
+  ],
+  "Deadly Joy": [
+   "DivinationCards/DivinationCardDeadlyJoy"
+  ],
+  "Deafening Essence of Anger": [
+   "Currency/CurrencyEssenceAnger6"
+  ],
+  "Deafening Essence of Anguish": [
+   "Currency/CurrencyEssenceAnguish4"
+  ],
+  "Deafening Essence of Contempt": [
+   "Currency/CurrencyEssenceContempt7"
+  ],
+  "Deafening Essence of Doubt": [
+   "Currency/CurrencyEssenceDoubt5"
+  ],
+  "Deafening Essence of Dread": [
+   "Currency/CurrencyEssenceDread3"
+  ],
+  "Deafening Essence of Envy": [
+   "Currency/CurrencyEssenceEnvy3"
+  ],
+  "Deafening Essence of Fear": [
+   "Currency/CurrencyEssenceFear6"
+  ],
+  "Deafening Essence of Greed": [
+   "Currency/CurrencyEssenceGreed7"
+  ],
+  "Deafening Essence of Hatred": [
+   "Currency/CurrencyEssenceHatred7"
+  ],
+  "Deafening Essence of Loathing": [
+   "Currency/CurrencyEssenceLoathing4"
+  ],
+  "Deafening Essence of Misery": [
+   "Currency/CurrencyEssenceMisery3"
+  ],
+  "Deafening Essence of Rage": [
+   "Currency/CurrencyEssenceRage5"
+  ],
+  "Deafening Essence of Scorn": [
+   "Currency/CurrencyEssenceScorn3"
+  ],
+  "Deafening Essence of Sorrow": [
+   "Currency/CurrencyEssenceSorrow6"
+  ],
+  "Deafening Essence of Spite": [
+   "Currency/CurrencyEssenceSpite4"
+  ],
+  "Deafening Essence of Suffering": [
+   "Currency/CurrencyEssenceSuffering5"
+  ],
+  "Deafening Essence of Torment": [
+   "Currency/CurrencyEssenceTorment6"
+  ],
+  "Deafening Essence of Woe": [
+   "Currency/CurrencyEssenceWoe7"
+  ],
+  "Deafening Essence of Wrath": [
+   "Currency/CurrencyEssenceWrath5"
+  ],
+  "Deafening Essence of Zeal": [
+   "Currency/CurrencyEssenceZeal4"
+  ],
+  "Death": [
+   "DivinationCards/DivinationCardDeath"
+  ],
+  "Deathly Designs": [
+   "DivinationCards/DivinationCardDeathlyDesigns"
+  ],
+  "Decaying Fragment": [
+   "MapFragments/CurrencyUberBossKeyUberElder"
+  ],
+  "Dedication to the Goddess": [
+   "MapFragments/CurrencyOfferingToTheGoddessDedication"
+  ],
+  "Deft Fossil": [
+   "Currency/CurrencyDelveCraftingEnchant"
+  ],
+  "Delirium Orb": [
+   "Currency/CurrencyAfflictionOrbGeneric",
+   "Currency/CurrencyAfflictionOrbHardMode"
+  ],
+  "Dementophobia": [
+   "DivinationCards/DivinationCardDementophobia"
+  ],
+  "Demigod's Wager": [
+   "DivinationCards/DivinationCardDemigodsWager"
+  ],
+  "Dense Fossil": [
+   "Currency/CurrencyDelveCraftingDefences"
+  ],
+  "Desecrated Virtue": [
+   "DivinationCards/DivinationCardDesecratedVirtue"
+  ],
+  "Desperate Crusade": [
+   "DivinationCards/DivinationCardDesperateCrusade"
+  ],
+  "Destined to Crumble": [
+   "DivinationCards/DivinationCardDestinedToCrumble"
+  ],
+  "Devouring Fragment": [
+   "MapFragments/CurrencyUberBossKeyEater"
+  ],
+  "Dextral Catalyst": [
+   "Currency/CurrencyJewelleryQualitySuffix"
+  ],
+  "Dialla's Subjugation": [
+   "DivinationCards/DivinationCardDiallasSubjugation"
+  ],
+  "Disdain": [
+   "DivinationCards/DivinationCardDisdain"
+  ],
+  "Divine Beauty": [
+   "DivinationCards/DivinationCardDivineBeauty"
+  ],
+  "Divine Justice": [
+   "DivinationCards/DivinationCardDivineJustice"
+  ],
+  "Divine Orb": [
+   "Currency/CurrencyModValues"
+  ],
+  "Divine Shard": [
+   "DivinationCards/DivinationCardDivineShard"
+  ],
+  "Divine Vessel": [
+   "MapFragments/CurrencyFragmentPantheonFlask"
+  ],
+  "Diviner's Delirium Orb": [
+   "Currency/CurrencyAfflictionOrbDivinationCards"
+  ],
+  "Doedre's Madness": [
+   "DivinationCards/DivinationCardDoedresMadness"
+  ],
+  "Doryani's Epiphany": [
+   "DivinationCards/DivinationCardDoryanisEpiphany"
+  ],
+  "Draped in Dreams": [
+   "DivinationCards/DivinationCardDrapedInDreams"
+  ],
+  "Drox's Crest": [
+   "MapFragments/CurrencySirusFragment3"
+  ],
+  "Duality": [
+   "DivinationCards/DivinationCardDuality"
+  ],
+  "Dying Anguish": [
+   "DivinationCards/DivinationCardDyingAnguish"
+  ],
+  "Dying Light": [
+   "DivinationCards/DivinationCardDyingLight"
+  ],
+  "Earth Drinker": [
+   "DivinationCards/DivinationCardEarthDrinker"
+  ],
+  "Echo of Loneliness": [
+   "MapFragments/AtlasMemory/CurrencyIgnoranceKey"
+  ],
+  "Echo of Reverence": [
+   "MapFragments/AtlasMemory/CurrencyBenevolenceKey"
+  ],
+  "Echo of Trauma": [
+   "MapFragments/AtlasMemory/CurrencyFearKey"
+  ],
+  "Echoes of Love": [
+   "DivinationCards/DivinationCardEchoesOfLove"
+  ],
+  "Elder's Exalted Orb": [
+   "Currency/CurrencyAddModToRareElder"
+  ],
+  "Eldritch Chaos Orb": [
+   "Currency/CurrencyEldritchRerollRare"
+  ],
+  "Eldritch Exalted Orb": [
+   "Currency/CurrencyEldritchAddModToRare"
+  ],
+  "Eldritch Orb of Annulment": [
+   "Currency/CurrencyEldritchRemoveMod"
+  ],
+  "Eldritch Perfection": [
+   "DivinationCards/DivinationCardEldritchPerfection"
+  ],
+  "Emperor of Purity": [
+   "DivinationCards/DivinationCardEmperorOfPurity"
+  ],
+  "Emperor's Luck": [
+   "DivinationCards/DivinationCardEmperorsLuck"
+  ],
+  "Endless Night": [
+   "DivinationCards/DivinationCardEndlessNight"
+  ],
+  "Energy Sword": [
+   "DivinationCards/DivinationCardEnergySword"
+  ],
+  "Enkindling Orb": [
+   "Currency/CurrencyEnkindlingOrb"
+  ],
+  "Essence of Delirium": [
+   "Currency/CurrencyEssenceDelirium1"
+  ],
+  "Essence of Desolation": [
+   "Currency/CurrencyEssenceFaridun1"
+  ],
+  "Essence of Horror": [
+   "Currency/CurrencyEssenceHorror1"
+  ],
+  "Essence of Hysteria": [
+   "Currency/CurrencyEssenceHysteria1"
+  ],
+  "Essence of Insanity": [
+   "Currency/CurrencyEssenceInsanity1"
+  ],
+  "Essence of Trickery": [
+   "Currency/CurrencyEssenceUber1"
+  ],
+  "Etched in Blood": [
+   "DivinationCards/DivinationCardEtchedInBlood"
+  ],
+  "Eternal Bonds": [
+   "DivinationCards/DivinationCardEternalBonds"
+  ],
+  "Eternal Orb": [
+   "Currency/CurrencyImprintOrb"
+  ],
+  "Ever-Changing": [
+   "DivinationCards/DivinationCardEverChanging"
+  ],
+  "Exalted Orb": [
+   "Currency/CurrencyAddModToRare"
+  ],
+  "Exalted Shard": [
+   "Currency/CurrencyAddModToRareShard"
+  ],
+  "Exceptional Eldritch Ember": [
+   "Currency/CurrencyEldritchEmber4"
+  ],
+  "Exceptional Eldritch Ichor": [
+   "Currency/CurrencyEldritchIchor4"
+  ],
+  "Exotic Coinage": [
+   "Currency/CurrencyRefreshBarter"
+  ],
+  "Expedition Thread": [
+   "Threads/ThreadExpedition"
+  ],
+  "Faceted Fossil": [
+   "Currency/CurrencyDelveCraftingGemLevel"
+  ],
+  "Fateful Meeting": [
+   "DivinationCards/DivinationCardFatefulMeeting"
+  ],
+  "Father's Love": [
+   "DivinationCards/DivinationCardFathersLove"
+  ],
+  "Feral Astrolabe": [
+   "Currency/AstrolabeBestiary"
+  ],
+  "Fertile Catalyst": [
+   "Currency/CurrencyJewelleryQualityResource"
+  ],
+  "Fine Delirium Orb": [
+   "Currency/CurrencyAfflictionOrbCurrency"
+  ],
+  "Fire Of Unknown Origin": [
+   "DivinationCards/DivinationCardFireOfUnknownOrigin"
+  ],
+  "Flesh of Xesht": [
+   "Currency/CurrencyBreachUpgradeUniqueGeneral"
+  ],
+  "Forbidden Power": [
+   "DivinationCards/DivinationCardForbiddenPower"
+  ],
+  "Foulborn Exalted Orb": [
+   "Currency/CurrencyMutatedAddModToRare"
+  ],
+  "Foulborn Orb of Augmentation": [
+   "Currency/CurrencyMutatedAddModToMagic"
+  ],
+  "Foulborn Regal Orb": [
+   "Currency/CurrencyMutatedUpgradeMagicToRare"
+  ],
+  "Fractured Fossil": [
+   "Currency/CurrencyDelveCraftingMirror"
+  ],
+  "Fracturing Orb": [
+   "Currency/CurrencyFractureRare"
+  ],
+  "Fracturing Shard": [
+   "Currency/CurrencyFractureRareShard"
+  ],
+  "Fragment of Constriction": [
+   "MapFragments/CurrencyElderFragment3"
+  ],
+  "Fragment of Emptiness": [
+   "MapFragments/CurrencyUberElderFragment2"
+  ],
+  "Fragment of Enslavement": [
+   "MapFragments/CurrencyElderFragment1"
+  ],
+  "Fragment of Eradication": [
+   "MapFragments/CurrencyElderFragment2"
+  ],
+  "Fragment of Knowledge": [
+   "MapFragments/CurrencyUberElderFragment4"
+  ],
+  "Fragment of Purification": [
+   "MapFragments/CurrencyElderFragment4"
+  ],
+  "Fragment of Shape": [
+   "MapFragments/CurrencyUberElderFragment3"
+  ],
+  "Fragment of Terror": [
+   "MapFragments/CurrencyUberElderFragment1"
+  ],
+  "Fragment of the Chimera": [
+   "MapFragments/CurrencyShaperFragment3"
+  ],
+  "Fragment of the Hydra": [
+   "MapFragments/CurrencyShaperFragment4"
+  ],
+  "Fragment of the Minotaur": [
+   "MapFragments/CurrencyShaperFragment2"
+  ],
+  "Fragment of the Phoenix": [
+   "MapFragments/CurrencyShaperFragment1"
+  ],
+  "Friendship": [
+   "DivinationCards/DivinationCardFriendship"
+  ],
+  "Frigid Fossil": [
+   "Currency/CurrencyDelveCraftingCold"
+  ],
+  "From Bone to Ashes": [
+   "DivinationCards/DivinationCardFromBoneToAshes"
+  ],
+  "Fundamental Fossil": [
+   "Currency/CurrencyDelveCraftingSockets"
+  ],
+  "Fungal Astrolabe": [
+   "Currency/AstrolabeBlight"
+  ],
+  "Further Invention": [
+   "DivinationCards/DivinationCardFurtherInvention"
+  ],
+  "Gemcutter's Mercy": [
+   "DivinationCards/DivinationCardGemcuttersMercy"
+  ],
+  "Gemcutter's Prism": [
+   "Currency/CurrencyGemQuality"
+  ],
+  "Gemcutter's Promise": [
+   "DivinationCards/DivinationCardGemcuttersPromise"
+  ],
+  "Gift of Asenath": [
+   "DivinationCards/DivinationCardGiftOfAsenath"
+  ],
+  "Gift of the Gemling Queen": [
+   "DivinationCards/DivinationCardGiftOfTheGemlingQueen"
+  ],
+  "Gift to the Goddess": [
+   "MapFragments/CurrencyOfferingToTheGoddessGift"
+  ],
+  "Gilded Fossil": [
+   "Currency/CurrencyDelveCraftingSellPrice"
+  ],
+  "Glassblower's Bauble": [
+   "Currency/CurrencyFlaskQuality"
+  ],
+  "Glimmer of Hope": [
+   "DivinationCards/DivinationCardGlimmerOfHope"
+  ],
+  "Glyphic Fossil": [
+   "Currency/CurrencyDelveCraftingCorruptEssence"
+  ],
+  "Golden Oil": [
+   "Currency/Mushrune12"
+  ],
+  "Grand Eldritch Ember": [
+   "Currency/CurrencyEldritchEmber3"
+  ],
+  "Grand Eldritch Ichor": [
+   "Currency/CurrencyEldritchIchor3"
+  ],
+  "Grasping Astrolabe": [
+   "Currency/AstrolabeBreach"
+  ],
+  "Grave Knowledge": [
+   "DivinationCards/DivinationCardGraveKnowledge"
+  ],
+  "Greater Eldritch Ember": [
+   "Currency/CurrencyEldritchEmber2"
+  ],
+  "Greater Eldritch Ichor": [
+   "Currency/CurrencyEldritchIchor2"
+  ],
+  "Guardian's Challenge": [
+   "DivinationCards/DivinationCardGuardiansChallenge"
+  ],
+  "Harmony of Souls": [
+   "DivinationCards/DivinationCardHarmonyOfSouls"
+  ],
+  "Haunting Shadows": [
+   "DivinationCards/DivinationCardHauntingShadows"
+  ],
+  "Heterochromia": [
+   "DivinationCards/DivinationCardHeterochromia"
+  ],
+  "Hinekora's Lock": [
+   "Currency/CurrencyHinekorasLock"
+  ],
+  "History": [
+   "DivinationCards/DivinationCardHistory"
+  ],
+  "Hivebrain Gland": [
+   "MapFragments/CurrencyBrequelBossKey"
+  ],
+  "Hollow Fossil": [
+   "Currency/CurrencyDelveCraftingAbyss"
+  ],
+  "Home": [
+   "DivinationCards/DivinationCardHome"
+  ],
+  "Hope": [
+   "DivinationCards/DivinationCardHope"
+  ],
+  "House of Mirrors": [
+   "DivinationCards/DivinationCardHouseOfMirrors"
+  ],
+  "Hubris": [
+   "DivinationCards/DivinationCardHubris"
+  ],
+  "Humility": [
+   "DivinationCards/DivinationCardHumility"
+  ],
+  "Hunter's Exalted Orb": [
+   "AtlasExiles/AddModToRareHunter"
+  ],
+  "Hunter's Resolve": [
+   "DivinationCards/DivinationCardHuntersResolve"
+  ],
+  "Hunter's Reward": [
+   "DivinationCards/DivinationCardHuntersReward"
+  ],
+  "I See Brothers": [
+   "DivinationCards/DivinationCardISeeBrothers"
+  ],
+  "Imbued Catalyst": [
+   "Currency/CurrencyJewelleryQualityCaster"
+  ],
+  "Immortal Astrolabe": [
+   "Currency/AstrolabeBetrayal"
+  ],
+  "Immortal Resolve": [
+   "DivinationCards/DivinationCardImmortalResolve"
+  ],
+  "Imperfect Memories": [
+   "DivinationCards/DivinationCardImperfectMemories"
+  ],
+  "Imperial Enshrouding Crystal": [
+   "Currency/LegionCocoonBoots"
+  ],
+  "Imperial Legacy": [
+   "DivinationCards/DivinationCardImperialLegacy"
+  ],
+  "Incursion Thread": [
+   "Threads/ThreadIncursion"
+  ],
+  "Indigo Oil": [
+   "Currency/Mushrune6b"
+  ],
+  "Instilling Orb": [
+   "Currency/CurrencyInstillingOrb"
+  ],
+  "Intrinsic Catalyst": [
+   "Currency/CurrencyJewelleryQualityAttribute"
+  ],
+  "Jack in the Box": [
+   "DivinationCards/DivinationCardJackInTheBox"
+  ],
+  "Jagged Fossil": [
+   "Currency/CurrencyDelveCraftingPhysical"
+  ],
+  "Jeweller's Delirium Orb": [
+   "Currency/CurrencyAfflictionOrbTrinkets"
+  ],
+  "Jeweller's Orb": [
+   "Currency/CurrencyRerollSocketNumbers"
+  ],
+  "Journey Tattoo of the Body": [
+   "Currency/AncestralTattooSpecialUnique3"
+  ],
+  "Journey Tattoo of the Mind": [
+   "Currency/AncestralTattooSpecialUnique4"
+  ],
+  "Journey Tattoo of the Soul": [
+   "Currency/AncestralTattooSpecialUnique5"
+  ],
+  "Judging Voices": [
+   "DivinationCards/DivinationCardJudgingVoices"
+  ],
+  "Justified Ambition": [
+   "DivinationCards/DivinationCardJustifiedAmbition"
+  ],
+  "Karui Enshrouding Crystal": [
+   "Currency/LegionCocoonGloves"
+  ],
+  "Keeper's Corruption": [
+   "DivinationCards/DivinationCardKeepersCorruption"
+  ],
+  "Lachrymal Necrosis": [
+   "DivinationCards/DivinationCardLachrymalNecrosis"
+  ],
+  "Lantador's Lost Love": [
+   "DivinationCards/DivinationCardLantadorsLostLove"
+  ],
+  "Last Stand": [
+   "DivinationCards/DivinationCardLastStand"
+  ],
+  "Left to Fate": [
+   "DivinationCards/DivinationCardLeftToFate"
+  ],
+  "Legion Thread": [
+   "Threads/ThreadLegion"
+  ],
+  "Lesser Eldritch Ember": [
+   "Currency/CurrencyEldritchEmber1"
+  ],
+  "Lesser Eldritch Ichor": [
+   "Currency/CurrencyEldritchIchor1"
+  ],
+  "Lethean Temptation": [
+   "DivinationCards/DivinationCardLetheanTemptation"
+  ],
+  "Light and Truth": [
+   "DivinationCards/DivinationCardLightAndTruth"
+  ],
+  "Lightless Astrolabe": [
+   "Currency/AstrolabeAbyss"
+  ],
+  "Lingering Remnants": [
+   "DivinationCards/DivinationCardLingeringRemnants"
+  ],
+  "Lonely Fragment": [
+   "MapFragments/CurrencyUberBossKeyIgnorance"
+  ],
+  "Lonely Warrior": [
+   "DivinationCards/DivinationCardLonelyWarrior"
+  ],
+  "Lost Worlds": [
+   "DivinationCards/DivinationCardLostWorlds"
+  ],
+  "Love Through Ice": [
+   "DivinationCards/DivinationCardLoveThroughIce"
+  ],
+  "Loyalty": [
+   "DivinationCards/DivinationCardLoyalty"
+  ],
+  "Lucent Fossil": [
+   "Currency/CurrencyDelveCraftingMana"
+  ],
+  "Lucky Bastion": [
+   "DivinationCards/DivinationCardLuckyBastion"
+  ],
+  "Lucky Connections": [
+   "DivinationCards/DivinationCardLuckyConnections"
+  ],
+  "Lucky Deck": [
+   "DivinationCards/DivinationCardLuckyDeck"
+  ],
+  "Luminous Trove": [
+   "DivinationCards/DivinationCardLuminousTrove"
+  ],
+  "Lysah's Respite": [
+   "DivinationCards/DivinationCardLysahsRespite"
+  ],
+  "Maraketh Enshrouding Crystal": [
+   "Currency/LegionCocoonBodyArmour"
+  ],
+  "Matryoshka": [
+   "DivinationCards/DivinationCardMatryoshka"
+  ],
+  "Maven's Chisel of Avarice": [
+   "Currency/CurrencyMapQualityCurrency"
+  ],
+  "Maven's Chisel of Divination": [
+   "Currency/CurrencyMapQualityDivinationCards"
+  ],
+  "Maven's Chisel of Procurement": [
+   "Currency/CurrencyMapQualityRarity"
+  ],
+  "Maven's Chisel of Proliferation": [
+   "Currency/CurrencyMapQualityPackSize"
+  ],
+  "Maven's Chisel of Threads": [
+   "Currency/CurrencyMapQualityScarabs"
+  ],
+  "Mawr Blaidd": [
+   "DivinationCards/DivinationCardMawrBlaidd"
+  ],
+  "Memory of Loneliness": [
+   "Currency/IgnoranceMemoryThread"
+  ],
+  "Memory of Reverence": [
+   "Currency/BenevolenceMemoryThread"
+  ],
+  "Memory of Trauma": [
+   "Currency/FearMemoryThread"
+  ],
+  "Merciless Armament": [
+   "DivinationCards/DivinationCardMercilessArmament"
+  ],
+  "Merrick's Ducat": [
+   "Deepwater/DeepwaterAbyssCurrency"
+  ],
+  "Metallic Fossil": [
+   "Currency/CurrencyDelveCraftingLightning"
+  ],
+  "Might is Right": [
+   "DivinationCards/DivinationCardMightIsRight"
+  ],
+  "Mirror Shard": [
+   "Currency/CurrencyDuplicateShard"
+  ],
+  "Mirror of Kalandra": [
+   "Currency/CurrencyDuplicate"
+  ],
+  "Misery in Darkness": [
+   "DivinationCards/DivinationCardMiseryInDarkness"
+  ],
+  "Mitts": [
+   "DivinationCards/DivinationCardMitts"
+  ],
+  "Monochrome": [
+   "DivinationCards/DivinationCardMonochrome"
+  ],
+  "Muttering Essence of Anger": [
+   "Currency/CurrencyEssenceAnger1"
+  ],
+  "Muttering Essence of Contempt": [
+   "Currency/CurrencyEssenceContempt2"
+  ],
+  "Muttering Essence of Fear": [
+   "Currency/CurrencyEssenceFear1"
+  ],
+  "Muttering Essence of Greed": [
+   "Currency/CurrencyEssenceGreed2"
+  ],
+  "Muttering Essence of Hatred": [
+   "Currency/CurrencyEssenceHatred2"
+  ],
+  "Muttering Essence of Sorrow": [
+   "Currency/CurrencyEssenceSorrow1"
+  ],
+  "Muttering Essence of Torment": [
+   "Currency/CurrencyEssenceTorment1"
+  ],
+  "Muttering Essence of Woe": [
+   "Currency/CurrencyEssenceWoe2"
+  ],
+  "Nameless Astrolabe": [
+   "Currency/AstrolabeRitual"
+  ],
+  "No Traces": [
+   "DivinationCards/DivinationCardNoTraces"
+  ],
+  "Nook's Crown": [
+   "DivinationCards/DivinationCardNooksCrown"
+  ],
+  "Noxious Catalyst": [
+   "Currency/CurrencyJewelleryQualityPhysicalChaos"
+  ],
+  "Offering to the Goddess": [
+   "MapFragments/CurrencyOfferingToTheGoddess"
+  ],
+  "Omen of Adrenaline": [
+   "Currency/AncestralOmenOnCriticalLifeGainAdrenaline"
+  ],
+  "Omen of Amelioration": [
+   "Currency/AncestralOmenOnDeathPreventExpLoss"
+  ],
+  "Omen of Brilliance": [
+   "Currency/AncestralOmenOnLevelingUpGainExperienceBuff"
+  ],
+  "Omen of Connections": [
+   "Currency/AncestralOmenOnFusingMakeFullLinks"
+  ],
+  "Omen of Death's Door": [
+   "Currency/AncestralOmenOnCriticalLifeGainShadeForm"
+  ],
+  "Omen of Death-dancing": [
+   "Currency/AncestralOmenOnCriticalLifeAvoidDamage"
+  ],
+  "Omen of Fortune": [
+   "Currency/AncestralOmenOnChanceMakeUnique"
+  ],
+  "Omen of Refreshment": [
+   "Currency/AncestralOmenOnCriticalLifeRecoverFlaskCharges"
+  ],
+  "Omen of Return": [
+   "Currency/AncestralOmenOnDeathCreatePortal"
+  ],
+  "Omen of Trichromatism": [
+   "Currency/AncestralOmenOnChromaticAddWhiteSockets"
+  ],
+  "Omen of the Jeweller": [
+   "Currency/AncestralOmenOnJewellersMakeFullSockets"
+  ],
+  "Omen of the Soul Devourer": [
+   "Currency/AncestralOmenOnLevelingUpGainSoulEater"
+  ],
+  "One Last Score": [
+   "DivinationCards/DivinationCardOneLastScore"
+  ],
+  "Opalescent Oil": [
+   "Currency/Mushrune10"
+  ],
+  "Opulent Fossil": [
+   "Currency/CurrencyDelveCraftingQuality"
+  ],
+  "Orb of Alchemy": [
+   "Currency/CurrencyUpgradeToRare"
+  ],
+  "Orb of Alteration": [
+   "Currency/CurrencyRerollMagic"
+  ],
+  "Orb of Annulment": [
+   "Currency/CurrencyRemoveMod"
+  ],
+  "Orb of Augmentation": [
+   "Currency/CurrencyAddModToMagic"
+  ],
+  "Orb of Chance": [
+   "Currency/CurrencyUpgradeRandomly"
+  ],
+  "Orb of Conflict": [
+   "Currency/CurrencyConflictOrb"
+  ],
+  "Orb of Dominance": [
+   "Currency/CurrencyUpgradeInfluenceMod"
+  ],
+  "Orb of Fusing": [
+   "Currency/CurrencyRerollSocketLinks"
+  ],
+  "Orb of Intention": [
+   "Currency/CurrencyMoreZanaInfluencedItems"
+  ],
+  "Orb of Regret": [
+   "Currency/CurrencyPassiveRefund"
+  ],
+  "Orb of Remembrance": [
+   "Currency/CurrencyAddZanaInfluence"
+  ],
+  "Orb of Scouring": [
+   "Currency/CurrencyConvertToNormal"
+  ],
+  "Orb of Transmutation": [
+   "Currency/CurrencyUpgradeToMagic"
+  ],
+  "Orb of Unmaking": [
+   "Currency/CurrencyAtlasPassiveRefund"
+  ],
+  "Orb of Unravelling": [
+   "Currency/CurrencyRemoveZanaInfluence"
+  ],
+  "Originator's Exalted Orb": [
+   "Currency/CurrencyAddModToRareOriginator"
+  ],
+  "Outfoxed": [
+   "DivinationCards/DivinationCardOutfoxed"
+  ],
+  "Peaceful Moments": [
+   "DivinationCards/DivinationCardPeacefulMoments"
+  ],
+  "Pearls Before Swine": [
+   "DivinationCards/DivinationCardPearlsBeforeSwine"
+  ],
+  "Perfection": [
+   "DivinationCards/DivinationCardPerfection"
+  ],
+  "Poisoned Faith": [
+   "DivinationCards/DivinationCardPoisonedFaith"
+  ],
+  "Portal Scroll": [
+   "Currency/CurrencyPortal"
+  ],
+  "Potent Alchemical Resonator": [
+   "Delve/DelveStackableSocketableCurrencyUpgrade2"
+  ],
+  "Potent Chaotic Resonator": [
+   "Delve/DelveStackableSocketableCurrencyReroll2"
+  ],
+  "Powerful Alchemical Resonator": [
+   "Delve/DelveStackableSocketableCurrencyUpgrade3"
+  ],
+  "Powerful Chaotic Resonator": [
+   "Delve/DelveStackableSocketableCurrencyReroll3"
+  ],
+  "Prejudice": [
+   "DivinationCards/DivinationCardPrejudice"
+  ],
+  "Pride Before the Fall": [
+   "DivinationCards/DivinationCardPrideBeforeTheFall"
+  ],
+  "Pride of the First Ones": [
+   "DivinationCards/DivinationCardPrideOfTheFirstOnes"
+  ],
+  "Primal Crystallised Lifeforce": [
+   "Currency/HarvestSeedBlue"
+  ],
+  "Prime Alchemical Resonator": [
+   "Delve/DelveStackableSocketableCurrencyUpgrade4"
+  ],
+  "Prime Chaotic Resonator": [
+   "Delve/DelveStackableSocketableCurrencyReroll4"
+  ],
+  "Primitive Alchemical Resonator": [
+   "Delve/DelveStackableSocketableCurrencyUpgrade1"
+  ],
+  "Primitive Chaotic Resonator": [
+   "Delve/DelveStackableSocketableCurrencyReroll1"
+  ],
+  "Primordial Exalted Orb": [
+   "Currency/CurrencyStackedExalt"
+  ],
+  "Prismatic Catalyst": [
+   "Currency/CurrencyJewelleryQualityResistance"
+  ],
+  "Prismatic Fossil": [
+   "Currency/CurrencyDelveCraftingElemental"
+  ],
+  "Prismatic Oil": [
+   "Currency/MushruneUber"
+  ],
+  "Pristine Fossil": [
+   "Currency/CurrencyDelveCraftingLife"
+  ],
+  "Prometheus' Armoury": [
+   "DivinationCards/DivinationCardPrometheusArmoury"
+  ],
+  "Prosperity": [
+   "DivinationCards/DivinationCardProsperity"
+  ],
+  "Rain Tempter": [
+   "DivinationCards/DivinationCardRainTempter"
+  ],
+  "Rain of Chaos": [
+   "DivinationCards/DivinationCardRainOfChaos"
+  ],
+  "Rats": [
+   "DivinationCards/DivinationCardRats"
+  ],
+  "Reality Fragment": [
+   "MapFragments/CurrencyUberBossKeyMaven"
+  ],
+  "Rebirth": [
+   "DivinationCards/DivinationCardRebirth"
+  ],
+  "Rebirth and Renewal": [
+   "DivinationCards/DivinationCardRebirthAndRenewal"
+  ],
+  "Reckless Ambition": [
+   "DivinationCards/DivinationCardRecklessAmbition"
+  ],
+  "Redeemer's Exalted Orb": [
+   "AtlasExiles/AddModToRareRedeemer"
+  ],
+  "Reflecting Mist": [
+   "Currency/ReflectiveMist"
+  ],
+  "Reflection of the Heart": [
+   "DivinationCards/DivinationCardTheReflectionoftheHeart"
+  ],
+  "Reflective Oil": [
+   "Currency/MushruneMirror"
+  ],
+  "Refracting Fog": [
+   "Currency/CurrencyAfflictionRerollClusterEnchant"
+  ],
+  "Regal Orb": [
+   "Currency/CurrencyUpgradeMagicToRare"
+  ],
+  "Regal Shard": [
+   "Currency/CurrencyUpgradeMagicToRareShard"
+  ],
+  "Remembrance": [
+   "DivinationCards/DivinationCardRemembrance"
+  ],
+  "Reverent Fragment": [
+   "MapFragments/CurrencyUberBossKeyBenevolence"
+  ],
+  "Ritual Splinter": [
+   "Currency/CurrencyRitualSplinter"
+  ],
+  "Ritual Thread": [
+   "Threads/ThreadRitual"
+  ],
+  "Ritual Vessel": [
+   "Currency/CurrencyRitualStone"
+  ],
+  "Rogue's Marker": [
+   "Heist/HeistCoin"
+  ],
+  "Royal Astrolabe": [
+   "Currency/AstrolabeIncursion"
+  ],
+  "Royal Visage": [
+   "MapFragments/CurrencyIncursionUberFragment"
+  ],
+  "Runegraft of Bellows": [
+   "Currency/RunegraftWarcrySpeed"
+  ],
+  "Runegraft of Blasphemy": [
+   "Currency/RunegraftRandomCurse"
+  ],
+  "Runegraft of Connection": [
+   "Currency/RunegraftConnection"
+  ],
+  "Runegraft of Consecration": [
+   "Currency/RunegraftConsecratedGround"
+  ],
+  "Runegraft of Fury": [
+   "Currency/RunegraftLifeFlaskRage"
+  ],
+  "Runegraft of Gemcraft": [
+   "Currency/RunegraftSupportLevels"
+  ],
+  "Runegraft of Loyalty": [
+   "Currency/RunegraftAilmentRedirect"
+  ],
+  "Runegraft of Quaffing": [
+   "Currency/RunegraftLifeFromManaFlasks"
+  ],
+  "Runegraft of Rallying": [
+   "Currency/RunegraftFortificationBanner"
+  ],
+  "Runegraft of Refraction": [
+   "Currency/RunegraftChainMana"
+  ],
+  "Runegraft of Restitching": [
+   "Currency/RunegraftCritRecoup"
+  ],
+  "Runegraft of Resurgence": [
+   "Currency/RunegraftResurgence"
+  ],
+  "Runegraft of Rotblood": [
+   "Currency/RunegraftPoisonConversion"
+  ],
+  "Runegraft of Stability": [
+   "Currency/RunegraftUnexciting"
+  ],
+  "Runegraft of Suffering": [
+   "Currency/RunegraftSuffering"
+  ],
+  "Runegraft of Time": [
+   "Currency/RunegraftCooldownRefresh"
+  ],
+  "Runegraft of Treachery": [
+   "Currency/RunegraftTreacherousAuras"
+  ],
+  "Runegraft of the Agile": [
+   "Currency/RunegraftElusive"
+  ],
+  "Runegraft of the Angler": [
+   "Currency/RunegraftFishing"
+  ],
+  "Runegraft of the Bound": [
+   "Currency/RunegraftBootsGloves"
+  ],
+  "Runegraft of the Combatant": [
+   "Currency/RunegraftMatchedAttackDamage"
+  ],
+  "Runegraft of the Fortress": [
+   "Currency/RunegraftAttributeGlobalDefences"
+  ],
+  "Runegraft of the Imbued": [
+   "Currency/RunegraftTinctures"
+  ],
+  "Runegraft of the Jeweller": [
+   "Currency/RunegraftDamagePerSocket"
+  ],
+  "Runegraft of the Novamark": [
+   "Currency/RunegraftNovaMarkedTarget"
+  ],
+  "Runegraft of the River": [
+   "Currency/RunegraftLowLifeRestore"
+  ],
+  "Runegraft of the Sinistral": [
+   "Currency/RunegraftFlatOffhandAttackTime"
+  ],
+  "Runegraft of the Soulwick": [
+   "Currency/RunegraftSouls"
+  ],
+  "Runegraft of the Spellbound": [
+   "Currency/RunegraftSpellbound"
+  ],
+  "Runegraft of the Warp": [
+   "Currency/RunegraftBuffScaling"
+  ],
+  "Runegraft of the Witchmark": [
+   "Currency/RunegraftSpellLifeCost"
+  ],
+  "Runic Astrolabe": [
+   "Currency/AstrolabeExpedition"
+  ],
+  "Runic Luck": [
+   "DivinationCards/DivinationCardRunicLuck"
+  ],
+  "Sacred Blossom": [
+   "MapFragments/CurrencyHarvestBossKey"
+  ],
+  "Sacred Crystallised Lifeforce": [
+   "Currency/HarvestSeedBoss"
+  ],
+  "Sacred Orb": [
+   "Currency/CurrencyRerollDefences"
+  ],
+  "Sambodhi's Wisdom": [
+   "DivinationCards/DivinationCardSambodhisWisdom"
+  ],
+  "Sanctified Fossil": [
+   "Currency/CurrencyDelveCraftingLuckyModRolls"
+  ],
+  "Scholar of the Seas": [
+   "DivinationCards/DivinationCardScholarOfTheSeas"
+  ],
+  "Scorched Fossil": [
+   "Currency/CurrencyDelveCraftingFire"
+  ],
+  "Scrap Metal": [
+   "Currency/CurrencyRefreshDealer"
+  ],
+  "Screaming Essence of Anger": [
+   "Currency/CurrencyEssenceAnger4"
+  ],
+  "Screaming Essence of Anguish": [
+   "Currency/CurrencyEssenceAnguish2"
+  ],
+  "Screaming Essence of Contempt": [
+   "Currency/CurrencyEssenceContempt5"
+  ],
+  "Screaming Essence of Doubt": [
+   "Currency/CurrencyEssenceDoubt3"
+  ],
+  "Screaming Essence of Dread": [
+   "Currency/CurrencyEssenceDread1"
+  ],
+  "Screaming Essence of Envy": [
+   "Currency/CurrencyEssenceEnvy1"
+  ],
+  "Screaming Essence of Fear": [
+   "Currency/CurrencyEssenceFear4"
+  ],
+  "Screaming Essence of Greed": [
+   "Currency/CurrencyEssenceGreed5"
+  ],
+  "Screaming Essence of Hatred": [
+   "Currency/CurrencyEssenceHatred5"
+  ],
+  "Screaming Essence of Loathing": [
+   "Currency/CurrencyEssenceLoathing2"
+  ],
+  "Screaming Essence of Misery": [
+   "Currency/CurrencyEssenceMisery1"
+  ],
+  "Screaming Essence of Rage": [
+   "Currency/CurrencyEssenceRage3"
+  ],
+  "Screaming Essence of Scorn": [
+   "Currency/CurrencyEssenceScorn1"
+  ],
+  "Screaming Essence of Sorrow": [
+   "Currency/CurrencyEssenceSorrow4"
+  ],
+  "Screaming Essence of Spite": [
+   "Currency/CurrencyEssenceSpite2"
+  ],
+  "Screaming Essence of Suffering": [
+   "Currency/CurrencyEssenceSuffering3"
+  ],
+  "Screaming Essence of Torment": [
+   "Currency/CurrencyEssenceTorment4"
+  ],
+  "Screaming Essence of Woe": [
+   "Currency/CurrencyEssenceWoe5"
+  ],
+  "Screaming Essence of Wrath": [
+   "Currency/CurrencyEssenceWrath3"
+  ],
+  "Screaming Essence of Zeal": [
+   "Currency/CurrencyEssenceZeal2"
+  ],
+  "Scroll of Wisdom": [
+   "Currency/CurrencyIdentification"
+  ],
+  "Sepia Oil": [
+   "Currency/Mushrune2"
+  ],
+  "Serrated Fossil": [
+   "Currency/CurrencyDelveCraftingAttackMods"
+  ],
+  "Seven Years Bad Luck": [
+   "DivinationCards/DivinationCardSevenYearsBadLuck"
+  ],
+  "Shaper's Exalted Orb": [
+   "Currency/CurrencyAddModToRareShaper"
+  ],
+  "Shard of Fate": [
+   "DivinationCards/DivinationCardShardOfFate"
+  ],
+  "Shrieking Essence of Anger": [
+   "Currency/CurrencyEssenceAnger5"
+  ],
+  "Shrieking Essence of Anguish": [
+   "Currency/CurrencyEssenceAnguish3"
+  ],
+  "Shrieking Essence of Contempt": [
+   "Currency/CurrencyEssenceContempt6"
+  ],
+  "Shrieking Essence of Doubt": [
+   "Currency/CurrencyEssenceDoubt4"
+  ],
+  "Shrieking Essence of Dread": [
+   "Currency/CurrencyEssenceDread2"
+  ],
+  "Shrieking Essence of Envy": [
+   "Currency/CurrencyEssenceEnvy2"
+  ],
+  "Shrieking Essence of Fear": [
+   "Currency/CurrencyEssenceFear5"
+  ],
+  "Shrieking Essence of Greed": [
+   "Currency/CurrencyEssenceGreed6"
+  ],
+  "Shrieking Essence of Hatred": [
+   "Currency/CurrencyEssenceHatred6"
+  ],
+  "Shrieking Essence of Loathing": [
+   "Currency/CurrencyEssenceLoathing3"
+  ],
+  "Shrieking Essence of Misery": [
+   "Currency/CurrencyEssenceMisery2"
+  ],
+  "Shrieking Essence of Rage": [
+   "Currency/CurrencyEssenceRage4"
+  ],
+  "Shrieking Essence of Scorn": [
+   "Currency/CurrencyEssenceScorn2"
+  ],
+  "Shrieking Essence of Sorrow": [
+   "Currency/CurrencyEssenceSorrow5"
+  ],
+  "Shrieking Essence of Spite": [
+   "Currency/CurrencyEssenceSpite3"
+  ],
+  "Shrieking Essence of Suffering": [
+   "Currency/CurrencyEssenceSuffering4"
+  ],
+  "Shrieking Essence of Torment": [
+   "Currency/CurrencyEssenceTorment5"
+  ],
+  "Shrieking Essence of Woe": [
+   "Currency/CurrencyEssenceWoe6"
+  ],
+  "Shrieking Essence of Wrath": [
+   "Currency/CurrencyEssenceWrath4"
+  ],
+  "Shrieking Essence of Zeal": [
+   "Currency/CurrencyEssenceZeal3"
+  ],
+  "Shuddering Fossil": [
+   "Currency/CurrencyDelveCraftingSpeed"
+  ],
+  "Silence and Frost": [
+   "DivinationCards/DivinationCardSilenceAndFrost"
+  ],
+  "Silver Oil": [
+   "Currency/Mushrune11"
+  ],
+  "Simulacrum": [
+   "MapFragments/CurrencyAfflictionFragment"
+  ],
+  "Simulacrum Splinter": [
+   "Currency/CurrencyAfflictionShard"
+  ],
+  "Singular Delirium Orb": [
+   "Currency/CurrencyAfflictionOrbUniques"
+  ],
+  "Sinistral Catalyst": [
+   "Currency/CurrencyJewelleryQualityPrefix"
+  ],
+  "Society's Remorse": [
+   "DivinationCards/DivinationCardSocietysRemorse"
+  ],
+  "Something Dark": [
+   "DivinationCards/DivinationCardSomethingDark"
+  ],
+  "Soul Core of Finesse": [
+   "Currency/CurrencyWishSupportGemGreen"
+  ],
+  "Soul Core of Instability": [
+   "Currency/CurrencyWishSupportGem"
+  ],
+  "Soul Core of Intellect": [
+   "Currency/CurrencyWishSupportGemBlue"
+  ],
+  "Soul Core of Might": [
+   "Currency/CurrencyWishSupportGemRed"
+  ],
+  "Squandered Prosperity": [
+   "DivinationCards/DivinationCardSquanderedProsperity"
+  ],
+  "Stacked Deck": [
+   "DivinationCards/DivinationCardDeck"
+  ],
+  "Struck by Lightning": [
+   "DivinationCards/DivinationCardStruckByLightning"
+  ],
+  "Succor of the Sinless": [
+   "DivinationCards/DivinationCardSuccorOfTheSinless"
+  ],
+  "Syndicate Medallion": [
+   "MapFragments/CurrencyMastermindsLair"
+  ],
+  "Synthesising Fragment": [
+   "MapFragments/CurrencyUberBossKeyCortex"
+  ],
+  "Tailoring Orb": [
+   "Currency/CurrencyHeistArmourEnchant"
+  ],
+  "Tainted Armourer's Scrap": [
+   "Currency/CurrencyHellscapeArmourQuality"
+  ],
+  "Tainted Blacksmith's Whetstone": [
+   "Currency/CurrencyHellscapeWeaponQuality"
+  ],
+  "Tainted Catalyst": [
+   "Currency/CurrencyJewelleryQualityVaal"
+  ],
+  "Tainted Chaos Orb": [
+   "Currency/CurrencyHellscapeRerollRare"
+  ],
+  "Tainted Chromatic Orb": [
+   "Currency/CurrencyHellscapeRerollSocketColours"
+  ],
+  "Tainted Divine Teardrop": [
+   "Currency/CurrencyHellscapeUpgradeModTier"
+  ],
+  "Tainted Exalted Orb": [
+   "Currency/CurrencyHellscapeAddModToRare"
+  ],
+  "Tainted Jeweller's Orb": [
+   "Currency/CurrencyHellscapeRerollSocketNumbers"
+  ],
+  "Tainted Mythic Orb": [
+   "Currency/CurrencyHellscapeUpgradeToUnique"
+  ],
+  "Tainted Oil": [
+   "Currency/MushruneCorrupt"
+  ],
+  "Tainted Orb of Fusing": [
+   "Currency/CurrencyHellscapeRerollSocketLinks"
+  ],
+  "Tangled Fossil": [
+   "Currency/CurrencyDelveCraftingRandom"
+  ],
+  "Tattoo of the Arohongui Moonwarden": [
+   "Currency/AncestralTattooArohongui1"
+  ],
+  "Tattoo of the Arohongui Scout": [
+   "Currency/AncestralTattooArohongui2"
+  ],
+  "Tattoo of the Arohongui Shaman": [
+   "Currency/AncestralTattooArohongui5"
+  ],
+  "Tattoo of the Arohongui Warmonger": [
+   "Currency/AncestralTattooArohongui4"
+  ],
+  "Tattoo of the Arohongui Warrior": [
+   "Currency/AncestralTattooArohongui3"
+  ],
+  "Tattoo of the Hinekora Deathwarden": [
+   "Currency/AncestralTattooHinekora2"
+  ],
+  "Tattoo of the Hinekora Shaman": [
+   "Currency/AncestralTattooHinekora3"
+  ],
+  "Tattoo of the Hinekora Storyteller": [
+   "Currency/AncestralTattooHinekora4"
+  ],
+  "Tattoo of the Hinekora Warmonger": [
+   "Currency/AncestralTattooHinekora5"
+  ],
+  "Tattoo of the Hinekora Warrior": [
+   "Currency/AncestralTattooHinekora1"
+  ],
+  "Tattoo of the Kitava Blood Drinker": [
+   "Currency/AncestralTattooKitava1"
+  ],
+  "Tattoo of the Kitava Heart Eater": [
+   "Currency/AncestralTattooKitava4"
+  ],
+  "Tattoo of the Kitava Rebel": [
+   "Currency/AncestralTattooKitava2"
+  ],
+  "Tattoo of the Kitava Shaman": [
+   "Currency/AncestralTattooKitava5"
+  ],
+  "Tattoo of the Kitava Warrior": [
+   "Currency/AncestralTattooKitava3"
+  ],
+  "Tattoo of the Ngamahu Firewalker": [
+   "Currency/AncestralTattooNgamahu1"
+  ],
+  "Tattoo of the Ngamahu Shaman": [
+   "Currency/AncestralTattooNgamahu2"
+  ],
+  "Tattoo of the Ngamahu Warmonger": [
+   "Currency/AncestralTattooNgamahu4"
+  ],
+  "Tattoo of the Ngamahu Warrior": [
+   "Currency/AncestralTattooNgamahu3"
+  ],
+  "Tattoo of the Ngamahu Woodcarver": [
+   "Currency/AncestralTattooNgamahu5"
+  ],
+  "Tattoo of the Ramako Archer": [
+   "Currency/AncestralTattooRamako2"
+  ],
+  "Tattoo of the Ramako Fleetfoot": [
+   "Currency/AncestralTattooRamako4"
+  ],
+  "Tattoo of the Ramako Scout": [
+   "Currency/AncestralTattooRamako1"
+  ],
+  "Tattoo of the Ramako Shaman": [
+   "Currency/AncestralTattooRamako5"
+  ],
+  "Tattoo of the Ramako Sniper": [
+   "Currency/AncestralTattooRamako3"
+  ],
+  "Tattoo of the Rongokurai Brute": [
+   "Currency/AncestralTattooRongokurai2"
+  ],
+  "Tattoo of the Rongokurai Goliath": [
+   "Currency/AncestralTattooRongokurai3"
+  ],
+  "Tattoo of the Rongokurai Guard": [
+   "Currency/AncestralTattooRongokurai5"
+  ],
+  "Tattoo of the Rongokurai Turtle": [
+   "Currency/AncestralTattooRongokurai4"
+  ],
+  "Tattoo of the Rongokurai Warrior": [
+   "Currency/AncestralTattooRongokurai1"
+  ],
+  "Tattoo of the Tasalio Bladedancer": [
+   "Currency/AncestralTattooTasalio1"
+  ],
+  "Tattoo of the Tasalio Scout": [
+   "Currency/AncestralTattooTasalio5"
+  ],
+  "Tattoo of the Tasalio Shaman": [
+   "Currency/AncestralTattooTasalio3"
+  ],
+  "Tattoo of the Tasalio Tideshifter": [
+   "Currency/AncestralTattooTasalio2"
+  ],
+  "Tattoo of the Tasalio Warrior": [
+   "Currency/AncestralTattooTasalio4"
+  ],
+  "Tattoo of the Tawhoa Herbalist": [
+   "Currency/AncestralTattooTawhoa4"
+  ],
+  "Tattoo of the Tawhoa Naturalist": [
+   "Currency/AncestralTattooTawhoa1"
+  ],
+  "Tattoo of the Tawhoa Scout": [
+   "Currency/AncestralTattooTawhoa2"
+  ],
+  "Tattoo of the Tawhoa Shaman": [
+   "Currency/AncestralTattooTawhoa5"
+  ],
+  "Tattoo of the Tawhoa Warrior": [
+   "Currency/AncestralTattooTawhoa3"
+  ],
+  "Tattoo of the Tukohama Brawler": [
+   "Currency/AncestralTattooTukohama3"
+  ],
+  "Tattoo of the Tukohama Shaman": [
+   "Currency/AncestralTattooTukohama1"
+  ],
+  "Tattoo of the Tukohama Warcaller": [
+   "Currency/AncestralTattooTukohama5"
+  ],
+  "Tattoo of the Tukohama Warmonger": [
+   "Currency/AncestralTattooTukohama4"
+  ],
+  "Tattoo of the Tukohama Warrior": [
+   "Currency/AncestralTattooTukohama2"
+  ],
+  "Tattoo of the Valako Scout": [
+   "Currency/AncestralTattooValako2"
+  ],
+  "Tattoo of the Valako Shaman": [
+   "Currency/AncestralTattooValako5"
+  ],
+  "Tattoo of the Valako Shieldbearer": [
+   "Currency/AncestralTattooValako4"
+  ],
+  "Tattoo of the Valako Stormrider": [
+   "Currency/AncestralTattooValako1"
+  ],
+  "Tattoo of the Valako Warrior": [
+   "Currency/AncestralTattooValako3"
+  ],
+  "Teal Oil": [
+   "Currency/Mushrune5"
+  ],
+  "Temperance": [
+   "DivinationCards/DivinationCardTemperance"
+  ],
+  "Tempering Catalyst": [
+   "Currency/CurrencyJewelleryQualityDefense"
+  ],
+  "Tempering Orb": [
+   "Currency/CurrencyHeistWeaponEnchant"
+  ],
+  "Templar Enshrouding Crystal": [
+   "Currency/LegionCocoonShield"
+  ],
+  "Terrible Secret of Space": [
+   "DivinationCards/DivinationCardTerribleSecretOfSpace"
+  ],
+  "Thaumaturge's Delirium Orb": [
+   "Currency/CurrencyAfflictionOrbGems"
+  ],
+  "The Academic": [
+   "DivinationCards/DivinationCardTheAcademic"
+  ],
+  "The Admirer": [
+   "DivinationCards/DivinationCardTheAdmirer"
+  ],
+  "The Adventuring Spirit": [
+   "DivinationCards/DivinationCardTheAdventuringSpirit"
+  ],
+  "The Aesthete": [
+   "DivinationCards/DivinationCardTheAesthete"
+  ],
+  "The Apothecary": [
+   "DivinationCards/DivinationCardTheApothecary"
+  ],
+  "The Archmage's Right Hand": [
+   "DivinationCards/DivinationCardTheArchmagesRightHand"
+  ],
+  "The Arena Champion": [
+   "DivinationCards/DivinationCardTheArenaChampion"
+  ],
+  "The Army of Blood": [
+   "DivinationCards/DivinationCardTheArmyOfBlood"
+  ],
+  "The Artist": [
+   "DivinationCards/DivinationCardTheArtist"
+  ],
+  "The Aspirant": [
+   "DivinationCards/DivinationCardTheAspirant"
+  ],
+  "The Astromancer": [
+   "DivinationCards/DivinationCardTheAstromancer"
+  ],
+  "The Avenger": [
+   "DivinationCards/DivinationCardTheAvenger"
+  ],
+  "The Awakened": [
+   "DivinationCards/DivinationCardTheAwakened"
+  ],
+  "The Battle Born": [
+   "DivinationCards/DivinationCardTheBattleBorn"
+  ],
+  "The Bear Woman": [
+   "DivinationCards/DivinationCardTheBearWoman"
+  ],
+  "The Beast": [
+   "DivinationCards/DivinationCardTheBeast"
+  ],
+  "The Betrayal": [
+   "DivinationCards/DivinationCardTheBetrayal"
+  ],
+  "The Bitter Blossom": [
+   "DivinationCards/DivinationCardTheBitterBlossom"
+  ],
+  "The Black Barya": [
+   "MapFragments/CurrencyFaridunBossKey"
+  ],
+  "The Blazing Fire": [
+   "DivinationCards/DivinationCardTheBlazingFire"
+  ],
+  "The Blessing of Moosh": [
+   "DivinationCards/DivinationCardTheBlessingOfMoosh"
+  ],
+  "The Body": [
+   "DivinationCards/DivinationCardTheBody"
+  ],
+  "The Bones": [
+   "DivinationCards/DivinationCardTheBones"
+  ],
+  "The Brawny Battle Mage": [
+   "DivinationCards/DivinationCardTheBrawnyBattleMage"
+  ],
+  "The Breach": [
+   "DivinationCards/DivinationCardTheBreach"
+  ],
+  "The Brittle Emperor": [
+   "DivinationCards/DivinationCardTheBrittleEmperor"
+  ],
+  "The Cache": [
+   "DivinationCards/DivinationCardTheCache"
+  ],
+  "The Cacophony": [
+   "DivinationCards/DivinationCardTheCacophony"
+  ],
+  "The Calling": [
+   "DivinationCards/DivinationCardTheCalling"
+  ],
+  "The Carrion Crow": [
+   "DivinationCards/DivinationCardTheCarrionCrow"
+  ],
+  "The Cataclysm": [
+   "DivinationCards/DivinationCardTheCataclysm"
+  ],
+  "The Catalyst": [
+   "DivinationCards/DivinationCardTheCatalyst"
+  ],
+  "The Catch": [
+   "DivinationCards/DivinationCardTheCatch"
+  ],
+  "The Celestial Justicar": [
+   "DivinationCards/DivinationCardTheCelestialJusticar"
+  ],
+  "The Celestial Stone": [
+   "DivinationCards/DivinationCardTheCelestialStone"
+  ],
+  "The Chains that Bind": [
+   "DivinationCards/DivinationCardTheChainsThatBind"
+  ],
+  "The Chosen": [
+   "DivinationCards/DivinationCardTheChosen"
+  ],
+  "The Coming Storm": [
+   "DivinationCards/DivinationCardTheComingStorm"
+  ],
+  "The Conduit": [
+   "DivinationCards/DivinationCardTheConduit"
+  ],
+  "The Craving": [
+   "DivinationCards/DivinationCardTheCraving"
+  ],
+  "The Cursed King": [
+   "DivinationCards/DivinationCardTheCursedKing"
+  ],
+  "The Damned": [
+   "DivinationCards/DivinationCardTheDamned"
+  ],
+  "The Dapper Prodigy": [
+   "DivinationCards/DivinationCardTheDapperProdigy"
+  ],
+  "The Dark Mage": [
+   "DivinationCards/DivinationCardTheDarkMage"
+  ],
+  "The Darkest Dream": [
+   "DivinationCards/DivinationCardTheDarkestDream"
+  ],
+  "The Deceiver": [
+   "DivinationCards/DivinationCardTheDeceiver"
+  ],
+  "The Deep Ones": [
+   "DivinationCards/DivinationCardTheDeepOnes"
+  ],
+  "The Demon": [
+   "DivinationCards/DivinationCardTheDemon"
+  ],
+  "The Demoness": [
+   "DivinationCards/DivinationCardTheDemoness"
+  ],
+  "The Destination": [
+   "DivinationCards/DivinationCardTheDestination"
+  ],
+  "The Doctor": [
+   "DivinationCards/DivinationCardTheDoctor"
+  ],
+  "The Doppelganger": [
+   "DivinationCards/DivinationCardTheDoppelganger"
+  ],
+  "The Dragon": [
+   "DivinationCards/DivinationCardTheDragon"
+  ],
+  "The Dragon's Heart": [
+   "DivinationCards/DivinationCardTheDragonsHeart"
+  ],
+  "The Dreamer": [
+   "DivinationCards/DivinationCardTheDreamer"
+  ],
+  "The Dreamland": [
+   "DivinationCards/DivinationCardTheDreamland"
+  ],
+  "The Drunken Aristocrat": [
+   "DivinationCards/DivinationCardTheDrunkenAristocrat"
+  ],
+  "The Dungeon Master": [
+   "DivinationCards/DivinationCardTheDungeonMaster"
+  ],
+  "The Easy Stroll": [
+   "DivinationCards/DivinationCardTheEasyStroll"
+  ],
+  "The Eldritch Decay": [
+   "DivinationCards/DivinationCardTheEldritchDecay"
+  ],
+  "The Encroaching Darkness": [
+   "DivinationCards/DivinationCardTheEncroachingDarkness"
+  ],
+  "The Endless Darkness": [
+   "DivinationCards/DivinationCardTheEndlessDarkness"
+  ],
+  "The Endurance": [
+   "DivinationCards/DivinationCardTheEndurance"
+  ],
+  "The Enforcer": [
+   "DivinationCards/DivinationCardTheEnforcer"
+  ],
+  "The Enlightened": [
+   "DivinationCards/DivinationCardTheEnlightened"
+  ],
+  "The Enthusiasts": [
+   "DivinationCards/DivinationCardTheEnthusiasts"
+  ],
+  "The Escape": [
+   "DivinationCards/DivinationCardTheEscape"
+  ],
+  "The Eternal War": [
+   "DivinationCards/DivinationCardTheEternalWar"
+  ],
+  "The Ethereal": [
+   "DivinationCards/DivinationCardTheEthereal"
+  ],
+  "The Everlasting": [
+   "DivinationCards/DivinationCardTheEverlasting"
+  ],
+  "The Explorer": [
+   "DivinationCards/DivinationCardTheExplorer"
+  ],
+  "The Eye of Terror": [
+   "DivinationCards/DivinationCardTheEyeOfTerror"
+  ],
+  "The Eye of the Dragon": [
+   "DivinationCards/DivinationCardTheEyeOfTheDragon"
+  ],
+  "The Fathomless Depths": [
+   "DivinationCards/DivinationCardTheFathomlessDepths"
+  ],
+  "The Feast": [
+   "DivinationCards/DivinationCardTheFeast"
+  ],
+  "The Fiend": [
+   "DivinationCards/DivinationCardTheFiend"
+  ],
+  "The Finishing Touch": [
+   "DivinationCards/DivinationCardTheFinishingTouch"
+  ],
+  "The Fishmonger": [
+   "DivinationCards/DivinationCardTheFishmonger"
+  ],
+  "The Fletcher": [
+   "DivinationCards/DivinationCardTheFletcher"
+  ],
+  "The Flora's Gift": [
+   "DivinationCards/DivinationCardTheFlorasGift"
+  ],
+  "The Fool": [
+   "DivinationCards/DivinationCardTheFool"
+  ],
+  "The Forbidden Fruit": [
+   "DivinationCards/DivinationCardTheForbiddenFruit"
+  ],
+  "The Forgotten Treasure": [
+   "DivinationCards/DivinationCardTheForgottenTreasure"
+  ],
+  "The Formless Sea": [
+   "DivinationCards/DivinationCardTheFormlessSea"
+  ],
+  "The Forsaken": [
+   "DivinationCards/DivinationCardTheForsaken"
+  ],
+  "The Fortunate": [
+   "DivinationCards/DivinationCardTheFortunate"
+  ],
+  "The Forward Gaze": [
+   "DivinationCards/DivinationCardTheForwardGaze"
+  ],
+  "The Fox": [
+   "DivinationCards/DivinationCardTheFox"
+  ],
+  "The Fox in the Brambles": [
+   "DivinationCards/DivinationCardTheFoxInTheBrambles"
+  ],
+  "The Gambler": [
+   "DivinationCards/DivinationCardTheGambler"
+  ],
+  "The Garish Power": [
+   "DivinationCards/DivinationCardTheGarishPower"
+  ],
+  "The Gemcutter": [
+   "DivinationCards/DivinationCardTheGemcutter"
+  ],
+  "The Gentleman": [
+   "DivinationCards/DivinationCardTheGentleman"
+  ],
+  "The Gladiator": [
+   "DivinationCards/DivinationCardTheGladiator"
+  ],
+  "The Golden Era": [
+   "DivinationCards/DivinationCardTheGoldenEra"
+  ],
+  "The Greatest Intentions": [
+   "DivinationCards/DivinationCardTheGreatestIntentions"
+  ],
+  "The Gulf": [
+   "DivinationCards/DivinationCardTheGulf"
+  ],
+  "The Hale Heart": [
+   "DivinationCards/DivinationCardTheHaleHeart"
+  ],
+  "The Harvester": [
+   "DivinationCards/DivinationCardTheHarvester"
+  ],
+  "The Hermit": [
+   "DivinationCards/DivinationCardTheHermit"
+  ],
+  "The Heroic Shot": [
+   "DivinationCards/DivinationCardTheHeroicShot"
+  ],
+  "The Hive of Knowledge": [
+   "DivinationCards/DivinationCardTheHiveOfKnowledge"
+  ],
+  "The Hoarder": [
+   "DivinationCards/DivinationCardTheHoarder"
+  ],
+  "The Hook": [
+   "DivinationCards/DivinationCardTheHook"
+  ],
+  "The Hunger": [
+   "DivinationCards/DivinationCardTheHunger"
+  ],
+  "The Immortal": [
+   "DivinationCards/DivinationCardTheImmortal"
+  ],
+  "The Incantation": [
+   "DivinationCards/DivinationCardTheIncantation"
+  ],
+  "The Innocent": [
+   "DivinationCards/DivinationCardTheInnocent"
+  ],
+  "The Inoculated": [
+   "DivinationCards/DivinationCardTheInoculated"
+  ],
+  "The Insane Cat": [
+   "DivinationCards/DivinationCardTheInsaneCat"
+  ],
+  "The Insatiable": [
+   "DivinationCards/DivinationCardTheInsatiable"
+  ],
+  "The Inventor": [
+   "DivinationCards/DivinationCardTheInventor"
+  ],
+  "The Jester": [
+   "DivinationCards/DivinationCardTheJester"
+  ],
+  "The Jeweller's Boon": [
+   "DivinationCards/DivinationCardTheJewellersBoon"
+  ],
+  "The Journalist": [
+   "DivinationCards/DivinationCardTheJournalist"
+  ],
+  "The Journey": [
+   "DivinationCards/DivinationCardTheJourney"
+  ],
+  "The King's Blade": [
+   "DivinationCards/DivinationCardTheKingsBlade"
+  ],
+  "The King's Heart": [
+   "DivinationCards/DivinationCardTheKingsHeart"
+  ],
+  "The Lake": [
+   "DivinationCards/DivinationCardTheLake"
+  ],
+  "The Last Laugh": [
+   "DivinationCards/DivinationCardTheLastLaugh"
+  ],
+  "The Last One Standing": [
+   "DivinationCards/DivinationCardTheLastOneStanding"
+  ],
+  "The Last Supper": [
+   "DivinationCards/DivinationCardTheLastSupper"
+  ],
+  "The Leviathan": [
+   "DivinationCards/DivinationCardTheLeviathan"
+  ],
+  "The Lich": [
+   "DivinationCards/DivinationCardTheLich"
+  ],
+  "The Life Thief": [
+   "DivinationCards/DivinationCardTheLifeThief"
+  ],
+  "The Lion": [
+   "DivinationCards/DivinationCardTheLion"
+  ],
+  "The Long Con": [
+   "DivinationCards/DivinationCardTheLongCon"
+  ],
+  "The Long Watch": [
+   "DivinationCards/DivinationCardTheLongWatch"
+  ],
+  "The Lord in Black": [
+   "DivinationCards/DivinationCardTheLordInBlack"
+  ],
+  "The Lord of Celebration": [
+   "DivinationCards/DivinationCardTheLordOfCelebration"
+  ],
+  "The Lover": [
+   "DivinationCards/DivinationCardTheLover"
+  ],
+  "The Lunaris Priestess": [
+   "DivinationCards/DivinationCardTheLunarisPriestess"
+  ],
+  "The Mad King": [
+   "DivinationCards/DivinationCardTheMadKing"
+  ],
+  "The Magma Crab": [
+   "DivinationCards/DivinationCardTheMagmaCrab"
+  ],
+  "The Master Artisan": [
+   "DivinationCards/DivinationCardTheMasterArtisan"
+  ],
+  "The Maven's Writ": [
+   "MapFragments/CurrencyMavenKey"
+  ],
+  "The Mayor": [
+   "DivinationCards/DivinationCardTheMayor"
+  ],
+  "The Mercenary": [
+   "DivinationCards/DivinationCardTheMercenary"
+  ],
+  "The Messenger": [
+   "DivinationCards/DivinationCardTheMessenger"
+  ],
+  "The Metalsmith's Gift": [
+   "DivinationCards/DivinationCardTheMetalsmithsGift"
+  ],
+  "The Mind's Eyes": [
+   "DivinationCards/DivinationCardTheMindsEyes"
+  ],
+  "The Miracle": [
+   "DivinationCards/DivinationCardTheMiracle"
+  ],
+  "The Mountain": [
+   "DivinationCards/DivinationCardTheMountain"
+  ],
+  "The Nurse": [
+   "DivinationCards/DivinationCardTheNurse"
+  ],
+  "The Oath": [
+   "DivinationCards/DivinationCardTheOath"
+  ],
+  "The Offering": [
+   "DivinationCards/DivinationCardTheOffering"
+  ],
+  "The Offspring": [
+   "DivinationCards/DivinationCardTheOffspring"
+  ],
+  "The Old Man": [
+   "DivinationCards/DivinationCardTheOldMan"
+  ],
+  "The One That Got Away": [
+   "DivinationCards/DivinationCardTheOneThatGotAway"
+  ],
+  "The One With All": [
+   "DivinationCards/DivinationCardTheOneWithAll"
+  ],
+  "The Opulent": [
+   "DivinationCards/DivinationCardTheOpulecent"
+  ],
+  "The Pack Leader": [
+   "DivinationCards/DivinationCardThePackLeader"
+  ],
+  "The Pact": [
+   "DivinationCards/DivinationCardThePact"
+  ],
+  "The Patient": [
+   "DivinationCards/DivinationCardThePatient"
+  ],
+  "The Penitent": [
+   "DivinationCards/DivinationCardThePenitent"
+  ],
+  "The Poet": [
+   "DivinationCards/DivinationCardThePoet"
+  ],
+  "The Polymath": [
+   "DivinationCards/DivinationCardThePolymath"
+  ],
+  "The Porcupine": [
+   "DivinationCards/DivinationCardThePorcupine"
+  ],
+  "The Price of Devotion": [
+   "DivinationCards/DivinationCardThePriceOfDevotion"
+  ],
+  "The Price of Loyalty": [
+   "DivinationCards/DivinationCardThePriceOfLoyalty"
+  ],
+  "The Price of Prescience": [
+   "DivinationCards/DivinationCardThePriceOfPrescience"
+  ],
+  "The Price of Protection": [
+   "DivinationCards/DivinationCardThePriceOfProtection"
+  ],
+  "The Primordial": [
+   "DivinationCards/DivinationCardThePrimordial"
+  ],
+  "The Prince of Darkness": [
+   "DivinationCards/DivinationCardThePrinceOfDarkness"
+  ],
+  "The Professor": [
+   "DivinationCards/DivinationCardTheProfessor"
+  ],
+  "The Progeny of Lunaris": [
+   "DivinationCards/DivinationCardTheProgenyOfLunaris"
+  ],
+  "The Queen": [
+   "DivinationCards/DivinationCardTheQueen"
+  ],
+  "The Rabid Rhoa": [
+   "DivinationCards/DivinationCardTheRabidRhoa"
+  ],
+  "The Realm": [
+   "DivinationCards/DivinationCardTheRealm"
+  ],
+  "The Return of the Rat": [
+   "DivinationCards/DivinationCardTheReturnOfTheRat"
+  ],
+  "The Risk": [
+   "DivinationCards/DivinationCardTheRisk"
+  ],
+  "The Rite of Elements": [
+   "DivinationCards/DivinationCardTheRiteOfElements"
+  ],
+  "The Road to Power": [
+   "DivinationCards/DivinationCardTheRoadToPower"
+  ],
+  "The Rusted Bard": [
+   "DivinationCards/DivinationCardTheIronBard"
+  ],
+  "The Ruthless Ceinture": [
+   "DivinationCards/DivinationCardTheRuthlessCeinture"
+  ],
+  "The Sacrifice": [
+   "DivinationCards/DivinationCardTheSacrifice"
+  ],
+  "The Saint's Treasure": [
+   "DivinationCards/DivinationCardTheSaintsTreasure"
+  ],
+  "The Samurai's Eye": [
+   "DivinationCards/DivinationCardTheSamuraisEye"
+  ],
+  "The Scarred Meadow": [
+   "DivinationCards/DivinationCardTheScarredMeadow"
+  ],
+  "The Scavenger": [
+   "DivinationCards/DivinationCardTheScavenger"
+  ],
+  "The Scholar": [
+   "DivinationCards/DivinationCardTheScholar"
+  ],
+  "The Scout": [
+   "DivinationCards/DivinationCardTheScout"
+  ],
+  "The Seeker": [
+   "DivinationCards/DivinationCardTheSeeker"
+  ],
+  "The Sephirot": [
+   "DivinationCards/DivinationCardTheSephirot"
+  ],
+  "The Shepherd's Sandals": [
+   "DivinationCards/DivinationCardTheShepherdsSandals"
+  ],
+  "The Shieldbearer": [
+   "DivinationCards/DivinationCardTheShieldbearer"
+  ],
+  "The Shortcut": [
+   "DivinationCards/DivinationCardTheShortcut"
+  ],
+  "The Side Quest": [
+   "DivinationCards/DivinationCardTheSideQuest"
+  ],
+  "The Sigil": [
+   "DivinationCards/DivinationCardTheSigil"
+  ],
+  "The Siren": [
+   "DivinationCards/DivinationCardTheSiren"
+  ],
+  "The Skeleton": [
+   "DivinationCards/DivinationCardTheSkeleton"
+  ],
+  "The Slumbering Beast": [
+   "DivinationCards/DivinationCardTheSlumberingBeast"
+  ],
+  "The Soul": [
+   "DivinationCards/DivinationCardTheSoul"
+  ],
+  "The Spark and the Flame": [
+   "DivinationCards/DivinationCardTheSparkAndTheFlame"
+  ],
+  "The Spoiled Prince": [
+   "DivinationCards/DivinationCardTheSpoiledPrince"
+  ],
+  "The Standoff": [
+   "DivinationCards/DivinationCardTheStandoff"
+  ],
+  "The Stormcaller": [
+   "DivinationCards/DivinationCardTheStormcaller"
+  ],
+  "The Strategist": [
+   "DivinationCards/DivinationCardTheStrategist"
+  ],
+  "The Summoner": [
+   "DivinationCards/DivinationCardTheSummoner"
+  ],
+  "The Sun": [
+   "DivinationCards/DivinationCardTheSun"
+  ],
+  "The Surgeon": [
+   "DivinationCards/DivinationCardTheSurgeon"
+  ],
+  "The Surveyor": [
+   "DivinationCards/DivinationCardTheSurveyor"
+  ],
+  "The Survivalist": [
+   "DivinationCards/DivinationCardTheSurvivalist"
+  ],
+  "The Sword King's Salute": [
+   "DivinationCards/DivinationCardTheSwordKingsSalute"
+  ],
+  "The Thaumaturgist": [
+   "DivinationCards/DivinationCardTheThaumaturgist"
+  ],
+  "The Throne": [
+   "DivinationCards/DivinationCardTheThrone"
+  ],
+  "The Tinkerer's Table": [
+   "DivinationCards/DivinationCardTheTinkerersTable"
+  ],
+  "The Tireless Extractor": [
+   "DivinationCards/DivinationCardTheTirelessExtractor"
+  ],
+  "The Tower": [
+   "DivinationCards/DivinationCardTheTower"
+  ],
+  "The Traitor": [
+   "DivinationCards/DivinationCardTheTraitor"
+  ],
+  "The Transformation": [
+   "DivinationCards/DivinationCardTheTransformation"
+  ],
+  "The Trial": [
+   "DivinationCards/DivinationCardTheTrial"
+  ],
+  "The Tumbleweed": [
+   "DivinationCards/DivinationCardTheTumbleweed"
+  ],
+  "The Twilight Moon": [
+   "DivinationCards/DivinationCardTheTwilightMoon"
+  ],
+  "The Twins": [
+   "DivinationCards/DivinationCardTheTwins"
+  ],
+  "The Tyrant": [
+   "DivinationCards/DivinationCardTheTyrant"
+  ],
+  "The Undaunted": [
+   "DivinationCards/DivinationCardTheUndaunted"
+  ],
+  "The Undisputed": [
+   "DivinationCards/DivinationCardTheUndisputed"
+  ],
+  "The Unexpected Prize": [
+   "DivinationCards/DivinationCardTheUnexpectedPrize"
+  ],
+  "The Union": [
+   "DivinationCards/DivinationCardTheUnion"
+  ],
+  "The Valkyrie": [
+   "DivinationCards/DivinationCardTheValkyrie"
+  ],
+  "The Vast": [
+   "DivinationCards/DivinationCardTheVast"
+  ],
+  "The Visionary": [
+   "DivinationCards/DivinationCardTheVisionary"
+  ],
+  "The Void": [
+   "DivinationCards/DivinationCardTheVoid"
+  ],
+  "The Warden": [
+   "DivinationCards/DivinationCardTheWarden"
+  ],
+  "The Warlord": [
+   "DivinationCards/DivinationCardTheWarlord"
+  ],
+  "The Watcher": [
+   "DivinationCards/DivinationCardTheWatcher"
+  ],
+  "The Web": [
+   "DivinationCards/DivinationCardTheWeb"
+  ],
+  "The Wedding Gift": [
+   "DivinationCards/DivinationCardTheWeddingGift"
+  ],
+  "The White Knight": [
+   "DivinationCards/DivinationCardTheWhiteKnight"
+  ],
+  "The Whiteout": [
+   "DivinationCards/DivinationCardTheWhiteout"
+  ],
+  "The Wilted Rose": [
+   "DivinationCards/DivinationCardTheWiltedRose"
+  ],
+  "The Wind": [
+   "DivinationCards/DivinationCardTheWind"
+  ],
+  "The Witch": [
+   "DivinationCards/DivinationCardTheWitch"
+  ],
+  "The Wolf": [
+   "DivinationCards/DivinationCardTheWolf"
+  ],
+  "The Wolf's Legacy": [
+   "DivinationCards/DivinationCardTheWolfsLegacy"
+  ],
+  "The Wolf's Shadow": [
+   "DivinationCards/DivinationCardTheWolfsShadow"
+  ],
+  "The Wolven King's Bite": [
+   "DivinationCards/DivinationCardTheWolvenKingsBite"
+  ],
+  "The Wolverine": [
+   "DivinationCards/DivinationCardTheWolverine"
+  ],
+  "The World Eater": [
+   "DivinationCards/DivinationCardTheWorldEater"
+  ],
+  "The Wrath": [
+   "DivinationCards/DivinationCardTheWrath"
+  ],
+  "The Wretched": [
+   "DivinationCards/DivinationCardTheWretched"
+  ],
+  "Thirst for Knowledge": [
+   "DivinationCards/DivinationCardThirstForKnowledge"
+  ],
+  "Threaded Delirium Orb": [
+   "Currency/CurrencyAfflictionOrbScarabs"
+  ],
+  "Three Faces in the Dark": [
+   "DivinationCards/DivinationCardThreeFacesInTheDark"
+  ],
+  "Three Voices": [
+   "DivinationCards/DivinationCardThreeVoices"
+  ],
+  "Thunderous Skies": [
+   "DivinationCards/DivinationCardThunderousSkies"
+  ],
+  "Time-Lost Relic": [
+   "DivinationCards/DivinationCardTimeLostRelic"
+  ],
+  "Timeless Astrolabe": [
+   "Currency/AstrolabeLegion"
+  ],
+  "Timeless Eternal Emblem": [
+   "MapFragments/CurrencyLegionFragmentEternal"
+  ],
+  "Timeless Eternal Empire Splinter": [
+   "Currency/CurrencyLegionEternalEmpireShard"
+  ],
+  "Timeless Karui Emblem": [
+   "MapFragments/CurrencyLegionFragmentKarui"
+  ],
+  "Timeless Karui Splinter": [
+   "Currency/CurrencyLegionKaruiShard"
+  ],
+  "Timeless Maraketh Emblem": [
+   "MapFragments/CurrencyLegionFragmentMaraketh"
+  ],
+  "Timeless Maraketh Splinter": [
+   "Currency/CurrencyLegionMarakethShard"
+  ],
+  "Timeless Templar Emblem": [
+   "MapFragments/CurrencyLegionFragmentTemplar"
+  ],
+  "Timeless Templar Splinter": [
+   "Currency/CurrencyLegionTemplarShard"
+  ],
+  "Timeless Vaal Emblem": [
+   "MapFragments/CurrencyLegionFragmentVaal"
+  ],
+  "Timeless Vaal Splinter": [
+   "Currency/CurrencyLegionVaalShard"
+  ],
+  "Toxic Tidings": [
+   "DivinationCards/DivinationCardToxicTidings"
+  ],
+  "Tranquillity": [
+   "DivinationCards/DivinationCardTranquillity"
+  ],
+  "Transmutation Shard": [
+   "Currency/CurrencyUpgradeToMagicShard"
+  ],
+  "Traumatic Fragment": [
+   "MapFragments/CurrencyUberBossKeyAnger"
+  ],
+  "Treasure Hunter": [
+   "DivinationCards/DivinationCardTreasureHunter"
+  ],
+  "Tribute to the Goddess": [
+   "MapFragments/CurrencyOfferingToTheGoddessTribute"
+  ],
+  "Triskaidekaphobia": [
+   "DivinationCards/DivinationCardTriskaidekaphobia"
+  ],
+  "Turbulent Catalyst": [
+   "Currency/CurrencyJewelleryQualityElemental"
+  ],
+  "Turn the Other Cheek": [
+   "DivinationCards/DivinationCardTurnTheOtherCheek"
+  ],
+  "Ultimatum Thread": [
+   "Threads/ThreadUltimatum"
+  ],
+  "Unchained": [
+   "DivinationCards/DivinationCardUnchained"
+  ],
+  "Underground Forest": [
+   "DivinationCards/DivinationCardUndergroundForest"
+  ],
+  "Unrequited Love": [
+   "DivinationCards/DivinationCardUnrequitedLove"
+  ],
+  "Unstable Catalyst": [
+   "Currency/CurrencyJewelleryQualityCritical"
+  ],
+  "Vaal Enshrouding Crystal": [
+   "Currency/LegionCocoonHelmet"
+  ],
+  "Vaal Orb": [
+   "Currency/CurrencyCorrupt"
+  ],
+  "Valdo's Puzzle Box": [
+   "Currency/CurrencyValdoPuzzleBox"
+  ],
+  "Vanity": [
+   "DivinationCards/DivinationCardVanity"
+  ],
+  "Veiled Chaos Orb": [
+   "Currency/CurrencyRerollRareVeiledChaos"
+  ],
+  "Veiled Exalted Orb": [
+   "Currency/CurrencyRerollRareVeiled"
+  ],
+  "Verdant Oil": [
+   "Currency/Mushrune4"
+  ],
+  "Veritania's Crest": [
+   "MapFragments/CurrencySirusFragment4"
+  ],
+  "Vile Power": [
+   "DivinationCards/DivinationCardVilePower"
+  ],
+  "Vinia's Token": [
+   "DivinationCards/DivinationCardViniasToken"
+  ],
+  "Violet Oil": [
+   "Currency/Mushrune7"
+  ],
+  "Vivid Crystallised Lifeforce": [
+   "Currency/HarvestSeedGreen"
+  ],
+  "Void of the Elements": [
+   "DivinationCards/DivinationCardVoidOfTheElements"
+  ],
+  "Voidborn Reliquary Key": [
+   "MapFragments/VoidbornVaultKey"
+  ],
+  "Volatile Power": [
+   "DivinationCards/DivinationCardVolatilePower"
+  ],
+  "Volatile Vaal Orb": [
+   "Currency/CurrencyHellscapeModValues"
+  ],
+  "Wailing Essence of Anger": [
+   "Currency/CurrencyEssenceAnger3"
+  ],
+  "Wailing Essence of Anguish": [
+   "Currency/CurrencyEssenceAnguish1"
+  ],
+  "Wailing Essence of Contempt": [
+   "Currency/CurrencyEssenceContempt4"
+  ],
+  "Wailing Essence of Doubt": [
+   "Currency/CurrencyEssenceDoubt2"
+  ],
+  "Wailing Essence of Fear": [
+   "Currency/CurrencyEssenceFear3"
+  ],
+  "Wailing Essence of Greed": [
+   "Currency/CurrencyEssenceGreed4"
+  ],
+  "Wailing Essence of Hatred": [
+   "Currency/CurrencyEssenceHatred4"
+  ],
+  "Wailing Essence of Loathing": [
+   "Currency/CurrencyEssenceLoathing1"
+  ],
+  "Wailing Essence of Rage": [
+   "Currency/CurrencyEssenceRage2"
+  ],
+  "Wailing Essence of Sorrow": [
+   "Currency/CurrencyEssenceSorrow3"
+  ],
+  "Wailing Essence of Spite": [
+   "Currency/CurrencyEssenceSpite1"
+  ],
+  "Wailing Essence of Suffering": [
+   "Currency/CurrencyEssenceSuffering2"
+  ],
+  "Wailing Essence of Torment": [
+   "Currency/CurrencyEssenceTorment3"
+  ],
+  "Wailing Essence of Woe": [
+   "Currency/CurrencyEssenceWoe4"
+  ],
+  "Wailing Essence of Wrath": [
+   "Currency/CurrencyEssenceWrath2"
+  ],
+  "Wailing Essence of Zeal": [
+   "Currency/CurrencyEssenceZeal1"
+  ],
+  "Warlord's Exalted Orb": [
+   "AtlasExiles/AddModToRareWarlord"
+  ],
+  "Wealth and Power": [
+   "DivinationCards/DivinationCardWealthAndPower"
+  ],
+  "Weeping Essence of Anger": [
+   "Currency/CurrencyEssenceAnger2"
+  ],
+  "Weeping Essence of Contempt": [
+   "Currency/CurrencyEssenceContempt3"
+  ],
+  "Weeping Essence of Doubt": [
+   "Currency/CurrencyEssenceDoubt1"
+  ],
+  "Weeping Essence of Fear": [
+   "Currency/CurrencyEssenceFear2"
+  ],
+  "Weeping Essence of Greed": [
+   "Currency/CurrencyEssenceGreed3"
+  ],
+  "Weeping Essence of Hatred": [
+   "Currency/CurrencyEssenceHatred3"
+  ],
+  "Weeping Essence of Rage": [
+   "Currency/CurrencyEssenceRage1"
+  ],
+  "Weeping Essence of Sorrow": [
+   "Currency/CurrencyEssenceSorrow2"
+  ],
+  "Weeping Essence of Suffering": [
+   "Currency/CurrencyEssenceSuffering1"
+  ],
+  "Weeping Essence of Torment": [
+   "Currency/CurrencyEssenceTorment2"
+  ],
+  "Weeping Essence of Woe": [
+   "Currency/CurrencyEssenceWoe3"
+  ],
+  "Weeping Essence of Wrath": [
+   "Currency/CurrencyEssenceWrath1"
+  ],
+  "When Currents Blaze": [
+   "DivinationCards/DivinationCardWhenCurrentsBlaze"
+  ],
+  "Whispering Delirium Orb": [
+   "Currency/CurrencyAfflictionOrbEssences"
+  ],
+  "Whispering Essence of Contempt": [
+   "Currency/CurrencyEssenceContempt1"
+  ],
+  "Whispering Essence of Greed": [
+   "Currency/CurrencyEssenceGreed1"
+  ],
+  "Whispering Essence of Hatred": [
+   "Currency/CurrencyEssenceHatred1"
+  ],
+  "Whispering Essence of Woe": [
+   "Currency/CurrencyEssenceWoe1"
+  ],
+  "Who Asked": [
+   "DivinationCards/DivinationCardWhoAsked"
+  ],
+  "Wild Crystallised Lifeforce": [
+   "Currency/HarvestSeedRed"
+  ],
+  "Winter's Embrace": [
+   "DivinationCards/DivinationCardWintersEmbrace"
+  ],
+  "Zorath's Eye of Authority": [
+   "MapFragments/AbyssPinnacleKeySearching"
+  ],
+  "Zorath's Eye of Malevolence": [
+   "MapFragments/AbyssPinnacleKeyMurderous"
+  ],
+  "Zorath's Eye of the Endless": [
+   "MapFragments/AbyssPinnacleKeyGhastly"
+  ],
+  "Zorath's Eye of the Inevitable": [
+   "MapFragments/AbyssPinnacleKeyHypnotic"
+  ]
+ }
+}

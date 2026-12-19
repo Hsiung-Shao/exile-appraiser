@@ -414,6 +414,21 @@
     "related_items_scale": "Related items size",
     "related_items_scale_hint": "Text and icon size of the related fragments / rewards beside the price panel; 100% = original APT size, scales with the UI font size.",
     "highest_volume": "Highest volume:",
+    "exchange": {
+      "div": "Divine",
+      "exalted": "Exalted",
+      "chaos": "Chaos",
+      "title": "Currency Exchange",
+      "not_live": "Not live prices",
+      "window": "Trades within 1 hour, {from}–{to}",
+      "note": "Official trade summary updated once an hour, not the current price; the in-game ratio may be different now.",
+      "avg": "Average",
+      "range": "Low – High",
+      "items": "Items traded",
+      "none": "No trades against Divine, Exalted or Chaos in this hour",
+      "loading": "Loading…",
+      "failed": "Currency Exchange data is unavailable right now"
+    },
     "hero": {
       "loading": "Searching…",
       "market": "Market",
