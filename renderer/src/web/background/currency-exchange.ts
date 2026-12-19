@@ -2,7 +2,7 @@
  * 官方通貨交易所的每小時成交彙總(2026-12-19,使用者要求;規則在 core `exchange/`)。只給查價面板的 `ExchangeCard.vue`。
  * - 只在國際服、只在查到交易所物品時才抓;同一小時只抓一次(存在記憶體;壓縮後約 0.2 MB)。
  * - 沒有計時器:下次查價時若已換到新的一小時才重抓。畫面上的時段一律取自資料本身,不是現在時間。
- * - 整點剛過時新資料可能還沒出來(404,而且 404 也標成可快取一年)→ 最新一小時一律繞過 HTTP 快取,還沒有就先用再前一小時,`CX_RETRY_MS` 後的下一次查價再試。
+ * - 整點剛過時新資料可能還沒出來(404,而且 404 也標成可快取一年)→ 一律繞過 HTTP 快取,還沒有就先用再前一小時,`CX_RETRY_MS` 後的下一次查價再試。
  */
 import { computed, readonly, shallowRef } from 'vue'
 import { createGlobalState } from '@vueuse/core'
@@ -41,8 +41,8 @@ export const useCurrencyExchange = createGlobalState(() => {
 
   const hour = computed(() => loaded.value && loaded.value.key === target.value?.key ? loaded.value.hour : null)
 
-  async function fetchHour (game: CxGame, league: string, start: number, bypass: boolean): Promise<CxHour | null> {
-    const res = await Host.proxy(cxUrl(game, start), bypass ? { headers: { 'Cache-Control': 'no-cache' } } : undefined)
+  async function fetchHour (game: CxGame, league: string, start: number): Promise<CxHour | null> {
+    const res = await Host.proxy(cxUrl(game, start), { headers: { 'Cache-Control': 'no-cache' } })
     if (res.status === 404) return null
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     const parsed = parseCxHour(await res.json(), start, league)
@@ -69,6 +69,8 @@ export const useCurrencyExchange = createGlobalState(() => {
     if (!idsOf(refName) || running === t.key) return
 
     const newest = lastClosedHour(Date.now())
+    // 隔了好幾小時才又查:舊資料不再顯示(讀取中 / 失敗時也不會冒出昨天的價格)
+    if (hour.value && hour.value.start < newest - (MAX_BACK - 1) * CX_HOUR_MS) loaded.value = null
     if (hour.value?.start === newest || (triedKey === t.key && Date.now() < retryAt)) return
     if (triedKey !== t.key) failed.value = false
     triedKey = t.key
@@ -77,7 +79,7 @@ export const useCurrencyExchange = createGlobalState(() => {
       for (let back = 0; back < MAX_BACK; back++) {
         const start = newest - back * CX_HOUR_MS
         if (hour.value?.start === start) break
-        const got = await fetchHour(t.game, t.league, start, back === 0)
+        const got = await fetchHour(t.game, t.league, start)
         if (target.value?.key !== t.key) return
         if (!got) continue
         loaded.value = { key: t.key, hour: got }
@@ -94,7 +96,9 @@ export const useCurrencyExchange = createGlobalState(() => {
     } finally {
       if (running === t.key) {
         running = ''
-        retryAt = Date.now() + CX_RETRY_MS
+        // 途中換了聯盟 = 結果沒用上,換回來要能立刻重抓
+        if (target.value?.key === t.key) retryAt = Date.now() + CX_RETRY_MS
+        else triedKey = ''
       }
     }
   }

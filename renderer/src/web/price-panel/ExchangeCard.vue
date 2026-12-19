@@ -21,7 +21,7 @@
       <tbody>
         <tr v-for="r in rows" :key="r.unit" :data-exchange-row="r.unit">
           <td class="cx-rate">
-            <b>{{ r.left }}</b><img :src="itemIcon" :alt="itemName">
+            <b>{{ r.left }}</b><img v-if="hasIcon" :src="itemIcon" :alt="itemName"><span v-else class="cx-unit"> {{ itemName }}</span>
             <span class="cx-eq">=</span>
             <b>{{ r.right }}</b><img :src="r.icon" alt=""> <span class="cx-unit">{{ t(`ppz.exchange.${r.unit}`) }}</span>
           </td>
@@ -56,11 +56,16 @@ const rows = computed(() => hour.value && ids.value
   ? cxRows(hour.value, ids.value).map(r => ({ ...exchangeRowText(r), unit: r.unit, icon: unitIconFor(props.game, r.unit) }))
   : [])
 
+// 資料裡沒有圖示的物品(空字串 / `%NOT_FOUND%`)改寫名稱
+const hasIcon = computed(() => /^(https?:)?\//.test(props.itemIcon))
+
 const hhmm = (ms: number) => {
   const d = new Date(ms)
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 }
-const period = computed(() => hour.value && { from: hhmm(hour.value.start), to: hhmm(hour.value.start + CX_HOUR_MS) })
+const md = (ms: number) => `${new Date(ms).getMonth() + 1}/${new Date(ms).getDate()}`
+/** 一定帶日期:面板一直開著或隔天看到,也分得出是哪一天 */
+const period = computed(() => hour.value && { from: `${md(hour.value.start)} ${hhmm(hour.value.start)}`, to: hhmm(hour.value.start + CX_HOUR_MS) })
 </script>
 
 <style src="./price-panel.css"></style>
@@ -79,7 +84,10 @@ const period = computed(() => hour.value && { from: hhmm(hour.value.start), to: 
 .cx-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .cx-table th { padding: 0 0 0.3em; font-size: 0.85em; font-weight: 400; color: var(--ink-2); text-align: right; }
 .cx-table td { padding: 0.3em 0; border-top: 1px solid var(--edge-0); font-family: var(--font-mono); text-align: right; white-space: nowrap; }
+.cx-table th + th, .cx-table td + td { padding-left: 0.8em; }
 .cx-table th:first-child, .cx-table td:first-child { text-align: left; }
+/* 窄面板:數字很長時讓「均價」欄換行,不擠到旁邊兩欄 */
+.cx-table td.cx-rate { white-space: normal; }
 .cx-rate img { display: inline-block; width: 1.4em; height: 1.4em; margin-left: 0.15em; object-fit: contain; vertical-align: middle; }
 .cx-unit { font-family: var(--font-ui, inherit); font-size: 0.9em; color: var(--ink-1); }
 .cx-eq { margin: 0 0.45em; color: var(--ink-3); }
