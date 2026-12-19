@@ -35,6 +35,12 @@
 
   <section v-if="showVolume || showItemHover" class="card" data-setting="panel-section">
     <span class="label">{{ t('ppz.section_panel') }}</span>
+    <!-- 2026-12-19:匯率列選哪些通貨(與查價面板最上方、懸浮選單市況同一份設定) -->
+    <div v-if="showVolume" class="srow" data-setting="rate-pairs">
+      <span class="k">{{ t('ppz.rate.setting') }}</span>
+      <div class="rate-row rate-setting"><rate-boxes :state="ratePairs" /></div>
+      <span class="note">{{ t('ppz.rate.setting_note') }}</span>
+    </div>
     <!-- 第 24 步:查價面板通貨價格區的每小時成交量(兩代都有;只有國際服有 poe.ninja);照 Exiled Exchange 2 settings-price-check.vue 的四選一 -->
     <div v-if="showVolume" class="srow">
       <span class="k">{{ t('ppz.currency_volume') }}</span>
@@ -113,19 +119,22 @@ import { useI18n } from 'vue-i18n'
 import { AppConfig } from '@/web/Config'
 import { CURRENCY_VOLUME_OPTIONS, HOVER_OPTIONS, hasCurrencyVolume, hasDefaultCurrency, hasItemHover } from './price-check-options'
 import HelpTip from '../HelpTip.vue'
+import RateBoxes from '../../overlay/RateBoxes.vue'
+import { useRatePairs } from '../../overlay/use-rate-pair'
 import PageHotkeys from '../PageHotkeys.vue'
 import { poe1CurrencySetting, rememberPoe1 } from '../../price-panel/online-filter-memory'
 import { RELATED_SCALE_DEFAULT, RELATED_SCALE_MAX, RELATED_SCALE_MIN } from '../../related-items-scale'
 import { normPoe2TradeWeb } from '@exile-appraiser/core/realm'
 
 export default defineComponent({
-  components: { HelpTip, PageHotkeys },
+  components: { HelpTip, PageHotkeys, RateBoxes },
   setup () {
     const { t } = useI18n()
     const config = AppConfig()
     return {
       t,
       config,
+      ratePairs: useRatePairs(),
       pc: config.priceCheck,
       // GGG 交易站 trade_filters.price.option 的值(null = 不指定);2026-10-29 起與掛單卡「線上」選單是同一個值
       // (選單可選「混沌 + 神聖」,這裡也要有,否則選了之後三顆都不亮)

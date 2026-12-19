@@ -415,7 +415,9 @@
     "related_items_scale_hint": "Text and icon size of the related fragments / rewards beside the price panel; 100% = original APT size, scales with the UI font size.",
     "highest_volume": "Highest volume:",
     "rate": {
-      "add": "Add another rate",
+      "add": "Add rate",
+      "setting": "Exchange rates shown",
+      "setting_note": "Up to three rates at the top of the price panel and in the quick menu; click a currency icon to change it.",
       "remove": "Remove this one",
       "pick_a": "Choose the left currency",
       "pick_b": "Choose the right currency",

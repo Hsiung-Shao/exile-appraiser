@@ -194,7 +194,7 @@ export interface Config {
    * 「最貴」每組筆數。只在 renderer 用,不進 host-config(overlay/price-track.ts)。
    */
   priceTrack: PriceTrackConfig
-  /** 2026-12-19:匯率列(查價面板最上方、懸浮選單市況)比較哪兩種通貨:兩代各自 1–3 組,懸浮選單用第一組(overlay/market-rate.ts) */
+  /** 2026-12-19:匯率列(查價面板最上方、懸浮選單市況)比較哪兩種通貨:兩代各自 1–3 組(overlay/market-rate.ts) */
   ratePairs: RatePairConfig
   /** 2026-11-09(移植 APT):游標下物品開 poedb / poe2db 頁的熱鍵(預設空 = 不註冊;兩種視窗模式都有) */
   hotkeyPoedb: string

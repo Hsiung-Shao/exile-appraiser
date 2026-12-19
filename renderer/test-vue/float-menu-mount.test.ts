@@ -336,7 +336,7 @@ describe('F6 市況列', () => {
     await settle()
     expect(text(one(container, 'data-menu', 'market'))).toMatch(/1 神聖石 = 611 崇高石/)
     expect(ninjaRequests().length).toBe(before)
-    // 查價面板的匯率列:最多三組、各自選、可移除;選單只跟第一組
+    // 查價面板的匯率列:最多三組、各自選、可移除;選單同一份
     const Boxes = defineComponent({ setup: () => { const state = useRatePairs(); return () => h(RateBoxes, { state }) } })
     const panel = mount(Boxes, [i18nPlugin()])
     const boxes = () => findAll(panel.container, byAttr('data-divine-rate'))
@@ -349,6 +349,9 @@ describe('F6 市況列', () => {
     click(findAll(panel.container, byAttr('data-key', 'currency|Mirror of Kalandra'))[0]); await settle()
     expect(AppConfig().ratePairs.poe2.map(p => p.a)).toEqual(['currency|Divine Orb', 'currency|Mirror of Kalandra', 'currency|Chaos Orb'])
     expect(text(one(container, 'data-menu', 'market'))).toMatch(/1 神聖石 = 611 崇高石/)
+    // 懸浮選單列出全部三組;滿了就沒有「新增匯率」
+    expect(findAll(container, byAttr('data-menu', 'market'))).toHaveLength(3)
+    expect(byAction(container, 'rate-add')).toHaveLength(0)
     click(byAction(panel.container, 'rate-a')[0]); await settle()
     click(byAction(panel.container, 'rate-remove')[0]); await settle()
     expect(boxes()).toHaveLength(2)
@@ -357,6 +360,13 @@ describe('F6 市況列', () => {
     click(byAction(panel.container, 'rate-a')[0]); await settle()
     click(byAction(panel.container, 'rate-reset')[0]); await settle()
     expect(AppConfig().ratePairs.poe2).toEqual([{ a: 'currency|Divine Orb', b: 'currency|Exalted Orb' }])
+    // 使用者回報「看不到在哪裡新增」:選單裡就能加
+    expect(text(byAction(container, 'rate-add')[0])).toContain('新增匯率')
+    click(byAction(container, 'rate-add')[0]); await settle()
+    expect(findAll(container, byAttr('data-menu', 'market'))).toHaveLength(2)
+    click(byAction(container, 'rate-a')[1]); await settle()
+    click(byAction(container, 'rate-remove')[0]); await settle()
+    expect(AppConfig().ratePairs.poe2).toHaveLength(1)
     panel.app.unmount()
     expect(errors).toEqual([])
     app.unmount()

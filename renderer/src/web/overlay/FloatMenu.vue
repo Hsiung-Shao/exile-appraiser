@@ -57,23 +57,25 @@
     <div class="fm-list" data-menu="list">
       <!-- 市況 / 倉庫本頁價值:資訊列,只在「全部」且沒搜尋時顯示 -->
       <section v-if="showInfo" class="fm-group" data-group="market">
-        <div class="fm-grp">{{ t('ppz.menu.grp_market') }}</div>
-        <div class="fm-row fm-info" data-menu="market" :data-state="market ? 'ok' : 'none'">
-          <span class="fm-ic"><img v-if="rateRow.a.icon" :src="rateRow.a.icon" alt=""></span>
-          <span v-if="market" class="fm-main">
-            <span class="fm-rate-line"><template v-if="market.left === '1'">1</template><b v-else class="num">{{ market.left }}</b> <button type="button" class="fm-cur-btn" :title="t('ppz.rate.change', { name: rateRow.a.name })" data-action="rate-a" @click="ratePairs.toggle(0, 'a')">{{ rateRow.a.name }}</button> = <b class="num">{{ market.right }}</b><img v-if="rateRow.b.icon" class="fm-cur" :src="rateRow.b.icon" alt=""> <button type="button" class="fm-cur-btn" :title="t('ppz.rate.change', { name: rateRow.b.name })" data-action="rate-b" @click="ratePairs.toggle(0, 'b')">{{ rateRow.b.name }}</button></span>
-            <span class="fm-sub">{{ t('ppz.menu.market_sub') }} <span v-if="market.change != null" class="fm-delta" :data-tone="market.tone">{{ changeText(market.change) }}</span></span>
+        <div class="fm-grp fm-grp-market">{{ t('ppz.menu.grp_market') }}
+          <button v-if="ratePairs.snap.value && ratePairs.canAdd.value" type="button" class="fm-add" data-action="rate-add" @click="ratePairs.add()">+ {{ t('ppz.rate.add') }}</button>
+        </div>
+        <div v-for="(r, i) in (ratePairs.snap.value ? ratePairs.rows.value : ratePairs.rows.value.slice(0, 1))" :key="i" class="fm-row fm-info" data-menu="market" :data-state="r.rate ? 'ok' : 'none'">
+          <span class="fm-ic"><img v-if="r.a.icon" :src="r.a.icon" alt=""></span>
+          <span v-if="r.rate" class="fm-main">
+            <span class="fm-rate-line"><template v-if="r.rate.left === '1'">1</template><b v-else class="num">{{ r.rate.left }}</b> <button type="button" class="fm-cur-btn" :title="t('ppz.rate.change', { name: r.a.name })" data-action="rate-a" @click="ratePairs.toggle(i, 'a')">{{ r.a.name }}</button> = <b class="num">{{ r.rate.right }}</b><img v-if="r.b.icon" class="fm-cur" :src="r.b.icon" alt=""> <button type="button" class="fm-cur-btn" :title="t('ppz.rate.change', { name: r.b.name })" data-action="rate-b" @click="ratePairs.toggle(i, 'b')">{{ r.b.name }}</button></span>
+            <span class="fm-sub">{{ t('ppz.menu.market_sub') }} <span v-if="r.rate.change != null" class="fm-delta" :data-tone="r.rate.tone">{{ changeText(r.rate.change) }}</span></span>
           </span>
           <span v-else-if="ratePairs.snap.value" class="fm-main">
-            <span class="fm-rate-line"><button type="button" class="fm-cur-btn" data-action="rate-a" @click="ratePairs.toggle(0, 'a')">{{ rateRow.a.name }}</button> : <button type="button" class="fm-cur-btn" data-action="rate-b" @click="ratePairs.toggle(0, 'b')">{{ rateRow.b.name }}</button></span>
+            <span class="fm-rate-line"><button type="button" class="fm-cur-btn" data-action="rate-a" @click="ratePairs.toggle(i, 'a')">{{ r.a.name }}</button> : <button type="button" class="fm-cur-btn" data-action="rate-b" @click="ratePairs.toggle(i, 'b')">{{ r.b.name }}</button></span>
             <span class="fm-sub">{{ t('ppz.rate.no_price') }}</span>
           </span>
           <span v-else class="fm-main">
             <span>{{ t('ppz.menu.market_none') }}</span>
             <span class="fm-sub">{{ t(config.realm === 'tw' ? 'ppz.menu.market_none_tw' : 'ppz.menu.market_none_sub') }}</span>
           </span>
-          <span v-if="market && market.points.length" class="fm-spark">
-            <price-sparkline :points="market.points" :draw-min="market.drawMin" :draw-max="market.drawMax" :tone="market.tone" />
+          <span v-if="r.rate && r.rate.points.length" class="fm-spark">
+            <price-sparkline :points="r.rate.points" :draw-min="r.rate.drawMin" :draw-max="r.rate.drawMax" :tone="r.rate.tone" />
           </span>
         </div>
         <rate-picker v-if="ratePairs.snap.value && ratePairs.picking.value" :state="ratePairs" />
@@ -344,10 +346,7 @@ const rateTitle = computed(() => rateDot.value.tone === 'wait' ? t('ppz.menu.rat
 let ratePoll: ReturnType<typeof setInterval> | null = null
 
 // ---- 市況(只讀既有快照;換聯盟 / 遊戲時 Prices.ts 自己讀新目標的快取) ----
-// 選單只顯示第一組(查價面板最多三組)
 const ratePairs = useRatePairs()
-const rateRow = computed(() => ratePairs.rows.value[0])
-const market = computed(() => rateRow.value.rate)
 /** 倉庫本頁價值(2026-10-15):倉庫疊層算好的整頁價值(stash-value.ts);PoE1 且疊層顯示中有數量才有 */
 /** 倉庫列停用:不是 PoE1,或台服(倉庫價格只支援國際服,main 不掃描) */
 const stashOff = computed(() => config.game !== 'poe1' || config.realm === 'tw')
@@ -941,6 +940,10 @@ button.fm-row:hover:not(:disabled), .fm-row.sel { background: var(--surface-hove
 .fm-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.15em; }
 /* 自選的通貨名稱可能很長:放不下就換行,不蓋到走勢圖 */
 .fm-rate-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.3em; min-width: 0; white-space: nowrap; }
+/* 市況標題列右側的「+ 新增匯率」(2026-12-19:使用者在選單找不到新增入口) */
+.fm-grp-market { display: flex; align-items: center; }
+.fm-add { margin-left: auto; padding: 0.1em 0.5em; border-radius: 4px; color: var(--gold); font-weight: 600; }
+.fm-add:hover { background: var(--surface-2); }
 .fm-cur-btn { max-width: 100%; overflow: hidden; text-overflow: ellipsis; color: inherit; border-bottom: 1px dotted var(--ink-3); }
 .fm-cur-btn:hover { color: var(--gold); border-bottom-color: currentColor; }
 .fm-rate-line b { font-family: var(--font-mono); }

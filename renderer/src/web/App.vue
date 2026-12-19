@@ -1001,6 +1001,7 @@ input[type=number]::-webkit-outer-spin-button {
   align-items: flex-start;
   gap: 0.5rem;
 }
+.rate-row.rate-setting { flex: 1 1 100%; margin: 0; }
 /* 底色用較亮的表面色(使用者 2026-11-16:背景圖模式下預設補的底色太暗、再要求更不透明):不跟面板不透明度,固定 90% */
 .rate-row > div {
   background: color-mix(in srgb, var(--surface-3-c) 90%, transparent);
