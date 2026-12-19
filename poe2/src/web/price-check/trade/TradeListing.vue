@@ -165,7 +165,7 @@
   </div>
   <ui-error-box v-else>
     <template #name>{{ t(":error") }}</template>
-    <p>Error: {{ error }}</p>
+    <trade-error-text :error="error" />
     <div v-if="error && errorFix" class="border p-1 rounded-sm">
       {{ errorFix }}
     </div>
@@ -195,6 +195,8 @@ import UiPopover from "@/web/ui/Popover.vue";
 import UiErrorBox from "@/web/ui/UiErrorBox.vue";
 // exile-appraiser: 就地回報(2026-10-08):查價失敗時錯誤框多一顆「回報問題」(沒有宿主注入時不畫)
 import ReportInline from "@/web/ui/ReportInline.vue";
+// exile-appraiser: 限流 / Cloudflare / 交易站故障 / 網路不通改成一般說明(2026-12-19)
+import TradeErrorText from "@/web/ui/TradeErrorText.vue";
 import { createTradeRequest } from "./pathofexile-trade";
 import { makeTradeUrl } from "./common";
 import { AppConfig } from "@/web/Config";
@@ -232,6 +234,7 @@ export default defineComponent({
     TradeItem,
     UiErrorBox,
     ReportInline,
+    TradeErrorText,
     UiPopover,
     ListingLayoutToggle,
     ListingTimeHint,

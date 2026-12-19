@@ -115,7 +115,7 @@
   <ui-error-box class="mb-2" v-else>
     <template #name>{{ t(':error') }}</template>
     <p v-if="error.includes('JSON')">{{ t('app.leagues_failed_help') }}</p>
-    <p v-else>Error: {{ error }}</p>
+    <trade-error-text v-else :error="error" />
     <template #actions>
       <button class="btn" @click="execSearch">{{ t('Retry') }}</button>
       <button class="btn" @click="openTradeLink">{{ t('Browser') }}</button>
@@ -133,6 +133,8 @@ import { useI18nNs } from '@/web/i18n'
 import UiErrorBox from '@/web/ui/UiErrorBox.vue'
 // exile-appraiser: 就地回報(2026-10-08):查價失敗時錯誤框多一顆「回報問題」(沒有宿主注入時不畫)
 import ReportInline from '@/web/ui/ReportInline.vue'
+// exile-appraiser: 限流 / Cloudflare / 交易站故障 / 網路不通改成一般說明(2026-12-19)
+import TradeErrorText from '@/web/ui/TradeErrorText.vue'
 import { BulkSearch, execBulkSearch, createTradeRequest, PricingResult } from './pathofexile-bulk'
 import { activeTradeContext, getTradeEndpoint } from './common'
 import { AppConfig } from '@/web/Config'
@@ -303,7 +305,7 @@ function useMarketRatioFinder () {
 }
 
 export default defineComponent({
-  components: { OnlineFilter, TradeLinks, UiErrorBox, ReportInline, ListingLayoutToggle, ListingChip, ListingOnlineSwitch },
+  components: { OnlineFilter, TradeLinks, UiErrorBox, ReportInline, TradeErrorText, ListingLayoutToggle, ListingChip, ListingOnlineSwitch },
   emits: ['reset'],
   props: {
     filters: {

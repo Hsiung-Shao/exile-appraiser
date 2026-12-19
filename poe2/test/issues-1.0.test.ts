@@ -115,3 +115,20 @@ describe('PoE2 GitHub issue #150–#160', () => {
     expect(unknownOf(read(159))).toEqual([])
   })
 })
+
+/** GitHub issue #161–#170(0.8.1)。#166–#170 是交易站限流 / HTTP 502,物品本身解析正常,錯誤說明見 renderer/test/trade-error.test.ts。 */
+describe('PoE2 GitHub issue #161–#170', () => {
+  // 失敗代表:資料列早就有這個技能,但繁中名停在暫放的英文 → 惡兆護身符的技能等級查不了
+  it('#161 #163 #164 惡兆護身符:「賦予技能: 等級 18 影蔽防護」認得、送 skill.cloak_of_darkness', () => {
+    for (const n of [161, 163, 164]) {
+      const item = read(n)
+      expect(unknownOf(item)).toEqual([])
+      expect(valuesOf(item, 'Grants Skill: Level # Cloak of Darkness')).toEqual([18])
+      expect(JSON.stringify(requestOf(item))).toContain('skill.cloak_of_darkness')
+    }
+  })
+
+  it('#162 囚籠猛獸、#165 縱火陷阱(舊版回報)與 #166–#170:認得物品、沒有未解析詞綴', () => {
+    for (const n of [162, 165, 166, 167, 168, 169, 170]) expect([n, unknownOf(read(n))]).toEqual([n, []])
+  })
+})

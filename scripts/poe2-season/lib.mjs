@@ -971,14 +971,81 @@ export function applyUniqueStatSkills (fileText, lang, { skills = [] }) {
     if (stat.ref !== '# to Level of all # Skills') return line
     const have = new Set(stat.matchers.map((/** @type {any} */ m) => m.value))
     for (const k of [...skills].sort((a, b) => a.value - b.value)) {
-      if (have.has(k.value) || /[{}]/.test(k.en)) continue
+      if (/[{}]/.test(k.en)) continue
       const name = lang === 'en' ? k.en : (k.zh || k.en)
+      if (have.has(k.value)) {
+        // 暫放的英文名現在有譯名了 → 補譯名、英文那句標 superseded
+        const stub = lang !== 'en' && k.zh && k.zh !== k.en && stat.matchers.find((/** @type {any} */ m) => m.value === k.value && !m.superseded && m.string === `全部${k.en}技能#等級`)
+        if (!stub) continue
+        stub.superseded = true
+      }
       stat.matchers.push({ string: lang === 'en' ? `# to Level of all ${name} Skills` : `全部${name}技能#等級`, value: k.value })
       added++
     }
     return added ? pyDumps(stat) : line
   }).join(eol)
   return { text, added }
+}
+
+/**
+ * 規則 P25(2026-12-19,GitHub issue #161 #163 #164):賦予技能的名稱表,由 GGPK `activeskills` 產生 `data/poe2/granted-skills.json`。
+ * 交易站的技能詞綴 id 就是 `skill.<activeskills.Id>`,但要有人掛單才會列出;國際服收「GGPK 有、清單還沒列」的 id(實測回 200、0 筆),
+ * 亂編的 id 才拒絕。所以解析器(stat-translations.ts `grantedSkillStat`)認句型「賦予技能: 等級 N <技能名>」+ 這張表,
+ * 不必等交易站列出、也不必逐條補 stats.ndjson。
+ * - 同一個英文名的 Id 併成一列;`[DNT` / `WIP` / 帶 `<<` 或 `{` 的不收;
+ * - `alias` = 舊版名稱(台服改版較慢),與任何現行名稱相同的不收。
+ * @param {Array<[number, string, string | null, string | null]>} rows dump_items.py `activeSkills`(舊版在前)
+ * @returns {Array<{ en: string, zh: string[], ids: string[], alias?: string[] }>}
+ */
+export function grantedSkills (rows) {
+  const ok = (/** @type {string | null} */ s) => !!s && !/\[DNT|^WIP$|<<|[{}]/.test(s)
+  const last = Math.max(...rows.map(r => r[0]))
+  /** @type {Map<string, { en: string, zh: string[], ids: string[], alias?: string[] }>} */ const byEn = new Map()
+  /** @type {Map<string, any>} */ const byId = new Map()
+  for (const [v, id, en, zh] of rows) {
+    if (v !== last || !ok(en)) continue
+    const name = String(en).trim()
+    const s = byEn.get(name) ?? { en: name, zh: [], ids: [] }
+    byEn.set(name, s)
+    byId.set(id, s)
+    s.ids.push(id)
+    const z = ok(zh) ? String(zh).trim() : ''
+    if (z && z !== name && !s.zh.includes(z)) s.zh.push(z)
+  }
+  const current = new Set([...byEn.values()].flatMap(s => [s.en, ...s.zh]))
+  for (const [v, id, en, zh] of rows) {
+    const s = byId.get(id)
+    if (v === last || !s) continue
+    for (const n of [en, zh]) {
+      if (!ok(n) || current.has(String(n).trim()) || s.alias?.includes(String(n).trim())) continue
+      ;(s.alias ??= []).push(String(n).trim())
+    }
+  }
+  return [...byEn.values()].sort((a, b) => a.en < b.en ? -1 : 1)
+}
+
+/** 技能名稱表的檔案內容:一個技能一行,改版時 diff 看得出哪些技能變了。 @param {ReturnType<typeof grantedSkills>} skills */
+export const grantedSkillsText = skills => `{"schema":1,"skills":[\n${skills.map(s => JSON.stringify(s)).join(',\n')}\n]}\n`
+
+/**
+ * 規則 P25:stats.ndjson 既有的「賦予技能: 等級 # X」列,繁中還沒有 GGPK 現行譯名 → 補上、原句標 superseded。
+ * (P10 新增列時寶石列還沒譯名就先放英文,之後沒有規則回頭換:影蔽防護)
+ * @param {{ zhStats: any[], skills: ReturnType<typeof grantedSkills> }} o
+ */
+export function planGrantedSkillZh ({ zhStats, skills }) {
+  const byId = new Map(skills.flatMap(s => s.ids.map(id => [`skill.${id}`, s])))
+  const taken = new Set(zhStats.flatMap(s => s.matchers.map((/** @type {any} */ m) => m.string)))
+  const adds = []
+  for (const stat of zhStats) {
+    if (!stat.ref.startsWith('Grants Skill: Level # ')) continue
+    const s = (stat.trade?.ids?.skill ?? []).map((/** @type {string} */ id) => byId.get(id)).find(Boolean)
+    if (s?.zh.length !== 1) continue
+    const string = `賦予技能: 等級 # ${s.zh[0]}`
+    if (taken.has(string)) continue
+    const live = stat.matchers.filter((/** @type {any} */ m) => !m.superseded)
+    adds.push({ lang: 'cmn-Hant', ref: stat.ref, matcher: { string }, ...(live.length === 1 ? { supersedes: live[0].string } : {}) })
+  }
+  return adds
 }
 
 export const RANDOM_KEYSTONE = { ref: "#(Ancestral Bond-Zealot's Oath)", id: 'explicit.stat_3831171903' }

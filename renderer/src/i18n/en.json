@@ -1062,6 +1062,29 @@
       "empty_all": "No prices in this category",
       "empty_pinned_page": "Nothing pinned yet · pin items from “All”"
     },
+    "trade_error": {
+      "rate_limit": {
+        "title": "Trade site rate limit",
+        "body": "Too many searches in a short time, so the trade site is not accepting new ones. Wait a moment, then press Retry.",
+        "body_wait": "Too many searches in a short time, so the trade site is not accepting new ones. Press Retry in about {wait}.",
+        "body_until": "Too many searches in a short time, so the trade site is not accepting new ones. Press Retry in about {wait} (around {until})."
+      },
+      "cloudflare": {
+        "title": "Blocked by a Cloudflare check",
+        "body": "The trade site wants to confirm you are human. Go to \"Settings › Game & window › Trade site check\", press \"Open check window\", complete it, then press Retry."
+      },
+      "service_down": {
+        "title": "Trade site down or under maintenance",
+        "body": "The trade site servers are not responding properly; the official trade page is usually down too. Wait a few minutes, then press Retry."
+      },
+      "network": {
+        "title": "Cannot reach the trade site",
+        "body": "Your connection may be down, a VPN or firewall may be blocking it, or the trade site took too long to answer. Check your network, then press Retry."
+      },
+      "not_app": "This is not an ExileAppraiser problem, so there is no need to report it.",
+      "seconds": "{n} s",
+      "minutes": "{n} min"
+    },
     "report": {
       "item": "Report this item",
       "parse": "Report this item",

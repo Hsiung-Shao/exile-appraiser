@@ -10,6 +10,7 @@ import { createI18n } from 'vue-i18n'
 import Poe1UnknownModifier from '@poe1/filters/UnknownModifier.vue'
 import Poe2UnknownModifier from '../../poe2/src/web/price-check/filters/UnknownModifier.vue'
 import ReportInline from '../src/web/ui/ReportInline.vue'
+import TradeErrorText from '../src/web/ui/TradeErrorText.vue'
 import { REPORT_INLINE_KEY, type InlineReporter } from '../src/web/report-inline'
 import { mount, text, findAll, byAttr, type MiniNode } from './mini-dom'
 
@@ -108,6 +109,29 @@ describe('物品層級提示與查價錯誤', () => {
     click(byAction(container, 'report-trade-error')[0])
     expect(calls).toEqual([['trade', 'Query is too complex.']])
     app.unmount()
+  })
+
+  it('限流 / 交易站故障不是程式問題 → 不畫回報鈕,錯誤框改用中文說明;其他錯誤照舊顯示原文', async () => {
+    const show = async (error: string) => {
+      const { container, errors, warnings, app } = render(() => [h(TradeErrorText, { error }), h(ReportInline, { mode: 'trade', detail: error })], { report: () => {} })
+      await nextTick()
+      expect(errors).toEqual([])
+      expect(warnings).toEqual([])
+      const out = { text: text(container), buttons: byAction(container, 'report-trade-error').length }
+      app.unmount()
+      return out
+    }
+    const queue = await show('Retry after 4 seconds')
+    expect(queue.buttons).toBe(0)
+    expect(queue.text).toContain('交易站限流中')
+    expect(queue.text).toContain('約 4 秒後再按「重試」')
+    expect(queue.text).not.toContain('Retry after')
+    const down = await show('交易站回傳網頁而不是資料(HTTP 502),可能正在維護或被 Cloudflare 擋下,請稍後再試 / The trade site …')
+    expect(down.buttons).toBe(0)
+    expect(down.text).toContain('交易站故障或維護中')
+    expect(down.text).toContain('HTTP 502')
+    const other = await show('Query is too complex.')
+    expect(other).toEqual({ text: expect.stringContaining('Error: Query is too complex.'), buttons: 1 })
   })
 
   it('沒有注入 → summary / trade 都不畫', async () => {

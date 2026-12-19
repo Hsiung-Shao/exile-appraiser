@@ -9,6 +9,7 @@
   新增列用。版面取 layout_poe2.FULL_LAYOUT(ItemClass / Width / Height / Tags 皆有逐列證據)。
 - 塗油配方(blightcraftingrecipes → results → passiveskills):天賦圖 id → 情緒編號「a,b,c」
   (2026-12-13 與資料既有的 856 個逐一相同;版面:recipes 結果@8、材料陣列@24,results 天賦@24)。
+- 主動技能名(activeskills.DisplayedName,版本庫全部完整版本,舊 → 新):規則 P25 的技能名稱表。
 - 新版 passiveskills 的英文 → 繁中名(規則 P8「Allocates X」新天賦用;同一個英文有兩種繁中 = null,判不準)。
 """
 import json
@@ -143,6 +144,13 @@ def unique_stat_skills():
     return res
 
 
+def active_skills():
+    """[版本 id, 技能 Id, 英文, 繁中],舊版在前。技能 Id = 交易站 `skill.<Id>`(2026-12-19:國際服 220 個 id 對上 219 個、英文全同)。"""
+    return con.execute(
+        "select version_id, ident, en, zh_tw from cell where tbl = 'activeskills' and col = 'DisplayedName' and ident is not null "
+        "and version_id in (select id from version where complete = 1) order by version_id, row").fetchall()
+
+
 out.write_text(json.dumps({
     "old": {"id": old[0], "gameVersion": old[1]}, "new": {"id": new[0], "gameVersion": new[1]},
     "bases": {"old": bases(old[0]), "new": bases(new[0])},
@@ -154,4 +162,5 @@ out.write_text(json.dumps({
     "affinities": affinities(),
     "supportTexts": support_texts(new[0]),
     "uniqueStatSkills": unique_stat_skills(),
+    "activeSkills": active_skills(),
 }, ensure_ascii=False), encoding="utf-8")

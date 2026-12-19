@@ -92,6 +92,16 @@ function matcherHas(m: StatMatcher, s: string): boolean {
   );
 }
 
+// exile-appraiser(2026-12-19,賽季規則 P25):GGPK 全部主動技能的名稱表(`data/poe2/granted-skills.json`;語言無關,init() 載一次)。
+// 鍵 = 任一語言的現行或舊名;同名的不同技能會有好幾筆。
+export interface GrantedSkill {
+  en: string;
+  zh: string[];
+  ids: string[];
+  alias?: string[];
+}
+export let GRANTED_SKILLS_BY_NAME = new Map<string, GrantedSkill[]>();
+
 export let STAT_BY_MATCH_STR: (
   name: string,
 ) => { matcher: StatMatcher; stat: Stat } | undefined = () => undefined;
@@ -304,6 +314,7 @@ export async function init(lang: string) {
   await loadForLang(lang);
   await loadDesecration(); // exile-appraiser(WP-R)
   await loadRuneshapeRecipes(); // exile-appraiser(WP-R2)
+  await loadGrantedSkills(); // exile-appraiser(規則 P25)
 
   let failed = false;
   const missing = [];
@@ -358,6 +369,25 @@ async function loadRuneshapeRecipes() {
     RUNESHAPE_RECIPES = undefined;
     console.error("[runeshape] 配方結果資料載入失敗,面板上的泛稱列(維里西姆堆、傳奇某部位…)會對不上:", e);
   }
+}
+
+/** exile-appraiser(規則 P25):缺檔不擋啟動(只剩 stats.ndjson 逐條列出的賦予技能認得),但要記錄。 */
+async function loadGrantedSkills() {
+  const byName = new Map<string, GrantedSkill[]>();
+  try {
+    const file = JSON.parse(await source().text("granted-skills.json")) as { schema: number; skills: GrantedSkill[] };
+    if (file.schema !== 1 || !Array.isArray(file.skills)) throw new Error(`不支援的 schema:${String(file.schema)}`);
+    for (const skill of file.skills) {
+      for (const name of new Set([skill.en, ...skill.zh, ...(skill.alias ?? [])])) {
+        const list = byName.get(name);
+        if (list) list.push(skill);
+        else byName.set(name, [skill]);
+      }
+    }
+  } catch (e) {
+    console.error("[skills] 技能名稱表載入失敗,交易站還沒列出的賦予技能會變成未解析:", e);
+  }
+  GRANTED_SKILLS_BY_NAME = byName;
 }
 
 export async function loadForLang(lang: string) {

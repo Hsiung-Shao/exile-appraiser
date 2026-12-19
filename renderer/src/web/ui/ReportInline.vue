@@ -2,7 +2,7 @@
   就地回報按鈕(2026-10-08,renderer/src/web/report-inline.ts)。移植的 poe1 / poe2 元件以 `@/web/ui/ReportInline.vue` 使用:
   - mode="summary":未解析詞綴清單上方的物品層級提示(條數 + 金色「回報問題」)
   - mode="mod":單條未解析詞綴旁的「回報這條」
-  - mode="trade":查價錯誤框 actions 裡的「回報問題」
+  - mode="trade":查價錯誤框 actions 裡的「回報問題」;限流 / Cloudflare / 交易站故障 / 網路不通不是程式問題 → 不畫(2026-12-19,trade-error.ts)
   沒有 provide(REPORT_INLINE_KEY)時整個不畫(CLI / 測試 / 其他宿主)。
 -->
 <template>
@@ -17,15 +17,16 @@
     </div>
     <button v-else-if="mode === 'mod'" type="button" class="report-mod-btn" data-action="report-unknown-mod"
       @click.prevent="report('mod')">{{ t('ppz.report.this_mod') }} ↗</button>
-    <button v-else type="button" class="btn report-trade-btn" data-action="report-trade-error"
+    <button v-else-if="!external" type="button" class="btn report-trade-btn" data-action="report-trade-error"
       @click.prevent="report('trade')">{{ t('ppz.report.problem') }} ↗</button>
   </template>
 </template>
 
 <script setup lang="ts">
-import { inject } from 'vue'
+import { computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { REPORT_INLINE_KEY } from '../report-inline'
+import { classifyTradeError } from '../trade-error'
 
 const props = defineProps<{
   mode: 'summary' | 'mod' | 'trade'
@@ -35,6 +36,7 @@ const props = defineProps<{
 
 const reporter = inject(REPORT_INLINE_KEY, null)
 const { t } = useI18n()
+const external = computed(() => props.mode === 'trade' && classifyTradeError(props.detail) != null)
 
 function report (kind: 'item' | 'mod' | 'trade') {
   reporter?.report(kind, props.detail)

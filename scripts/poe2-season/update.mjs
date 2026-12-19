@@ -15,7 +15,7 @@ import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { planCondForms, planZhForms, planStatText, planTradeText, toMatcherText, planNewStats, cmpKey, betterOf } from '../poe1-season/lib.mjs'
-import { applyAppI18nFixes, applyGenericReplace, applyItemPlan, applyStatPlan, applyTradeIdPlan, dropStaleUniqueSpellings, planExtraZh, renameItemDropIds, planGeneric, planItemNames, planLeadingNumber, planNewItems, forgedBases, planTradeIds, planAllocates, applyAllocates, planPrefixedTexts, staleUniqueKeys, applyZhStatFixes, planNewTradeStats, applyNewTradeStats, planTrapGrants, ggpkForSharedRules, withNameRange, planUntranslated, planTwTexts, planTradeStatic, planParseOnly, applyAffinities, applyRandomKeystones, applyUniqueStatSkills, EXTRA_ITEM_ZH, promoteTranslated, applyHomonyms, planRadiusForms, applyMissingNegate } from './lib.mjs'
+import { applyAppI18nFixes, applyGenericReplace, applyItemPlan, applyStatPlan, applyTradeIdPlan, dropStaleUniqueSpellings, planExtraZh, renameItemDropIds, planGeneric, planItemNames, planLeadingNumber, planNewItems, forgedBases, planTradeIds, planAllocates, applyAllocates, planPrefixedTexts, staleUniqueKeys, applyZhStatFixes, planNewTradeStats, applyNewTradeStats, planTrapGrants, ggpkForSharedRules, withNameRange, planUntranslated, planTwTexts, planTradeStatic, planParseOnly, applyAffinities, applyRandomKeystones, applyUniqueStatSkills, grantedSkills, grantedSkillsText, planGrantedSkillZh, EXTRA_ITEM_ZH, promoteTranslated, applyHomonyms, planRadiusForms, applyMissingNegate } from './lib.mjs'
 import { setGameVersion } from '../season/lib.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
@@ -112,7 +112,8 @@ function skillNames () {
   for (const k of ggpk?.skills ?? []) if (k.en && k.zh) (ggpkZh.get(k.en) ?? ggpkZh.set(k.en, new Set()).get(k.en)).add(k.zh)
   const out = new Map([...ggpkZh].filter(([, z]) => z.size === 1).map(([en, z]) => [en, [...z][0]]))
   const zhItems = rows(fs.readFileSync(itemsFile('cmn-Hant'), 'utf8'))
-  enItems.forEach((r, i) => { if (r.namespace === 'GEM' && zhItems[i]?.refName === r.refName) out.set(r.refName, zhItems[i].name) })
+  // 寶石列的繁中名還是英文(底材表沒譯名)→ 不蓋掉 activeskills 的譯名(影蔽防護,GitHub issue #164)
+  enItems.forEach((r, i) => { if (r.namespace === 'GEM' && zhItems[i]?.refName === r.refName && (zhItems[i].name !== r.refName || !out.has(r.refName))) out.set(r.refName, zhItems[i].name) })
   return out
 }
 // 規則 P10:交易站有、資料完全沒有的詞綴 → 新增一列(要 --from:句子與繁中取 GGPK 新版)
@@ -157,9 +158,20 @@ const keystones = Object.fromEntries(LANGS.map(lang => [lang, applyRandomKeyston
 for (const lang of LANGS) final[lang] = keystones[lang].text
 console.log(`隨機基石珠寶(規則 P21):en +${keystones.en.added} / 繁中 +${keystones['cmn-Hant'].added}`)
 // 規則 P22:「全部 X 技能等級」交易站還沒列出的新選項(GGPK skillgemsforuniquestat;要 --from)
-const uss = Object.fromEntries(LANGS.map(lang => [lang, applyUniqueStatSkills(final[lang], lang, { skills: itemsGgpk?.uniqueStatSkills ?? [] })]))
+// 底材表還沒譯名的寶石 → 用同名主動技能的譯名
+const granted = itemsGgpk ? grantedSkills(itemsGgpk.activeSkills) : null
+const grantedZh = new Map((granted ?? []).filter(s => s.zh.length === 1).map(s => [s.en, s.zh[0]]))
+const uniqueStatSkills = (itemsGgpk?.uniqueStatSkills ?? []).map((/** @type {any} */ k) => ({ ...k, zh: k.zh || grantedZh.get(k.en) || null }))
+const uss = Object.fromEntries(LANGS.map(lang => [lang, applyUniqueStatSkills(final[lang], lang, { skills: uniqueStatSkills })]))
 for (const lang of LANGS) final[lang] = uss[lang].text
 console.log(`全部 X 技能等級(規則 P22):en +${uss.en.added} / 繁中 +${uss['cmn-Hant'].added}`)
+// 規則 P25:賦予技能的名稱表(granted-skills.json)與既有列的繁中名
+const grantedAdds = granted ? planGrantedSkillZh({ zhStats: rows(final['cmn-Hant']), skills: granted }) : []
+final['cmn-Hant'] = applyStatPlan(final['cmn-Hant'], 'cmn-Hant', { adds: grantedAdds })
+const grantedFile = path.join(ROOT, 'data/poe2/granted-skills.json')
+const grantedText = granted && grantedSkillsText(granted)
+const grantedChanged = !!grantedText && (!fs.existsSync(grantedFile) || fs.readFileSync(grantedFile, 'utf8') !== grantedText)
+console.log(`賦予技能名稱表(規則 P25):${granted?.length ?? 0} 個技能${grantedChanged ? '(有變)' : ''}、既有列繁中 +${grantedAdds.length}`)
 // 規則 P23:「範圍內天賦也會賦予 X」跟著 X 本身那一列的其他寫法(GitHub issue #154)
 const radius = planRadiusForms({ enStats: rows(final.en), zhStats: rows(final['cmn-Hant']) })
 for (const lang of LANGS) final[lang] = applyStatPlan(final[lang], lang, { adds: radius })
@@ -234,6 +246,7 @@ if (!args.includes('--write')) {
 if (generic.remove.length) console.log('GGPK 拿掉的句子(matcher 只加不刪,請人工看):', JSON.stringify(generic.remove, null, 1))
 for (const lang of LANGS) fs.writeFileSync(file(lang), final[lang])
 for (const lang of LANGS) fs.writeFileSync(itemsFile(lang), finalItems[lang])
+if (grantedChanged && grantedText) fs.writeFileSync(grantedFile, grantedText)
 // 相關物品(item-drop.json)的 id 跟著改名(規則 P6;id 用英文 refName,所以只看英文資料的同一列)
 {
   const dropFile = path.join(ROOT, 'data/poe2/item-drop.json')
