@@ -6,11 +6,10 @@
 <template>
   <div v-for="(r, i) in s.rows.value" :key="i" class="rate-pair border-dashed border border-gray-600 rounded-sm text-gray-400 leading-none" data-divine-rate>
     <span v-if="r.rate && r.rate.left !== '1'">{{ r.rate.left }} <span class="font-sans">×</span></span>
-    <button type="button" class="rate-cur" :title="s.t('ppz.rate.change', { name: r.a.name })" :aria-expanded="s.isPicking(i, 'a')" data-action="rate-a" @click="s.toggle(i, 'a')"><img v-if="r.a.icon" :src="r.a.icon" :alt="r.a.name"><span v-else>{{ r.a.name }}</span><i class="fas fa-caret-down" /></button>
-    <template v-if="r.rate"><i class="fas fa-arrow-right text-gray-600 px-1 text-xs" /> {{ r.rate.right }} <span class="font-sans">×</span></template>
+    <button type="button" class="rate-cur" :title="s.t('ppz.rate.change', { name: r.a.name })" :aria-expanded="s.isPicking(i, 'a')" data-action="rate-a" @click="s.toggle(i, 'a')"><img v-if="r.a.icon" :src="r.a.icon" :alt="r.a.name"><span v-else>{{ r.a.name }}</span></button>
+    <template v-if="r.rate"><i class="fas fa-arrow-right text-gray-600 text-xs" /> {{ r.rate.right }} <span class="font-sans">×</span></template>
     <span v-else class="px-1">{{ s.t('ppz.rate.no_price') }}</span>
-    <button type="button" class="rate-cur" :title="s.t('ppz.rate.change', { name: r.b.name })" :aria-expanded="s.isPicking(i, 'b')" data-action="rate-b" @click="s.toggle(i, 'b')"><img v-if="r.b.icon" :src="r.b.icon" :alt="r.b.name"><span v-else>{{ r.b.name }}</span><i class="fas fa-caret-down" /></button>
-    <button type="button" class="rate-cur" :title="s.t('ppz.rate.swap')" :aria-label="s.t('ppz.rate.swap')" data-action="rate-swap" @click="s.swap(i)"><i class="fas fa-right-left" /></button>
+    <button type="button" class="rate-cur" :title="s.t('ppz.rate.change', { name: r.b.name })" :aria-expanded="s.isPicking(i, 'b')" data-action="rate-b" @click="s.toggle(i, 'b')"><img v-if="r.b.icon" :src="r.b.icon" :alt="r.b.name"><span v-else>{{ r.b.name }}</span></button>
   </div>
   <div v-if="s.canAdd.value" class="rate-pair border-dashed border border-gray-600 rounded-sm text-gray-400 leading-none">
     <button type="button" class="rate-cur" data-action="rate-add" @click="s.add()"><i class="fas fa-plus" /> {{ s.t('ppz.rate.add') }}</button>
@@ -26,9 +25,9 @@ const { state: s } = defineProps<{ state: RatePairState }>()
 </script>
 
 <style>
-/* 內距比照拆粉列;按鈕不撐高這一列 */
-.rate-pair { display: flex; align-items: center; gap: 0.25em; padding: 0.6em; }
-.rate-cur { display: inline-flex; align-items: center; gap: 0.2em; margin: -0.35em 0; padding: 0.25em; border-radius: 4px; }
+/* 三組要在預設面板寬度(460px)排成一行(使用者 2026-12-19):不放下拉箭頭,對調放在選擇面板;按鈕不撐高這一列 */
+.rate-pair { display: flex; align-items: center; gap: 0.2em; padding: 0.6em 0.4em; white-space: nowrap; }
+.rate-cur { display: inline-flex; align-items: center; gap: 0.2em; margin: -0.35em 0; padding: 0.25em; border-radius: 4px; background: color-mix(in srgb, var(--surface-1-c) 45%, transparent); }
 .rate-cur:hover, .rate-cur[aria-expanded="true"] { background: var(--surface-1-c); color: var(--ink-0); }
 .rate-cur img { width: 1.45em; height: 1.45em; object-fit: contain; }
 .rate-cur .fas { font-size: 0.75em; color: var(--ink-2); }

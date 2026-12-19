@@ -6,6 +6,7 @@
   <div v-if="s.picking.value" class="rate-pick" data-rate-picker :data-side="s.picking.value.side" @keydown.esc.stop="s.close()">
     <div class="rate-pick-head">
       <span class="rate-pick-title">{{ s.t(s.picking.value.side === 'a' ? 'ppz.rate.pick_a' : 'ppz.rate.pick_b') }}</span>
+      <button type="button" class="rate-pick-btn" data-action="rate-swap" @click="s.swap(s.picking.value.index)">⇄ {{ s.t('ppz.rate.swap') }}</button>
       <button v-if="s.pairs.value.length > 1" type="button" class="rate-pick-btn" data-action="rate-remove" @click="s.remove(s.picking.value.index)">{{ s.t('ppz.rate.remove') }}</button>
       <button v-if="!s.isDefault.value" type="button" class="rate-pick-btn" data-action="rate-reset" @click="s.reset()">{{ s.t('ppz.rate.reset') }}</button>
       <button type="button" class="rate-pick-btn" :aria-label="s.t('ppz.menu.close')" data-action="rate-close" @click="s.close()">✕</button>
@@ -66,11 +67,12 @@ watch(s.picking, (side) => {
   color: var(--ink-1);
   font-size: var(--fs-sm);
 }
-.rate-pick-head { display: flex; align-items: center; gap: 0.4em; min-width: 0; }
-.rate-pick-title { flex: 1; min-width: 0; color: var(--ink-2); }
+.rate-pick-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2em 0.3em; min-width: 0; }
+.rate-pick-head:has(.rate-pick-search) { flex-wrap: nowrap; }
+.rate-pick-title { flex: 1 0 auto; color: var(--ink-2); }
 .rate-pick-search { flex: 1; min-width: 0; }
 .rate-pick-head .select { max-width: 45%; }
-.rate-pick-btn { padding: 0.1em 0.45em; border-radius: 4px; color: var(--ink-2); }
+.rate-pick-btn { white-space: nowrap; padding: 0.1em 0.45em; border-radius: 4px; color: var(--ink-2); }
 .rate-pick-btn:hover { color: var(--ink-0); background: var(--surface-2); }
 .rate-pick-list { max-height: 17em; overflow-y: auto; }
 .rate-pick-row { display: flex; align-items: center; gap: 0.5em; width: 100%; min-width: 0; padding: 0.25em 0.4em; border-radius: 4px; text-align: left; }
