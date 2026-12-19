@@ -150,7 +150,7 @@ PobTools 已移除正則功能(使用者 2026-11-13 裁定),資料產生器搬�
 - 插槽:`.-.-.-.-.-.`(6L)、`r-(g-b|b-g)|…`(trie + 相同子樹合成字元類)、`插槽.*b.*b.*b`。⚠ **假設繁中客戶端插槽顯示 `R-G-B` 不翻譯,未實測**:這三項 `untested`,UI 標「待實測」。商店頁屬性行(物品等級、品質)的分隔字元仍未進遊戲確認;地圖 / 換界石數值區第 35 步起依社群實用寫法(下方)。
 
 ### 合併(`regex/src/combine.ts`)
-- 語料頁依面板模式:any → 全部頁 token `|` 併成一個 term;all → 每 token 一個 term;none → 併進唯一的 `"!…"` term。演算法頁每個勾選各一個 term(AND)。自訂文字 → `escapeTerm` 跳脫後獨立 term(`unverified`)。排除詞 → 併進 none term(開頭 `!` 也跳脫)。順序:any、all、演算法、自訂、none。單一語料頁時與 `Corpus.build().query` 逐字相同(測試 3 模式 × 2 語言 × 20 組)。
+- 語料頁依面板模式:any → 全部頁 token `|` 併成一個 term;all → 每 token 一個 term;none → 併進唯一的 `"!…"` term。演算法頁每個勾選各一個 term(AND);**2026-12-19 使用者裁定數值條件跟著模式**(`AlgoEntry.followMode`):any 模式下地圖 / 換界石數值區併進詞綴那個 term(接在 token 後面),物品詞綴數值頁併成自己的一個 term,都是任一成立;階級、稀有度、汙染、商店頁不跟,all / none 模式不變(none 若也跟會排除高數值地圖)。自訂文字 → `escapeTerm` 跳脫後獨立 term(`unverified`)。排除詞 → 併進 none term(開頭 `!` 也跳脫)。順序:any、all、演算法、自訂、none。單一語料頁時與 `Corpus.build().query` 逐字相同(測試 3 模式 × 2 語言 × 20 組)。
 - 驗證:參與的語料頁 **corpus 聯集**(entries 與 ambient 都聯集)對 `verifyQuery`(只含語料 token)做 `Verify`;跨頁誤中 → `extra` 衝突。演算法片段**不送進 Verify**(它把 term 當字面 token,片段裡的 `.`、`-`、數字在它的模型是數值字元,只會得到無意義的 extra),改以 `RegExp` 對聯集每一條詞綴行(`#` 代入 11 個樣本值)檢查 → `fragment` 衝突;排除詞命中已勾選詞綴 → `exclude` 衝突;輸入不成立 → `invalid`。
 - 已知真衝突:PoE2「稀有怪物 ≥N%」會中聖物頁「稀有怪物減少 #% 傷害」(兩頁一起合併才會報)。
 - 回傳 `perPage[{id, kind, picked, length, unresolved, fragments}]`(貢獻 = 片段字數 + 每片段 1 分隔)、`customLength`、`excludesLength`、`length`(整串碼點數)、`limit`(參與頁最小值,250)。

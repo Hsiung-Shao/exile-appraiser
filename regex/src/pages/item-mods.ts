@@ -745,7 +745,8 @@ export function itemModPage (game: RegexGame, data: ItemModData | null): AlgoPag
     hiddenZh: [],
     hiddenEn: [d.en],
     input: { kind: 'range', digits: 3, percent: d.percent, ops: ALL_OPS, lo: 0, hi: 999, def: { min: 1 } },
-    fragment: (v: AlgoValue, lang: RegexLang) => itemModFragment(d.anchors[lang], v)
+    fragment: (v: AlgoValue, lang: RegexLang) => itemModFragment(d.anchors[lang], v),
+    followMode: true
   }))
   const poe1 = game === 'poe1'
   return {
@@ -754,7 +755,7 @@ export function itemModPage (game: RegexGame, data: ItemModData | null): AlgoPag
     kind: 'numeric',
     title: '物品詞綴數值',
     titleEn: 'Item mod values',
-    note: (poe1 ? 'PoE1' : 'PoE2') + ' 物品詞綴(明確 / 固定 / 工藝 / 破裂)的數值條件,每條各自一個 term(同時成立)。模板取自 stats.ndjson,' +
+    note: (poe1 ? 'PoE1' : 'PoE2') + ' 物品詞綴(明確 / 固定 / 工藝 / 破裂)的數值條件,跟著上方模式:含任一個 = 任一成立;其他模式每條都要成立。模板取自 stats.ndjson,' +
       '片段預設是整行模板文字(行首 / 行尾錨點),太長才以詞為單位往回縮,並保證在全部詞綴模板中唯一;只收恰好一個數值的詞綴(「附加 # 至 # 火焰傷害」這類不收),小數與負值不支援。',
     limit: 250,
     groups: ITEM_MOD_CATEGORIES.map(c => c.zh),

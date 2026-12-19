@@ -70,10 +70,11 @@ describe('combine:地圖詞綴 3 條 + 階級 ≥16 + 輿圖掉落物 ≥80 + 6L
       // 含空白 → 整個 term 加引號。R10:階級 ≥16 到最高階 17 為止;百分比行「標籤: \+?N%」
       const tier = lang === 'zh' ? '"階級 *1[67]）"' : '"Tier 1[67]\\)"'
       const qty = lang === 'zh'
-        ? '"輿圖掉落物: \\+?([89][0-9]|[1-9][0-9]{2,})%"'
-        : '"Atlas Drops: \\+?([89][0-9]|[1-9][0-9]{2,})%"'
+        ? '輿圖掉落物: \\+?([89][0-9]|[1-9][0-9]{2,})%'
+        : 'Atlas Drops: \\+?([89][0-9]|[1-9][0-9]{2,})%'
       const six = '(-[rgbwa]){5}'
-      expect(r.query).toBe(`${single.query} ${tier} ${qty} ${six}`)
+      // 「含任一個」:數值條件併進詞綴那個 term;階級與商店條件仍各自一個
+      expect(r.query).toBe(`${single.query.slice(0, -1)}|${qty}" ${tier} ${six}`)
       expect(r.length).toBe(charCount(r.query))
       expect(r.ok).toBe(true)
       expect(r.conflicts).toEqual([])
@@ -84,8 +85,8 @@ describe('combine:地圖詞綴 3 條 + 階級 ≥16 + 輿圖掉落物 ≥80 + 6L
       expect(r.perPage[1].length).toBe(charCount(tier) + 1 + charCount(qty) + 1)
       expect(r.perPage[2].length).toBe(charCount(six) + 1)
       // 整串拿掉演算法 term(不經 Corpus,另以正則逐行檢查)= 送進 Verify 的那段;以測試端自組的聯集 corpus 再驗一次
-      const algoTerms = [tier, qty, six]
-      let rest = r.query
+      const algoTerms = [tier, six]
+      let rest = r.query.replace('|' + qty, '')
       for (const t of algoTerms) rest = rest.replace(' ' + t, '')
       expect(rest).toBe(r.verifyQuery)
       const v = unionVerify([{ page: mapMods, picks }], lang, rest)
@@ -94,6 +95,46 @@ describe('combine:地圖詞綴 3 條 + 階級 ≥16 + 輿圖掉落物 ≥80 + 6L
       expect(v.ambient).toEqual([])
     })
   }
+})
+
+// 2026-12-19 Discord 回報:「含任一個」勾三條數值,只中兩條的換界石不亮
+describe('combine:數值條件跟著模式', () => {
+  const way = loadAllPagesFor('poe2').find(p => p.id === 'waystone_numeric')!
+  const values = { rarity: { min: 30 }, waystone_drop: { min: 120 }, effectiveness: { min: 40 }, tier: { min: 15 } }
+  const query = (mode: 'any' | 'all' | 'none', ids: string[], host: number[] = []): string => {
+    const mods = loadAllPagesFor('poe2').find(p => p.id === 'waystone_mods')!
+    return combine({ lang: 'zh', mode, pages: [{ page: mods, picks: host }, { page: way, picks: ids.map(id => idx(way, id)), values }] }).query
+  }
+  /** 遊戲搜尋列語法:空白 = 全部 term 都要中,`!` = 反向 */
+  const lit = (q: string, item: string): boolean => (q.match(/"[^"]*"|\S+/g) ?? []).every(t => {
+    const s = t.replace(/"/g, '')
+    return s.startsWith('!') ? !new RegExp(s.slice(1), 'im').test(item) : new RegExp(s, 'im').test(item)
+  })
+  const item = (rarity: number, drop: number, eff: number, tier = 15): string =>
+    `靈象導航\n換界石（階級 ${tier}）\n物品稀有度: +${rarity}%\n怪群大小: +18%\n怪物稀有度: +36%\n怪物效能: +${eff}%\n換界石掉落機率: +${drop}%`
+  const three = ['rarity', 'waystone_drop', 'effectiveness']
+  it('含任一個:中一條就亮、全不中不亮;全部都有 / 一個都沒有:每條都要中', () => {
+    const any = query('any', three)
+    expect(lit(any, item(41, 130, 13))).toBe(true) // 回報的那顆
+    expect(lit(any, item(30, 119, 39))).toBe(true)
+    expect(lit(any, item(29, 119, 39))).toBe(false)
+    for (const mode of ['all', 'none'] as const) {
+      expect(lit(query(mode, three), item(41, 130, 13))).toBe(false)
+      expect(lit(query(mode, three), item(41, 130, 40))).toBe(true)
+    }
+  })
+  it('含任一個:階級仍一定要成立', () => {
+    const q = query('any', ['tier', ...three])
+    expect(lit(q, item(41, 130, 13))).toBe(true)
+    expect(lit(q, item(41, 130, 13, 14))).toBe(false)
+  })
+  it('含任一個:只中詞綴、不中數值也亮', () => {
+    const mods = loadAllPagesFor('poe2').find(p => p.id === 'waystone_mods')!
+    const i = mods.entries.findIndex(e => buildCorpus(mods, 'zh').build([e.id].map(id => idx(mods, id)), 'any').usedTokens.length > 0 && !e.zh[0].includes('#'))
+    const q = query('any', three, [i])
+    expect(lit(q, item(29, 119, 39) + '\n' + mods.entries[i].zh[0])).toBe(true)
+    expect(lit(q, item(29, 119, 39))).toBe(false)
+  })
 })
 
 describe('combine:None 合併', () => {

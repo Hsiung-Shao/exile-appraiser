@@ -5,6 +5,8 @@
 //   * 語料頁(mods / names)用面板的模式:any → 全部頁的 token 以 `|` 併成**一個** term;all → 每個 token 各一個 term;
 //     none → 併進**唯一一個** `"!a|b|…"` term。
 //   * 演算法頁(numeric / sockets)每個勾選各一個 term(同時成立;例:階級 ≥16 且 物品數量 ≥80);
+//     `followMode` 的數值條件在 any 模式改成任一成立:數值區的併進語料頁那個 any term,物品詞綴數值頁的併成自己的一個 term
+//     (那一組頁裡還有「物品基底」這種篩物品種類的頁,不能混成同一個任一);
 //     第 40 步的稀有度 | 汙染條件列一個勾選可出兩個 term(`AlgoEntry.terms`),`!` 開頭的 term 加引號。
 //   * 自訂文字:使用者輸入 → 正則跳脫 → 獨立 term(不驗證,標 unverified)。
 //   * 排除詞:跳脫後併進 none 的那個 `!` term。
@@ -260,6 +262,8 @@ function mergeConditions (
 export function combine (input: CombineInput): CombineResult {
   const { lang, mode } = input
   const anyTokens: string[] = []
+  /** any 模式併進同一個 term 的數值條件(接在全部詞綴 token 後面) */
+  const anyValues: string[] = []
   const allTerms: string[] = []
   const algoTerms: string[] = []
   const noneTokens: string[] = []
@@ -285,6 +289,8 @@ export function combine (input: CombineInput): CombineResult {
     const kind: PageKind = sel.page.kind ?? 'mods'
     if (isAlgoPage(sel.page)) {
       const frags: string[] = []
+      /** 併進 any term 的片段(不各自加引號) */
+      const joined = new Set<string>()
       /** anyGroup → 它在 algoTerms / frags 的位置與已併入的片段 */
       const groups = new Map<string, { term: number, frag: number, parts: string[] }>()
       let bad = 0
@@ -316,12 +322,24 @@ export function combine (input: CombineInput): CombineResult {
           conflicts.push({ kind: 'invalid', page: sel.page.id, entry: e.id, text: e[lang][0] ?? e.id })
           continue
         }
-        if (e.anyGroup && !e.terms) {
+        const follow = mode === 'any' && !!e.followMode && !e.terms
+        if (follow && sel.page.sectionOf) {
+          const f = ts[0]
+          if (!anyValues.includes(f)) {
+            anyValues.push(f)
+            frags.push(f)
+            joined.add(f)
+            algoFrags.push({ page: sel.page.id, entry: e.id, frag: f, own: e.ownLine })
+          }
+          continue
+        }
+        const group = follow ? 'followMode' : e.anyGroup
+        if (group && !e.terms) {
           // anyGroup:同頁同組併成一個 term(任一成立),放在該組第一個勾選的位置;衝突檢查仍逐片段
           const f = ts[0]
-          const g = groups.get(e.anyGroup)
+          const g = groups.get(group)
           if (!g) {
-            groups.set(e.anyGroup, { term: algoTerms.length, frag: frags.length, parts: [f] })
+            groups.set(group, { term: algoTerms.length, frag: frags.length, parts: [f] })
             frags.push(f)
             algoTerms.push(quoteIfNeeded(f))
           } else if (!g.parts.includes(f)) {
@@ -342,7 +360,7 @@ export function combine (input: CombineInput): CombineResult {
       }
       perPage.push({
         id: sel.page.id, kind, picked: picks.length, unresolved: bad, fragments: frags,
-        length: frags.reduce((n, f) => n + charCount(quoteIfNeeded(f)) + 1, 0)
+        length: frags.reduce((n, f) => n + charCount(joined.has(f) ? f : quoteIfNeeded(f)) + 1, 0)
       })
       continue
     }
@@ -372,7 +390,7 @@ export function combine (input: CombineInput): CombineResult {
   const shared = sharedClassTerm(tokenPages, lang)
   const classTerm = shared ? `"${shared}"` : null
   const terms: string[] = []
-  if (anyTokens.length) terms.push(`"${anyTokens.join('|')}"`)
+  if (anyTokens.length || anyValues.length) terms.push(`"${[...anyTokens, ...anyValues].join('|')}"`)
   terms.push(...allTerms, ...algoTerms)
   if (classTerm) terms.push(classTerm)
   terms.push(...custom.map(c => quoteIfNeeded(c.term)))

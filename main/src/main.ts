@@ -1871,13 +1871,16 @@ if (!skipStartup) app.whenReady().then(() => {
     },
     'regex-state-save': {
       kind: 'invoke',
-      fn: (_ctx, contents: string) => {
+      fn: (ctx, contents: string) => {
         const run = async () => {
           const file = REGEX_STATE_PATH()
           const tmp = file + '.tmp'
           await fs.mkdir(path.dirname(file), { recursive: true })
           await fs.writeFile(tmp, contents, 'utf8')
           await fs.rename(tmp, file)
+          // 2026-12-19:遊戲內視窗 ↔ 瀏覽器設定頁同步(原本只寫檔,另一端要重開才看得到、下次存檔還會蓋掉)
+          const ev: ConfigChangedEvent = { contents, source: ctx.source === 'preview' ? `preview:${ctx.clientId ?? ''}` : 'electron' }
+          send('regex-state-changed', ev)
         }
         const next = regexSaveChain.then(run, run)
         regexSaveChain = next.catch(() => {})

@@ -401,6 +401,12 @@ describe('boot script', () => {
     off()
     es.onmessage({ data: JSON.stringify({ event: 'config-changed', data: { contents: 'z', source: 'electron' } }) })
     expect(seen.map(e => e.contents)).toEqual(['x'])
+    // 正則狀態同一套:別人存的收到,自己存的略過
+    const rx: string[] = []
+    host.onRegexStateChanged((e: any) => rx.push(e.contents))
+    es.onmessage({ data: JSON.stringify({ event: 'regex-state-changed', data: { contents: 'a', source: 'electron' } }) })
+    es.onmessage({ data: JSON.stringify({ event: 'regex-state-changed', data: { contents: 'b', source: 'preview:' + host.previewClientId } }) })
+    expect(rx).toEqual(['a'])
     // 開設定頁
     const tabs: string[] = []
     host.onOpenSettings((e: any) => tabs.push(e.tab))

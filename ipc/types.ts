@@ -665,6 +665,8 @@ export interface HostApi {
   onStashEnable?: (cb: () => void) => () => void
   /** 另一端(Electron 視窗或其他預覽分頁)存了設定;自己存的不會收到。 */
   onConfigChanged: (cb: (e: ConfigChangedEvent) => void) => () => void
+  /** 另一端存了正則勾選 / 書籤(`contents` = regex_state.json 全文) */
+  onRegexStateChanged: (cb: (e: ConfigChangedEvent) => void) => () => void
   /** 啟動(或沿用)瀏覽器預覽伺服器並用預設瀏覽器開啟,回傳網址。 */
   openPreview: () => Promise<{ url: string }>
   /** 預覽伺服器目前的網址(沒在跑回 null)。 */

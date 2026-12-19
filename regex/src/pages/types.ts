@@ -62,6 +62,11 @@ export interface AlgoEntry extends RegexEntry {
    */
   anyGroup?: string
   /**
+   * 數值條件跟著面板模式(2026-12-19 使用者裁定):「含任一個」時,數值區的與宿主頁詞綴併進同一個 any term,
+   * 獨立頁(物品詞綴數值)的併成自己的一個 term;「全部都有」「一個都沒有」照舊各自一個 AND term。
+   */
+  followMode?: boolean
+  /**
    * 一列輸出多個 term(第 40 步條件列:稀有度、汙染各一個);有它時 combine 逐 term 加入,`fragment` 只是顯示用(以空白相連)。
    * 沒有任何 term = null(與 fragment 相同,當成輸入不成立)
    */

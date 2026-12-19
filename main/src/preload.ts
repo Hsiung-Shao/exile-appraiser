@@ -57,6 +57,10 @@ const api: HostApi = {
   onConfigChanged: (cb: (e: ConfigChangedEvent) => void) => subscribe<ConfigChangedEvent>('config-changed', (e) => {
     if (e?.source !== 'electron') cb(e)
   }),
+  // 正則勾選 / 書籤同理:只轉交預覽分頁存的
+  onRegexStateChanged: (cb: (e: ConfigChangedEvent) => void) => subscribe<ConfigChangedEvent>('regex-state-changed', (e) => {
+    if (e?.source !== 'electron') cb(e)
+  }),
   openPreview: () => ipcRenderer.invoke('preview-open'),
   getPreviewUrl: () => ipcRenderer.invoke('preview-url'),
   listFonts: () => ipcRenderer.invoke('list-fonts'),

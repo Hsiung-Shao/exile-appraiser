@@ -80,7 +80,8 @@ function numEntry (s: NumSpec, labels: RegexLabels): AlgoEntry | null {
     fragment: s.id === 'tier'
       ? (v, lang) => mapTierFragment(v, s.digits, lang, s.hi ?? 0)
       : (v, lang) => strictPropertyFragment(lang === 'zh' ? zh : en, v, s.digits, s.percent),
-    ...(s.id === 'tier' ? { ownLine: isTierNameLine } : {})
+    // 階級 = 篩哪一種地圖,不跟模式(否則「含任一個」只要階級符合就亮)
+    ...(s.id === 'tier' ? { ownLine: isTierNameLine } : { followMode: true })
   }
 }
 
@@ -99,8 +100,8 @@ export function numericPages (game: RegexGame, labels: RegexLabels | null): Algo
     title: poe1 ? '地圖數值條件' : '換界石數值條件',
     titleEn: poe1 ? 'Map values' : 'Waystone values',
     note: poe1
-      ? '地圖屬性行(階級、輿圖掉落物、稀有度…)的數值條件,每條各自一個 term(同時成立)。標籤取自 GGPK clientstrings;寫法依社群實用格式「標籤: +N%」(半形 / 全形冒號、+ 可有可無),階級比對名稱「（階級 N）」。'
-      : '換界石屬性行(階級、稀有度、怪群大小…)的數值條件,每條各自一個 term(同時成立)。標籤取自 GGPK clientstrings;寫法依社群實用格式「標籤: +N%」(半形 / 全形冒號、+ 可有可無),階級比對名稱「（階級 N）」。',
+      ? '地圖屬性行(階級、輿圖掉落物、稀有度…)的數值條件,跟著上方模式:含任一個 = 與詞綴一起算,任一成立;其他模式每條都要成立。階級、稀有度、汙染一律要成立。標籤取自 GGPK clientstrings;寫法依社群實用格式「標籤: +N%」(半形 / 全形冒號、+ 可有可無),階級比對名稱「（階級 N）」。'
+      : '換界石屬性行(階級、稀有度、怪群大小…)的數值條件,跟著上方模式:含任一個 = 與詞綴一起算,任一成立;其他模式每條都要成立。階級、稀有度、汙染一律要成立。標籤取自 GGPK clientstrings;寫法依社群實用格式「標籤: +N%」(半形 / 全形冒號、+ 可有可無),階級比對名稱「（階級 N）」。',
     limit: 250,
     groups: ['數值'],
     groupsEn: ['Values'],

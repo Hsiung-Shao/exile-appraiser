@@ -247,6 +247,11 @@ class HostTransport {
     return window.host?.onConfigChanged?.(cb) ?? (() => {})
   }
 
+  /** 另一端存了正則勾選 / 書籤(main 在 regex-state-save 寫檔後廣播;自己存的不會收到) */
+  onRegexStateChanged (cb: (e: ConfigChangedEvent) => void): () => void {
+    return window.host?.onRegexStateChanged?.(cb) ?? (() => {})
+  }
+
   /** 啟動(或沿用)預覽伺服器並用預設瀏覽器開啟;純瀏覽器沒有 main → null。 */
   async openPreview (): Promise<{ url: string } | null> {
     if (!window.host?.openPreview) return null

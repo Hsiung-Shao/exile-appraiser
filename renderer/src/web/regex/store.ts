@@ -174,6 +174,7 @@ export function ensureStateLoaded (): Promise<void> {
       console.warn('[regex] regex_state 讀取失敗', e)
     }
     stateLoaded.value = true
+    Host.onRegexStateChanged(({ contents, source }) => applyExternalState(contents, source))
     if (migrated) scheduleSave()
     watch(() => bookmarkHotkeys(ui.bookmarks), (list) => {
       if (JSON.stringify(list) !== JSON.stringify(regexBookmarkHotkeyList.value)) regexBookmarkHotkeyList.value = list
@@ -184,6 +185,34 @@ export function ensureStateLoaded (): Promise<void> {
     }, { immediate: true })
   })()
   return stateLoading
+}
+
+/**
+ * 另一端(遊戲內視窗 ↔ 瀏覽器設定頁)存了正則狀態:換成那一份並重新還原勾選,不回存。
+ * 目前看的遊戲 / 頁不跟著跳。本地有還沒寫出去的改動 → 略過,等本地寫出後由對方套用(最後寫入者勝)。
+ */
+export function applyExternalState (contents: string, source = ''): void {
+  if (!stateLoaded.value || hasPendingSave() || contents === serializeRegexState(ui)) return
+  const r = parseRegexState(contents)
+  if (!r.ok) {
+    console.warn(`[regex] regex-state-changed from ${source}:內容無法解析,略過`)
+    return
+  }
+  Object.assign(ui, r.state)
+  const shown = notice.value
+  restored.clear()
+  for (const g of GAMES) {
+    const cat = catalogues[g].cat
+    if (!cat) continue
+    for (const p of cat.pages) {
+      picks[p.id] = []
+      delete keptKeys[p.id]
+    }
+    onCatalogueReady(cat)
+  }
+  // 還原不到的提示只在自己載入時顯示
+  notice.value = shown
+  console.log(`[regex] regex-state-changed from ${source}:已套用`)
 }
 
 /** 面板第一次掛上時呼叫;`preferGame` = 目前 AppConfig().game(面板預設跟著目前遊戲,記住的頁屬於它才沿用) */

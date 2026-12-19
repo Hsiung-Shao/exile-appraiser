@@ -462,7 +462,8 @@ describe('③ 書籤 / 分享碼 / 合併', () => {
       pages: combineSels(pages, { [page.id]: [life, fire], map_mods: [0, 1] }, { [page.id]: { [page.entries[life].id]: { min: 80 } } })
     })
     expect(r.conflicts.filter(c => c.kind === 'fragment')).toEqual([])
-    expect(r.query).toContain('"^\\+?([89][0-9]|[1-9][0-9]{2,}) 最大生命($| \\()"')
+    // 「含任一個」:兩條數值併成自己的一個 term(任一成立),與詞綴那個 term 分開
+    expect(r.query).toMatch(/^"[^"]+" "\^\\\+\?\(\[89\]\[0-9\]\|\[1-9\]\[0-9\]\{2,\}\) 最大生命\(\$\| \\\(\)\|\^[^"]*火焰抗性[^"]*"$/)
   })
 })
 

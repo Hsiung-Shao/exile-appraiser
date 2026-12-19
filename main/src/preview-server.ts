@@ -76,6 +76,7 @@ export const HOST_EVENT_METHODS: Readonly<Record<string, string>> = {
   onOpenSettings: 'open-settings',
   onUpdaterState: 'updater-state',
   onConfigChanged: 'config-changed',
+  onRegexStateChanged: 'regex-state-changed',
   // 褻瀆自動辨識:事件不在 PREVIEW_EVENTS,預覽端永遠收不到(只訂閱不報錯)
   onRevealScanResult: 'reveal-scan-result',
   // WP-S2:框選熱鍵事件同樣只給 overlay
@@ -261,7 +262,7 @@ function failAll(msg){var p=pending;pending={};Object.keys(p).forEach(function(k
 function connect(){es=new EventSource(C.P+'~events?cid='+cid);
 es.onmessage=function(e){var x;try{x=JSON.parse(e.data)}catch(_){return}
 if(x.id!=null){var p=pending[x.id];if(!p)return;delete pending[x.id];if(x.error)p.reject(new Error(x.error.message||'error'));else p.resolve(x.result);return}
-if(x.event){if(x.event==='config-changed'&&x.data&&x.data.source==='preview:'+cid)return;emit(x.event,x.data)}};
+if(x.event){if((x.event==='config-changed'||x.event==='regex-state-changed')&&x.data&&x.data.source==='preview:'+cid)return;emit(x.event,x.data)}};
 es.onopen=function(){if(lostT){clearTimeout(lostT);lostT=null}if(lost){lost=false;banner(false);emit('host.reconnected');try{window.dispatchEvent(new CustomEvent('host.reconnected'))}catch(_){}}};
 es.onerror=function(){if(!lostT&&!lost){lostT=setTimeout(function(){lostT=null;lost=true;banner(true);failAll('host.disconnected');emit('host.disconnected');try{window.dispatchEvent(new CustomEvent('host.disconnected'))}catch(_){}},4000)}}}
 function call(method,args){return new Promise(function(resolve,reject){var id=cid+':'+(++seq);pending[id]={resolve:resolve,reject:reject};
