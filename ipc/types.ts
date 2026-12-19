@@ -284,6 +284,8 @@ export interface RuneshapeTimings {
   retry?: 'vertical'
   /** 有詞綴行漏讀數字 → 同一區域 ×1 補讀了幾行(GitHub issue #121) */
   reread?: number
+  /** 補讀用的倍率 */
+  rereadScale?: number
 }
 
 /**

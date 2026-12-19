@@ -423,10 +423,10 @@ export interface PanelDetector {
   /** WinRT 直書重試(符文塑形面板實測會被當成直書) */
   verticalRetry?: (lines: OcrTextLine[]) => boolean
   /**
-   * 放大後有沒有漏讀(褻瀆:詞綴行少了數字,GitHub issue #121)。有 → 回傳要補讀的行數與合併函式,
-   * 同一區域以 ×1 再讀一次併回;沒有 → null(不多做 OCR)。只在沒有 `verticalRetry` 的偵測器使用
+   * 放大後有沒有漏讀(褻瀆:詞綴行少了數字,GitHub issue #121;符文:整列漏掉)。有 → 回傳要補讀的行數與合併函式,
+   * 同一區域以 `scale`(預設 ×1)再讀一次併回;沒有 → null(不多做 OCR)
    */
-  reread?: (lines: OcrTextLine[]) => { count: number, merge: (alt: OcrTextLine[]) => OcrTextLine[] } | null
+  reread?: (lines: OcrTextLine[]) => { count: number, merge: (alt: OcrTextLine[]) => OcrTextLine[], scale?: number } | null
   /** 查價面板開著要不要暫停 */
   pauseOnPricePanel: boolean
 }
@@ -873,17 +873,7 @@ export class PanelScan {
     if (!vertical) {
       const scale = ocrScale(rect.width, rect.height)
       const r = await cap.recognize(rect, scale)
-      const again = scale > 1 ? this.detector.reread?.(r.lines) : null
-      if (!again) return { lines: r.lines, ms: r.ms }
-      if (await this.yieldForHotkey()) return null
-      timings.reread = again.count
-      try {
-        const one = await cap.recognize(rect, 1)
-        return { lines: again.merge(one.lines), ms: r.ms + one.ms }
-      } catch (e) {
-        this.log(`${this.tag} 漏數字補讀失敗,用原本的結果:${e instanceof Error ? e.message : String(e)}`)
-        return { lines: r.lines, ms: r.ms }
-      }
+      return await this.rereadMissed(cap, rect, scale, r, timings)
     }
     let ms = 0
     /** 由 `first` 往下試 `VERTICAL_FALLBACK_SCALES`,回傳第一個不是直書的結果(全都是直書 → 最後一次,`upright: false`) */
@@ -909,9 +899,10 @@ export class PanelScan {
       }
       this.tight = null
     }
-    const res = await cap.recognize(rect, ocrScale(rect.width, rect.height))
+    const scale = ocrScale(rect.width, rect.height)
+    const res = await cap.recognize(rect, scale)
     ms += res.ms
-    if (!vertical(res.lines)) return { lines: res.lines, ms }
+    if (!vertical(res.lines)) return await this.rereadMissed(cap, rect, scale, { lines: res.lines, ms }, timings)
     timings.retry = 'vertical'
     // 找面板:每個退路倍率都試,取找到最多列的那次(字大時 ×1 可能只認出兩三列,裁切框會少一截)
     let one: { lines: OcrTextLine[], scale: number, upright: boolean } = { lines: [], scale: 1, upright: false }
@@ -938,6 +929,23 @@ export class PanelScan {
     if (!again.upright) return { lines: one.lines, ms }
     this.tight = { key, rect: crop, scale: again.scale }
     return { lines: again.lines, ms }
+  }
+
+  /** 放大後有漏讀(`PanelDetector.reread`)→ 同一區域換倍率再讀一次併回;重讀的結果是直書或失敗就用原本的 */
+  private async rereadMissed (cap: ScanCapture, rect: PhysRect, scale: number, r: { lines: OcrTextLine[], ms: number }, timings: RuneshapeTimings): Promise<{ lines: OcrTextLine[], ms: number } | null> {
+    const again = scale > 1 ? this.detector.reread?.(r.lines) : null
+    if (!again) return r
+    if (await this.yieldForHotkey()) return null
+    timings.reread = again.count
+    timings.rereadScale = Math.min(again.scale ?? 1, scale - 1)
+    try {
+      const alt = await cap.recognize(rect, timings.rereadScale)
+      const ms = r.ms + alt.ms
+      return { lines: this.detector.verticalRetry?.(alt.lines) ? r.lines : again.merge(alt.lines), ms }
+    } catch (e) {
+      this.log(`${this.tag} 漏讀補讀失敗,用原本的結果:${e instanceof Error ? e.message : String(e)}`)
+      return r
+    }
   }
 
   /** 缺固定元素的候選:到附近多讀一次確認(`PanelClassify.confirm`)。查價熱鍵進來 → null(這個 tick 不算) */
@@ -1153,7 +1161,7 @@ export class PanelScan {
       if (logKey !== this.lastLogKey) {
         const d = timings.diff ? `差分 ${timings.diff.mean}/${(timings.diff.changedRatio * 100).toFixed(2)}%` : '無基準'
         this.log(`${this.tag} #${this.seq + 1} ${eff} 區域 ${rect.width}x${rect.height} ×${ocrScale(rect.width, rect.height)}:擷取 ${captureMs} ms、` +
-          `${timings.locateMs != null ? `定位 ${timings.locateMs} ms、` : ''}${d}(${timings.diffMs} ms)、OCR ${timings.ocrWallMs} ms(行程內 ${res.ms}${timings.retry ? ',直書重試' : ''}${timings.reread ? `,漏數字 ${timings.reread} 行 ×1 補讀` : ''})、` +
+          `${timings.locateMs != null ? `定位 ${timings.locateMs} ms、` : ''}${d}(${timings.diffMs} ms)、OCR ${timings.ocrWallMs} ms(行程內 ${res.ms}${timings.retry ? ',直書重試' : ''}${timings.reread ? `,漏讀 ${timings.reread} 行 ×${timings.rereadScale} 補讀` : ''})、` +
           `總計 ${timings.totalMs} ms${cap.masked ? `、遮掉自己的徽章 ${cap.masked} 塊` : ''};${res.lines.length} 行 → ${rows.length} 列(面板命中 ${panelRows}${cls.veto ? `;不是面板:${cls.veto}` : ''})` +
           `${this.logRepeats ? `;其間 ${this.logRepeats} 次結果與前一行相同未記` : ''}`)
         // 2026-12-16 診斷(使用者回報符文兩列時徽章偏掉):列框與遮罩(client 實體像素),對照截圖找偏移來源

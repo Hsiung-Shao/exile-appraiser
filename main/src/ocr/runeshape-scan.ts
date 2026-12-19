@@ -14,7 +14,7 @@
  */
 import type { RuneshapeScanEvent } from '@ipc/types'
 import type { OcrTextLang, OcrTextLine } from '../../../poe2/src/desecration/ocr-text'
-import { findRunePanel, locateRunePanel, looksVertical } from '../../../poe2/src/runeshape/row-format'
+import { findRunePanel, locateRunePanel, looksVertical, mergeRuneRows, missedRuneRows } from '../../../poe2/src/runeshape/row-format'
 import { PanelScan, type PanelDetector, type PanelScanDeps } from './panel-scan'
 
 export {
@@ -34,6 +34,10 @@ const classifyRunes = (lines: OcrTextLine[], lang: OcrTextLang): ReturnType<Pane
   }
 }
 
+/** ×3 漏讀整列 → ×2 再讀一次把缺的列補上 */
+const rereadRunes = (lines: OcrTextLine[], lang: OcrTextLang): ReturnType<NonNullable<PanelDetector['reread']>> =>
+  missedRuneRows(lines, lang) ? { count: 1, scale: 2, merge: alt => mergeRuneRows(lines, alt, lang) } : null
+
 /** 符文塑形面板的偵測器(繁中;改版前的 `RUNESHAPE_DETECTOR`) */
 export const RUNESHAPE_DETECTOR: PanelDetector = {
   tag: '[runeshape]',
@@ -43,6 +47,7 @@ export const RUNESHAPE_DETECTOR: PanelDetector = {
   },
   classify: lines => classifyRunes(lines, 'zh'),
   verticalRetry: looksVertical,
+  reread: lines => rereadRunes(lines, 'zh'),
   activity: '查價',
   pauseOnPricePanel: true
 }
@@ -55,7 +60,8 @@ const RUNESHAPE_DETECTOR_EN: PanelDetector = {
     return loc ? { crop: loc.crop, count: loc.rows.length } : null
   },
   classify: lines => classifyRunes(lines, 'en'),
-  verticalRetry: (lines) => looksVertical(lines, 'en')
+  verticalRetry: (lines) => looksVertical(lines, 'en'),
+  reread: lines => rereadRunes(lines, 'en')
 }
 
 /** 依目前 OCR 文字語言切換的偵測器(每次呼叫看 `textLang()`) */
@@ -65,7 +71,8 @@ export function createRuneshapeDetector (textLang: () => OcrTextLang = () => 'zh
     ...RUNESHAPE_DETECTOR,
     locate: (lines, bounds) => pick().locate(lines, bounds),
     classify: (lines) => pick().classify(lines),
-    verticalRetry: (lines) => pick().verticalRetry!(lines)
+    verticalRetry: (lines) => pick().verticalRetry!(lines),
+    reread: (lines) => pick().reread!(lines)
   }
 }
 

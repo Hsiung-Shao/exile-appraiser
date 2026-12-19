@@ -436,6 +436,42 @@ export function findRunePanel(input: OcrTextLine[], lang: OcrTextLang = "zh"): R
   };
 }
 
+/** 標題到第一列、相鄰兩列最多這麼多行高(截圖:標題 3–4.6、列距 2.4–4.9);超過 = 中間漏讀了一列 */
+export const MISSED_ROW_GAP_LINES = 6;
+
+/**
+ * 放大後有沒有漏讀的列(2026-12-19 使用者截圖:×3 把「3x 完美混沌石」讀成一個「完」,×2 / ×1 完整):
+ * 面板範圍內有對不齊右緣的碎字、標題與第一列或兩列之間空太大、或只剩一列又沒有標題。
+ */
+export function missedRuneRows(input: OcrTextLine[], lang: OcrTextLang = "zh"): boolean {
+  const p = findRunePanel(input, lang);
+  if (!p || !p.rows.length) return false;
+  const rows = [...p.rows].sort((a, b) => cy(a) - cy(b));
+  const lineH = median(rows.map((l) => l.h)) || 1;
+  const box = unionRect(rows);
+  const edge = median(rows.map(right));
+  const title = input.filter((l) => isRunePanelTitle(l.text, lang) && cy(l) < cy(rows[0])).sort((a, b) => cy(b) - cy(a))[0];
+  const ys = [...(title ? [cy(title)] : []), ...rows.map(cy)];
+  if (ys.slice(1).some((y, i) => y - ys[i] > MISSED_ROW_GAP_LINES * lineH)) return true;
+  if (!p.sure && rows.length === 1) return true;
+  return input.some((l) => {
+    const mine = lang === "en" ? /[A-Za-z]/.test(l.text) : CJK.test(l.text);
+    return mine && !isRunePanelTitle(l.text, lang) && (!title || cy(l) > cy(title)) &&
+      l.x > box.x - PAD_LEFT_LINES * lineH && right(l) < edge - RIGHT_ALIGN_LINES * lineH &&
+      cy(l) > box.y - ROW_GAP_LINES * lineH && cy(l) < box.y + box.h + ROW_GAP_LINES * lineH &&
+      !rows.some((r) => Math.abs(cy(r) - cy(l)) <= 0.5 * lineH);
+  });
+}
+
+/** 換倍率重讀的面板列補進來:原本那次在同一高度沒有面板列才補(並丟掉那裡的碎字);已讀到的列不動 */
+export function mergeRuneRows(lines: OcrTextLine[], alt: OcrTextLine[], lang: OcrTextLang = "zh"): OcrTextLine[] {
+  const have = findRunePanel(lines, lang)?.rows ?? [];
+  const same = (a: OcrTextLine, b: OcrTextLine) => Math.abs(cy(a) - cy(b)) <= 0.6 * Math.max(a.h, b.h);
+  const add = (findRunePanel(alt, lang)?.rows ?? []).filter((a) => !have.some((l) => same(a, l)));
+  if (!add.length) return lines;
+  return [...lines.filter((l) => !add.some((a) => same(a, l) && l.x < right(a) && right(l) > a.x)), ...add].sort((a, b) => cy(a) - cy(b));
+}
+
 export interface RunePanelLocation {
   /** 被採用那一簇的面板列 */
   rows: OcrTextLine[];

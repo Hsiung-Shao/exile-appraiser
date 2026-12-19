@@ -431,6 +431,28 @@ describe('沒開面板不出現徽章、兩列面板正常(2026-12-19 使用者�
     expect(names((await run([TITLE, ...col(...b)])).h)).toEqual(b)
     expect(names((await run(col(...b))).h)).toEqual(b) // 標題沒讀到也一樣
   })
+  it('放大後第一列只讀到一個碎字(使用者截圖「3x 完美混沌石」→「完」)→ ×2 再讀一次補上', async () => {
+    const second = at('lx 奧爾羅斯的傳奇', 1010, 412, 190)
+    const first = at('3x 完美混沌石', 1057, 304, 143)
+    for (const x3 of [[at('完', 1087, 304, 21), second], [{ ...TITLE, y: 200 }, second], [second]]) {
+      const h = harness()
+      h.state.lines = x3
+      h.state.locateLines = [TITLE, first, second]
+      const scan = h.scan as unknown as { deps: { capture: (b: unknown) => Promise<ScanCapture> } }
+      const capture = scan.deps.capture
+      scan.deps.capture = async (b) => {
+        const c = await capture(b)
+        return { ...c, recognize: async (_r, s) => ({ lines: s === 3 ? x3 : [TITLE, first, second], ms: 5 }) }
+      }
+      expect(await h.scan.tick()).toMatchObject({ rows: 2, timings: { reread: 1, rereadScale: 2 } })
+      expect(names(h)).toEqual(['3x 完美混沌石', 'lx 奧爾羅斯的傳奇'])
+    }
+  })
+  it('列都讀到了就不多讀', async () => {
+    const { r, h } = await run([TITLE, ...PANEL_LINES])
+    expect(r).toMatchObject({ rows: 4 })
+    expect(h.state.ocrs).toBe(1)
+  })
   it('右緣被別的工具畫的數字撐寬的列照送', async () => {
     const wide = { ...at('3x 富豪石 12 0', 1010, 356), w: 150 }
     expect(names((await run([TITLE, at('1x 崇高石', 1010, 300), wide, at('3x 神聖石', 1010, 412)])).h)).toEqual(['1x 崇高石', '3x 富豪石 12 0', '3x 神聖石'])
