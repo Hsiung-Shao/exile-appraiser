@@ -26,6 +26,7 @@ import { normSettingsFontSize, normSettingsWindow, type SettingsWindowRect } fro
 import { RELATED_SCALE_DEFAULT, normRelatedItemsScale } from './related-items-scale'
 import { normFloatMenuPos, normOverlayPos, type FloatMenuPos, type OverlayPos } from './overlay/float-menu-geom'
 import { defaultGuideConfig, normGuideConfig, type CampaignGuideConfig } from './overlay/guide-config'
+import { RUNE_UNIT_AUTO, normRuneUnit } from './overlay/rune-unit'
 import { defaultRatePairs, normRatePairs, type RatePairConfig } from './overlay/market-rate'
 import { defaultPriceTrack, normPriceTrack, type PriceTrackConfig } from './overlay/price-track'
 import { TIMER_DISPLAYS, TIMER_MODES, TIMER_SCALE_DEFAULT, TIMER_SCALE_MAX, TIMER_SCALE_MIN, clampInt, normTimerSound, type TimerDisplay, type TimerMode, type TimerSound } from './overlay/timer-display'
@@ -114,6 +115,8 @@ export interface Config {
   runeshapeIntervalMs: number
   /** WP-R2:徽章顏色門檻(崇高石):< low 暗色、≥ high 金色、之間一般。 */
   runeshapeThresholds: RuneshapeThresholds
+  /** 符文塑形徽章換算成哪一種通貨:`auto`(崇高石,滿 1 神聖石改神聖石)或 `currency|<英文名>`(overlay/rune-unit.ts) */
+  runeshapePriceUnit: string
   /** PoE1 倉庫價格疊層(碎片頁「一般」;預設開;只在 PoE1 + overlay 有作用)。 */
   stashPricesEnabled: boolean
   /** PoE1 倉庫價格疊層:掃描間隔 ms(100–3000,預設 1000)。 */
@@ -418,6 +421,7 @@ function createConfig (): Config {
     runeshapeRegion: null as OcrRegion | null,
     runeshapeIntervalMs: DEFAULT_RUNESHAPE_INTERVAL_MS,
     runeshapeThresholds: { ...DEFAULT_RUNESHAPE_THRESHOLDS },
+    runeshapePriceUnit: RUNE_UNIT_AUTO,
     stashPricesEnabled: true,
     stashPricesIntervalMs: DEFAULT_RUNESHAPE_INTERVAL_MS,
     stashRegion: null as OcrRegion | null,
@@ -523,6 +527,7 @@ function serialize (): string {
     runeshapeRegion: config.runeshapeRegion,
     runeshapeIntervalMs: config.runeshapeIntervalMs,
     runeshapeThresholds: config.runeshapeThresholds,
+    runeshapePriceUnit: config.runeshapePriceUnit,
     stashPricesEnabled: config.stashPricesEnabled,
     stashPricesIntervalMs: config.stashPricesIntervalMs,
     stashRegion: config.stashRegion,
@@ -668,6 +673,7 @@ function applyLoaded (raw: string) {
   config.runeshapeRegion = normOcrRegion(loaded.runeshapeRegion)
   config.runeshapeIntervalMs = clampRuneshapeInterval(loaded.runeshapeIntervalMs)
   config.runeshapeThresholds = normRuneshapeThresholds(loaded.runeshapeThresholds)
+  config.runeshapePriceUnit = normRuneUnit(loaded.runeshapePriceUnit)
   // PoE1 倉庫價格疊層(舊設定檔沒有 → 開、1000 ms、顯示名稱、預設門檻)
   config.stashPricesEnabled = loaded.stashPricesEnabled !== false
   config.stashPricesIntervalMs = clampRuneshapeInterval(loaded.stashPricesIntervalMs)

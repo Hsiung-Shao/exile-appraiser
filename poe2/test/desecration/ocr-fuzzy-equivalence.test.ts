@@ -363,7 +363,8 @@ describe("符文塑形 lookup 與舊實作相同(含相似度、候選順序、�
     });
   const check = (names: string[], maps = runeMaps) => {
     let fuzzy = 0;
-    for (const name of names)
+    // 2026-12-19 起易混字 / 尾端筆畫另有折疊比對(match.test.ts),這裡只比其餘名稱
+    for (const name of names.filter((n) => !/[咼局畐彖冢家虚頀聓粢]|[刁戈乂飞一丿丁]{1,2}$/.test(n)))
       for (const map of maps) {
         const want = oldLookup(map, name);
         sameLookup(lookupRuneName(map, name), want);

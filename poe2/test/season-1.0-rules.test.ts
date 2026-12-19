@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { planItemNames, planNewItems, forgedBases, applyItemPlan, renameItemDropIds, applyAllocates, planAllocates, planSameHashIds, stripGgpkMarkup, planGeneric, pyDumps, planPrefixedTexts, planNewTradeStats, applyNewTradeStats, applyZhStatFixes, ggpkForSharedRules, planUntranslated, planTwTexts, withNameRange, planTradeStatic, planParseOnly, applyAffinities, promoteTranslated, applyHomonyms, planRadiusForms, applyMissingNegate } from '../../scripts/poe2-season/lib.mjs'
+import { planItemNames, planNewItems, forgedBases, exchangeOnlyItems, siblingIcon, applyItemPlan, renameItemDropIds, applyAllocates, planAllocates, planSameHashIds, stripGgpkMarkup, planGeneric, pyDumps, planPrefixedTexts, planNewTradeStats, applyNewTradeStats, applyZhStatFixes, ggpkForSharedRules, planUntranslated, planTwTexts, withNameRange, planTradeStatic, planParseOnly, applyAffinities, promoteTranslated, applyHomonyms, planRadiusForms, applyMissingNegate } from '../../scripts/poe2-season/lib.mjs'
 import { toMatcherText, cmpKey, betterOf, planNewStats } from '../../scripts/poe1-season/lib.mjs'
 
 /** 2026-12-11 PoE2 1.0.0.1 開季加的賽季規則(P6 / P7 / P8、同雜湊補 id、GGPK 標記、相關物品改名),合成輸入。 */
@@ -40,6 +40,18 @@ describe('planNewItems(規則 P7:交易站有、資料沒有的底材)', () => {
     const r = planNewItems({ items: [item('Old Boots')], ggpk: g, tradeItems: [{ id: 'armour', entries: [{ type: 'Old Boots' }, { type: 'New Boots' }] }] })
     expect(r.rows.map(x => [x.en.refName, x.zh.name, x.en.craftable])).toEqual([['New Boots', '新靴', { category: 'Boots' }]])
     expect(r.rows[0].en.icon).toBe('%NOT_FOUND%')
+  })
+
+  it('規則 P26:通貨交易所有、交易站清單沒有的物品也補;帶等級的沿用同系列圖示', () => {
+    const cls = { cls: 'StackableCurrency', w: 1, h: 1, tags: [] }
+    const g = ggpk({}, { A: ['Flux (Level 8)', '熔劑（等級8）'], B: ['Flux (Level 7)', '熔劑（等級7）'], C: ['Mark of Silas', '賽拉斯之印'] }, { info: { A: cls, B: cls, C: cls } })
+    const items = [{ ...item('Flux (Level 8)'), icon: 'flux.png' }]
+    const entries = exchangeOnlyItems({ 'Flux (Level 8)': ['a'], 'Flux (Level 7)': ['b'], 'Mark of Silas': ['c'] }, items)
+    expect(entries.map(e => e.type)).toEqual(['Flux (Level 7)', 'Mark of Silas'])
+    const r = planNewItems({ items, ggpk: g, tradeItems: [{ id: 'currency', entries }] })
+    expect(r.rows.map(x => x.zh.name)).toEqual(['熔劑（等級7）', '賽拉斯之印'])
+    expect(siblingIcon('Flux (Level 7)', items)).toBe('flux.png')
+    expect(siblingIcon('Mark of Silas', items)).toBeUndefined()
   })
 
   it('GGPK 還沒有繁中名 → 繁中列用英文名(不寫 null)', () => {

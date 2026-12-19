@@ -385,3 +385,22 @@ describe("面板定位 locateRunePanel", () => {
     expect(top.crop.y).toBe(0);
   });
 });
+
+describe("2026-12-19 使用者記錄:標題列與讀錯的短名稱", () => {
+  const rows = (...texts: string[]) => matchRunesRows(texts.map((text, i) => ({ text, x: 400, y: 20 + i * 56, w: 160, h: 20 })));
+  it("兩列的窄面板:標題右緣跟列對齊也不畫徽章", () => {
+    const r = rows("符 形 組 合", "lx 奇術熔劑(等級18)", "3x 富豪石");
+    expect(r.map((x) => [x.refName ?? null, x.offPanel ?? false])).toEqual([[null, true], ["Thaumaturgic Flux (Level 18)", false], ["Regal Orb", false]]);
+  });
+  it.each([
+    ["3x 崇咼石", "Exalted Orb", 3], ["1× 崇局石", "Exalted Orb", 1], ["lx 高階畐豪石", "Greater Regal Orb", 1], ["lx 局階混沌石", "Greater Chaos Orb", 1],
+    ["2x 畐彖石", "Regal Orb", 2], ["lx 決心符文刁", "Resolve Rune", 1], ["lx 虚空熔劑·", "Void Flux", 1], ["1丶 點金石Ⅱ、", "Orb of Alchemy", 1],
+  ])("%s → %s", (text, ref, qty) => {
+    const [r] = rows(text);
+    expect([r.refName, r.quantity]).toEqual([ref, qty]);
+  });
+  it("有前綴但真的認不得 → 仍標出來(不是面板外)", () => {
+    const [r] = rows("lx 完全不存在的獎勵名稱");
+    expect([r.refName, r.offPanel]).toEqual([undefined, undefined]);
+  });
+});

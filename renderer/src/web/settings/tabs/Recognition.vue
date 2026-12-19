@@ -26,6 +26,9 @@
       <template #top>
         <p v-if="config.realm === 'tw'" class="foot warn" data-setting="runeshape-tw">{{ t('ppz.runeshape.tw_no_source') }}</p>
       </template>
+      <template #extra>
+        <rune-unit-row />
+      </template>
     </ocr-scan-section>
 
     <!-- 第 11 步:OCR 徽章外觀(符文與褻瀆共用;第 39 步起符文價格門檻也在這張) -->
@@ -43,9 +46,10 @@ import BadgeStyleSection from '../BadgeStyleSection.vue'
 import HelpTip from '../HelpTip.vue'
 import OverlayGate from '../OverlayGate.vue'
 import PageHotkeys from '../PageHotkeys.vue'
+import RuneUnitRow from '../RuneUnitRow.vue'
 
 export default defineComponent({
-  components: { OcrScanSection, OcrSharedSection, BadgeStyleSection, HelpTip, OverlayGate, PageHotkeys },
+  components: { OcrScanSection, OcrSharedSection, BadgeStyleSection, HelpTip, OverlayGate, PageHotkeys, RuneUnitRow },
   setup () {
     return { t: useI18n().t, config: AppConfig() }
   }

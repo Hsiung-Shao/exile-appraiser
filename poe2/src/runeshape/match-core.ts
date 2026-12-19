@@ -233,6 +233,8 @@ interface LookupCache {
   cands: FuzzyCandidates<[string, Entry[]]>;
   digits: string[];
   results: Lru<string, Lookup | null>;
+  /** 易混字折疊後的名稱 → 條目(繁中;第一次用到才建) */
+  folded?: Map<string, Entry[]>;
   /** 第 22 步:這個 map 所屬索引的語言 */
   lang: OcrTextLang;
 }
@@ -248,6 +250,31 @@ function lookupCache(map: Map<string, Entry[]>, lang: OcrTextLang): LookupCache 
   return c;
 }
 
+/** 2026-12-19(使用者記錄):繁中 OCR 在這個字體上穩定讀錯的字;短名稱(富豪石、崇高石)錯一個字就過不了模糊門檻 */
+const CONFUSABLE: Record<string, string> = { 咼: "高", 局: "高", 畐: "富", 彖: "豪", 冢: "豪", 家: "豪", 虚: "虛", 頀: "護", 聓: "聲", 粢: "崇" };
+const foldConfusable = (s: string) => s.replace(/[咼局畐彖冢家虚頀聓粢]/g, (c) => CONFUSABLE[c]);
+/** 面板花紋被讀成的尾字(`決心符文刁`) */
+const TAIL_STROKES = /[刁戈乂飞一丿丁]{1,2}$/;
+
+/** 折疊易混字、去掉尾端筆畫後**完全相同**且只對到一種物品 → 模糊命中 */
+function foldedLookup(c: LookupCache, name: string): Lookup | null {
+  if (!c.folded) {
+    c.folded = new Map();
+    for (const [key, list] of c.cands.items) {
+      const k = foldConfusable(key);
+      c.folded.set(k, [...(c.folded.get(k) ?? []), ...list]);
+    }
+  }
+  const f = foldConfusable(name);
+  for (const k of [f, f.replace(TAIL_STROKES, "")]) {
+    const list = c.folded.get(k);
+    if (!list) continue;
+    const entries = topEntries(list);
+    if (entries.length === 1) return { match: "fuzzy", entries, similarity: 0.9 };
+  }
+  return null;
+}
+
 /** 名稱 → 條目(精確 → 模糊;規則見檔頭)。匯出給等價測試。`lang` = 這個 map 所屬索引的語言(決定模糊門檻) */
 export function lookupRuneName(map: Map<string, Entry[]>, name: string, lang: OcrTextLang = "zh"): Lookup | null {
   if (!name) return null;
@@ -256,7 +283,7 @@ export function lookupRuneName(map: Map<string, Entry[]>, name: string, lang: Oc
   const c = lookupCache(map, lang);
   let r = c.results.get(name);
   if (r === undefined) {
-    r = fuzzyLookup(c, name);
+    r = (lang === "zh" ? foldedLookup(c, name) : null) ?? fuzzyLookup(c, name);
     c.results.set(name, r);
   }
   // 每次回傳新物件(快取內容不外流)
@@ -381,7 +408,11 @@ export function matchRunesRowsWith(lines: RuneshapeOcrRow[], index: RuneshapeInd
         found = r;
       }
     }
-    if (!found) return row;
+    if (!found) {
+      // 沒有前綴又對不上 = 標題 / 別的文字,不是獎勵列(兩列的窄面板標題右緣會跟列對齊,上面的右緣判斷擋不住)
+      if (!p.prefixed) row.offPanel = true;
+      return row;
+    }
     row.match = found.match;
     if (found.similarity != null) row.similarity = found.similarity;
     if (found.entries.length > 1) {

@@ -2,6 +2,7 @@
  * exile-appraiser(WP-R2):符文塑形自動查價徽章的純邏輯(`RuneshapePrices.vue` 用;`renderer/test/runeshape-prices.test.ts` 測)。
  * - 座標:掃描列(client 實體像素)× 視窗 CSS 大小 / client 大小(與揭露面板徽章相同,見 ocr-reveal.ts `layoutBadges`)。
  * - 計價:預設崇高石;≥ 1 神聖石改神聖石;沒有匯率時退回混沌石。數量 > 1 → 總價 + 單價。
+ *   2026-12-19(使用者要求):可指定一種通貨,全部價格都換算成它(設定 `runeshapePriceUnit`,`FixedUnit`);顏色分段仍看崇高石。
  * - 顏色:以**總價**(崇高石)分三段:< low 暗、≥ high 金、之間一般(門檻在設定)。
  * - 自動查市集(docs/runeshape.md「自動查市集」):無 ninja 價且可查的列帶 `tradeKey`(RuneshapePrices.vue 排進佇列);
  *   市價換算 / 徽章文字(`runeTradeBadge`,含篩選短字 `runeTradeShortFilter`)在這裡。徽章不可點(平常點擊穿透)。
@@ -14,6 +15,7 @@ import type { Poe2RuneTradeEntry, Poe2RuneTradeFilter, Poe2RuneTradeSummary } fr
 import type { PriceOfResult } from '../background/price-of'
 import { displayOcrText } from '../ocr-lang'
 import { BADGE_GAP_PX } from './ocr-reveal'
+import type { FixedUnit, PriceUnit } from './rune-unit'
 
 /** 最近一次掃描事件的耗時(設定頁「最近耗時」顯示;main 另有 `runeshape-stats` 平均) */
 export const runeshapeLastTimings = shallowRef<{ at: number, timings: RuneshapeTimings, rows: number } | null>(null)
@@ -24,7 +26,8 @@ export function recordScanTimings (e: Pick<RuneshapeScanEvent, 'ts' | 'timings' 
 
 export interface RuneThresholds { low: number, high: number }
 
-export type PriceUnit = 'ex' | 'div' | 'c'
+const MAIN_UNITS: readonly string[] = ['ex', 'div', 'c']
+export const isPriceUnit = (u: string): u is PriceUnit => MAIN_UNITS.includes(u)
 export type PriceTier = 'low' | 'mid' | 'high'
 
 /** 0.05 → 0.05、1.25 → 1.3、12.4 → 12(與 Prices.ts `displayRounding` 同精神,但 < 0.1 保留兩位) */
@@ -32,13 +35,17 @@ export function formatAmount (v: number): string {
   if (!Number.isFinite(v)) return '?'
   const a = Math.abs(v)
   if (a === 0) return '0'
+  // 以貴的通貨計價時很小,不可顯示成 0
+  if (a < 0.0001) return '<0.0001'
+  if (a < 0.01) return String(Number(v.toPrecision(1)))
   if (a < 0.1) return String(Number(v.toFixed(2)))
   if (a < 10) return String(Number(v.toFixed(1)))
   return String(Math.round(v))
 }
 
-/** 挑單位:≥ 1 神聖石 → div;否則有 exalted 匯率 → ex;都沒有 → c */
-export function pickUnit (chaos: number, rates: { exalted?: number, divine?: number }): { value: number, unit: PriceUnit } {
+/** 挑單位:有指定通貨 → 換成它;≥ 1 神聖石 → div;否則有 exalted 匯率 → ex;都沒有 → c */
+export function pickUnit (chaos: number, rates: { exalted?: number, divine?: number }, fixed?: FixedUnit): { value: number, unit: string } {
+  if (fixed) return { value: chaos / fixed.chaos, unit: fixed.unit }
   if (rates.divine && rates.divine > 0 && chaos / rates.divine >= 1) return { value: chaos / rates.divine, unit: 'div' }
   if (rates.exalted && rates.exalted > 0) return { value: chaos / rates.exalted, unit: 'ex' }
   return { value: chaos, unit: 'c' }
@@ -83,9 +90,9 @@ export interface RuneBadgeView {
   top: number
   kind: 'price' | 'loading' | 'no-price' | 'unmatched'
   /** kind = price:總價 */
-  total?: { value: string, unit: PriceUnit }
+  total?: { value: string, unit: string }
   /** 數量 > 1 時的單價 */
-  each?: { value: string, unit: PriceUnit }
+  each?: { value: string, unit: string }
   quantity: number
   tier: PriceTier
   lowConfidence: boolean
@@ -115,7 +122,8 @@ export function layoutRunePrices (
   viewport: { w: number, h: number },
   th: RuneThresholds,
   /** 自動查市集:可查的列 → 查詢計畫快取鍵(不給 = 不查) */
-  tradeKeyOf?: (row: MatchedRow) => string | undefined
+  tradeKeyOf?: (row: MatchedRow) => string | undefined,
+  fixed?: FixedUnit
 ): RuneBadgeView[] {
   const sx = client.w > 0 ? viewport.w / client.w : 1
   const sy = client.h > 0 ? viewport.h / client.h : 1
@@ -164,7 +172,7 @@ export function layoutRunePrices (
     if (p.status !== 'ok') return { ...base, kind: 'no-price' as const, tier: 'low' as const, noPrice: 'not-listed' as const }
     const qty = Math.max(1, r.quantity)
     const rates = { exalted: p.exalted != null ? p.chaos / p.exalted : undefined, divine: p.divine != null ? p.chaos / p.divine : undefined }
-    const total = pickUnit(p.chaos * qty, rates)
+    const total = pickUnit(p.chaos * qty, rates, fixed)
     const view: RuneBadgeView = {
       ...base,
       kind: 'price',
@@ -173,7 +181,7 @@ export function layoutRunePrices (
       lowConfidence: p.lowConfidence
     }
     if (qty > 1) {
-      const each = pickUnit(p.chaos, rates)
+      const each = pickUnit(p.chaos, rates, fixed)
       view.each = { value: formatAmount(each.value), unit: each.unit }
     }
     return view
@@ -229,12 +237,15 @@ export interface RuneTradeDisplay {
 }
 
 /**
- * 市價顯示:已換算(崇高石)→ 主價 ≥ 1 神聖石改用神聖石(最低 / 最高各自挑單位);原幣 → 照交易站幣別。
+ * 市價顯示:有指定通貨且換算得了 → 那種通貨;已換算(崇高石)→ 主價 ≥ 1 神聖石改用神聖石(最低 / 最高各自挑單位);原幣 → 照交易站幣別。
  */
-export function formatRuneTrade (s: Poe2RuneTradeSummary, rates: ChaosRates): RuneTradeDisplay {
+export function formatRuneTrade (s: Poe2RuneTradeSummary, rates: ChaosRates, fixed?: FixedUnit): RuneTradeDisplay {
   const known = s.converted || tradeCurrencyUnit(s.unit) != null
   const rawUnit = s.converted ? 'ex' : (tradeCurrencyUnit(s.unit) ?? s.unit)
   const fmt = (ex: number) => {
+    if (s.converted && fixed && rates.exalted && rates.exalted > 0) {
+      return { value: formatAmount(ex * rates.exalted / fixed.chaos), unit: fixed.unit, known: isPriceUnit(fixed.unit) }
+    }
     if (s.converted && rates.exalted && rates.divine && rates.exalted > 0 && rates.divine > 0 && ex * rates.exalted / rates.divine >= 1) {
       return { value: formatAmount(ex * rates.exalted / rates.divine), unit: 'div', known }
     }
@@ -243,7 +254,7 @@ export function formatRuneTrade (s: Poe2RuneTradeSummary, rates: ChaosRates): Ru
   const head = s.median ?? s.min
   if (head == null) return { unit: rawUnit, known, isMedian: false }
   const h = fmt(head)
-  const out: RuneTradeDisplay = { unit: h.unit, known, headline: h.value, isMedian: s.median != null }
+  const out: RuneTradeDisplay = { unit: h.unit, known: h.known, headline: h.value, isMedian: s.median != null }
   if (s.converted && Number.isFinite(head)) out.headlineEx = head
   if (s.min != null) out.min = fmt(s.min)
   if (s.max != null) out.max = fmt(s.max)

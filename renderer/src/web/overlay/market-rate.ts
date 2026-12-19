@@ -78,7 +78,8 @@ function rateText (n: number): string {
   return n >= 100 ? Math.round(n).toLocaleString('en-US') : String(Math.round(n * 10) / 10)
 }
 
-function chaosOf (snap: NinjaSnapshot, key: string): number {
+/** 一個通貨 = 幾混沌石(快照沒有 → 0) */
+export function chaosOf (snap: NinjaSnapshot, key: string): number {
   if (key === CHAOS_KEY) return 1
   if (key === DIVINE_KEY && snap.divineRate) return snap.divineRate
   if (key === EXALTED_KEY && snap.exaltedRate) return snap.exaltedRate

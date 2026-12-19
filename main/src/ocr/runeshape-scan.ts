@@ -3,7 +3,8 @@
  *
  * 2026-10-01 起排程 / 暫停條件 / 變化偵測 / 自動定位快取都在泛化的 `panel-scan.ts`(`PanelScan`),這裡只注入符文塑形的偵測器:
  * - 自動定位:`locateRunePanel`(≥ 2 列面板格式的列、右緣對齊)。
- * - 有沒有面板:至少 1 列 `isPanelRow`;送出的列 = 含 CJK 的行(名稱比對與查價在 renderer)。
+ * - 有沒有面板(2026-12-19 改):`findRunePanel` —— 讀到面板標題、或至少 3 列排得像面板;證據不足時多讀一次第一列上方找標題。
+ *   送出的列只有面板上的(不含標題、左邊的聊天 / 好友名)。
  * - 直書重試:`looksVertical`(WinRT 把區域當成直書 → ×1 找面板列 → 只裁面板列 ×3)。
  * - 手動區域(`runeshapeRegion`)內沒找到面板**不**改掃全畫面(設定頁顯示「區域內沒找到面板」)。
  * - 查價面板 / 設定 / 框選層開著 → 暫停(限流額度讓給一般查價)。
@@ -12,15 +13,26 @@
  * (英文 = 含兩個連續拉丁字母的行);`RUNESHAPE_DETECTOR` = 繁中(改版前的偵測器)。
  */
 import type { RuneshapeScanEvent } from '@ipc/types'
-import type { OcrTextLang } from '../../../poe2/src/desecration/ocr-text'
-import { isPanelRow, locateRunePanel, looksVertical } from '../../../poe2/src/runeshape/row-format'
-import { PanelScan, isRowText, type PanelDetector, type PanelScanDeps } from './panel-scan'
+import type { OcrTextLang, OcrTextLine } from '../../../poe2/src/desecration/ocr-text'
+import { findRunePanel, isRunePanelTitle, locateRunePanel, looksVertical } from '../../../poe2/src/runeshape/row-format'
+import { PanelScan, type PanelDetector, type PanelScanDeps } from './panel-scan'
 
 export {
   AUTO_MISS_LIMIT, AUTO_REFRESH_MS, CLEARING_BLOCKS, DEFAULT_DIFF_THRESHOLDS, DEFAULT_SCAN_INTERVAL_MS, FINGERPRINT_WIDTH, LOCATE_INTERVAL_MS, PIXEL_DELTA,
   autoKey, bgraToGray, clampScanInterval, frameDiff, isChanged, isRowText, scanBlock
 } from './panel-scan'
 export type { DiffThresholds, Fingerprint, ScanBlock, ScanCapture, ScanClock, ScanConfig, ScanEnv, TickResult } from './panel-scan'
+
+const classifyRunes = (lines: OcrTextLine[], lang: OcrTextLang): ReturnType<PanelDetector['classify']> => {
+  const p = findRunePanel(lines, lang)
+  if (!p) return { found: false, hits: 0, rows: [] }
+  const key = p.rows.map(l => l.text.replace(/\s+/g, '')).join('|')
+  if (p.sure) return { found: true, hits: p.hits, rows: p.rows, key }
+  return {
+    found: false, hits: p.hits, rows: [], key,
+    confirm: { rows: p.rows, rect: p.titleArea, scales: [3, 1], test: ls => ls.some(l => isRunePanelTitle(l.text, lang)), why: '附近沒有「符形組合」標題' }
+  }
+}
 
 /** 符文塑形面板的偵測器(繁中;改版前的 `RUNESHAPE_DETECTOR`) */
 export const RUNESHAPE_DETECTOR: PanelDetector = {
@@ -29,12 +41,7 @@ export const RUNESHAPE_DETECTOR: PanelDetector = {
     const loc = locateRunePanel(lines, bounds)
     return loc ? { crop: loc.crop, count: loc.rows.length } : null
   },
-  classify: (lines) => {
-    const cjk = lines.filter(l => isRowText(l.text))
-    const hits = cjk.filter(l => isPanelRow(l.text)).length
-    // 沒有任何面板格式的列 → 不是面板(地上物品標籤、其他 UI 的中文字),當成沒有列
-    return { found: hits > 0, hits, rows: hits > 0 ? cjk : [] }
-  },
+  classify: lines => classifyRunes(lines, 'zh'),
   verticalRetry: looksVertical,
   activity: '查價',
   pauseOnPricePanel: true
@@ -47,11 +54,7 @@ const RUNESHAPE_DETECTOR_EN: PanelDetector = {
     const loc = locateRunePanel(lines, bounds, 'en')
     return loc ? { crop: loc.crop, count: loc.rows.length } : null
   },
-  classify: (lines) => {
-    const text = lines.filter(l => isRowText(l.text, 'en'))
-    const hits = text.filter(l => isPanelRow(l.text, 'en')).length
-    return { found: hits > 0, hits, rows: hits > 0 ? text : [] }
-  },
+  classify: lines => classifyRunes(lines, 'en'),
   verticalRetry: (lines) => looksVertical(lines, 'en')
 }
 

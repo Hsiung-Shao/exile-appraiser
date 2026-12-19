@@ -133,6 +133,12 @@ renderer 辨識語言是英文 → `buildRuneshapeIndex(items, recipes, 'en')`:i
 | `runeshape-gems-en-06`(Gems) | Uncut Spirit Gem (Level 19) Lv19 134 ex;`Skill:` Rain of Blades / Hollow Shell / Powered by Verisium / Remnants of Kalguur(skill,無 ninja 價 → 自動查市集);`Undiscovered` ×3 不畫 |
 | `runeshape-uniques-en-04`(Uniques,11 列) | 全是配方泛稱:Rare Unique Item、Unique Ring / Belt / Amulet / Wand / Two Hand Mace / Talisman / Staff / Spear / Shield / Sceptre → recipe、不查價。**但整頁沒有任何帶前綴的列 → main 不算面板列、不送列**(與繁中相同的既有限制,見「已知限制」) |
 
+## 計價通貨(2026-12-19,使用者要求)
+
+設定 › 自動辨識 › 符文塑形「價格換算成」(`runeshapePriceUnit`):自動(崇高石,滿 1 神聖石改神聖石)/ 崇高石 / 神聖石 / 混沌石 / poe.ninja「通貨」類任一種。
+ninja 價與市集價(已換算成崇高石的)都換算;單位不是主要三種時徽章直接寫通貨名稱。快照沒有那種通貨的價格 → 照自動。顏色門檻一律看崇高石總價。
+台服沒有 poe.ninja 匯率 → 停用、照交易站原幣。純函式 `renderer/src/web/overlay/rune-unit.ts`(測試 `renderer/test/rune-unit.test.ts`)。
+
 ## 價格對應
 
 | 類型 | poe.ninja 鍵 | 說明 |
@@ -195,6 +201,22 @@ poe.ninja 沒有價格的列(技能 / 輔助寶石、ninja 沒收錄的等級、
 - 錄製回應:`poe2/test/runeshape/fixtures/trade/`(2026-09-30 intl、Runes of Aldur,search / fetch / exchange 各打一次,UA = `exile-appraiser/0.1.0`,
   已剝帳號 / 角色名 / 密語 / 倉庫)。實測:`Powered by Verisium` 等級 20 + 未汙染 + 品質 max 0 → 共 379 筆,前 10 筆全是等級 20、無品質、未汙染,
   30~199 ex,中位數 80 ex(`quality` max 0 會命中沒有品質屬性的寶石)。
+
+## 是不是符文面板(`findRunePanel`,2026-12-19)
+
+使用者回報沒開面板也出現徽章、只有兩列時第一列一直是「?」。記錄對照:舊判定「區域裡有一行像 `1x 某物`」就算面板,
+地上物品標籤、聊天、交易售出訊息、物品說明的「堆疊數量」都會中;兩列時的「?」是**面板標題「符形組合」**(列少、面板窄,標題右緣剛好跟列對齊)。
+
+| 條件 | 結果 |
+|---|---|
+| 讀到標題「符形組合」/ `Runeshape Combinations`(容錯一個字 / 0.8),底下有面板列 | 一列也算 |
+| 沒讀到標題,但 ≥ 3 列右緣對齊(≤ 1.2 行高)、列距 ≥ 2.1 行高、列的上下沒有緊貼別的文字 | 算 |
+| 其他(1–2 列、沒有標題) | 到第一列上方 14 行高內多讀一次(×3、×1)找標題(`PanelClassify.confirm`),讀到才算;同一份內容不重複確認 |
+
+- 找標題的範圍可以超出手動框選的區域(很多人只框列、不框標題);只用來確認,不從那裡收列。
+- 送給 renderer 的只有面板上的列:標題、標題以上、右緣不對齊的行(左邊的聊天 / 好友名)都不送。
+- renderer 再擋一層:沒有前綴又對不上任何名稱的行不畫「?」;有前綴而認不得的仍畫「?」。
+- 穩定讀錯的字(`崇咼石`、`畐豪石`、`局階`、`虚空`)與尾端筆畫(`決心符文刁`)折疊後完全相同且唯一才採用,標「≈」(`foldedLookup`)。
 
 ## 區域:手動框選 / 自動定位(`runeshape-scan.ts`)
 

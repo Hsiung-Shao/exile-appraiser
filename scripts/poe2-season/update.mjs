@@ -15,7 +15,7 @@ import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { planCondForms, planZhForms, planStatText, planTradeText, toMatcherText, planNewStats, cmpKey, betterOf } from '../poe1-season/lib.mjs'
-import { applyAppI18nFixes, applyGenericReplace, applyItemPlan, applyStatPlan, applyTradeIdPlan, dropStaleUniqueSpellings, planExtraZh, renameItemDropIds, planGeneric, planItemNames, planLeadingNumber, planNewItems, forgedBases, planTradeIds, planAllocates, applyAllocates, planPrefixedTexts, staleUniqueKeys, applyZhStatFixes, planNewTradeStats, applyNewTradeStats, planTrapGrants, ggpkForSharedRules, withNameRange, planUntranslated, planTwTexts, planTradeStatic, planParseOnly, applyAffinities, applyRandomKeystones, applyUniqueStatSkills, grantedSkills, grantedSkillsText, planGrantedSkillZh, EXTRA_ITEM_ZH, promoteTranslated, applyHomonyms, planRadiusForms, applyMissingNegate } from './lib.mjs'
+import { applyAppI18nFixes, applyGenericReplace, applyItemPlan, applyStatPlan, applyTradeIdPlan, dropStaleUniqueSpellings, planExtraZh, renameItemDropIds, planGeneric, planItemNames, planLeadingNumber, planNewItems, forgedBases, exchangeOnlyItems, siblingIcon, planTradeIds, planAllocates, applyAllocates, planPrefixedTexts, staleUniqueKeys, applyZhStatFixes, planNewTradeStats, applyNewTradeStats, planTrapGrants, ggpkForSharedRules, withNameRange, planUntranslated, planTwTexts, planTradeStatic, planParseOnly, applyAffinities, applyRandomKeystones, applyUniqueStatSkills, grantedSkills, grantedSkillsText, planGrantedSkillZh, EXTRA_ITEM_ZH, promoteTranslated, applyHomonyms, planRadiusForms, applyMissingNegate } from './lib.mjs'
 import { setGameVersion } from '../season/lib.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
@@ -87,10 +87,12 @@ for (const [i, e] of tradeStatic.edits) itemNames.edits.set(i, { ...itemNames.ed
 const zhItemRows = rows(fs.readFileSync(itemsFile('cmn-Hant'), 'utf8'))
 enItems.forEach((r, i) => { const x = EXTRA_ITEM_ZH.find(x => x.refName === r.refName); if (x && zhItemRows[i].name !== x.zh) itemNames.edits.set(i, { ...itemNames.edits.get(i), zh: x.zh }) })
 const listed = new Set(tradeItems.flatMap((/** @type {any} */ g) => g.entries).map((/** @type {any} */ e) => e.type))
-const newItems = itemsGgpk ? planNewItems({ items: renamedItems, ggpk: itemsGgpk, tradeItems: [...tradeItems, { id: 'currency', entries: tradeStatic.missing.filter(t => !listed.has(t)).map(type => ({ type })) }, { id: 'armour', entries: forgedBases(itemsGgpk) }] }) : { rows: [], rejects: [] }
+const newItems = itemsGgpk ? planNewItems({ items: renamedItems, ggpk: itemsGgpk, tradeItems: [...tradeItems, { id: 'currency', entries: tradeStatic.missing.filter(t => !listed.has(t)).map(type => ({ type })) }, { id: 'armour', entries: forgedBases(itemsGgpk) }, { id: 'currency', entries: exchangeOnlyItems(JSON.parse(fs.readFileSync(path.join(ROOT, 'data/poe2/exchange-ids.json'), 'utf8')).ids, renamedItems) }] }) : { rows: [], rejects: [] }
 for (const row of newItems.rows) {
   const s = row.en.namespace !== 'UNIQUE' && row.en.craftable?.category !== 'Map' && tradeStatic.staticOf(row.en.refName)
   if (s) for (const r of [row.en, row.zh]) Object.assign(r, { tradeTag: s.tradeTag }, s.icon ? { icon: s.icon } : {})
+  const icon = row.en.icon === '%NOT_FOUND%' && siblingIcon(row.en.refName, renamedItems)
+  if (icon) for (const r of [row.en, row.zh]) r.icon = icon
 }
 const renameCount = [...itemNames.edits.values()].filter(e => e.refName).length
 const nameEdits = [...itemNames.edits.values()].filter(e => e.refName || e.zh || e.base).length

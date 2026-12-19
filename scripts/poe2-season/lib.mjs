@@ -651,6 +651,24 @@ export function forgedBases ({ bases, info }) {
 }
 
 /**
+ * 規則 P26:官方通貨交易所買賣得到(`exchange-ids.json`)、資料沒有的物品也當 P7 的候選 —— 交易站清單要有人掛單才會列出
+ * (2026-12-19:Mark of Silas、Thaumaturgic Flux Level 5–7)。名稱 / 種類照 P7 取自 GGPK;帶等級的沿用同系列的圖示。
+ * @param {Record<string, string[]>} ids @param {any[]} items
+ */
+export function exchangeOnlyItems (ids, items) {
+  const refs = new Set(items.map(r => r.refName))
+  return Object.keys(ids).filter(n => !refs.has(n)).map(type => ({ type }))
+}
+const LEVELLED = /^(.+) \(Level \d+\)$/
+/** @param {string} refName @param {any[]} items */
+export function siblingIcon (refName, items) {
+  const base = LEVELLED.exec(refName)?.[1]
+  if (!base) return undefined
+  const icons = new Set(items.filter(r => LEVELLED.exec(r.refName)?.[1] === base && r.icon !== '%NOT_FOUND%').map(r => r.icon))
+  return icons.size === 1 ? [...icons][0] : undefined
+}
+
+/**
  * 把 P6 / P7 寫進 items.ndjson。改名只動 name / refName / unique.base 三個字串(逐字替換,不重新序列化:
  * 列裡有 Python 浮點 `4.0`,JSON.parse 再寫回會變 4);新列以 pyDumps 接在檔尾(索引由 make-index-files 重建)。
  * @param {string} fileText @param {'en'|'cmn-Hant'} lang

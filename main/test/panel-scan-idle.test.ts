@@ -49,7 +49,7 @@ function harness (over: Partial<ScanConfig> = {}, envOver: Partial<ScanEnv> = {}
         offset: { x: 0, y: 0 },
         client: { w: 2000, h: 1000 },
         fingerprint: () => state.frame,
-        recognize: async () => ({ lines: [{ text: '1x 崇高 石', x: 1010, y: 300, w: 80, h: 20 }], ms: 5 })
+        recognize: async () => ({ lines: [{ text: '符形組合', x: 940, y: 245, w: 84, h: 22 }, { text: '1x 崇高 石', x: 1010, y: 300, w: 80, h: 20 }], ms: 5 })
       }
     },
     send: (e) => { events.push(e) },

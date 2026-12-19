@@ -69,6 +69,8 @@ const PANEL_LINES: Line[] = [
   { text: '維里西姆堆', x: 1000, y: 410, w: 100, h: 20 },
   { text: '技能：排斥', x: 1010, y: 465, w: 90, h: 20 }
 ]
+/** 面板標題(單列面板要有它才算) */
+const TITLE: Line = { text: '符 形 組 合', x: 940, y: 245, w: 84, h: 22 }
 const VERTICAL_LINES: Line[] = [
   { text: '文 斥 星 片 軍', x: 1080, y: 300, w: 20, h: 300 },
   { text: '等 技 等 等 等', x: 1010, y: 300, w: 20, h: 280 }
@@ -81,7 +83,7 @@ function harness (over: Partial<ScanConfig> = {}): Harness {
   const state: Harness['state'] = {
     busy: false,
     frame: fp(10),
-    lines: [{ text: '1x 崇高 石', x: 1010, y: 300, w: 80, h: 20 }, { text: '12', x: 1100, y: 300, w: 20, h: 20 }],
+    lines: [TITLE, { text: '1x 崇高 石', x: 1010, y: 300, w: 80, h: 20 }, { text: '12', x: 1100, y: 300, w: 20, h: 20 }],
     client: { w: 2000, h: 1000 },
     captures: 0,
     ocrs: 0,
@@ -368,6 +370,57 @@ describe('RuneshapeScan 迴圈(假時鐘)', () => {
     h.state.lines = [{ text: '富豪石', x: 1010, y: 300, w: 60, h: 20 }, { text: '崇高石', x: 1010, y: 340, w: 60, h: 20 }]
     expect(await h.scan.tick()).toMatchObject({ kind: 'ocr', rows: 0, panelRows: 0 })
     expect(h.scan.snapshot().panel).toBe('not-found')
+  })
+})
+
+describe('沒開面板不出現徽章、兩列面板正常(2026-12-19 使用者回報)', () => {
+  const at = (text: string, x: number, y: number, w = 90): Line => ({ text, x, y, w, h: 20 })
+  const run = async (lines: Line[]) => {
+    const h = harness()
+    h.state.lines = lines
+    return { h, r: await h.scan.tick() }
+  }
+  it.each([
+    ['地上物品標籤(一行貼一行、置中)', [at('返回地面', 1000, 280, 80), at('18x 維里西姆', 985, 310, 110), at('3x 巧匠石', 995, 340), at('2x 崇高石', 996, 370)]],
+    ['兩個剛好右緣對齊的地上標籤', [at('1x 巧匠石', 1000, 300), at('2x 富豪石', 1000, 360)]],
+    ['聊天 / 直播名稱', [at('5乂 測試頻道名稱', 910, 600, 150), at('晚上一起打王嗎', 910, 628, 140)]],
+    ['物品說明', [at('堆疊數量: 256 / 5000', 1000, 300, 180), at('256x 貢禮', 1040, 330)]]
+  ])('%s → 不是面板、不送列', async (_n, lines) => {
+    const { h, r } = await run(lines as Line[])
+    expect(r).toMatchObject({ kind: 'ocr', rows: 0 })
+    expect(h.events).toEqual([])
+    expect(h.scan.snapshot().panel).toBe('not-found')
+  })
+  it('兩列的窄面板(標題右緣剛好跟列對齊):只送兩列,標題不送', async () => {
+    const { h } = await run([at('符 形 組 合', 1010, 245, 84), at('lx 奧爾羅斯之傳', 1000, 300, 100), at('3x 富豪石', 1010, 355)])
+    expect(h.events[0].rows.map(r => r.text)).toEqual(['lx 奧爾羅斯之傳', '3x 富豪石'])
+  })
+  it('左邊的聊天 / 好友名與面板同高 → 不混進列', async () => {
+    const { h } = await run([...PANEL_LINES, at('直播中的朋友', 905, 356, 70), at('12x 測試名稱', 905, 410, 70)])
+    expect(h.events[0].rows.map(r => r.text)).toEqual(PANEL_LINES.map(l => l.text))
+  })
+  it('標題在框外 / 放大時沒讀到:到第一列上方多讀一次,讀到才顯示;同一份內容不重複確認', async () => {
+    const h = harness()
+    const two = [at('1x 崇高石', 1010, 300), at('3x 富豪石', 1010, 355)]
+    h.state.lines = two
+    const scan = h.scan as unknown as { deps: { capture: (b: unknown) => Promise<ScanCapture> } }
+    const capture = scan.deps.capture
+    let confirms = 0
+    scan.deps.capture = async (b) => {
+      const c = await capture(b)
+      const rec = c.recognize
+      return { ...c, recognize: async (rect, s) => {
+        if (rect.width === 500) return await rec(rect, s)
+        confirms++
+        expect(rect.y + rect.height).toBeLessThanOrEqual(300)
+        return { lines: s === 1 ? [TITLE] : [], ms: 5 }
+      } }
+    }
+    expect(await h.scan.tick()).toMatchObject({ rows: 2, sent: 'rows', timings: { ocrMs: 52 } })
+    expect(confirms).toBe(2) // ×3 沒讀到 → ×1
+    h.state.frame = fp(90)
+    expect(await h.scan.tick()).toMatchObject({ rows: 2 })
+    expect(confirms).toBe(2)
   })
 })
 
@@ -798,7 +851,7 @@ describe('共用定位 OCR / tick 不重入 / 相同結果不重送', () => {
     h.state.frame = fp(30)
     await h.scan.tick()
     expect(await h.scan.tick()).toMatchObject({ sent: 'empty' })
-    h.state.lines = [{ text: '1x 崇高 石', x: 1010, y: 300, w: 80, h: 20 }]
+    h.state.lines = [TITLE, { text: '1x 崇高 石', x: 1010, y: 300, w: 80, h: 20 }]
     h.state.frame = fp(200)
     expect(await h.scan.tick()).toMatchObject({ sent: 'rows' }) // 與 empty 之前同一份列,照送
     h.env.gameActive = false

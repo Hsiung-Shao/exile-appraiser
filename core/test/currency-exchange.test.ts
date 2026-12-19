@@ -51,8 +51,7 @@ describe('通貨交易所', () => {
     for (const g of ['poe1', 'poe2'] as const) {
       const refs = new Set(fs.readFileSync(path.join(ROOT, `data/${g}/en/items.ndjson`), 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l).refName))
       const miss = Object.keys(ids(g)).filter(n => !refs.has(n))
-      // PoE2:交易站還沒列、查價資料也還沒收的 4 個(只能變少)
-      expect(miss, g).toEqual(g === 'poe1' ? [] : ['Mark of Silas', 'Thaumaturgic Flux (Level 5)', 'Thaumaturgic Flux (Level 6)', 'Thaumaturgic Flux (Level 7)'])
+      expect(miss, g).toEqual([])
     }
   })
 })

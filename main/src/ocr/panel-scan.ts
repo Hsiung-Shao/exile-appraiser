@@ -386,6 +386,20 @@ export function autoKey (cap: { client: { w: number, h: number }, offset: { x: n
 
 export interface Rect { x: number, y: number, w: number, h: number }
 
+export interface PanelClassify {
+  found: boolean
+  hits: number
+  rows: OcrTextLine[]
+  veto?: string
+  /** 面板內容的簽章:已確認過的同一份內容不必再確認 */
+  key?: string
+  /**
+   * 像面板、但缺少固定元素(標題 / 確認鈕)當證據 → 到 `rect` 多讀一次,`test` 過了才採用 `rows`(2026-12-19,使用者回報沒開面板也出現徽章)。
+   * `rect` 是影像像素,可能超出手動區域:框得小時標題在框外;只用來確認,不從那裡收列
+   */
+  confirm?: { rows: OcrTextLine[], rect: Rect, scales: readonly number[], test: (lines: OcrTextLine[]) => boolean, why: string }
+}
+
 export interface PanelDetector {
   /** log 前綴(`[runeshape]` / `[reveal-scan]`) */
   tag: string
@@ -399,7 +413,7 @@ export interface PanelDetector {
    * 區域 OCR 的結果:有沒有面板、面板命中數、要送給 renderer 的行(沒有面板 → []);
    * `veto` = 有像面板的行、但被偵測器的否決規則擋掉的原因(log 用;褻瀆的物品浮窗)
    */
-  classify: (lines: OcrTextLine[]) => { found: boolean, hits: number, rows: OcrTextLine[], veto?: string }
+  classify: (lines: OcrTextLine[]) => PanelClassify
   /** WinRT 直書重試(符文塑形面板實測會被當成直書) */
   verticalRetry?: (lines: OcrTextLine[]) => boolean
   /**
@@ -538,6 +552,8 @@ export class PanelScan {
   private panel: RuneshapeStats['panel'] = 'unknown'
   private lastMode: 'manual' | 'auto' | null = null
   /** 直書重試裁出來的面板塊(鍵 = 區域鍵);只在記憶體 */
+  /** 最近一次確認是面板的內容簽章(`PanelClassify.key`);沒找到面板就清掉 */
+  private confirmedKey: string | null = null
   private tight: { key: string, rect: PhysRect, scale: number } | null = null
   /** manual:連續幾次區域 OCR 沒有列(退避用;找到面板 / 大幅變化 / 暫停歸零) */
   private idleOcrs = 0
@@ -877,7 +893,8 @@ export class PanelScan {
       const t = this.tight
       const r = await cap.recognize(t.rect, t.scale)
       ms += r.ms
-      if (!vertical(r.lines) && this.detector.classify(r.lines).found) {
+      const c = vertical(r.lines) ? null : this.detector.classify(r.lines)
+      if (c && (c.found || c.confirm)) {
         timings.retry = 'vertical'
         return { lines: r.lines, ms }
       }
@@ -912,6 +929,27 @@ export class PanelScan {
     if (!again.upright) return { lines: one.lines, ms }
     this.tight = { key, rect: crop, scale: again.scale }
     return { lines: again.lines, ms }
+  }
+
+  /** 缺固定元素的候選:到附近多讀一次確認(`PanelClassify.confirm`)。查價熱鍵進來 → null(這個 tick 不算) */
+  private async confirmPanel (cap: ScanCapture, c: PanelClassify): Promise<{ cls: PanelClassify, ms: number } | null> {
+    const q = c.confirm
+    if (c.found || !q) return { cls: c, ms: 0 }
+    const ok: PanelClassify = { found: true, hits: c.hits, rows: q.rows, key: c.key }
+    if (c.key != null && c.key === this.confirmedKey) return { cls: ok, ms: 0 }
+    const x = Math.max(0, Math.floor(q.rect.x))
+    const y = Math.max(0, Math.floor(q.rect.y))
+    const rect: PhysRect = { x, y, width: Math.min(cap.size.w, Math.ceil(q.rect.x + q.rect.w)) - x, height: Math.min(cap.size.h, Math.ceil(q.rect.y + q.rect.h)) - y }
+    let ms = 0
+    if (rect.width >= 8 && rect.height >= 8) {
+      for (const s of new Set(q.scales.map(s => Math.min(s, ocrScale(rect.width, rect.height))))) {
+        if (await this.yieldForHotkey()) return null
+        const r = await cap.recognize(rect, s)
+        ms += r.ms
+        if (q.test(r.lines)) return { cls: ok, ms }
+      }
+    }
+    return { cls: { ...c, veto: c.veto ?? q.why }, ms }
   }
 
   /** 擷取與「放大 + 編碼」之間讓一次事件迴圈:排隊中的查價熱鍵先跑;熱鍵處理中 → true(這個 tick 不 OCR) */
@@ -1075,15 +1113,17 @@ export class PanelScan {
       if (eff === 'manual') this.lastRegionOcrAt = t2
       const newKey = rectKey(cap, rect)
       const res = await this.recognizeRows(cap, rect, newKey, timings)
-      if (!res) return { kind: 'hotkey-hold' }
+      const checked = res && await this.confirmPanel(cap, det.classify(res.lines))
+      if (!res || !checked) return { kind: 'hotkey-hold' }
+      const cls = checked.cls
+      this.confirmedKey = cls.found ? cls.key ?? null : null
       timings.ocrWallMs = now() - t2
-      timings.ocrMs = res.ms
+      timings.ocrMs = res.ms + checked.ms
       timings.totalMs = now() - t0
       this.pushHist(this.ocrHist, timings.ocrWallMs)
       this.stats.ocrRuns++
       this.stats.last = timings
       this.lastErrorKind = ''
-      const cls = det.classify(res.lines)
       const panelRows = cls.hits
       const rows: PanelScanRow[] = cls.found
         ? cls.rows.map(l => ({ text: l.text, x: l.x + cap.offset.x, y: l.y + cap.offset.y, w: l.w, h: l.h }))

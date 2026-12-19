@@ -5,7 +5,7 @@
     空結果(面板關了 / 停用 / 暫停)→ 清掉,並清空尚未送出的市集查詢。
     模糊命中標「≈」;配方泛稱 →「無固定價格」;對不上 / 重名 →「?」。
   - 價格:`usePoeninja().priceOf(refName, level)`(poe.ninja,PoE2 exchange);收到列時 `queuePricesFetch()` 表示「有人在查價」。
-    預設崇高石計價,≥ 1 神聖石改神聖石;數量 > 1 顯示「總價(單價 each)」;依總價(崇高石)三段顏色(設定 `runeshapeThresholds`)。
+    預設崇高石計價,≥ 1 神聖石改神聖石;設定 `runeshapePriceUnit` 指定通貨時(ninja 價與市集價)都換算成它;數量 > 1 顯示「總價(單價 each)」;依總價(崇高石)三段顏色(設定 `runeshapeThresholds`)。
   - 自動查市集(docs/runeshape.md「自動查市集」):poe.ninja 沒有價格且可查的列(技能 / 輔助寶石、ninja 沒收錄的等級、台服全部)
     自動排進 `@poe2-entry` `createRuneTradeQueue`(單一佇列、同時一筆、30 分鐘快取;送出前限流預估要等就延後;
     查價面板 / 設定開著暫停(`runeshapeTradeHold`,App.vue 寫);一般查價收到 429 → 整個佇列暫停到期滿)。
@@ -67,14 +67,16 @@ import { usePoeninja } from '../background/Prices'
 import { useLeagues } from '../background/Leagues'
 import { loadedGame } from '../games/active'
 import {
-  formatRuneTrade, layoutRunePrices, recordScanTimings, runeTradeBadge, runeTradeTier, runeTradeToExalted, runeshapeTradeHold,
-  type MatchedRow, type PriceUnit, type RuneBadgeView, type RuneTradeBadge, type RuneTradeBadgeStatus
+  formatRuneTrade, isPriceUnit, layoutRunePrices, recordScanTimings, runeTradeBadge, runeTradeTier, runeTradeToExalted, runeshapeTradeHold,
+  type MatchedRow, type RuneBadgeView, type RuneTradeBadge, type RuneTradeBadgeStatus
 } from './runeshape-view'
 import { bumpDataGeneration, dataGeneration, scanResultKey } from './scan-dedupe'
 import { effectiveOcrLang, ocrTextLangOf } from '../ocr-lang'
 import { badgeStyleVars } from './badge-style'
 import { useScanLayer } from './useScanLayer'
 import { overlayLayers } from './overlay-content'
+import { runeUnitOf, type FixedUnit } from './rune-unit'
+import { usePriceTrack } from './use-price-track'
 
 const TOAST_MS = 2_500
 
@@ -182,10 +184,17 @@ export default defineComponent({
     })
     const planFor = (r: MatchedRow | undefined) => (r ? plans.value.get(r) ?? null : null)
 
+    const { snap, lookup, tag } = usePriceTrack()
+    /** 指定的計價通貨;自動 / 快照沒有它的價格 → undefined(照自動) */
+    const fixedUnit = computed<FixedUnit | undefined>(() => {
+      void tag.value
+      return runeUnitOf(config.runeshapePriceUnit, snap.value, lookup.value)
+    })
+
     const badges = computed(() => {
       // 依賴:價格表(snapshot)、門檻、列、視窗大小、聯盟 / 區服(查詢計畫)
       void ninja.snapshot.value
-      return layoutRunePrices(rows.value, ninja.priceOf, client.value, viewport.value, config.runeshapeThresholds, (r) => planFor(r)?.key)
+      return layoutRunePrices(rows.value, ninja.priceOf, client.value, viewport.value, config.runeshapeThresholds, (r) => planFor(r)?.key, fixedUnit.value)
     })
 
     // 無 ninja 價的可查列 → 由上而下排進佇列(同一組篩選已排 / 查過不重排)
@@ -208,7 +217,7 @@ export default defineComponent({
         const plan = e?.plan ?? planFor(rows.value[b.rowIndex])
         // 國際服:能換算就換成崇高石;台服沒有 poe.ninja 匯率 → 原幣
         const display = e?.state === 'done'
-          ? formatRuneTrade(Poe2.summarizeRuneTrade(e.raw.listings, config.realm === 'intl' ? runeTradeToExalted(rates.value) : undefined), rates.value)
+          ? formatRuneTrade(Poe2.summarizeRuneTrade(e.raw.listings, config.realm === 'intl' ? runeTradeToExalted(rates.value) : undefined), rates.value, fixedUnit.value)
           : undefined
         const badge = runeTradeBadge(e, display, plan?.filters ?? [], t)
         // 第 20 步:市集價依崇高石等值 × 數量套三段色(原幣 / 非價格狀態 = 不分段)
@@ -263,7 +272,7 @@ export default defineComponent({
     // 換區 / 聯盟 → 舊篩選的排隊項目不再需要
     watch(() => [config.realm, leagues.selected.value?.id], () => { queue.clearPending() })
 
-    const unitLabel = (u: PriceUnit) => t(`ppz.runeshape.unit_${u}`)
+    const unitLabel = (u: string) => isPriceUnit(u) ? t(`ppz.runeshape.unit_${u}`) : u
     /** tooltip(平常點擊穿透,只在瀏覽器預覽有用):對不上 → OCR 原文;配方泛稱 → 英文名 + 為什麼沒有價格;其他 → 英文名 */
     const badgeTitle = (b: RuneBadgeView) =>
       b.kind === 'unmatched'

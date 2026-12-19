@@ -17,7 +17,8 @@
 import type { RevealScanEvent } from '@ipc/types'
 import { findPanelHits, linesMissingNumber, locatePanel, mergeReread, type LocateIndex, type PanelHitsDiag } from '../../../poe2/src/desecration/ocr-locate'
 import { GROUP_GAP_RATIO, type OcrTextLang, type OcrTextLine } from '../../../poe2/src/desecration/ocr-text'
-import { PanelScan, type PanelDetector, type PanelScanDeps } from './panel-scan'
+import { panelAnchorArea, panelAnchorScore } from '../../../poe2/src/desecration/panel-veto'
+import { PanelScan, type PanelClassify, type PanelDetector, type PanelScanDeps } from './panel-scan'
 
 /** 至少這麼多行「像詞綴」才算有面板(與兩段式辨識的 `checkRegion` 同判準) */
 export const REVEAL_MIN_HITS = 2
@@ -38,6 +39,8 @@ export function modGroupCount (hits: OcrTextLine[]): number {
   for (let i = 1; i < ys.length; i++) if (ys[i] - ys[i - 1] > GROUP_GAP_RATIO * lineH) groups++
   return groups
 }
+
+const panelLike = (c: PanelClassify) => c.found || c.confirm != null
 
 /**
  * `load(lang)` 觸發讀取該語言的模板索引(每種語言只讀一次);`textLang()` = 目前的 OCR 文字語言(省略 = 繁中)。
@@ -70,16 +73,23 @@ export function createRevealDetector (
       const diag: PanelHitsDiag = { vetoes: [] }
       const panel = index ? findPanelHits(lines, index, diag) : null
       const hits = panel?.hits.length ?? 0
-      const found = hits >= REVEAL_MIN_HITS && modGroupCount(panel!.hits) >= REVEAL_MIN_GROUPS
-      const out: { found: boolean, hits: number, rows: typeof lines, veto?: string } = { found, hits, rows: found ? lines : [] }
+      const shaped = hits >= REVEAL_MIN_HITS && modGroupCount(panel!.hits) >= REVEAL_MIN_GROUPS
+      // 2026-12-19:還要看得到「靈魂之井」標題或「確認」鈕;×3 有時兩個都讀不到(body-armour-01)→ 以較小倍率另讀一次
+      const found = shaped && panelAnchorScore(panel!.hits, lines, textLang()) > 0
+      const out: PanelClassify = { found, hits, rows: found ? lines : [] }
+      if (shaped) out.key = panel!.hits.map(l => l.text.replace(/\s+/g, '')).join('|')
+      if (shaped && !found) {
+        const lang = textLang()
+        out.confirm = { rows: lines, rect: panelAnchorArea(panel!.hits), scales: [2, 1], test: ls => panelAnchorScore(panel!.hits, ls, lang) > 0, why: '附近沒有「靈魂之井」標題或「確認」' }
+      }
       const v = diag.vetoes[0]
-      if (!found && v) out.veto = `${v.kind}(${v.detail.replace(/\s+/g, '')})`
+      if (!shaped && v) out.veto = `${v.kind}(${v.detail.replace(/\s+/g, '')})`
       return out
     },
     // GitHub issue #121:×3 偶爾漏掉數字(「+34最大能量護盾」→「+最大能量護盾」),×1 讀得到
     reread: (lines) => {
       const index = current()
-      const count = index && detector.classify(lines).found ? linesMissingNumber(lines, index).length : 0
+      const count = index && panelLike(detector.classify(lines)) ? linesMissingNumber(lines, index).length : 0
       return count ? { count, merge: alt => mergeReread(lines, alt, index!) } : null
     },
     activity: '辨識',

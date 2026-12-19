@@ -21,7 +21,8 @@
  *      組 = 依 y 間距切的幾何組(`shapeGroups`,折行合併算一行);中間夾著一行「像詞綴數值、只是沒認出」的行而緊貼兩邊的相鄰組
  *      視為同一個選項(`glueGroups`,那行算進行數)。renderer(`ocr-match.ts`)另給 `splitCount`:> 3 行的組改算語意切段數
  *      (保留「門檻失準時幾何組 4 行再由語意切開」的容錯;物品浮窗連續 6 行仍會被切成 6 段 → 否決)。
- * 面板固定元素(「確認」按鈕、「靈魂之井」標題)**只加分**(`panelAnchorScore`,renderer 挑面板時用),不當必要條件。
+ * 面板固定元素(「確認」按鈕、「靈魂之井」標題):`panelAnchorScore`,renderer 挑面板時加分;2026-12-19 起 main 掃描(`reveal-scan.ts`)
+ * 要求至少一個(放大讀不到時另以較小倍率讀一次),否則背包 / 商店的物品會被當成面板。
  *
  * 三張真實正樣本(`fixtures/ocr/well-of-souls-*.ocr.json`)量測:組內行距 1.50–1.54 × 行高、組間 2.31–4.64 ×;組數 3、每組 1–3 行;
  * 命中框附近沒有任何冒號 / 關鍵字行(最近的非詞綴行是「確認」,在最後一行下方 3.9 × 行高);詞綴行之間沒有夾任何未命中行 → 三條規則都不觸發。
@@ -383,4 +384,13 @@ export function panelAnchorScore(hits: ShapeLine[], others: OcrTextLine[], lang:
     score++;
   }
   return score;
+}
+
+/** 標題與確認鈕會在的範圍(`panelAnchorScore` 的判定範圍,留一點餘裕) */
+export function panelAnchorArea(hits: ShapeLine[]): { x: number; y: number; w: number; h: number } {
+  const lineH = shapeLineH(hits);
+  const box = unionBox(hits);
+  const half = Math.max(box.w / 2, 12 * lineH);
+  const y = box.y - 26 * lineH;
+  return { x: box.x + box.w / 2 - half, y, w: 2 * half, h: box.y + box.h + 8 * lineH - y };
 }
