@@ -231,11 +231,11 @@ describe('RevealScan 自動持續辨識(假時鐘 + 快照畫面)', () => {
     expect(h.events).toHaveLength(1)
     await h.clk.advance(60_000)
     expect(h.events).toHaveLength(1)
-    // 面板關了(畫面換成沒有詞綴的行、縮圖變了)→ 第 1 次不送,第 2 次送 empty
+    // 面板關了(畫面換成沒有詞綴的行、縮圖整個變了)→ 立刻送 empty,第 2 次不重複
     h.state.screen = { ...FULL02, lines: [{ text: '深 井', x: 500, y: 500, w: 20, h: 10 }] }
     h.state.version = 1
     await h.clk.advance(1000)
-    expect(h.events).toHaveLength(1)
+    expect(h.events).toHaveLength(2)
     await h.clk.advance(1000)
     expect(h.events.map(e => e.reason)).toEqual(['rows', 'empty'])
     h.scan.stop()

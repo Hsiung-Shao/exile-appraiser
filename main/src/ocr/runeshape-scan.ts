@@ -34,9 +34,9 @@ const classifyRunes = (lines: OcrTextLine[], lang: OcrTextLang): ReturnType<Pane
   }
 }
 
-/** ×3 漏讀整列 → ×2 再讀一次把缺的列補上 */
+/** ×3 漏讀整列 → ×1(使用者錄影 12 種裁切只漏 2 次,×3 / ×2 漏 5 / 12 次)、還缺再 ×2、×1.5,把缺的列補上 */
 const rereadRunes = (lines: OcrTextLine[], lang: OcrTextLang): ReturnType<NonNullable<PanelDetector['reread']>> =>
-  missedRuneRows(lines, lang) ? { count: 1, scale: 2, merge: alt => mergeRuneRows(lines, alt, lang) } : null
+  missedRuneRows(lines, lang) ? { count: 1, scales: [1, 2, 1.5], merge: alt => mergeRuneRows(lines, alt, lang) } : null
 
 /** 符文塑形面板的偵測器(繁中;改版前的 `RUNESHAPE_DETECTOR`) */
 export const RUNESHAPE_DETECTOR: PanelDetector = {

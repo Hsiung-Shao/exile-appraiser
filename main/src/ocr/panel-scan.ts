@@ -285,6 +285,9 @@ export function idleGapMs (idleOcrs: number, intervalMs: number): number {
   return Math.min(IDLE_BACKOFF_MAX_MS, intervalMs * 2 ** (idleOcrs - IDLE_BACKOFF_AFTER + 1))
 }
 
+/** 徽章顯示中,畫面與送出列時相比這麼大比例變了 = 面板關了 / 換畫面 → 先收徽章再辨識(實測關面板 0.6–0.95、捲動與提示約 0.01–0.1) */
+export const PANEL_GONE_RATIO = 0.5
+
 /** 像面板但沒找到標題 / 確認鈕:證據可能在區域外(差分看不到)→ 畫面沒變也隔一段時間再試,每次加倍、最長這麼久 */
 export const UNSURE_RETRY_MAX_MS = 10_000
 export function unsureGapMs (tries: number, intervalMs: number): number {
@@ -424,9 +427,9 @@ export interface PanelDetector {
   verticalRetry?: (lines: OcrTextLine[]) => boolean
   /**
    * 放大後有沒有漏讀(褻瀆:詞綴行少了數字,GitHub issue #121;符文:整列漏掉)。有 → 回傳要補讀的行數與合併函式,
-   * 同一區域以 `scale`(預設 ×1)再讀一次併回;沒有 → null(不多做 OCR)
+   * 同一區域依 `scales`(預設只有 ×1)逐一再讀併回,補齊就停;沒有 → null(不多做 OCR)
    */
-  reread?: (lines: OcrTextLine[]) => { count: number, merge: (alt: OcrTextLine[]) => OcrTextLine[], scale?: number } | null
+  reread?: (lines: OcrTextLine[]) => { count: number, merge: (alt: OcrTextLine[]) => OcrTextLine[], scales?: readonly number[] } | null
   /** 查價面板開著要不要暫停 */
   pauseOnPricePanel: boolean
 }
@@ -560,6 +563,10 @@ export class PanelScan {
   /** 直書重試裁出來的面板塊(鍵 = 區域鍵);只在記憶體 */
   /** 最近一次確認是面板的內容簽章(`PanelClassify.key`);沒找到面板就清掉 */
   private confirmedKey: string | null = null
+  /** 上次送出列時的畫面(徽章還在時拿來比;失焦 / 暫停後基準會清掉,這個留著) */
+  private shownFp: { key: string, fp: Fingerprint } | null = null
+  /** 畫面大幅改變時已經送過空結果(下一次連續兩次沒有列不必再送) */
+  private goneSent = false
   /** 像面板但證據不足:連續幾次、上次什麼時候(`unsureGapMs`) */
   private unsure = { tries: 0, at: 0 }
   private tight: { key: string, rect: PhysRect, scale: number } | null = null
@@ -937,11 +944,17 @@ export class PanelScan {
     if (!again) return r
     if (await this.yieldForHotkey()) return null
     timings.reread = again.count
-    timings.rereadScale = Math.min(again.scale ?? 1, scale - 1)
     try {
-      const alt = await cap.recognize(rect, timings.rereadScale)
-      const ms = r.ms + alt.ms
-      return { lines: this.detector.verticalRetry?.(alt.lines) ? r.lines : again.merge(alt.lines), ms }
+      let need: typeof again | null = again
+      for (const s of (again.scales ?? [1]).filter(s => s < scale)) {
+        timings.rereadScale = s
+        const alt = await cap.recognize(rect, s)
+        r = { lines: this.detector.verticalRetry?.(alt.lines) ? r.lines : need.merge(alt.lines), ms: r.ms + alt.ms }
+        need = this.detector.reread?.(r.lines) ?? null
+        if (!need) break
+        if (await this.yieldForHotkey()) return null
+      }
+      return r
     } catch (e) {
       this.log(`${this.tag} 漏讀補讀失敗,用原本的結果:${e instanceof Error ? e.message : String(e)}`)
       return r
@@ -1086,6 +1099,13 @@ export class PanelScan {
       const diff = base ? frameDiff(base, fp) : null
       timings.diffMs = now() - t1
       if (diff) timings.diff = { mean: Math.round(diff.mean * 100) / 100, changedRatio: Math.round(diff.changedRatio * 10000) / 10000 }
+      const shownDiff = this.shown && this.shownFp?.key === key ? frameDiff(this.shownFp.fp, fp) : null
+      if (shownDiff && shownDiff.changedRatio >= PANEL_GONE_RATIO) {
+        this.emit('empty', [], cap.client, timings)
+        this.shown = false
+        this.shownFp = null
+        this.goneSent = true
+      }
       const retryUnsure = this.unsure.tries > 0 && now() - this.unsure.at >= unsureGapMs(this.unsure.tries, clampScanInterval(cfg.intervalMs))
       if (base && !retryUnsure && !isChanged(diff, this.deps.thresholds)) {
         timings.totalMs = now() - t0
@@ -1179,6 +1199,8 @@ export class PanelScan {
         this.baseline = { key: newKey, fp }
         this.emptyStreak = 0
         this.shown = true
+        this.shownFp = { key: newKey, fp }
+        this.goneSent = false
         const sent = this.emit('rows', rows, cap.client, timings)
         return sent
           ? { kind: 'ocr', mode: eff, rect, rows: rows.length, panelRows, sent: 'rows', timings }
@@ -1190,7 +1212,9 @@ export class PanelScan {
         // auto 快取剛被清掉 → 基準也不留(下一次換新區域)
         this.baseline = eff === 'auto' && !this.auto ? null : { key: newKey, fp }
         if (this.emptyStreak === 2) {
-          this.emit('empty', [], cap.client, timings)
+          // 畫面大幅改變時已經先收過徽章就不重複送
+          if (!this.goneSent) this.emit('empty', [], cap.client, timings)
+          this.goneSent = false
           this.shown = false
           return { kind: 'ocr', mode: eff, rect, rows: 0, panelRows, sent: 'empty', timings }
         }

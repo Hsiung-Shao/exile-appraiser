@@ -431,10 +431,10 @@ describe('沒開面板不出現徽章、兩列面板正常(2026-12-19 使用者�
     expect(names((await run([TITLE, ...col(...b)])).h)).toEqual(b)
     expect(names((await run(col(...b))).h)).toEqual(b) // 標題沒讀到也一樣
   })
-  it('放大後第一列只讀到一個碎字(使用者截圖「3x 完美混沌石」→「完」)→ ×2 再讀一次補上', async () => {
+  it('放大後第一列只讀到一個碎字(使用者截圖「3x 完美混沌石」→「完」)→ 換倍率再讀補上', async () => {
     const second = at('lx 奧爾羅斯的傳奇', 1010, 412, 190)
     const first = at('3x 完美混沌石', 1057, 304, 143)
-    for (const x3 of [[at('完', 1087, 304, 21), second], [{ ...TITLE, y: 200 }, second], [second]]) {
+    for (const x3 of [[at('完', 1087, 304, 21), second], [TITLE, at('富', 1136, 304, 20), at('豪', 1159, 304, 21), second], [{ ...TITLE, y: 200 }, second], [second]]) {
       const h = harness()
       h.state.lines = x3
       h.state.locateLines = [TITLE, first, second]
@@ -444,8 +444,40 @@ describe('沒開面板不出現徽章、兩列面板正常(2026-12-19 使用者�
         const c = await capture(b)
         return { ...c, recognize: async (_r, s) => ({ lines: s === 3 ? x3 : [TITLE, first, second], ms: 5 }) }
       }
-      expect(await h.scan.tick()).toMatchObject({ rows: 2, timings: { reread: 1, rereadScale: 2 } })
+      expect(await h.scan.tick()).toMatchObject({ rows: 2, timings: { reread: 1, rereadScale: 1 } })
       expect(names(h)).toEqual(['3x 完美混沌石', 'lx 奧爾羅斯的傳奇'])
+    }
+  })
+  it('×1 還是缺 → 再用 ×2;都補不到就送讀得到的列', async () => {
+    const second = at('lx 奧爾羅斯的傳奇', 1010, 412, 190)
+    const frag = [TITLE, at('富', 1136, 304, 20), second]
+    for (const at2 of [[TITLE, at('3x 高階富豪石', 1057, 304, 143), second], frag]) {
+      const h = harness()
+      const scales: number[] = []
+      const scan = h.scan as unknown as { deps: { capture: (b: unknown) => Promise<ScanCapture> } }
+      const capture = scan.deps.capture
+      scan.deps.capture = async (b) => ({ ...await capture(b), recognize: async (_r, s) => { scales.push(s); return { lines: s === 2 ? at2 : frag, ms: 5 } } })
+      await h.scan.tick()
+      expect(scales).toEqual(at2 !== frag ? [3, 1, 2] : [3, 1, 2, 1.5])
+      expect(names(h)).toContain('lx 奧爾羅斯的傳奇')
+      expect(names(h).includes('3x 高階富豪石')).toBe(at2 !== frag)
+    }
+  })
+  it('徽章顯示中關掉面板(畫面大半改變)→ 辨識前就先收徽章,失焦回來也一樣;小變化不收', async () => {
+    for (const blur of [false, true]) {
+      const h = harness()
+      h.state.lines = [TITLE, ...PANEL_LINES]
+      await h.scan.tick()
+      expect(h.events.map(e => e.reason)).toEqual(['rows'])
+      const small = fp(10); small.data.fill(200, 0, 64 * 8)
+      h.state.frame = small
+      await h.scan.tick()
+      expect(h.events.map(e => e.reason)).toEqual(['rows'])
+      if (blur) { h.env.gameActive = false; await h.scan.tick(); h.env.gameActive = true }
+      h.state.frame = fp(120)
+      h.state.lines = []
+      await h.scan.tick()
+      expect(h.events.map(e => e.reason)).toEqual(['rows', 'empty'])
     }
   })
   it('列都讀到了就不多讀', async () => {
@@ -895,15 +927,15 @@ describe('共用定位 OCR / tick 不重入 / 相同結果不重送', () => {
   it('相同的列不重送(10 秒內);面板關了 / 再開 / 暫停恢復等狀態轉換照送', async () => {
     const h = harness()
     expect(await h.scan.tick()).toMatchObject({ sent: 'rows' })
-    h.state.frame = fp(90) // 畫面變了但 OCR 結果一樣
+    h.state.frame = fp(20) // 畫面變了但 OCR 結果一樣
     expect(await h.scan.tick()).toMatchObject({ kind: 'ocr', rows: 1, sent: null, deduped: true })
     expect(h.events).toHaveLength(1)
     expect(h.scan.sched.dedupedRows).toBe(1)
     await h.clk.advance(REPEAT_ROWS_MS)
-    h.state.frame = fp(150)
+    h.state.frame = fp(30)
     expect(await h.scan.tick()).toMatchObject({ sent: 'rows' }) // 滿 10 秒照送一次
     h.state.lines = []
-    h.state.frame = fp(30)
+    h.state.frame = fp(150)
     await h.scan.tick()
     expect(await h.scan.tick()).toMatchObject({ sent: 'empty' })
     h.state.lines = [TITLE, { text: '1x 崇高 石', x: 1010, y: 300, w: 80, h: 20 }]
@@ -923,7 +955,7 @@ describe('共用定位 OCR / tick 不重入 / 相同結果不重送', () => {
     expect(await h.scan.tick()).toMatchObject({ sent: 'rows' })
     // 畫面沒變 → 不 OCR、不送
     expect(await h.scan.tick()).toMatchObject({ kind: 'unchanged' })
-    h.state.frame = fp(90) // 畫面變了但 OCR 結果一樣 → 去重
+    h.state.frame = fp(20) // 畫面變了但 OCR 結果一樣 → 去重
     expect(await h.scan.tick()).toMatchObject({ sent: null, deduped: true })
     expect(h.events).toHaveLength(1)
     h.scan.resendRows()
@@ -935,7 +967,7 @@ describe('共用定位 OCR / tick 不重入 / 相同結果不重送', () => {
     expect(h.events.filter(e => e.reason === 'rows')).toHaveLength(2)
     expect(h.events[1].rows).toEqual(h.events[0].rows)
     // 之後恢復去重
-    h.state.frame = fp(120)
+    h.state.frame = fp(30)
     expect(await h.scan.tick()).toMatchObject({ sent: null, deduped: true })
   })
 })

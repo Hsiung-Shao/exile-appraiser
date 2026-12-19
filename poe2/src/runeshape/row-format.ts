@@ -436,17 +436,25 @@ export function findRunePanel(input: OcrTextLine[], lang: OcrTextLang = "zh"): R
   };
 }
 
+/** 一列被拆成的碎字(「富」「豪」):沒有前綴、不是未發現、最多兩個字(英文三個字母) */
+function isFragment(text: string, lang: OcrTextLang): boolean {
+  if (isPanelRow(text, lang) || isUndiscoveredRow(text, lang)) return false;
+  const n = [...text].filter((c) => (lang === "en" ? /[A-Za-z]/.test(c) : CJK.test(c))).length;
+  return n > 0 && n <= (lang === "en" ? 3 : 2);
+}
+
 /** 標題到第一列、相鄰兩列最多這麼多行高(截圖:標題 3–4.6、列距 2.4–4.9);超過 = 中間漏讀了一列 */
 export const MISSED_ROW_GAP_LINES = 6;
 
 /**
- * 放大後有沒有漏讀的列(2026-12-19 使用者截圖:×3 把「3x 完美混沌石」讀成一個「完」,×2 / ×1 完整):
+ * 放大後有沒有漏讀的列(2026-12-19 使用者截圖:×3 把「3x 完美混沌石」讀成一個「完」、「3x 高階富豪石」拆成「富」「豪」):
  * 面板範圍內有對不齊右緣的碎字、標題與第一列或兩列之間空太大、或只剩一列又沒有標題。
  */
 export function missedRuneRows(input: OcrTextLine[], lang: OcrTextLang = "zh"): boolean {
   const p = findRunePanel(input, lang);
   if (!p || !p.rows.length) return false;
   const rows = [...p.rows].sort((a, b) => cy(a) - cy(b));
+  if (rows.some((l) => isFragment(l.text, lang))) return true;
   const lineH = median(rows.map((l) => l.h)) || 1;
   const box = unionRect(rows);
   const edge = median(rows.map(right));
@@ -465,9 +473,9 @@ export function missedRuneRows(input: OcrTextLine[], lang: OcrTextLang = "zh"): 
 
 /** 換倍率重讀的面板列補進來:原本那次在同一高度沒有面板列才補(並丟掉那裡的碎字);已讀到的列不動 */
 export function mergeRuneRows(lines: OcrTextLine[], alt: OcrTextLine[], lang: OcrTextLang = "zh"): OcrTextLine[] {
-  const have = findRunePanel(lines, lang)?.rows ?? [];
+  const have = (findRunePanel(lines, lang)?.rows ?? []).filter((l) => !isFragment(l.text, lang));
   const same = (a: OcrTextLine, b: OcrTextLine) => Math.abs(cy(a) - cy(b)) <= 0.6 * Math.max(a.h, b.h);
-  const add = (findRunePanel(alt, lang)?.rows ?? []).filter((a) => !have.some((l) => same(a, l)));
+  const add = (findRunePanel(alt, lang)?.rows ?? []).filter((a) => !isFragment(a.text, lang) && !have.some((l) => same(a, l)));
   if (!add.length) return lines;
   return [...lines.filter((l) => !add.some((a) => same(a, l) && l.x < right(a) && right(l) > a.x)), ...add].sort((a, b) => cy(a) - cy(b));
 }
