@@ -382,6 +382,8 @@ export interface ScanMaskReport {
    * → main 清掉該來源掃描的「相同 rows 不重送」簽章與差分基準,下一個 tick 重新 OCR 並照送。只在資料載好 / 世代改變時送一次。
    */
   resend?: boolean
+  /** 符文:`seq` 那次的列裡對不到名稱的原文(去掉「未發現」、重名)→ main 畫面沒變也換倍率重讀這幾列 */
+  unread?: string[]
 }
 
 /** WP-R2:renderer 回報的 UI 狀態(任一為 true → 暫停掃描)。 */

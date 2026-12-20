@@ -293,6 +293,12 @@ export const UNSURE_RETRY_MAX_MS = 10_000
 /** 補讀沒有改善後,同一份文字多久內不再補讀 */
 export const REREAD_DRY_MS = 5000
 
+/**
+ * 送出列之後的複查倍率(每個 tick 一個):第一個一定跑,之後只在還有漏列 / 對不到名稱的列時才繼續。
+ * 面板剛展開那一刻讀壞,之後的細微變化不到差分門檻,不複查就會一直停在讀壞的結果(使用者回報最上面兩列沒有價格)
+ */
+export const RECHECK_SCALES: readonly number[] = [1, 2, 1.5, 3]
+
 export function unsureGapMs (tries: number, intervalMs: number): number {
   return Math.min(UNSURE_RETRY_MAX_MS, intervalMs * 2 ** Math.max(0, tries - 1))
 }
@@ -433,6 +439,11 @@ export interface PanelDetector {
    * 同一區域依 `scales`(預設只有 ×1)逐一再讀併回,補齊就停;沒有 → null(不多做 OCR)
    */
   reread?: (lines: OcrTextLine[]) => { count: number, merge: (alt: OcrTextLine[]) => OcrTextLine[], scales?: readonly number[] } | null
+  /**
+   * 畫面穩定後的複查(符文):送出列之後畫面沒再變,就換倍率再讀同一區域,把漏掉的列補上、`unread`(renderer 對不到名稱的列文字)換掉。
+   * 省略 = 不複查
+   */
+  refine?: (held: OcrTextLine[], alt: OcrTextLine[], unread: readonly string[]) => OcrTextLine[]
   /** 查價面板開著要不要暫停 */
   pauseOnPricePanel: boolean
 }
@@ -490,6 +501,8 @@ export interface PanelScanDeps {
 }
 
 export type TickResult =
+  /** 畫面沒變,換倍率複查已送出的列(`RECHECK_SCALES`) */
+  | { kind: 'recheck', mode: 'manual' | 'auto', rect: PhysRect, scale: number, sent: boolean }
   | { kind: 'overlap' }
   | { kind: 'blocked', block: ScanBlock | 'region-outside' }
   | { kind: 'busy' }
@@ -573,6 +586,7 @@ export class PanelScan {
   /** 像面板但證據不足:連續幾次、上次什麼時候(`unsureGapMs`) */
   private unsure = { tries: 0, at: 0 }
   /** 每個倍率都補不到的那份文字:同一份文字 `REREAD_DRY_MS` 內不再補讀(否則畫面一直動時每次都多跑三遍 OCR) */
+  private recheck: { key: string, lines: OcrTextLine[], step: number, unread: string[] } | null = null
   private rereadDry: { sig: string, at: number } | null = null
   private tight: { key: string, rect: PhysRect, scale: number } | null = null
   /** manual:連續幾次區域 OCR 沒有列(退避用;找到面板 / 大幅變化 / 暫停歸零) */
@@ -970,6 +984,49 @@ export class PanelScan {
     }
   }
 
+  /** renderer 回報(`scan-mask` 的 `unread`):事件 `seq` 的列裡,這幾列的文字對不到名稱 → 畫面沒變也換倍率重讀 */
+  reportUnread (seq: number, texts: string[]): void {
+    if (this.recheck && seq === this.seq) this.recheck.unread = texts
+  }
+
+  /** 畫面沒變時的複查(`RECHECK_SCALES`);沒有要複查的 → null */
+  private async recheckRows (cap: ScanCapture, rect: PhysRect, key: string, mode: 'manual' | 'auto', timings: RuneshapeTimings): Promise<TickResult | null> {
+    const c = this.recheck
+    const det = this.detector
+    if (!c || c.key !== key || !det.refine || c.step >= RECHECK_SCALES.length) return null
+    if (c.step > 0 && !c.unread.length && !det.reread?.(c.lines)) return null
+    if (await this.yieldForHotkey()) return { kind: 'hotkey-hold' }
+    if (this.deps.ocrBusy()) return { kind: 'busy' }
+    const t = this.clock.now()
+    const area = this.tight?.key === key ? this.tight.rect : rect
+    const scale = Math.min(RECHECK_SCALES[c.step], ocrScale(area.width, area.height))
+    const alt = await cap.recognize(area, scale)
+    c.step++
+    this.stats.ocrRuns++
+    timings.ocrWallMs = this.clock.now() - t
+    timings.ocrMs = alt.ms
+    const lines = det.verticalRetry?.(alt.lines) ? c.lines : det.refine(c.lines, alt.lines, c.unread)
+    const text = (ls: OcrTextLine[]) => ls.map(l => l.text).join('\n')
+    let sent = false
+    if (text(lines) !== text(c.lines)) {
+      const cls = det.classify(lines)
+      const found = cls.found ? cls.rows : cls.confirm?.rows ?? []
+      if (found.length) {
+        const rows = this.clientRows(found, cap)
+        c.lines = lines
+        this.confirmedKey = cls.key ?? null
+        this.log(`${this.tag} 複查 ×${scale}(對不到名稱 ${c.unread.length} 列):${rows.map(r => r.text.replace(/\s+/g, '')).join(' | ')}`)
+        c.unread = []
+        sent = this.emit('rows', rows, cap.client, timings)
+      }
+    }
+    return { kind: 'recheck', mode, rect, scale, sent }
+  }
+
+  private clientRows (lines: OcrTextLine[], cap: ScanCapture): PanelScanRow[] {
+    return lines.map(l => ({ text: l.text, x: l.x + cap.offset.x, y: l.y + cap.offset.y, w: l.w, h: l.h }))
+  }
+
   /** 缺固定元素的候選:到附近多讀一次確認(`PanelClassify.confirm`)。查價熱鍵進來 → null(這個 tick 不算) */
   private async confirmPanel (cap: ScanCapture, c: PanelClassify): Promise<{ cls: PanelClassify, ms: number } | null> {
     const q = c.confirm
@@ -1124,6 +1181,8 @@ export class PanelScan {
         this.stats.skippedUnchanged++
         this.stats.last = timings
         if (eff === 'auto' && !this.lastHadPanel) this.autoMiss()
+        const again = await this.recheckRows(cap, rect, key, eff, timings)
+        if (again) return again
         return { kind: 'unchanged', mode: eff, rect, timings }
       }
       // 手動區域沒有面板(已送出空結果)時的退避:有變化但不大 → 拉長 OCR 間隔(差分基準不動,下次仍與上次 OCR 的畫面比);
@@ -1178,10 +1237,11 @@ export class PanelScan {
       this.lastErrorKind = ''
       const panelRows = cls.hits
       const rows: PanelScanRow[] = cls.found
-        ? cls.rows.map(l => ({ text: l.text, x: l.x + cap.offset.x, y: l.y + cap.offset.y, w: l.w, h: l.h }))
+        ? this.clientRows(cls.rows, cap)
         : []
       this.panel = cls.found ? 'found' : 'not-found'
       this.lastHadPanel = cls.found
+      this.recheck = rows.length ? { key: newKey, lines: res.lines, step: 0, unread: [] } : null
       if (eff === 'auto') {
         if (cls.found && this.auto) this.auto.misses = 0
         else if (!cls.found) this.autoMiss()

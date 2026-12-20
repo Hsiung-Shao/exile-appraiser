@@ -14,7 +14,7 @@
  */
 import type { RuneshapeScanEvent } from '@ipc/types'
 import type { OcrTextLang, OcrTextLine } from '../../../poe2/src/desecration/ocr-text'
-import { findRunePanel, locateRunePanel, looksVertical, mergeRuneRows, missedRuneRows } from '../../../poe2/src/runeshape/row-format'
+import { findRunePanel, locateRunePanel, looksVertical, mergeRuneRows, missedRuneRows, refineRuneRows } from '../../../poe2/src/runeshape/row-format'
 import { PanelScan, type PanelDetector, type PanelScanDeps } from './panel-scan'
 
 export {
@@ -48,6 +48,7 @@ export const RUNESHAPE_DETECTOR: PanelDetector = {
   classify: lines => classifyRunes(lines, 'zh'),
   verticalRetry: looksVertical,
   reread: lines => rereadRunes(lines, 'zh'),
+  refine: (held, alt, unread) => refineRuneRows(held, alt, unread, 'zh'),
   activity: '查價',
   pauseOnPricePanel: true
 }
@@ -61,7 +62,8 @@ const RUNESHAPE_DETECTOR_EN: PanelDetector = {
   },
   classify: lines => classifyRunes(lines, 'en'),
   verticalRetry: (lines) => looksVertical(lines, 'en'),
-  reread: lines => rereadRunes(lines, 'en')
+  reread: lines => rereadRunes(lines, 'en'),
+  refine: (held, alt, unread) => refineRuneRows(held, alt, unread, 'en')
 }
 
 /** 依目前 OCR 文字語言切換的偵測器(每次呼叫看 `textLang()`) */
@@ -72,7 +74,8 @@ export function createRuneshapeDetector (textLang: () => OcrTextLang = () => 'zh
     locate: (lines, bounds) => pick().locate(lines, bounds),
     classify: (lines) => pick().classify(lines),
     verticalRetry: (lines) => pick().verticalRetry!(lines),
-    reread: (lines) => pick().reread!(lines)
+    reread: (lines) => pick().reread!(lines),
+    refine: (held, alt, unread) => pick().refine!(held, alt, unread)
   }
 }
 

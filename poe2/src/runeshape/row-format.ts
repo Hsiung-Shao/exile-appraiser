@@ -423,7 +423,9 @@ export function findRunePanel(input: OcrTextLine[], lang: OcrTextLang = "zh"): R
   const tidy = largest(clusterRows(evidence, lineH, TIDY_RIGHT_LINES).filter((g) => real(g) && tidyRows(g, lines, lineH, lang)));
   const enough = tidy != null && tidy.length >= RUNE_TIDY_MIN_ROWS;
   const best = title ? largest(titleAbove(clusters, title, lineH, lang))! : enough ? tidy! : largest(clusters)!;
-  const rows = chainRows(best, lines, lineH, title ? cy(title) : Number.NEGATIVE_INFINITY, lang);
+  const chained = chainRows(best, lines, lineH, title ? cy(title) : Number.NEGATIVE_INFINITY, lang);
+  // 同一高度已有完整的列時,旁邊的碎字(使用者記錄「宀一」)是面板花紋,不是另一列
+  const rows = chained.filter((l) => !isFragment(l.text, lang) || !chained.some((o) => !isFragment(o.text, lang) && sameHeight(o, l)));
   const box = unionRect(best);
   const x0 = box.x - 22 * lineH;
   const y0 = box.y - TITLE_ABOVE_LINES * lineH;
@@ -471,13 +473,23 @@ export function missedRuneRows(input: OcrTextLine[], lang: OcrTextLang = "zh"): 
   });
 }
 
+const sameHeight = (a: OcrTextLine, b: OcrTextLine) => Math.abs(cy(a) - cy(b)) <= 0.6 * Math.max(a.h, b.h);
+
 /** 換倍率重讀的面板列補進來:原本那次在同一高度沒有面板列才補(並丟掉那裡的碎字);已讀到的列不動 */
 export function mergeRuneRows(lines: OcrTextLine[], alt: OcrTextLine[], lang: OcrTextLang = "zh"): OcrTextLine[] {
   const have = (findRunePanel(lines, lang)?.rows ?? []).filter((l) => !isFragment(l.text, lang));
-  const same = (a: OcrTextLine, b: OcrTextLine) => Math.abs(cy(a) - cy(b)) <= 0.6 * Math.max(a.h, b.h);
-  const add = (findRunePanel(alt, lang)?.rows ?? []).filter((a) => !isFragment(a.text, lang) && !have.some((l) => same(a, l)));
+  const add = (findRunePanel(alt, lang)?.rows ?? []).filter((a) => !isFragment(a.text, lang) && !have.some((l) => sameHeight(a, l)));
   if (!add.length) return lines;
-  return [...lines.filter((l) => !add.some((a) => same(a, l) && l.x < right(a) && right(l) > a.x)), ...add].sort((a, b) => cy(a) - cy(b));
+  return [...lines.filter((l) => !add.some((a) => sameHeight(a, l) && l.x < right(a) && right(l) > a.x)), ...add].sort((a, b) => cy(a) - cy(b));
+}
+
+/** 畫面穩定後換倍率複查(`PanelDetector.refine`):漏掉的列補進來;`unread`(比對不到名稱的列文字)換成這次同一高度讀到的字 */
+export function refineRuneRows(held: OcrTextLine[], alt: OcrTextLine[], unread: readonly string[], lang: OcrTextLang = "zh"): OcrTextLine[] {
+  const merged = mergeRuneRows(lang === "en" ? joinSplitRowsEn(held) : held, alt, lang);
+  if (!unread.length) return merged;
+  const rows = (findRunePanel(alt, lang)?.rows ?? []).filter((a) => !isFragment(a.text, lang));
+  // 一列原本被拆成兩段時兩段都換成同一行 → 去重
+  return [...new Set(merged.map((l) => (unread.includes(l.text) ? rows.find((a) => sameHeight(a, l)) ?? l : l)))];
 }
 
 export interface RunePanelLocation {
@@ -507,7 +519,8 @@ export function locateRunePanel(lines: OcrTextLine[], bounds: Rect, lang: OcrTex
   const lineH = median(rows.map((l) => l.h)) || 1;
   const clusters = clusterRows(rows, lineH);
   // 有標題:標題底下那一簇,一列也算;沒有標題:列數最多的一簇
-  const titled = lines.filter((l) => isRunePanelTitle(l.text, lang)).flatMap((l) => underTitle(clusters, l, lineH));
+  const titles = lines.filter((l) => isRunePanelTitle(l.text, lang));
+  const titled = titles.flatMap((l) => underTitle(clusters, l, lineH));
   let best = largest(titled.length ? titled : clusters.filter((g) => g.length >= RUNE_LOCATE_MIN_ROWS));
   if (!best) return null;
   if (lang === "en") best = extendRowsEn(best, lines, lineH);
@@ -518,7 +531,9 @@ export function locateRunePanel(lines: OcrTextLine[], bounds: Rect, lang: OcrTex
   const padR = PAD_RIGHT_LINES * lineH;
   const padV = PAD_V_PITCH * pitch;
   const x0 = Math.max(bounds.x, Math.floor(box.x - padL));
-  const y0 = Math.max(bounds.y, Math.floor(box.y - padV));
+  // 標題在 → 框到標題為止:最上面的列 ×1 沒讀到時也在框內,而且看得出標題與第一列之間漏了列
+  const top = Math.min(box.y, ...titles.filter((l) => underTitle([best!], l, lineH).length).map((l) => l.y));
+  const y0 = Math.max(bounds.y, Math.floor(top - padV));
   const x1 = Math.min(bounds.x + bounds.w, Math.ceil(box.x + box.w + padR));
   const y1 = Math.min(bounds.y + bounds.h, Math.ceil(box.y + box.h + padV));
   if (x1 - x0 < 1 || y1 - y0 < 1) return null;

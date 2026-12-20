@@ -52,6 +52,8 @@ export interface ScanLayerOptions<E extends { seq: number }> {
    * 褻瀆層用它等 `stackBadges` 重排;符文層不需要。
    */
   beforeAck?: (fontsWaited: boolean) => boolean | void | Promise<boolean | void>
+  /** 目前畫著的列裡對不到名稱的原文(隨 ack 回報,main 換倍率重讀) */
+  unread?: () => string[]
   /** 字型載入完成(`loadingdone`);預設 = 重報遮罩 */
   onFontsLoaded?: () => void
 }
@@ -75,7 +77,7 @@ export interface ScanLayer<E> {
 /** 在目前的 effect scope(元件 setup / 測試的 effectScope)裡建立;watch 隨 scope 結束 */
 export function createScanLayer<E extends { seq: number }> (opts: ScanLayerOptions<E>, deps: ScanLayerDeps<E>): ScanLayer<E> {
   const layer = shallowRef<HTMLElement | null>(null)
-  const mask = createScanMaskReporter(opts.source, deps.send, deps.viewport)
+  const mask = createScanMaskReporter(opts.source, deps.send, deps.viewport, opts.unread)
   const gate = createScanResultGate()
   const resend = createResendTracker()
   const report = () => mask.report(layer.value)

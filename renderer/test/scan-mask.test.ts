@@ -94,6 +94,14 @@ describe('reportWithAck:字型還在載入時,等載完重量才 ack', () => {
     expect(sent.map(x => [x.seq, x.rects[0].w])).toEqual([[undefined, 10], [4, 10]])
   })
 
+  it('對不到名稱的列隨 ack 回報(符文:main 換倍率重讀);純外框回報不帶', () => {
+    const sent: ScanMaskReport[] = []
+    const r = createScanMaskReporter('rune', x => { sent.push(x) }, () => ({ w: 100, h: 100 }), () => ['1x 亂碼'])
+    r.report(null)
+    r.report(null, 3)
+    expect(sent.map(x => x.unread)).toEqual([undefined, ['1x 亂碼']])
+  })
+
   it('量的時候觸發字型載入:ack 那份是字型載完(+ beforeAck 重排)後的新外框', async () => {
     const sent: ScanMaskReport[] = []
     const r = createScanMaskReporter('reveal', x => { sent.push(x) }, () => ({ w: 100, h: 100 }))

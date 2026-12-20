@@ -57,6 +57,7 @@ export function sanitizeMaskReport (r: unknown): ScanMaskReport | null {
   const out: ScanMaskReport = { source: o.source, viewport: { w: vp.w, h: vp.h }, rects }
   if (finite(o.seq)) out.seq = o.seq
   if (o.resend === true) out.resend = true
+  if (Array.isArray(o.unread)) out.unread = o.unread.filter((t): t is string => typeof t === 'string' && t.length <= 200).slice(0, 40)
   return out
 }
 

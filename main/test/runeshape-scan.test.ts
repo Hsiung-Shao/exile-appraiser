@@ -221,16 +221,17 @@ describe('RuneshapeScan 迴圈(假時鐘)', () => {
   it('變化偵測:畫面沒變 → 不 OCR、不送事件;變了才 OCR', async () => {
     const h = harness()
     expect((await h.scan.tick()).kind).toBe('ocr')
+    expect(await h.scan.tick()).toMatchObject({ kind: 'recheck', scale: 1, sent: false }) // 穩定後複查一次
     const r2 = await h.scan.tick()
     expect(r2.kind).toBe('unchanged')
-    expect(h.state.ocrs).toBe(1)
+    expect(h.state.ocrs).toBe(2)
     expect(h.events).toHaveLength(1)
     h.state.frame = fp(60)
     const r3 = await h.scan.tick()
     expect(r3.kind).toBe('ocr')
     expect(r3.kind === 'ocr' && r3.timings.diff).toEqual({ mean: 50, changedRatio: 1 })
-    expect(h.state.ocrs).toBe(2)
-    expect(h.scan.snapshot()).toMatchObject({ active: false, ticks: 3, ocrRuns: 2, skippedUnchanged: 1 }) // 沒 start → active false
+    expect(h.state.ocrs).toBe(3)
+    expect(h.scan.snapshot()).toMatchObject({ active: false, ticks: 4, ocrRuns: 3, skippedUnchanged: 2 }) // 沒 start → active false
   })
 
   it('區域改了(快取鍵不同)→ 不拿舊基準比,直接 OCR', async () => {
@@ -509,6 +510,49 @@ describe('沒開面板不出現徽章、兩列面板正常(2026-12-19 使用者�
       expect(h.events.map(e => e.reason)).toEqual(['rows', 'empty'])
     }
   })
+  /** 依倍率回不同的行 */
+  const byScale = (h: Harness, f: (scale: number) => Line[]) => {
+    const scan = h.scan as unknown as { deps: { capture: (b: unknown) => Promise<ScanCapture> } }
+    const capture = scan.deps.capture
+    scan.deps.capture = async (b) => ({ ...await capture(b), recognize: async (_r, s) => ({ lines: f(s).map(l => ({ ...l })), ms: 5 }) })
+  }
+  const alloys = ['君主合金', '秘能合金', '煥彩合金', '迅捷合金', '氣旋合金'].map((n, i) => at(`1x ${n}`, 1010, 300 + i * 63, 190))
+
+  it('面板剛展開時漏了第一列、第二列讀壞(使用者截圖),之後畫面沒變 → 複查補上漏列、換掉對不到名稱的列', async () => {
+    const h = harness()
+    const bad = at('秘目巨合釜', 1010, 363, 190)
+    byScale(h, s => s === 3 ? [bad, ...alloys.slice(2)] : alloys)
+    await h.scan.tick()
+    expect(names(h)).toEqual(['秘目巨合釜', '1x 煥彩合金', '1x 迅捷合金', '1x 氣旋合金'])
+    h.scan.reportUnread(h.events.at(-1)!.seq, ['秘目巨合釜'])
+    expect(await h.scan.tick()).toMatchObject({ kind: 'recheck', sent: true })
+    expect(h.events.at(-1)!.rows.map(r => r.text)).toEqual(alloys.map(l => l.text))
+    expect((await h.scan.tick()).kind).toBe('unchanged')
+  })
+
+  it('複查後仍對不到名稱 → 逐一換倍率,四次後停(不會一直重讀);舊事件的回報不算', async () => {
+    const h = harness()
+    const bad = [at('1x 亂碼列', 1010, 300, 190), ...alloys.slice(1)]
+    byScale(h, () => bad)
+    await h.scan.tick()
+    const seq = h.events.at(-1)!.seq
+    h.scan.reportUnread(seq - 1, ['1x 亂碼列'])
+    expect((await h.scan.tick()).kind).toBe('recheck')
+    expect((await h.scan.tick()).kind).toBe('unchanged')
+    h.scan.reportUnread(seq, ['1x 亂碼列'])
+    const kinds = []
+    for (let i = 0; i < 5; i++) kinds.push((await h.scan.tick()).kind)
+    expect(kinds).toEqual(['recheck', 'recheck', 'recheck', 'unchanged', 'unchanged'])
+    expect(h.events).toHaveLength(1)
+  })
+
+  it('同一高度已有完整的列 → 旁邊的碎字「宀一」不當成另一列(使用者記錄:多一枚「?」)', async () => {
+    const h = harness()
+    h.state.lines = [...alloys, { text: '宀一', x: 1100, y: 361, w: 44, h: 7 }]
+    expect(await h.scan.tick()).toMatchObject({ rows: 5 })
+    expect(names(h)).toEqual(alloys.map(l => l.text))
+  })
+
   it('列都讀到了就不多讀', async () => {
     const { r, h } = await run([TITLE, ...PANEL_LINES])
     expect(r).toMatchObject({ rows: 4 })
@@ -640,6 +684,13 @@ describe('自動定位(沒框 runeshapeRegion)', () => {
     expect(st.autoRegion).toEqual({ x: 0.495, y: 0.245, w: 0.111, h: 0.295 })
   })
 
+  it('整張 ×1 漏了最上面的列、但讀到標題 → 框到標題為止(漏掉的列在框內)', async () => {
+    const h = autoHarness()
+    h.state.locateLines = [{ ...TITLE, y: 190 }, ...PANEL_LINES]
+    const r = await h.scan.tick()
+    expect(r.kind === 'ocr' && r.rect.y).toBeLessThanOrEqual(190)
+  })
+
   it('之後照常每 interval 只掃快取區(畫面沒變不 OCR、不再全畫面定位)', async () => {
     const h = autoHarness()
     h.scan.start()
@@ -647,10 +698,10 @@ describe('自動定位(沒框 runeshapeRegion)', () => {
     await h.clk.advance(1000)
     await h.clk.advance(1000)
     expect(h.state.captures).toBe(3)
-    expect(h.state.ocrs).toBe(2) // 定位 + 第一次區域;之後兩次畫面沒變
+    expect(h.state.ocrs).toBe(3) // 定位 + 第一次區域 + 穩定後複查一次;之後畫面沒變
     h.state.frame = fp(99)
     await h.clk.advance(1000)
-    expect(h.state.ocrRects.slice(2)).toEqual([{ rect: { x: 890, y: 245, width: 222, height: 295 }, scale: 3 }])
+    expect(h.state.ocrRects.slice(3)).toEqual([{ rect: { x: 890, y: 245, width: 222, height: 295 }, scale: 3 }])
     expect(h.scan.snapshot().locates).toBe(1)
     h.scan.stop()
   })
@@ -732,6 +783,7 @@ describe('自動定位(沒框 runeshapeRegion)', () => {
     const h = autoHarness()
     await h.scan.tick()
     await h.clk.advance(AUTO_REFRESH_MS)
+    expect((await h.scan.tick()).kind).toBe('recheck')
     expect((await h.scan.tick()).kind).toBe('unchanged')
     expect(h.scan.snapshot().locates).toBe(1)
     // 面板變高:多了一列 → 重新定位後框變大
@@ -982,7 +1034,8 @@ describe('共用定位 OCR / tick 不重入 / 相同結果不重送', () => {
   it('code review 第 B 批:renderer 回報 resend(資料剛載好 / 世代改了)→ 畫面沒變、10 秒內也重新 OCR 並照送同一份 rows', async () => {
     const h = harness()
     expect(await h.scan.tick()).toMatchObject({ sent: 'rows' })
-    // 畫面沒變 → 不 OCR、不送
+    // 畫面沒變 → 複查一次、不送
+    expect(await h.scan.tick()).toMatchObject({ kind: 'recheck', sent: false })
     expect(await h.scan.tick()).toMatchObject({ kind: 'unchanged' })
     h.state.frame = fp(20) // 畫面變了但 OCR 結果一樣 → 去重
     expect(await h.scan.tick()).toMatchObject({ sent: null, deduped: true })

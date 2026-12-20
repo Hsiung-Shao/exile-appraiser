@@ -85,6 +85,10 @@ export interface MatchedRow {
   tradeTag?: string
 }
 
+/** 對不到名稱的列原文(重名對得到、只是分不出哪個 → 不算;「未發現」、面板外的不算) */
+export const unreadTexts = (rows: readonly MatchedRow[]): string[] =>
+  rows.filter(r => !r.refName && !r.ambiguous?.length && !r.undiscovered && !r.offPanel).map(r => r.text)
+
 export interface RuneBadgeView {
   key: string
   left: number

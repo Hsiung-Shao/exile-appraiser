@@ -2232,6 +2232,7 @@ if (!skipStartup) app.whenReady().then(() => {
         const rep = sanitizeMaskReport(r)
         if (!rep) return
         scanMask.report(rep, Date.now())
+        if (rep.source === 'rune' && rep.seq != null && rep.unread?.length) runeshapeScan.reportUnread(rep.seq, rep.unread)
         revealScan.drawSettled()
         runeshapeScan.drawSettled()
         // 倉庫價值:只有 peek(收起徽章)的 ack 才排重看(延後一個遮罩保留期);游標換格後等這份報告才讀數量

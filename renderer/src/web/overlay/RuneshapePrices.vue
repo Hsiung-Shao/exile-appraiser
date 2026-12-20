@@ -70,7 +70,7 @@ import { usePoeninja } from '../background/Prices'
 import { useLeagues } from '../background/Leagues'
 import { loadedGame } from '../games/active'
 import {
-  formatRuneTrade, isPriceUnit, layoutRunePrices, recordScanTimings, runeTradeBadge, runeTradeTier, runeTradeToExalted, runeshapeTradeHold,
+  formatRuneTrade, isPriceUnit, layoutRunePrices, recordScanTimings, runeTradeBadge, runeTradeTier, runeTradeToExalted, runeshapeTradeHold, unreadTexts,
   type MatchedRow, type RuneBadgeView, type RuneTradeBadge, type RuneTradeBadgeStatus
 } from './runeshape-view'
 import { bumpDataGeneration, dataGeneration, scanResultKey } from './scan-dedupe'
@@ -281,7 +281,8 @@ export default defineComponent({
       subscribe: cb => Host.onRuneshapeScanResult(cb),
       handleEvent,
       drawn: [state, badges, markets, cxNote, toast, styleVars],
-      showing: () => state.value !== 'idle'
+      showing: () => state.value !== 'idle',
+      unread: () => state.value === 'rows' ? unreadTexts(rows.value) : []
     })
 
     // 辨識語言 / 資料集變了 → 準備那個語言的符文索引(與客戶端語言相同 = 立即;不同 = 另讀一次 items.ndjson);好了 → 資料世代 +1,請 main 重送

@@ -44,7 +44,9 @@ export interface ScanMaskReporter {
 export function createScanMaskReporter (
   source: ScanMaskSource,
   send: (r: ScanMaskReport) => void,
-  viewport: () => { w: number, h: number }
+  viewport: () => { w: number, h: number },
+  /** 隨 ack 回報:這次的列裡對不到名稱的原文 */
+  unread?: () => string[]
 ): ScanMaskReporter {
   let lastKey: string | null = null
   let lastSeq: number | undefined
@@ -58,7 +60,12 @@ export function createScanMaskReporter (
       if (key === lastKey && !newAck && !resend) return false
       lastKey = key
       const r: ScanMaskReport = { source, viewport: { w: vp.w, h: vp.h }, rects }
-      if (seq != null) { r.seq = seq; lastSeq = seq }
+      if (seq != null) {
+        r.seq = seq
+        lastSeq = seq
+        const bad = unread?.()
+        if (bad?.length) r.unread = bad
+      }
       if (resend) r.resend = true
       send(r)
       return true
