@@ -17,6 +17,8 @@ export interface PriceOfHit {
   /** 神聖石價;沒有 divine 匯率 → undefined */
   divine?: number
   lowConfidence: boolean
+  /** 符文塑形徽章用(overlay/rune-price.ts):價格來自官方通貨交易所 / 退回 poe.ninja */
+  source?: 'exchange' | 'ninja'
   detailsId?: string
 }
 

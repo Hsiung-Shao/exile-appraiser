@@ -4,7 +4,7 @@
  */
 import * as fs from 'node:fs'
 import * as path from 'node:path'
-import { beforeAll, expect, it } from 'vitest'
+import { beforeAll, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick } from 'vue'
 import { createI18n } from 'vue-i18n'
 import { createNinjaClient, toSnapshot } from '@exile-appraiser/core/ninja'
@@ -30,6 +30,7 @@ function i18nPlugin () {
   })
   return createI18n({ legacy: false, locale: 'cmn-Hant', fallbackLocale: 'en', missingWarn: false, fallbackWarn: false, messages: { en: load('en'), 'cmn-Hant': load('cmn-Hant') } })
 }
+const asked: string[] = []
 const settle = async () => { for (let i = 0; i < 5; i++) { await nextTick(); await new Promise(r => setTimeout(r, 30)) } }
 const show = (c: object) => mount(defineComponent({ setup: () => () => h(c) }), [i18nPlugin()])
 const badges = (c: MiniNode) => findAll(c, byAttr('data-runeshape', 'badge')).map(b => text(b).replace(/\s+/g, ' ').trim())
@@ -49,6 +50,9 @@ beforeAll(async () => {
   config.game = 'poe2'
   config.realm = 'intl'
   await useLeagues().load()
+  const rec = fs.readFileSync(path.join(ROOT, 'core/test/recordings/currency-exchange/poe2.json'), 'utf8').replaceAll('"Conquerors of Wraeclast"', JSON.stringify(config.leagueId))
+  const proxy = Host.proxy.bind(Host)
+  vi.spyOn(Host, 'proxy').mockImplementation(async (url, init) => url.includes('/api/currency-exchange/') ? (asked.push(url), new Response(rec)) : await proxy(url, init))
   await settle()
 }, 120_000)
 
@@ -72,6 +76,26 @@ it('兩列面板:標題不畫;換成混沌石 / 其他通貨立刻重算,切回�
   AppConfig().runeshapePriceUnit = 'auto'
   await settle()
   expect(badges(container)).toEqual(auto)
+  app.unmount()
+})
+
+it('價格用通貨交易所上一小時的成交均價,寫出時段與非即時;沒有成交 → poe.ninja 並標記;任務符文「不可交易」', async () => {
+  let emit: (e: RuneshapeScanEvent) => void = () => {}
+  Host.onRuneshapeScanResult = ((cb: typeof emit) => { emit = cb; return () => {} }) as never
+  const { container, app } = show(RuneshapePrices)
+  const rows = ['2x 高階混沌石', '1x 富豪石', '1x 烏特雷的恩惠', '10x 神聖石'].map((t, i) => ({ text: t, x: 400, y: 20 + i * 56, w: 160, h: 20 }))
+  emit({ seq: 2, ts: 2, reason: 'rows', client: { w: 1920, h: 1080 }, rows })
+  await settle()
+  const b = badges(container)
+  // 高階混沌石:61818 / 21580 混沌 × 14.25 崇高 ≈ 41,兩個 ≈ 82
+  expect(b[0]).toMatch(/^82 ?崇高/)
+  expect(b[1]).toMatch(/崇高 ?ninja/)
+  expect(b[2]).toBe('不可交易')
+  expect(b[3]).toMatch(/^10 ?神聖/)
+  expect(text(findAll(container, byAttr('data-runeshape', 'note'))[0])).toMatch(/通貨交易所 \d\d:\d\d–\d\d:\d\d 成交均價 · 非即時/)
+  emit({ seq: 3, ts: 3, reason: 'rows', client: { w: 1920, h: 1080 }, rows })
+  await settle()
+  expect(asked).toHaveLength(1)
   app.unmount()
 })
 

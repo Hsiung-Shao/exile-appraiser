@@ -73,7 +73,7 @@ const markupCount = (/** @type {string} */ s) => (s.match(MARKUP) ?? []).length
 
 /** @type {string[]} */
 const errors = []
-/** @type {Array<{ id: string, en: string, zh: string, enPlain: string, zhPlain: string }>} */
+/** @type {Array<{ id: string, en: string, zh: string, enPlain: string, zhPlain: string, untradable?: true }>} */
 const recipes = []
 const seenId = new Set()
 for (const r of rows) {
@@ -91,6 +91,17 @@ for (const r of rows) {
   if (enPlain == null || zhPlain == null) continue
   recipes.push({ id: r.id, en: r.en, zh: r.tc, enPlain, zhPlain })
 }
+// 探險任務的王室符文(2026-12-20,使用者截圖):不能交易、不在 items.ndjson,配方直接指向物品(Description 是空的)→ 由 baseitemtypes 補名稱
+const ITEM_TABLE = 'baseitemtypes'
+const itemBuf = fs.readFileSync(path.join(FROM, OUT_DIR_REL, 'tables', `${ITEM_TABLE}.json`))
+const itemSha256 = crypto.createHash('sha256').update(itemBuf).digest('hex')
+for (const r of JSON.parse(itemBuf.toString('utf8'))) {
+  const m = /\/(LogbookQuestRune\d+)$/.exec(r.id)
+  if (!m || r.column !== 'Name') continue
+  if (!r.en || !r.tc) { errors.push(`${r.id}:en / tc 有空值`); continue }
+  recipes.push({ id: m[1], en: r.en, zh: r.tc, enPlain: r.en, zhPlain: r.tc, untradable: true })
+}
+if (!recipes.some(r => r.untradable)) errors.push(`${ITEM_TABLE} 找不到 LogbookQuestRune*`)
 for (const k of /** @type {const} */ (['enPlain', 'zhPlain'])) {
   const seen = new Map()
   for (const r of recipes) {
@@ -105,8 +116,8 @@ if (errors.length) {
 }
 recipes.sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
 
-/** @type {{ table: string, column: string, sha256: string, ggpkVersion?: string, extractedAt?: string }} */
-const source = { table: TABLE, column: 'Description', sha256: srcSha256 }
+/** @type {{ table: string, column: string, sha256: string, itemTable?: string, itemSha256?: string, ggpkVersion?: string, extractedAt?: string }} */
+const source = { table: TABLE, column: 'Description', sha256: srcSha256, itemTable: ITEM_TABLE, itemSha256 }
 if (meta?.game_version) source.ggpkVersion = meta.game_version
 if (meta?.generated_at) source.extractedAt = meta.generated_at
 const out = { schema: 1, source, recipes }
@@ -121,7 +132,7 @@ if (!args.includes('--no-manifest')) {
   execFileSync(process.execPath, [
     path.join(ROOT, 'scripts', 'verify-data-manifest.mjs'), '--write', '--prefix', 'data/poe2/runeshape',
     '--fetched-at', fetchedAt,
-    '--source', `PoE2 GGPK ${TABLE}(Description 欄${source.ggpkVersion ? `;game_version ${source.ggpkVersion}` : ''};來源檔 sha256 ${srcSha256})`,
+    '--source', `PoE2 GGPK ${TABLE}(Description 欄${source.ggpkVersion ? `;game_version ${source.ggpkVersion}` : ''};來源檔 sha256 ${srcSha256})+ ${ITEM_TABLE} 的 LogbookQuestRune*(sha256 ${itemSha256})`,
     '--path', `pob-zh-engine/${OUT_DIR_REL}/tables/${TABLE}.json(維護者本機 GGPK 抽取,不進 git;scripts/sync-runeshape-data.mjs 產生)`
   ], { stdio: 'inherit' })
 }

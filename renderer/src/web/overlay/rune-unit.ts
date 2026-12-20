@@ -17,10 +17,11 @@ export function normRuneUnit (v: unknown): string {
   return typeof v === 'string' && /^currency\|./.test(v) ? v : RUNE_UNIT_AUTO
 }
 
-export function runeUnitOf (key: string, snap: NinjaSnapshot | null, lookup: TrackLookup): FixedUnit | undefined {
-  if (key === RUNE_UNIT_AUTO || !snap) return undefined
+/** `value` = 這種通貨值幾混沌石(徽章用的價格來源,overlay/rune-price.ts);不給 = 看快照 */
+export function runeUnitOf (key: string, snap: NinjaSnapshot | null, lookup: TrackLookup, value?: number): FixedUnit | undefined {
+  if (key === RUNE_UNIT_AUTO || (!snap && value == null)) return undefined
   // 混沌石以外的價格都要看快照;神聖 / 崇高石匯率缺了也不硬換
-  const chaos = chaosOf(snap, key)
+  const chaos = value ?? chaosOf(snap!, key)
   if (!(chaos > 0)) return undefined
-  return { chaos, unit: MAIN[key] ?? trackRowOf(snap.prices, key, lookup)?.name ?? key.slice('currency|'.length) }
+  return { chaos, unit: MAIN[key] ?? (snap ? trackRowOf(snap.prices, key, lookup)?.name : undefined) ?? key.slice('currency|'.length) }
 }

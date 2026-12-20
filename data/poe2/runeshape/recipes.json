@@ -4,6 +4,8 @@
     "table": "expedition2recipes",
     "column": "Description",
     "sha256": "d44d26ef79edda60ee036373f79db64c2e6cfd134d1210cd81c5f4671938e7b3",
+    "itemTable": "baseitemtypes",
+    "itemSha256": "6f5f1e94600a58822676a41bd4a49b53392140f516a4c9e55f9a045dfaf181a8",
     "ggpkVersion": "1.0.0.5",
     "extractedAt": "2026-12-17T03:47:07+00:00"
   },
@@ -217,6 +219,38 @@
       "zh": "極稀有[Rarity|傳奇]物品",
       "enPlain": "Very Rare Unique item",
       "zhPlain": "極稀有傳奇物品"
+    },
+    {
+      "id": "LogbookQuestRune1",
+      "en": "Olroth's Boon",
+      "zh": "奧爾羅斯的恩惠",
+      "enPlain": "Olroth's Boon",
+      "zhPlain": "奧爾羅斯的恩惠",
+      "untradable": true
+    },
+    {
+      "id": "LogbookQuestRune2",
+      "en": "Vorana's Boon",
+      "zh": "沃拉娜的恩惠",
+      "enPlain": "Vorana's Boon",
+      "zhPlain": "沃拉娜的恩惠",
+      "untradable": true
+    },
+    {
+      "id": "LogbookQuestRune3",
+      "en": "Uhtred's Boon",
+      "zh": "烏特雷的恩惠",
+      "enPlain": "Uhtred's Boon",
+      "zhPlain": "烏特雷的恩惠",
+      "untradable": true
+    },
+    {
+      "id": "LogbookQuestRune4",
+      "en": "Medved's Boon",
+      "zh": "梅德偉的恩惠",
+      "enPlain": "Medved's Boon",
+      "zhPlain": "梅德偉的恩惠",
+      "untradable": true
     }
   ]
 }

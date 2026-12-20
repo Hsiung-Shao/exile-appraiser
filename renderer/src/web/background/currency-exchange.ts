@@ -1,5 +1,6 @@
 /**
- * 官方通貨交易所的每小時成交彙總(2026-12-19,使用者要求;規則在 core `exchange/`)。只給查價面板的 `ExchangeCard.vue`。
+ * 官方通貨交易所的每小時成交彙總(2026-12-19,使用者要求;規則在 core `exchange/`)。
+ * 查價面板的 `ExchangeCard.vue` 與符文塑形徽章(2026-12-20,`overlay/rune-price.ts`)共用。
  * - 只在國際服、只在查到交易所物品時才抓;同一小時只抓一次(存在記憶體;壓縮後約 0.2 MB)。
  * - 沒有計時器:下次查價時若已換到新的一小時才重抓。畫面上的時段一律取自資料本身,不是現在時間。
  * - 整點剛過時新資料可能還沒出來(404,而且 404 也標成可快取一年)→ 一律繞過 HTTP 快取,還沒有就先用再前一小時,`CX_RETRY_MS` 後的下一次查價再試。
@@ -62,6 +63,7 @@ export const useCurrencyExchange = createGlobalState(() => {
         if (target.value?.key !== t.key) return
         ids.value = { game: t.game, map }
       } catch (e) {
+        failed.value = true
         console.warn(`[cx] 讀交易所物品清單失敗:${(e as Error).message}`)
         return
       }

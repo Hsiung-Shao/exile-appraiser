@@ -151,7 +151,7 @@ export interface Poe2RuneshapeMatchRow extends Poe2OcrLine {
   ambiguous?: string[]
   category?: string
   ninjaKey?: string | null
-  unpriced?: 'gem' | 'recipe'
+  unpriced?: 'gem' | 'recipe' | 'untradable'
   recipeId?: string
   offPanel?: boolean
   /** 面板上尚未解鎖的配方(「未發現」)→ 不畫徽章 */

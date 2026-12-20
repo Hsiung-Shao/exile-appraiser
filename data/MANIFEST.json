@@ -97,10 +97,10 @@
       "generatedAt": "2026-12-17T03:49:51.619Z"
     },
     "data/poe2/runeshape": {
-      "repo": "PoE2 GGPK expedition2recipes(Description 欄;game_version 1.0.0.5;來源檔 sha256 d44d26ef79edda60ee036373f79db64c2e6cfd134d1210cd81c5f4671938e7b3)",
+      "repo": "PoE2 GGPK expedition2recipes(Description 欄;game_version 1.0.0.5;來源檔 sha256 d44d26ef79edda60ee036373f79db64c2e6cfd134d1210cd81c5f4671938e7b3)+ baseitemtypes 的 LogbookQuestRune*(sha256 6f5f1e94600a58822676a41bd4a49b53392140f516a4c9e55f9a045dfaf181a8)",
       "path": "pob-zh-engine/tools/ggpk2_zh/out/poe2/tables/expedition2recipes.json(維護者本機 GGPK 抽取,不進 git;scripts/sync-runeshape-data.mjs 產生)",
       "fetchedAt": "2026-12-17T03:47:07.000Z",
-      "generatedAt": "2026-12-17T03:49:51.789Z"
+      "generatedAt": "2026-12-20T03:49:47.163Z"
     },
     "data/poe2/trade": {
       "repo": "GGG trade2 data API(www.pathofexile.com / pathofexile.tw)",
@@ -449,8 +449,8 @@
       "bytes": 172728
     },
     "data/poe2/runeshape/recipes.json": {
-      "sha256": "11e400cc7478d468a7619e1b5db6cc622bdffc695875eee6d9f2810fcbc7fa96",
-      "bytes": 6052
+      "sha256": "0258fc04fa8e617cd95c55c819d5b74a5453f9cc4829a925ca181f92e409d064",
+      "bytes": 7006
     },
     "data/poe2/trade/intl/items.json": {
       "sha256": "98a8b4bce11765f1d04d8e0d0b26ed479d4215876eaf3f3bb6ad8133aa2ea47b",

@@ -1,6 +1,6 @@
 # 符文塑形面板自動查價(WP-R2)
 
-PoE2 **符文塑形面板**(Runes of Aldur 機制)開著時,自動辨識每一列並在右側標出 poe.ninja 參考價。
+PoE2 **符文塑形面板**(Runes of Aldur 機制)開著時,自動辨識每一列並在右側標出價格(官方通貨交易所上 1 小時的成交均價,沒有成交才用 poe.ninja)。
 計畫:`C:\Users\jerry\.claude\plans\wise-seeking-hippo.md`。參考專案 `Barragek0/RuneshapePriceChecker`、`pedro-quiterio/PoeAncientsPriceHelper`
 **皆無授權**:只參考 README 層級的功能描述,不看、不抄原始碼與資料檔。
 
@@ -132,6 +132,18 @@ renderer 辨識語言是英文 → `buildRuneshapeIndex(items, recipes, 'en')`:i
 | `runeshape-currency-en-05`(Currency,10 列) | Perfect Orb of Augmentation ×3、Orb of Chance ×2、Divine Orb ×2、Orb of Chance ×1、**5x Random Currency(配方泛稱 `5SlotAstackofrandomcurrency1`,不查價)**、Divine Orb ×1、Chaos Orb ×2、Orb of Alchemy ×3、Exalted Orb ×3、Thaumaturgic Flux (Level 18) Lv18;標題 `Cuneuvj` 與搜尋框在面板外 |
 | `runeshape-gems-en-06`(Gems) | Uncut Spirit Gem (Level 19) Lv19 134 ex;`Skill:` Rain of Blades / Hollow Shell / Powered by Verisium / Remnants of Kalguur(skill,無 ninja 價 → 自動查市集);`Undiscovered` ×3 不畫 |
 | `runeshape-uniques-en-04`(Uniques,11 列) | 全是配方泛稱:Rare Unique Item、Unique Ring / Belt / Amulet / Wand / Two Hand Mace / Talisman / Staff / Spear / Shield / Sceptre → recipe、不查價。**但整頁沒有任何帶前綴的列 → main 不算面板列、不送列**(與繁中相同的既有限制,見「已知限制」) |
+
+## 價格來源(2026-12-20,使用者裁定:改走通貨交易所)
+
+`renderer/src/web/overlay/rune-price.ts`(純函式,測試 `renderer/test/rune-price.test.ts`)+ `background/currency-exchange.ts`(與查價面板的交易所卡片共用同一份,同一小時只抓一次)。
+
+- 國際服:上一個整點小時的成交均價。同一物品有好幾個市場(對神聖 / 崇高 / 混沌)→ 取**成交總值最大**的;匯率也是(混沌石對崇高石的市場很小,直接用會偏 11%)。成交不到 5 件標「?」。
+- 那一小時沒有成交、不能在交易所買賣、或資料抓不到 → poe.ninja,徽章標「ninja」,並換到同一組匯率(崇高石價不變)。兩邊都沒有 → 照舊自動查市集。交易所資料還在讀時顯示「…」,不排市集查詢。
+- 最後一枚徽章下面固定寫「通貨交易所 HH:MM–HH:MM 成交均價 · 非即時」,**不可改成提示氣泡或可關閉**(使用者 2026-12-19 裁定:一定要看得出不是即時價格)。
+- 台服:交易所資料只有國際服 → 行為不變(市集查詢)。
+- 四個探險任務符文(奧爾羅斯 / 沃拉娜 / 烏特雷 / 梅德偉的恩惠,GGPK `LogbookQuestRune1–4`)不能交易 → `recipes.json` 補名稱並標 `untradable`,徽章「不可交易」。「烏特雷」OCR 穩定讀成「烏特爾」或漏字 → `match-core.ts` `foldConfusable` 兩邊折成「烏特」。
+
+下面各節寫「poe.ninja 價」的地方,現在都是「交易所價,沒有才 poe.ninja」。
 
 ## 計價通貨(2026-12-19,使用者要求)
 

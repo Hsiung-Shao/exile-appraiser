@@ -77,7 +77,8 @@ export interface RuneshapeMatchRow extends RuneshapeOcrRow {
   /** poe.ninja 快照鍵;null = poe.ninja 沒有這一類(技能 / 輔助寶石、配方泛稱) */
   ninjaKey?: string | null;
   /** 不查價的原因:`gem` = poe.ninja PoE2 沒有技能寶石價格;`recipe` = 配方結果是泛稱,沒有單一價格 */
-  unpriced?: "gem" | "recipe";
+  /** 另有 `untradable` = 任務物品(奧爾羅斯的恩惠…),不能交易 */
+  unpriced?: "gem" | "recipe" | "untradable";
   /** 不在面板上(右緣沒對齊面板列) */
   offPanel?: boolean;
   /** 面板上尚未解鎖的配方(整列「未發現」,`isUndiscoveredRow`)→ 不比對、UI 不畫徽章 */
@@ -95,6 +96,7 @@ interface Entry {
   rank: number;
   /** 配方結果的 id */
   recipeId?: string;
+  untradable?: true;
   /** 目前語系的名稱(原樣,未正規化) */
   name?: string;
   tradeTag?: string;
@@ -164,6 +166,8 @@ export interface RecipeEntry {
   enPlain: string;
   /** 剝掉 `[Rarity|X]` 標記的繁中 */
   zhPlain: string;
+  /** 任務物品(GGPK baseitemtypes `LogbookQuestRune*`):有名字、不能交易 */
+  untradable?: true;
 }
 
 export interface RuneshapeRecipesFile {
@@ -202,6 +206,7 @@ export function buildRuneshapeIndex(
   for (const r of recipes) {
     if (!r.enPlain || !r.zhPlain) continue;
     const e: Entry = { refName: r.enPlain, category: RECIPE_CATEGORY, rank: 0, recipeId: r.id };
+    if (r.untradable) e.untradable = true;
     // 繁中索引收 `zhPlain`;英文索引(第 22 步)收 `enPlain`(GGPK 同一列的英文 Description,`Random Currency`、`Unique Ring`…)
     add(idx.recipe, en ? normalizeOcrTextEn(r.enPlain) : normalizeOcrText(r.zhPlain), e);
   }
@@ -252,7 +257,8 @@ function lookupCache(map: Map<string, Entry[]>, lang: OcrTextLang): LookupCache 
 
 /** 2026-12-19(使用者記錄):繁中 OCR 在這個字體上穩定讀錯的字;短名稱(富豪石、崇高石)錯一個字就過不了模糊門檻 */
 const CONFUSABLE: Record<string, string> = { 咼: "高", 局: "高", 畐: "富", 彖: "豪", 冢: "豪", 家: "豪", 虚: "虛", 頀: "護", 聓: "聲", 粢: "崇" };
-const foldConfusable = (s: string) => s.replace(/[咼局畐彖冢家虚頀聓粢]/g, (c) => CONFUSABLE[c]);
+// 「烏特雷」穩定讀成「烏特爾」或漏掉「雷」(2026-12-20 使用者截圖):兩邊都折成「烏特」
+const foldConfusable = (s: string) => s.replace(/[咼局畐彖冢家虚頀聓粢]/g, (c) => CONFUSABLE[c]).replace(/烏特[雷爾]/g, "烏特");
 /** 面板花紋被讀成的尾字(`決心符文刁`) */
 const TAIL_STROKES = /[刁戈乂飞一丿丁]{1,2}$/;
 
@@ -427,7 +433,7 @@ export function matchRunesRowsWith(lines: RuneshapeOcrRow[], index: RuneshapeInd
     if (row.kind === "recipe") {
       if (e.recipeId) row.recipeId = e.recipeId;
       row.ninjaKey = null;
-      row.unpriced = "recipe";
+      row.unpriced = e.untradable ? "untradable" : "recipe";
     } else if (p.kind === "item") {
       row.ninjaKey = `currency|${e.refName}`;
       const lv = /\(Level (\d+)\)$/.exec(e.refName);

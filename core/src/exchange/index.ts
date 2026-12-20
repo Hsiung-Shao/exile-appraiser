@@ -37,7 +37,8 @@ export interface CxRow {
   items: number
 }
 
-const UNIT_ID: Record<CxUnit, string> = {
+/** 三種計價通貨的 Id */
+export const CX_UNIT_ID: Record<CxUnit, string> = {
   div: 'Currency/CurrencyModValues',
   exalted: 'Currency/CurrencyAddModToRare',
   chaos: 'Currency/CurrencyRerollRare'
@@ -73,7 +74,7 @@ export function cxRows (hour: CxHour, ids: readonly string[]): CxRow[] {
   for (const unit of ['div', 'exalted', 'chaos'] as const) {
     let best: CxRow | undefined
     for (const m of hour.markets) {
-      const u = m.pair.indexOf(UNIT_ID[unit])
+      const u = m.pair.indexOf(CX_UNIT_ID[unit])
       if (u < 0) continue
       const i = 1 - u
       if (!ids.includes(m.pair[i]) || !(m.volume[0] > 0 && m.volume[1] > 0)) continue

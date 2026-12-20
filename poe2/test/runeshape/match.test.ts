@@ -271,12 +271,13 @@ describe("配方結果(GGPK expedition2recipes → data/poe2/runeshape/recipes.j
   const row = (text: string, y = 0): RuneshapeOcrRow => ({ text, x: 100, y, w: 200, h: 20 });
   const file = JSON.parse(fs.readFileSync(path.join(__dirname, "../../../data/poe2/runeshape/recipes.json"), "utf8")) as RuneshapeRecipesFile;
 
-  it("資料:30 筆、schema 1、記 GGPK 版本;[Rarity|X] 標記剝成 X", () => {
+  it("資料:30 筆配方 + 4 筆任務符文、schema 1、記 GGPK 版本;[Rarity|X] 標記剝成 X", () => {
     expect(file.schema).toBe(1);
-    expect(file.recipes).toHaveLength(30);
+    expect(file.recipes.filter((r) => !r.untradable)).toHaveLength(30);
+    expect(file.recipes.filter((r) => r.untradable).map((r) => r.zhPlain)).toEqual(["奧爾羅斯的恩惠", "沃拉娜的恩惠", "烏特雷的恩惠", "梅德偉的恩惠"]);
     expect(file.source.table).toBe("expedition2recipes");
     expect(file.source.ggpkVersion).toMatch(/^\d+\.\d+/);
-    expect(RUNESHAPE_RECIPES?.recipes).toHaveLength(30);
+    expect(RUNESHAPE_RECIPES?.recipes).toHaveLength(34);
     for (const r of file.recipes) {
       expect(r.zhPlain, r.id).not.toMatch(/[[\]|]/);
       expect(r.enPlain, r.id).not.toMatch(/[[\]|]/);
@@ -284,10 +285,18 @@ describe("配方結果(GGPK expedition2recipes → data/poe2/runeshape/recipes.j
     expect(file.recipes.find((r) => r.id === "3SlotUniqueBodyArmour1")).toMatchObject({ zh: "[Rarity|傳奇]胸甲", zhPlain: "傳奇胸甲", enPlain: "Unique Body Armour" });
   });
 
-  it("30 筆 round-trip:繁中泛稱當 OCR 列 → recipe、refName = 英文、無 ninja 鍵、數量 1", () => {
+  it("34 筆 round-trip:繁中泛稱當 OCR 列 → recipe、refName = 英文、無 ninja 鍵、數量 1", () => {
     const rows = matchRunesRows(file.recipes.map((r, i) => row(r.zhPlain, i * 30)));
     expect(rows.map((r) => [r.kind, r.refName, r.recipeId, r.match, r.quantity, r.ninjaKey, r.unpriced])).toEqual(
-      file.recipes.map((r) => ["recipe", r.enPlain, r.id, "exact", 1, null, "recipe"]),
+      file.recipes.map((r) => ["recipe", r.enPlain, r.id, "exact", 1, null, r.untradable ? "untradable" : "recipe"]),
+    );
+  });
+
+  it("使用者截圖(2026-12-20)的 OCR 文字:四個恩惠 → 不可交易;「烏特雷」讀成「烏特爾」/ 漏字也認得", () => {
+    const texts = ["1×梅德偉的恩惠", "1×烏特爾的恩惠", "1×烏特的恩惠", "lx沃拉娜的恩惠", "1×奧爾羅斯的恩惠"];
+    const rows = matchRunesRows(texts.map((t, i) => row(t, i * 30)));
+    expect(rows.map((r) => [r.refName, r.unpriced])).toEqual(
+      ["Medved's Boon", "Uhtred's Boon", "Uhtred's Boon", "Vorana's Boon", "Olroth's Boon"].map((n) => [n, "untradable"]),
     );
   });
 

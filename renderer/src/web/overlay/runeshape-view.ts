@@ -72,7 +72,8 @@ export interface MatchedRow {
   /** 重名無法唯一決定的候選(有值時沒有 refName) */
   ambiguous?: string[]
   /** `gem` = 技能 / 輔助寶石,poe.ninja 沒有價格 → 直接「無價格」;`recipe` = 配方結果泛稱(維里西姆堆、傳奇胸甲…)→「無固定價格」 */
-  unpriced?: 'gem' | 'recipe'
+  /** 另有 `untradable` = 任務物品(奧爾羅斯的恩惠…),不能交易 →「不可交易」 */
+  unpriced?: 'gem' | 'recipe' | 'untradable'
   /** 不在面板上(面板標題等)→ 不畫徽章 */
   offPanel?: boolean
   /** 面板上尚未解鎖的配方(「未發現」)→ 不畫徽章 */
@@ -103,7 +104,9 @@ export interface RuneBadgeView {
    * `recipe` = 配方結果是泛稱(隨機 / 某部位傳奇),本來就沒有單一價格(UI「無固定價格」,與「無價格」不同色);
    * `no-source` = 台服,poe.ninja 沒有台服價格
    */
-  noPrice?: 'gem' | 'not-listed' | 'recipe' | 'no-source'
+  noPrice?: 'gem' | 'not-listed' | 'recipe' | 'untradable' | 'no-source'
+  /** kind = price 且價格退回 poe.ninja(通貨交易所這一小時沒有成交)→ 標「ninja」 */
+  fromNinja?: boolean
   /** 自動查交易站(無 ninja 價且列可查)→ 查詢計畫的快取鍵 */
   tradeKey?: string
   /** 列在 rows 裡的索引(排入佇列時找回原列) */
@@ -138,7 +141,7 @@ export function layoutRunePrices (
     if (r.offPanel || r.undiscovered) return
     const v = layoutRow(r, i)
     // 只有「沒有 ninja 價」的列查市集(配方泛稱本來就沒有單一市價,不查)
-    if (v.kind === 'no-price' && v.noPrice !== 'recipe' && tradeKeyOf) {
+    if (v.kind === 'no-price' && v.noPrice !== 'recipe' && v.noPrice !== 'untradable' && tradeKeyOf) {
       const k = tradeKeyOf(r)
       if (k) v.tradeKey = k
     }
@@ -165,7 +168,7 @@ export function layoutRunePrices (
     // 技能 / 輔助寶石:poe.ninja PoE2 沒有這類價格 → 不查、直接「無價格」
     if (r.unpriced === 'gem') return { ...base, kind: 'no-price', tier: 'low', noPrice: 'gem' }
     // 配方結果泛稱:沒有單一價格 → 不查、直接「無固定價格」
-    if (r.unpriced === 'recipe') return { ...base, kind: 'no-price', tier: 'low', noPrice: 'recipe' }
+    if (r.unpriced === 'recipe' || r.unpriced === 'untradable') return { ...base, kind: 'no-price', tier: 'low', noPrice: r.unpriced }
     const p = priceOf(r.refName, r.level)
     if (p.status === 'loading') return { ...base, kind: 'loading' as const, tier: 'mid' as const }
     if (p.status === 'no-source') return { ...base, kind: 'no-price' as const, tier: 'low' as const, noPrice: 'no-source' as const }
@@ -180,6 +183,7 @@ export function layoutRunePrices (
       tier: priceTier(p.exalted != null ? p.exalted * qty : undefined, th),
       lowConfidence: p.lowConfidence
     }
+    if (p.source === 'ninja') view.fromNinja = true
     if (qty > 1) {
       const each = pickUnit(p.chaos, rates, fixed)
       view.each = { value: formatAmount(each.value), unit: each.unit }
