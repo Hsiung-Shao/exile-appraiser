@@ -169,3 +169,14 @@ describe('PoE2 GitHub issue #171:交易站以正數記錄的「減少」詞綴(�
     expect(life.max).toBeGreaterThan(0); expect(life.min).toBeUndefined()
   })
 })
+
+describe('PoE2 GitHub issue #172', () => {
+  // 失敗代表:交易站新列的基石(緊急援助等 6 個,規則 P28)沒進資料,或空括號「()」沒被當成名稱標記去掉
+  it('#172 從無到有:「範圍緊急援助()內的天賦…」認得、送選項 33255', () => {
+    const item = read(172)
+    expect(unknownOf(item)).toEqual([])
+    const req = JSON.stringify(requestOf(item))
+    expect(req).toContain('explicit.stat_2422708892')
+    expect(req).toContain('33255')
+  })
+})

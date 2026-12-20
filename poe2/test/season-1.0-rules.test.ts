@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { planItemNames, planNewItems, forgedBases, exchangeOnlyItems, siblingIcon, applyItemPlan, renameItemDropIds, applyAllocates, planAllocates, planSameHashIds, stripGgpkMarkup, planGeneric, pyDumps, planPrefixedTexts, planNewTradeStats, applyNewTradeStats, applyZhStatFixes, ggpkForSharedRules, planUntranslated, planTwTexts, withNameRange, planTradeStatic, planParseOnly, applyAffinities, promoteTranslated, applyHomonyms, planRadiusForms, applyMissingNegate } from '../../scripts/poe2-season/lib.mjs'
+import { planItemNames, planNewItems, forgedBases, exchangeOnlyItems, siblingIcon, applyItemPlan, renameItemDropIds, applyAllocates, planAllocates, planSameHashIds, stripGgpkMarkup, planGeneric, pyDumps, planPrefixedTexts, planNewTradeStats, applyNewTradeStats, applyZhStatFixes, ggpkForSharedRules, planUntranslated, planTwTexts, withNameRange, planTradeStatic, planParseOnly, applyAffinities, promoteTranslated, applyHomonyms, planRadiusForms, applyMissingNegate, applyPassiveOptions } from '../../scripts/poe2-season/lib.mjs'
 import { toMatcherText, cmpKey, betterOf, planNewStats } from '../../scripts/poe1-season/lib.mjs'
 
 /** 2026-12-11 PoE2 1.0.0.1 開季加的賽季規則(P6 / P7 / P8、同雜湊補 id、GGPK 標記、相關物品改名),合成輸入。 */
@@ -514,5 +514,34 @@ describe('applyMissingNegate(規則 P24:「減少」寫法漏了負號)', () => 
       line('#% increased Y', [{ string: '增加#%乙' }, { string: '減少5%乙', value: 5 }])
     ]
     for (const c of cases) expect(applyMissingNegate(c)).toEqual({ text: c, changed: 0 })
+  })
+})
+
+describe('applyPassiveOptions(規則 P28:選項名是天賦名,交易站有、資料沒有的選項)', () => {
+  const ref = 'Passives in Radius of # can be Allocated\nwithout being connected to your tree'
+  const row = (lang: string, matchers: any[]) => JSON.stringify({ ref, better: 1, matchers, trade: { ids: { explicit: ['explicit.stat_7'] }, option: true } }, null, 0).replace(/,"/g, ', "').replace(/":/g, '": ') + '\n'
+  const en = (n: string) => `Passives in Radius of ${n} can be Allocated\nwithout being connected to your tree`
+  const intl = ['Oasis', 'Conduit', 'Emergency Aid', 'Nobody'].map((n, i) => ({ id: `explicit.stat_7|${i + 1}`, text: en(n) }))
+  const passives = { Oasis: '幻景綠洲', Conduit: '導電', 'Emergency Aid': '緊急援助' }
+  const zh = (n: string) => `範圍${n}內的天賦可以在沒有連結你的天賦樹下被配置`
+  const values = (text: string) => JSON.parse(text).matchers.map((m: any) => [m.string, m.value])
+  it('英文照交易站原文、繁中依既有句型代入 GGPK 譯名;沒有譯名的不補;重跑不重複', () => {
+    const e = applyPassiveOptions(row('en', [{ string: en('Oasis'), value: 1 }, { string: en('Conduit'), value: 2 }]), 'en', { intl, passives })
+    expect(values(e.text).slice(2)).toEqual([[en('Emergency Aid'), 3]])
+    const z = applyPassiveOptions(row('cmn-Hant', [{ string: zh('幻景綠洲'), value: 1 }, { string: zh('導電'), value: 2 }]), 'cmn-Hant', { intl, passives })
+    expect(values(z.text).slice(2)).toEqual([[zh('緊急援助'), 3]])
+    expect(applyPassiveOptions(z.text, 'cmn-Hant', { intl, passives })).toEqual({ text: z.text, added: 0 })
+  })
+  it('繁中句型推不出來(只有一個既有選項、或兩個推出不同句型)就不補', () => {
+    const one = row('cmn-Hant', [{ string: zh('幻景綠洲'), value: 1 }])
+    expect(applyPassiveOptions(one, 'cmn-Hant', { intl, passives }).added).toBe(0)
+    const mixed = row('cmn-Hant', [{ string: zh('幻景綠洲'), value: 1 }, { string: `導電範圍內`, value: 2 }])
+    expect(applyPassiveOptions(mixed, 'cmn-Hant', { intl, passives }).added).toBe(0)
+  })
+  it('不是選項型、或交易站選項文字不符合 ref 句型的不動', () => {
+    const plain = JSON.stringify({ ref, matchers: [], trade: { ids: { explicit: ['explicit.stat_7'] } } }) + '\n'
+    expect(applyPassiveOptions(plain, 'en', { intl, passives }).added).toBe(0)
+    const odd = [{ id: 'explicit.stat_7|9', text: 'Emergency Aid' }]
+    expect(applyPassiveOptions(row('en', []), 'en', { intl: odd, passives }).added).toBe(0)
   })
 })
