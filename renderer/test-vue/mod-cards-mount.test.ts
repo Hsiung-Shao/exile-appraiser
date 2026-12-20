@@ -147,6 +147,37 @@ describe('詞綴卡片掛載', () => {
       app.unmount()
     })
 
+    // 2026-12-20 使用者要求:「詞綴」標題旁「全選 / 全不選」;失敗代表按鈕沒畫、沒改到每一列,或偽屬性卡被一起改
+    it(`${game}:詞綴卡標題旁「全選」勾上整張卡、再按「全不選」全部取消,偽屬性卡不動`, async () => {
+      const { item, preset } = build()
+      const { container, app, stats } = renderBlock(game, comp, preset, item)
+      await nextTick()
+      const visible = stats.filter((s: any) => !(s.group ? s.meta.hidden : s.hidden))
+      const modsRows = splitModCards(visible).mods.rows
+      const pseudoRows = splitModCards(visible).pseudo.rows
+      const pseudoBefore = pseudoRows.map((s: any) => s.disabled)
+      const btn = () => findAll(card(container, 'mods'), byAttr('data-action', 'card-select-all'))[0]
+      expect(findAll(card(container, 'pseudo'), byAttr('data-action', 'card-select-all'))).toHaveLength(0)
+      expect(btn().tag).toBe('button')
+      expect(btn().attrs.type).toBe('button')
+      // 先弄成部分勾選 → 顯示「全選」
+      ;(modsRows[0] as any).disabled = true
+      await nextTick()
+      expect(text(btn())).toBe('全選')
+      ;(btn().attrs.onClick as () => void)()
+      await nextTick()
+      expect(modsRows.every((s: any) => !s.disabled)).toBe(true)
+      expect(switches(card(container, 'mods')).every(n => n.attrs['aria-checked'] === 'true')).toBe(true)
+      expect(text(findAll(card(container, 'mods'), byAttr('data-part', 'card-count'))[0])).toBe(`${modsRows.length} / ${modsRows.length} 選用`)
+      expect(text(btn())).toBe('全不選')
+      ;(btn().attrs.onClick as () => void)()
+      await nextTick()
+      expect(modsRows.every((s: any) => s.disabled)).toBe(true)
+      expect(text(btn())).toBe('全選')
+      expect(pseudoRows.map((s: any) => s.disabled)).toEqual(pseudoBefore)
+      app.unmount()
+    })
+
     // 2026-11-19 使用者回報札娜的獨創「少一條」(其實在已隱藏裡);失敗代表開關沒寫藏了幾條
     it(`${game}:「已隱藏」開關顯示藏了幾條`, async () => {
       const { item, preset } = build()

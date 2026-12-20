@@ -116,7 +116,9 @@
       "pseudo": "伪属性(总和)",
       "count": "{0} / {1} 选用",
       "from_n": "来自 {0} 条词缀",
-      "switch": "选用:{0}"
+      "switch": "选用:{0}",
+      "select_all": "全选",
+      "select_none": "全不选"
     },
     "bg": {
       "section": "背景",

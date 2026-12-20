@@ -116,7 +116,9 @@
       "pseudo": "Pseudo (totals)",
       "count": "{0} / {1} used",
       "from_n": "From {0} mods",
-      "switch": "Use: {0}"
+      "switch": "Use: {0}",
+      "select_all": "Select all",
+      "select_none": "Clear"
     },
     "bg": {
       "section": "Background",

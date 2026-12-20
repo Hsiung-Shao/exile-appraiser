@@ -75,7 +75,9 @@
         <report-inline v-if="showUnknownMods" mode="summary" :count="item.unknownModifiers.length" />
         <mod-card v-if="showModsCard" id="mods"
           :title="t('ppz.mod_cards.mods')"
-          :count="t('ppz.mod_cards.count', [cards.mods.selected, cards.mods.rows.length])">
+          :count="t('ppz.mod_cards.count', [cards.mods.selected, cards.mods.rows.length])"
+          :bulk="cardBulkAction(cards.mods)"
+          @bulk="setCardRows(cards.mods.rows, $event === 'all')">
           <template v-for="filter of cards.mods.rows">
             <filter-group v-if="filter.group" :key="`group_${filter.meta.tag}_${filter.meta.text}`"
               :group="filter"
@@ -155,7 +157,8 @@ import UnknownModifier from './UnknownModifier.vue'
 // exile-appraiser: 就地回報(2026-10-08):有未解析詞綴時在清單最上方顯示條數 +「回報問題」(沒有宿主注入時不畫)
 import ReportInline from '@/web/ui/ReportInline.vue'
 import ModCard from '@/web/price-panel/ModCard.vue'
-import { splitModCards } from '@/web/price-panel/mod-cards'
+// exile-appraiser: 2026-12-20 詞綴卡標題旁「全選 / 全不選」(cardBulkAction / setCardRows)
+import { splitModCards, cardBulkAction, setCardRows } from '@/web/price-panel/mod-cards'
 // exile-appraiser: 2026-10-16「機制」開關
 import { useShowMechanism } from '@/web/price-panel/useShowMechanism'
 import { ItemFilters, FilterOrGroup } from './interfaces'
@@ -247,6 +250,8 @@ export default defineComponent({
       }),
       filteredStats,
       cards,
+      cardBulkAction,
+      setCardRows,
       // 詞綴卡:有列、或要放未解析詞綴 / 空清單提示時才畫
       showModsCard: computed(() =>
         cards.value.mods.rows.length > 0 || Boolean(showUnknownMods.value) || !cards.value.pseudo.rows.length),

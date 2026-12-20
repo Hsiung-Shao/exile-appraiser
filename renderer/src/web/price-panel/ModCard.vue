@@ -11,6 +11,9 @@
     </button>
     <div v-else class="mod-card-h">
       <span data-part="card-title">{{ title }}</span>
+      <!-- 2026-12-20 使用者要求:標題旁「全選 / 全不選」(在 form 裡,一定要 type=button) -->
+      <button v-if="bulk" type="button" class="bulk" data-action="card-select-all"
+        :data-bulk="bulk" @click="emit('bulk', bulk)">{{ t(bulk === 'all' ? 'ppz.mod_cards.select_all' : 'ppz.mod_cards.select_none') }}</button>
       <span class="grow" />
       <span data-part="card-count" class="count">{{ count }}</span>
     </div>
@@ -19,8 +22,10 @@
 </template>
 
 <script setup lang="ts">
-defineProps<{ id: string, title: string, count: string, collapsible?: boolean, collapsed?: boolean }>()
-const emit = defineEmits<{ (e: 'update:collapsed', value: boolean): void }>()
+import { useI18n } from 'vue-i18n'
+defineProps<{ id: string, title: string, count: string, collapsible?: boolean, collapsed?: boolean, bulk?: 'all' | 'none' }>()
+const emit = defineEmits<{ (e: 'update:collapsed', value: boolean): void, (e: 'bulk', value: 'all' | 'none'): void }>()
+const { t } = useI18n()
 </script>
 
 <style scoped>
@@ -66,6 +71,24 @@ const emit = defineEmits<{ (e: 'update:collapsed', value: boolean): void }>()
 }
 .grow {
   flex: 1;
+}
+.bulk {
+  padding: 0.1em 0.7em;
+  border: 1px solid var(--edge-1);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--ink-1);
+  font-weight: 400;
+  letter-spacing: 0;
+  cursor: pointer;
+}
+.bulk:hover {
+  border-color: var(--gold);
+  color: var(--ink-0);
+}
+.bulk:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
 .count {
   font-weight: 400;

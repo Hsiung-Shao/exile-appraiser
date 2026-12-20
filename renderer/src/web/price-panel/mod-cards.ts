@@ -41,3 +41,14 @@ export function splitModCards<T extends ModCardRow> (rows: readonly T[]): { mods
   }
   return cards
 }
+
+/** 2026-12-20 使用者要求:卡片標題旁「全選 / 全不選」。全部已選 → 'none'(按了全不選),否則 'all';沒有列 → undefined(不畫按鈕) */
+export function cardBulkAction (card: ModCard<unknown>): 'all' | 'none' | undefined {
+  if (!card.rows.length) return undefined
+  return card.selected === card.rows.length ? 'none' : 'all'
+}
+
+/** 把卡片每一列(群組列改 meta)設成選用 / 不選用;與逐列點開關相同,只改 disabled */
+export function setCardRows (rows: readonly ModCardRow[], on: boolean): void {
+  for (const row of rows) head(row).disabled = !on
+}
