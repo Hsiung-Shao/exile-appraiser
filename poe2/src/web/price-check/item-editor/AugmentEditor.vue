@@ -1,3 +1,4 @@
+<!-- exile-appraiser: 2026-12-21 呈現層已改寫(守則 6 例外):翻譯、存檔回饋、圖示後備、選了符文直接放進空插槽;資料與 useAugment 計算不變 -->
 <template>
   <div v-if="item?.augmentSockets" class="p-2">
     <div class="flex flex-row justify-between">
@@ -17,11 +18,14 @@
           >
             <img
               :src="
-                augment ? augment.icon : '/images/augments/empty-socket.png'
+                augment
+                  ? itemIconSrc(augment.icon)
+                  : '/images/augments/empty-socket.png'
               "
               :title="augment?.name"
               class="w-8 h-8"
               :onclick="() => replaceAugment(index)"
+              @error="onItemIconError"
             />
           </div>
         </template>
@@ -38,6 +42,8 @@
         />
       </div>
     </div>
+    <!-- exile-appraiser: 2026-12-21 使用者回報「選了符文 DPS 沒變」:原本要先選、再點上方插槽,沒有任何說明 -->
+    <div class="text-gray-500 text-sm mt-1">{{ t("ppz.augment.hint") }}</div>
     <hr class="my-2 border-gray-700" />
     <div>
       <!-- augment adding section -->
@@ -45,38 +51,45 @@
         v-if="displayGroups"
         v-model="mainTab"
         :tabs="['Rune', 'Soul Core', 'Idol', 'Legacy', 'Other']"
+        :labels="tabLabels"
       >
         <template #default="{ selected }">
           <ui-tabs
             v-if="selected === 'Rune'"
             v-model="runeTab"
             :tabs="['Lesser', 'Normal', 'Greater', 'Perfect', 'Other']"
+            :labels="tabLabels"
           >
             <template #default="{ selected }">
               <augments-list
                 v-if="selected === 'Lesser'"
                 :augments="displayGroups.Rune.Lesser"
-                v-model:selectedAugment="selectedAugment"
+                :selectedAugment="selectedAugment"
+                @update:selectedAugment="pickAugment"
               />
               <augments-list
                 v-else-if="selected === 'Normal'"
                 :augments="displayGroups.Rune.Normal"
-                v-model:selectedAugment="selectedAugment"
+                :selectedAugment="selectedAugment"
+                @update:selectedAugment="pickAugment"
               />
               <augments-list
                 v-else-if="selected === 'Greater'"
                 :augments="displayGroups.Rune.Greater"
-                v-model:selectedAugment="selectedAugment"
+                :selectedAugment="selectedAugment"
+                @update:selectedAugment="pickAugment"
               />
               <augments-list
                 v-else-if="selected === 'Perfect'"
                 :augments="displayGroups.Rune.Perfect"
-                v-model:selectedAugment="selectedAugment"
+                :selectedAugment="selectedAugment"
+                @update:selectedAugment="pickAugment"
               />
               <augments-list
                 v-else-if="selected === 'Other'"
                 :augments="displayGroups.Rune.Other"
-                v-model:selectedAugment="selectedAugment"
+                :selectedAugment="selectedAugment"
+                @update:selectedAugment="pickAugment"
               />
             </template>
           </ui-tabs>
@@ -84,34 +97,40 @@
             v-else-if="selected === 'Soul Core'"
             v-model="soulCoreTab"
             :tabs="['Normal', 'Special']"
+            :labels="tabLabels"
           >
             <template #default="{ selected }">
               <augments-list
                 v-if="selected === 'Normal'"
                 :augments="displayGroups.SoulCore.Normal"
-                v-model:selectedAugment="selectedAugment"
+                :selectedAugment="selectedAugment"
+                @update:selectedAugment="pickAugment"
               />
               <augments-list
                 v-else-if="selected === 'Special'"
                 :augments="displayGroups.SoulCore.Special"
-                v-model:selectedAugment="selectedAugment"
+                :selectedAugment="selectedAugment"
+                @update:selectedAugment="pickAugment"
               />
             </template>
           </ui-tabs>
           <augments-list
             v-else-if="selected === 'Idol'"
             :augments="displayGroups.Idol"
-            v-model:selectedAugment="selectedAugment"
+            :selectedAugment="selectedAugment"
+                @update:selectedAugment="pickAugment"
           />
           <augments-list
             v-else-if="selected === 'Legacy'"
             :augments="displayGroups.Legacy"
-            v-model:selectedAugment="selectedAugment"
+            :selectedAugment="selectedAugment"
+                @update:selectedAugment="pickAugment"
           />
           <augments-list
             v-else-if="selected === 'Other'"
             :augments="displayGroups.Other"
-            v-model:selectedAugment="selectedAugment"
+            :selectedAugment="selectedAugment"
+                @update:selectedAugment="pickAugment"
           />
         </template>
       </ui-tabs>
@@ -119,22 +138,24 @@
     <hr class="my-2 border-gray-700" />
     <div class="flex flex-row justify-between">
       <div class="flex flex-row gap-1">
-        <div>{{ t(":save_type") }}</div>
+        <div>{{ t("ppz.augment.save_type") }}</div>
         <select v-model="saveType" class="p-1 rounded-sm bg-gray-700 w-28">
           <option value="class">
-            {{ item.category ?? "Unknown" }}
+            {{ categoryLabel }}
           </option>
           <option
             v-if="item.category === 'Wand' || item.category === 'Staff'"
             value="casterWeapon"
           >
-            {{ t(":caster_weapon") }}
+            {{ t("ppz.augment.caster_weapon") }}
           </option>
           <option v-if="isMaritalWeapon" value="maritalWeapon">
-            {{ t(":marital_weapon") }}
+            {{ t("ppz.augment.martial_weapon") }}
           </option>
-          <option v-if="isArmour" value="armour">{{ t(":armour") }}</option>
-          <option value="all">{{ t(":all") }}</option>
+          <option v-if="isArmour" value="armour">
+            {{ t("ppz.augment.armour") }}
+          </option>
+          <option value="all">{{ t("ppz.augment.all") }}</option>
         </select>
       </div>
       <div class="flex flex-row gap-1">
@@ -142,27 +163,36 @@
           @click="handleClear"
           class="btn hover:bg-red-800 active:bg-gray-900"
         >
-          {{ t(":clear") }}
+          {{ t("ppz.augment.clear") }}
         </button>
 
+        <!-- exile-appraiser: 2026-12-21 使用者回報「點 Save 沒有反應」:存檔有寫進設定,但畫面沒有任何回饋 → 按下後顯示「已儲存 / 已清除」約 1.5 秒 -->
         <button
           v-if="saveButtonState === 'save'"
           @click="handleSave"
           class="btn hover:bg-green-800 active:bg-gray-900"
         >
-          {{ t(":save") }}
+          {{ t("ppz.augment.save") }}
         </button>
-        <button
-          v-else-if="saveButtonState === 'confirm'"
-          class="btn bg-green-500 active:bg-green-900"
+        <span
+          v-else
+          class="btn bg-green-800 text-gray-100"
+          role="status"
+          data-augment="saved"
         >
-          {{ t(":confirm") }}
-        </button>
+          {{
+            t(
+              saveButtonState === "cleared"
+                ? "ppz.augment.cleared"
+                : "ppz.augment.saved",
+            )
+          }}
+        </span>
       </div>
     </div>
   </div>
-  <div v-else class="bg-purple-700 text-green-600 border border-green-600">
-    no augments available for item
+  <div v-else class="p-2 text-gray-500">
+    {{ t("ppz.augment.none") }}
   </div>
 </template>
 
@@ -188,6 +218,10 @@ import { AugmentSaveType } from "./item-editor";
 import { useI18nNs } from "@/web/i18n";
 import { PriceCheckWidget } from "@/web/overlay/widgets";
 import { ARMOUR, MARTIAL_WEAPON } from "@/parser/meta";
+// exile-appraiser: 2026-12-21 翻譯、存檔回饋、圖示後備、選了符文直接放進空插槽(見模板註解)
+import { CATEGORY_TO_TRADE_ID } from "../trade/pathofexile-trade";
+import { itemIconSrc, onItemIconError } from "@/web/ui/item-icon";
+import { firstEmptySocket } from "./item-editor";
 
 export default defineComponent({
   props: {
@@ -206,7 +240,15 @@ export default defineComponent({
     const soulCoreTab = shallowRef("Normal");
 
     const saveType = shallowRef<AugmentSaveType>(AugmentSaveType.Class);
-    const saveButtonState = shallowRef<"save" | "confirm">("save");
+    const saveButtonState = shallowRef<"save" | "saved" | "cleared">("save");
+    let flashTimer: ReturnType<typeof setTimeout> | undefined;
+    function flash(state: "saved" | "cleared") {
+      saveButtonState.value = state;
+      clearTimeout(flashTimer);
+      flashTimer = setTimeout(() => {
+        saveButtonState.value = "save";
+      }, 1500);
+    }
 
     const selectedAugment = shallowRef<EditorItem | undefined>();
     // TODO: see if this can be better
@@ -281,13 +323,52 @@ export default defineComponent({
       savedConfig.value[s] =
         props.item?.augmentSockets?.augments.map((a) => a?.refName ?? null) ??
         [];
+      flash("saved");
     }
     function handleClear() {
       const s = getSaveType();
       savedConfig.value[s] = [];
+      flash("cleared");
     }
 
     const { t } = useI18nNs("item_editor");
+    const TAB_KEYS: Record<string, string> = {
+      Rune: "rune",
+      "Soul Core": "soul_core",
+      Idol: "idol",
+      Legacy: "legacy",
+      Other: "other",
+      Lesser: "lesser",
+      Normal: "normal",
+      Greater: "greater",
+      Perfect: "perfect",
+      Special: "special",
+    };
+    const tabLabels = computed(() =>
+      Object.fromEntries(
+        Object.entries(TAB_KEYS).map(([k, v]) => [k, t(`ppz.augment.tab.${v}`)]),
+      ),
+    );
+    const categoryLabel = computed(() => {
+      const id = props.item?.category
+        ? CATEGORY_TO_TRADE_ID.get(props.item.category)
+        : undefined;
+      return id
+        ? t(`item_category.${id.replace(".", "_")}`)
+        : (props.item?.category ?? "Unknown");
+    });
+
+    function replaceAugment(index: number) {
+      if (
+        !props.item?.augmentSockets ||
+        !selectedAugment.value ||
+        props.item.augmentSockets.augments[index]?.socketBound
+      )
+        return;
+
+      // replace augment
+      useAugment(props.item, selectedAugment.value, index);
+    }
 
     return {
       t,
@@ -298,17 +379,17 @@ export default defineComponent({
       displayGroups,
       saveType,
       saveButtonState,
-      replaceAugment: (index: number) => {
-        if (
-          !props.item?.augmentSockets ||
-          !selectedAugment.value ||
-          props.item.augmentSockets.augments[index]?.socketBound
-        )
-          return;
-
-        // replace augment
-        useAugment(props.item, selectedAugment.value, index);
+      replaceAugment,
+      // 選了符文:有空插槽就直接放進第一個空插槽;沒有空插槽只選取,點上方插槽才替換
+      pickAugment: (augment: EditorItem) => {
+        selectedAugment.value = augment;
+        const empty = firstEmptySocket(props.item?.augmentSockets?.augments);
+        if (empty !== -1) replaceAugment(empty);
       },
+      tabLabels,
+      categoryLabel,
+      itemIconSrc,
+      onItemIconError,
       selectAugment: (augment: EditorItem) => {
         selectedAugment.value = augment;
       },

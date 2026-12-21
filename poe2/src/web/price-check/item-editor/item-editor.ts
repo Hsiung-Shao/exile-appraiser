@@ -86,3 +86,12 @@ export enum AugmentSaveType {
   Armour = "armour",
   All = "all",
 }
+
+/**
+ * exile-appraiser(2026-12-21):符文選單選了符文時要放進哪個插槽 —— 第一個空插槽(`null`);沒有空插槽回 -1(只選取,點插槽才替換)。
+ */
+export function firstEmptySocket(
+  augments: ReadonlyArray<unknown | null> | undefined,
+): number {
+  return augments ? augments.findIndex((a) => a === null) : -1;
+}

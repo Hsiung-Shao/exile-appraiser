@@ -16,12 +16,9 @@
           class="bg-gray-700 rounded-sm flex gap-x-3 items-center p-2 w-full"
         >
           <img
-            :src="
-              item.icon === '%NOT_FOUND%' || item.icon === ''
-                ? '/images/404.png'
-                : item.icon
-            "
+            :src="itemIconSrc(item.icon)"
             class="w-12"
+            @error="onItemIconError"
           />
           <div class="leading-tight text-left">{{ item.name }}</div>
         </button>
@@ -35,6 +32,8 @@ import { defineComponent, PropType, computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { BaseType, ITEMS_ITERATOR } from "@/assets/data";
 import { ItemRarity, ParsedItem } from "@/parser";
+// exile-appraiser: 2026-12-21 圖示下載失敗改用替代圖(renderer/src/web/ui/item-icon.ts)
+import { itemIconSrc, onItemIconError } from "@/web/ui/item-icon";
 
 export default defineComponent({
   emits: ["identify"],
@@ -89,6 +88,8 @@ export default defineComponent({
       show,
       baseType: computed(() => props.item!.info.name),
       select,
+      itemIconSrc,
+      onItemIconError,
     };
   },
 });

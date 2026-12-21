@@ -13,7 +13,7 @@
           'rounded-r': index === tabs.length - 1,
         }"
       >
-        {{ tab }}
+        {{ labels?.[tab] ?? tab }}
       </button>
     </div>
 
@@ -34,6 +34,11 @@ export default defineComponent({
     tabs: {
       type: Array as () => string[],
       required: true,
+    },
+    // exile-appraiser: 2026-12-21 分頁值與顯示文字分開(符文選單的分頁值是英文鍵,畫面顯示翻譯)
+    labels: {
+      type: Object as () => Record<string, string>,
+      default: undefined,
     },
   },
   emits: ["update:modelValue"],

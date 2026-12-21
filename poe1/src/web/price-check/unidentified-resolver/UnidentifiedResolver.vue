@@ -6,7 +6,7 @@
     <div class="grid grid-cols-2 gap-2 overflow-auto pb-4 px-4">
       <div v-for="item in identifiedVariants" :key="item.name" class="flex">
         <button @click="select(item)" class="bg-gray-700 rounded-sm flex gap-x-3 items-center p-2 w-full">
-          <img :src="item.icon" class="w-12" />
+          <img :src="itemIconSrc(item.icon)" class="w-12" @error="onItemIconError" />
           <div class="leading-tight text-left">{{ item.name }}</div>
         </button>
       </div>
@@ -19,6 +19,8 @@ import { defineComponent, PropType, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { BaseType, ITEMS_ITERATOR } from '@/assets/data'
 import { ItemRarity, ParsedItem, makeIdentifiedUnique } from '@/parser'
+// exile-appraiser: 2026-12-21 沒有圖示的傳奇(3.30 新增 219 件)與下載失敗的圖示改用替代圖
+import { itemIconSrc, onItemIconError } from '@/web/ui/item-icon'
 
 export default defineComponent({
   emits: ['identify'],
@@ -66,7 +68,9 @@ export default defineComponent({
       identifiedVariants,
       show,
       baseType: computed(() => props.item!.info.name),
-      select
+      select,
+      itemIconSrc,
+      onItemIconError
     }
   }
 })

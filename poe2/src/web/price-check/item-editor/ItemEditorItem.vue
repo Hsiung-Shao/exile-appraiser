@@ -6,8 +6,9 @@
     <div class="flex items-center justify-center shrink-0 w-8 h-8">
       <slot>
         <img
-          :src="item.icon === '%NOT_FOUND%' ? '/images/404.png' : item.icon"
+          :src="itemIconSrc(item.icon)"
           class="max-w-full max-h-full"
+          @error="onItemIconError"
         />
       </slot>
     </div>
@@ -25,6 +26,8 @@
 <script lang="ts">
 import { EditorItem } from "@/parser/ParsedItem";
 import { defineComponent, PropType } from "vue";
+// exile-appraiser: 2026-12-21 圖示下載失敗改用替代圖
+import { itemIconSrc, onItemIconError } from "@/web/ui/item-icon";
 
 export default defineComponent({
   emits: ["update:modelValue"],
@@ -37,6 +40,9 @@ export default defineComponent({
       type: Boolean,
       default: false,
     },
+  },
+  setup() {
+    return { itemIconSrc, onItemIconError };
   },
 });
 </script>

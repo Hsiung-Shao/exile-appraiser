@@ -58,6 +58,20 @@ describe('PoE1 未鑑定傳奇選擇', () => {
     app.unmount()
   })
 
+  // 2026-12-21 使用者回報:未鑑定的多個候選物品有的破圖、有的空白 → 3.30 新傳奇沒有圖示(空字串 / null),原本直接當網址
+  it('金陽輕盾:沒有圖示的傳奇(阿茲里之鏡)用替代圖,不是空網址', async () => {
+    const text = ['物品種類: 盾', '稀有度: 傳奇', '金陽輕盾', '--------', '物品等級: 80', '--------', '未鑑定'].join('\n')
+    const item = parseClipboard(text)._unsafeUnwrap()
+    const Root = defineComponent({ setup: () => () => h(UnidentifiedResolver, { item, onIdentify: () => {} }) })
+    const { container, app } = mount(Root, [i18nPlugin()])
+    await nextTick()
+    const imgs = findAll(container, (n: MiniNode) => n.tag === 'img').map(n => String(n.attrs.src))
+    expect(imgs.length).toBeGreaterThanOrEqual(2)
+    expect(imgs.every(s => s.startsWith('https://') || s === '/images/404.png')).toBe(true)
+    expect(imgs).toContain('/images/404.png')
+    app.unmount()
+  })
+
   it('App.vue 兩代都接 UnidentifiedResolver', () => {
     const app = fs.readFileSync(path.join(ROOT, 'renderer/src/web/App.vue'), 'utf8')
     expect(app).toContain("loadedGame.value === 'poe2' ? Poe2.UnidentifiedResolver : Poe1UnidentifiedResolver")
