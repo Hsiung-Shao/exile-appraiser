@@ -127,6 +127,17 @@ describe('按下 = 滑鼠點擊(detail 1)', () => {
   })
 })
 
+describe('設定視窗左選單(使用者要求)', () => {
+  it('開設定從左選單目前那一頁開始;上下只在選單裡移動並切換分頁;從內容往左回到目前那一頁', () => {
+    const src = readFileSync(new URL('../src/web/gamepad-nav.ts', import.meta.url), 'utf8')
+    expect(src).toContain("list.find(el => el.matches('.settings-window .sw-nav-item.on'))")
+    expect(src).toContain('settingsOpen.observe(document.body')
+    expect(src).toMatch(/cur\.matches\(NAV\) && \(dir === 'up' \|\| dir === 'down'\)/)
+    expect(src).toContain('if (t) { pressElement(t); mark(t) }')
+    expect(src).toContain("document.querySelector<HTMLElement>(`${NAV}.on`)")
+  })
+})
+
 describe('接線', () => {
   it('只在 overlay 掛上;按鍵位元與 main 相同', () => {
     expect(readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8')).toContain('if (Host.isOverlay) installGamepadNav(Host)')

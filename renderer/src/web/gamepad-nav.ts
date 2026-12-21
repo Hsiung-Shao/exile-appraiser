@@ -214,19 +214,46 @@ export function installGamepadNav (host: { onGamepadNav: (cb: (mask: number) => 
     return null
   }
 
+  // 第一次按方向:設定視窗開著就從左選單目前那一頁開始(2026-12-21 使用者要求),再往右進內容
+  const startOf = (list: HTMLElement[]): HTMLElement => {
+    const tab = list.find(el => el.matches('.settings-window .sw-nav-item.on'))
+    return tab ?? list[0]
+  }
+  // 設定視窗打開時外框還在別的地方(懸浮選單的「設定」鈕)→ 換到左選單目前那一頁
+  let settingsWasOpen = false
+  const settingsOpen = new MutationObserver(() => {
+    const open = document.querySelector('.settings-window') != null
+    if (open && !settingsWasOpen && current) {
+      const tab = document.querySelector<HTMLElement>('.settings-window .sw-nav-item.on')
+      if (tab && visible(tab)) mark(tab)
+    }
+    settingsWasOpen = open
+  })
+  settingsOpen.observe(document.body, { childList: true, subtree: true })
+
   const actions: NavActions = {
     move (dir) {
       const cur = live()
       const list = candidates()
       if (!list.length) return
-      if (!cur) { mark(list[0]); return }
+      if (!cur) { mark(startOf(list)); return }
       if ((dir === 'left' || dir === 'right') && adjust(cur, dir === 'right' ? 1 : -1)) return
+      // 設定視窗左選單(2026-12-21 使用者要求):上下只在選單裡移動並切換分頁,往右才進內容;從內容往左回到目前那一頁
+      const NAV = '.settings-window .sw-nav-item'
+      if (cur.matches(NAV) && (dir === 'up' || dir === 'down')) {
+        const tabs = candidates().filter(el => el.matches(NAV))
+        const i = tabs.indexOf(cur)
+        const t = tabs[i + (dir === 'down' ? 1 : -1)]
+        if (t) { pressElement(t); mark(t) }
+        return
+      }
       const pick = () => {
         const others = candidates().filter(el => el !== cur)
         const i = pickInDirection(cur.getBoundingClientRect(), others.map(el => el.getBoundingClientRect()), dir)
         return i >= 0 ? others[i] : null
       }
-      const next = pick()
+      let next = pick()
+      if (next && dir === 'left' && next.matches(NAV) && !cur.matches(NAV)) next = document.querySelector<HTMLElement>(`${NAV}.on`) ?? next
       if (next) { mark(next); return }
       // 上下找不到:可能在捲動區外 → 先捲六成,下一幀再找一次
       const box = (dir === 'up' || dir === 'down') ? scrollParent(cur) : null
@@ -287,7 +314,7 @@ export function installGamepadNav (host: { onGamepadNav: (cb: (mask: number) => 
   const onDown = (e: MouseEvent) => { if (e.isTrusted) clear() }
   window.addEventListener('mousedown', onDown, { passive: true })
   return () => {
-    off(); nav.dispose(); clear(); keepClass.disconnect(); style.remove()
+    off(); nav.dispose(); clear(); keepClass.disconnect(); settingsOpen.disconnect(); style.remove()
     window.removeEventListener('mousemove', onMove)
     window.removeEventListener('mousedown', onDown)
   }

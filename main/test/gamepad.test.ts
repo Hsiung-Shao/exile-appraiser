@@ -352,6 +352,10 @@ describe('手把叫出 overlay 不改點擊穿透(PoE2 切回鍵盤介面,使用
     expect(branch).not.toContain('setIgnoreMouseEvents')
     expect(branch).not.toContain('activateOverlay')
   })
+  it('Shortcuts:手把查價沒讀到物品不切換焦點重送(沒開背包時會讓 PoE2 切回鍵盤介面)', () => {
+    const src = readFileSync(new URL('../src/Shortcuts.ts', import.meta.url), 'utf8')
+    expect(src).toContain('const refocus = fromGamepad ? Promise.resolve(false) : this.refocusOnMiss(poll, combo, heldMods, entry)')
+  })
   it('Shortcuts:手把叫出選單、鎖定查價都帶 mouse: false;鍵盤熱鍵照舊', () => {
     const src = readFileSync(new URL('../src/Shortcuts.ts', import.meta.url), 'utf8')
     expect(src).toContain('this.opts.overlay?.toggleActiveState(fromGamepad ? { mouse: false } : undefined)')

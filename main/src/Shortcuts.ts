@@ -350,7 +350,9 @@ export class Shortcuts {
 
     const poll = this.clipboard.pollItemText()
     this.refreshGameConfig() // 給下一次查價用:遊戲一直在前景時也能跟上改鍵
-    const refocus = this.refocusOnMiss(poll, combo, heldMods, entry)
+    // 手把觸發不切換焦點重送(2026-12-21 使用者回報:沒開背包時查價會跳回鍵盤介面 —— 游標下沒有物品 → 走到焦點切換,
+    // activateOverlay 取消點擊穿透讓 PoE2 切回鍵盤介面;聊天輸入框的游標問題只有鍵盤會遇到)
+    const refocus = fromGamepad ? Promise.resolve(false) : this.refocusOnMiss(poll, combo, heldMods, entry)
     let clipboard: string
     try {
       clipboard = await poll
