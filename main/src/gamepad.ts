@@ -48,11 +48,25 @@ export const SONY_PIDS = { ds4: ['05c4', '09cc', '0ba0'], dualsense: ['0ce6', '0
  * - 0x11 DS4 藍牙完整報告 → 7;0x31 DualSense 藍牙完整報告 → 9
  * 三個位元組的排法兩代相同:[方向鍵(低 4 位)+ □✕○△] [L1 R1 L2 R2 Share Options L3 R3] [PS 觸控板 …]
  */
-export function sonyButtonOffset (dualsense: boolean, reportId: number, length: number): number {
+export function sonyButtonOffset (dualsense: boolean, bluetooth: boolean, reportId: number): number {
   if (reportId === 0x11) return 7
   if (reportId === 0x31) return 9
-  if (reportId === 0x01) return dualsense && length >= 64 ? 8 : 5
+  if (reportId === 0x01) return dualsense && !bluetooth ? 8 : 5
   return -1
+}
+
+/**
+ * HID 裝置路徑 → Sony 手把種類(小寫路徑)。USB:`vid_054c&pid_0ce6`;藍牙:`vid&0002054c_pid&0ce6`(2026-12-21 使用者的 DualSense 藍牙)。
+ * 藍牙時 ReadFile 一律回最大報告長度,不能用長度分 USB / 藍牙,要看路徑。
+ */
+export function sonyKind (path: string): { kind: 'ds4' | 'dualsense', bluetooth: boolean } | null {
+  const p = path.toLowerCase()
+  const bluetooth = p.includes('vid&0002054c')
+  if (!bluetooth && !p.includes('vid_054c')) return null
+  const hasPid = (pid: string) => p.includes(`pid_${pid}`) || p.includes(`pid&${pid}`)
+  if (SONY_PIDS.ds4.some(hasPid)) return { kind: 'ds4', bluetooth }
+  if (SONY_PIDS.dualsense.some(hasPid)) return { kind: 'dualsense', bluetooth }
+  return null
 }
 
 export const GAMEPAD_SCRIPT = [
@@ -84,14 +98,16 @@ export const GAMEPAD_SCRIPT = [
   '  static readonly AutoResetEvent wake = new AutoResetEvent(false);',
   '  static readonly object outLock = new object();',
   '  static void Out(string s) { lock (outLock) { Console.Out.WriteLine(s); Console.Out.Flush(); } }',
-  '  class Dev { public string path; public int id; public IntPtr h; public bool ds; public volatile bool closed; }',
+  '  class Dev { public string path; public int id; public IntPtr h; public bool ds; public bool bt; public volatile bool closed; }',
   '  static readonly Dictionary<string, Dev> devs = new Dictionary<string, Dev>();',
   '  static readonly Dictionary<string, DateTime> failed = new Dictionary<string, DateTime>();',
   '  static int nextId = 0;',
-  `  static readonly string[] ds4 = { ${SONY_PIDS.ds4.map(p => `"pid_${p}"`).join(', ')} };`,
-  `  static readonly string[] dsense = { ${SONY_PIDS.dualsense.map(p => `"pid_${p}"`).join(', ')} };`,
-  '  static int Kind(string p) { if (p.IndexOf("vid_054c") < 0) return 0; foreach (var x in ds4) if (p.IndexOf(x) >= 0) return 1; foreach (var x in dsense) if (p.IndexOf(x) >= 0) return 2; return 0; }',
-  '  static int Off(bool ds, int rid, int n) { if (rid == 0x11) return 7; if (rid == 0x31) return 9; if (rid == 0x01) return ds && n >= 64 ? 8 : 5; return -1; }',
+  `  static readonly string[] ds4 = { ${SONY_PIDS.ds4.map(p => `"${p}"`).join(', ')} };`,
+  `  static readonly string[] dsense = { ${SONY_PIDS.dualsense.map(p => `"${p}"`).join(', ')} };`,
+  '  static bool Bt(string p) { return p.IndexOf("vid&0002054c") >= 0; }',
+  '  static bool Pid(string p, string x) { return p.IndexOf("pid_" + x) >= 0 || p.IndexOf("pid&" + x) >= 0; }',
+  '  static int Kind(string p) { if (p.IndexOf("vid_054c") < 0 && !Bt(p)) return 0; foreach (var x in ds4) if (Pid(p, x)) return 1; foreach (var x in dsense) if (Pid(p, x)) return 2; return 0; }',
+  '  static int Off(bool ds, bool bt, int rid) { if (rid == 0x11) return 7; if (rid == 0x31) return 9; if (rid == 0x01) return ds && !bt ? 8 : 5; return -1; }',
   '  static List<string> Paths() {',
   '    var list = new List<string>(); Guid g; HidD_GetHidGuid(out g);',
   '    IntPtr set = SetupDiGetClassDevs(ref g, IntPtr.Zero, IntPtr.Zero, 0x12);',
@@ -120,9 +136,9 @@ export const GAMEPAD_SCRIPT = [
   '      IntPtr h = CreateFile(p, 0xC0000000, 3, IntPtr.Zero, 3, 0, IntPtr.Zero);',
   '      if (h == new IntPtr(-1)) h = CreateFile(p, 0x80000000, 3, IntPtr.Zero, 3, 0, IntPtr.Zero);',
   '      if (h == new IntPtr(-1)) { failed[p] = now.AddSeconds(30); Out("e" + (k == 2 ? "dualsense" : "ds4")); continue; }',
-  '      var d = new Dev(); d.path = p; d.h = h; d.ds = k == 2; d.id = nextId++;',
+  '      var d = new Dev(); d.path = p; d.h = h; d.ds = k == 2; d.bt = Bt(p); d.id = nextId++;',
   '      lock (devs) devs[p] = d;',
-  '      Out("o" + d.id + " " + (d.ds ? "dualsense" : "ds4"));',
+  '      Out("o" + d.id + " " + (d.ds ? "dualsense" : "ds4") + (d.bt ? " bt" : " usb"));',
   '      var th = new Thread(() => Read(d)); th.IsBackground = true; th.Start();',
   '    }',
   '  }',
@@ -130,7 +146,7 @@ export const GAMEPAD_SCRIPT = [
   '    var b = new byte[1024]; int last = -1;',
   '    while (!d.closed) {',
   '      int n; if (!ReadFile(d.h, b, b.Length, out n, IntPtr.Zero) || n <= 0) break;',
-  '      int off = Off(d.ds, b[0], n); if (off < 0 || off + 2 > n) continue;',
+  '      int off = Off(d.ds, d.bt, b[0]); if (off < 0 || off + 2 > n) continue;',
   '      int key = b[off] | (b[off + 1] << 8);',
   '      if (key != last) { last = key; if (!d.closed) Out("h" + d.id + " " + key); }',
   '    }',
@@ -175,7 +191,7 @@ export type GamepadLine =
   | { type: 'ready' }
   | { type: 'xinput', mask: number }
   | { type: 'hid', id: number, key: number }
-  | { type: 'open', id: number, kind: string }
+  | { type: 'open', id: number, kind: string, bluetooth: boolean }
   | { type: 'gone', id: number }
   | { type: 'error', kind: string }
 
@@ -190,8 +206,8 @@ export function parseGamepadLine (line: string): GamepadLine | null {
   if (m) return { type: 'xinput', mask: Number(m[1]) }
   m = /^h(\d+) (\d+)$/.exec(s)
   if (m) return { type: 'hid', id: Number(m[1]), key: Number(m[2]) }
-  m = /^o(\d+) (\w+)$/.exec(s)
-  if (m) return { type: 'open', id: Number(m[1]), kind: m[2] }
+  m = /^o(\d+) (\w+)(?: (bt|usb))?$/.exec(s)
+  if (m) return { type: 'open', id: Number(m[1]), kind: m[2], bluetooth: m[3] === 'bt' }
   m = /^g(\d+)$/.exec(s)
   if (m) return { type: 'gone', id: Number(m[1]) }
   m = /^e(\w+)$/.exec(s)
@@ -380,7 +396,7 @@ export class GamepadWatcher {
       } else if (ev.type === 'gone') {
         if (this.hid.delete(ev.id)) this.emitCombined()
       } else if (ev.type === 'open') {
-        this.log(`[gamepad] 讀到 ${ev.kind === 'dualsense' ? 'DualSense' : 'DS4'} 手把`)
+        this.log(`[gamepad] 讀到 ${ev.kind === 'dualsense' ? 'DualSense' : 'DS4'} 手把(${ev.bluetooth ? '藍牙' : 'USB'})`)
       } else if (ev.type === 'error') {
         this.log(`[gamepad] ${ev.kind === 'dualsense' ? 'DualSense' : 'DS4'} 手把開不了(可能被 DS4Windows 等程式獨占;那時改讀它轉出的 XInput)`)
       }
