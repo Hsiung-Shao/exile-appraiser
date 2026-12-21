@@ -30,7 +30,7 @@
   "ppz": {
     "gamepad": {
       "title": "手柄",
-      "help": "支持 XInput 手柄(Xbox 手柄;PS / Switch 手柄经 Steam Input 或 DS4Windows 转换后也可以)。只在游戏处于前台时有效,与键盘快捷键做同一件事;同时按下多个键的组合,只触发按键最多的那一组。程序只读取手柄状态,不会发送任何手柄或键盘输入。",
+      "help": "支持 Xbox 手柄(XInput)与 PS4 / PS5 手柄(DS4、DualSense,USB 或蓝牙均可,不需要 Steam Input 或 DS4Windows)。只在游戏处于前台时有效,与键盘快捷键做同一件事;同时按下多个键的组合,只触发按键最多的那一组。程序只读取手柄状态,不会发送任何手柄或键盘输入。",
       "lead": "用手柄按键呼出查价与悬浮菜单。点「录制」后在手柄上按住想要的组合,全部松开即完成。",
       "action": {
         "price": "查价",
@@ -43,7 +43,7 @@
       "press": "请按手柄…",
       "duplicate": "与另一个动作使用同一组按键,按下去两个都会触发",
       "no_record": "浏览器预览读不到手柄,请在程序的设置窗口录制。",
-      "unavailable": "读不到手柄(需要 Windows 的 XInput);键盘快捷键照常可用。",
+      "unavailable": "读不到手柄(需要 Windows);键盘快捷键照常可用。",
       "overlay_only": "手柄按键只在游戏内模式(overlay)有效。"
     },
     "augment": {

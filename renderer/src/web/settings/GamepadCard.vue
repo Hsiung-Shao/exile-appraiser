@@ -15,7 +15,7 @@
       <span class="k">{{ t(`ppz.gamepad.action.${a}`) }}</span>
       <div class="ctl gp-ctl">
         <span class="gp-key num" :class="{ unset: !shown(a) }" :data-gamepad-combo="a">
-          {{ recording === a ? (live || t('ppz.gamepad.press')) : (config.gamepad[a] || t('ppz.hk.unset')) }}
+          {{ recording === a ? (label(live) || t('ppz.gamepad.press')) : (label(config.gamepad[a]) || t('ppz.hk.unset')) }}
         </span>
         <button class="btn sm" :data-action="`gamepad-record-${a}`" :disabled="!canRecord" @click="toggle(a)">
           {{ recording === a ? t('ppz.gamepad.cancel') : t('ppz.gamepad.record') }}
@@ -38,7 +38,7 @@ import { useI18n } from 'vue-i18n'
 import { AppConfig } from '@/web/Config'
 import { Host } from '@/web/background/IPC'
 import HelpTip from './HelpTip.vue'
-import { GAMEPAD_ACTIONS, gamepadDuplicates, type GamepadActionId } from '../gamepad-bindings'
+import { GAMEPAD_ACTIONS, gamepadDuplicates, gamepadLabel, type GamepadActionId } from '../gamepad-bindings'
 
 export default defineComponent({
   components: { HelpTip },
@@ -47,6 +47,7 @@ export default defineComponent({
     const config = AppConfig()
     const recording = shallowRef<GamepadActionId | null>(null)
     const live = shallowRef('')
+    const liveSony = shallowRef(false)
     const unavailable = shallowRef(false)
     const canRecord = Host.canRecordGamepad
 
@@ -55,8 +56,12 @@ export default defineComponent({
       if (!target) return
       if (e.unavailable) unavailable.value = true
       live.value = e.live
+      liveSony.value = e.sony === true
       if (!e.done) return
-      if (e.live) config.gamepad[target] = e.live
+      if (e.live) {
+        config.gamepad[target] = e.live
+        config.gamepad.style = e.sony ? 'ps' : 'xbox'
+      }
       recording.value = null
       live.value = ''
     })
@@ -88,6 +93,7 @@ export default defineComponent({
       unavailable,
       canRecord,
       dups: computed(() => gamepadDuplicates(config.gamepad)),
+      label: (combo: string) => gamepadLabel(combo, recording.value ? (liveSony.value ? 'ps' : 'xbox') : config.gamepad.style),
       shown: (a: GamepadActionId) => recording.value === a ? live.value : config.gamepad[a],
       toggle
     }

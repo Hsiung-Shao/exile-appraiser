@@ -4,9 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CtrlProc } from '../src/ctrl-watch'
 import { IDLE_EXIT_MS, MAX_FAILURES } from '../src/ctrl-watch'
 import {
-  GAMEPAD_POLL_MS, GAMEPAD_SCRIPT, GamepadHotkeys, GamepadWatcher, comboMask, maskToCombo, newlyPressed, normGamepadCombo, parseGamepadLine, recordStep, type GamepadAction
+  GAMEPAD_POLL_MS, GAMEPAD_SCRIPT, PS_LABELS, SONY_PIDS, sonyButtonOffset, sonyMask, GamepadHotkeys, GamepadWatcher, comboMask, maskToCombo, newlyPressed, normGamepadCombo, parseGamepadLine, recordStep, type GamepadAction
 } from '../src/gamepad'
 import { buildShortcutActions, gamepadEntry } from '../src/shortcut-actions'
+import { PS_LABELS as RENDERER_PS_LABELS } from '../../renderer/src/web/gamepad-bindings'
 
 class FakeProc implements CtrlProc {
   written: string[] = []
@@ -46,14 +47,67 @@ describe('按鍵名稱與組合', () => {
   })
   it('parseGamepadLine', () => {
     expect(parseGamepadLine('ready\r')).toEqual({ type: 'ready' })
-    expect(parseGamepadLine('m4352')).toEqual({ type: 'mask', mask: 4352 })
+    expect(parseGamepadLine('x4352')).toEqual({ type: 'xinput', mask: 4352 })
+    expect(parseGamepadLine('h3 8232')).toEqual({ type: 'hid', id: 3, key: 8232 })
+    expect(parseGamepadLine('o0 dualsense')).toEqual({ type: 'open', id: 0, kind: 'dualsense' })
+    expect(parseGamepadLine('g2')).toEqual({ type: 'gone', id: 2 })
+    expect(parseGamepadLine('eds4')).toEqual({ type: 'error', kind: 'ds4' })
     expect(parseGamepadLine('#< CLIXML')).toBeNull()
   })
-  it('腳本只讀 XInput 狀態,不裝掛鉤、不送輸入;stdin 關閉就結束', () => {
+  it('腳本只讀 XInput 狀態與 Sony 手把的輸入報告,不裝掛鉤、不送輸入;共用開啟不獨占;stdin 關閉就結束', () => {
     expect(GAMEPAD_SCRIPT).toContain('XInputGetState')
+    expect(GAMEPAD_SCRIPT).toContain('vid_054c')
+    for (const pid of [...SONY_PIDS.ds4, ...SONY_PIDS.dualsense]) expect(GAMEPAD_SCRIPT).toContain(`"pid_${pid}"`)
+    // FILE_SHARE_READ | FILE_SHARE_WRITE(3)= 不影響遊戲、Steam 讀同一支手把
+    expect(GAMEPAD_SCRIPT).toMatch(/CreateFile\(p, 0xC0000000, 3,/)
+    for (const bad of ['WriteFile', 'HidD_SetFeature', 'HidD_SetOutputReport']) expect(GAMEPAD_SCRIPT).not.toContain(bad)
     expect(GAMEPAD_SCRIPT).toContain(`[PpzPad]::Run(${GAMEPAD_POLL_MS}`)
     for (const bad of ['SetWindowsHookEx', 'SendInput', 'XInputSetState', 'keybd_event', 'SendKeys']) expect(GAMEPAD_SCRIPT).not.toContain(bad)
     expect(GAMEPAD_SCRIPT).toContain('quit = true')
+  })
+})
+
+describe('Sony 手把(DS4 / DualSense)', () => {
+  it('按鍵起點:DS4 USB / 藍牙簡短 5、DS4 藍牙 7、DualSense USB 8、DualSense 藍牙 9 / 簡短 5;腳本裡的規則相同', () => {
+    expect(sonyButtonOffset(false, 0x01, 64)).toBe(5)
+    expect(sonyButtonOffset(false, 0x11, 547)).toBe(7)
+    expect(sonyButtonOffset(true, 0x01, 64)).toBe(8)
+    expect(sonyButtonOffset(true, 0x01, 10)).toBe(5)
+    expect(sonyButtonOffset(true, 0x31, 78)).toBe(9)
+    expect(sonyButtonOffset(false, 0x05, 64)).toBe(-1)
+    expect(GAMEPAD_SCRIPT).toContain('static int Off(bool ds, int rid, int n) { if (rid == 0x11) return 7; if (rid == 0x31) return 9; if (rid == 0x01) return ds && n >= 64 ? 8 : 5; return -1; }')
+  })
+  it('按鍵位元 → 與 Xbox 相同位置的按鍵', () => {
+    const none = 0x08 // 方向鍵沒按
+    expect(sonyMask(none)).toBe(0)
+    expect(maskToCombo(sonyMask(none | 0x20))).toBe('A') // ✕
+    expect(maskToCombo(sonyMask(none | 0x40))).toBe('B') // ○
+    expect(maskToCombo(sonyMask(none | 0x10))).toBe('X') // □
+    expect(maskToCombo(sonyMask(none | 0x80))).toBe('Y') // △
+    expect(maskToCombo(sonyMask(none | (0xff << 8)))).toBe('LB + RB + LT + RT + Back + Start + LS + RS')
+    expect(maskToCombo(sonyMask(0))).toBe('Up')
+    expect(maskToCombo(sonyMask(3))).toBe('Down + Right')
+    expect(maskToCombo(sonyMask(7))).toBe('Up + Left')
+  })
+  it('設定頁 PS 名稱與 renderer 那份相同', () => {
+    expect(RENDERER_PS_LABELS).toEqual(PS_LABELS)
+  })
+  it('XInput 與 Sony 手把合併;拔掉的手把按鍵當放開;回報有沒有 Sony 按鍵', () => {
+    const s = watcher()
+    const sony: boolean[] = []
+    s.w.onMask((_m, ps) => { sony.push(ps) })
+    s.w.setWanted(true); s.last().emit('ready')
+    s.last().emit('o0 ds4')
+    s.last().emit(`h0 ${0x08 | 0x20}`)
+    expect(s.masks.at(-1)).toBe(A); expect(sony.at(-1)).toBe(true)
+    s.last().emit(`x${LB}`)
+    expect(s.masks.at(-1)).toBe(LB | A)
+    // 搖桿抖動等同一個組合不重複回報
+    const n = s.masks.length
+    s.last().emit(`h0 ${0x08 | 0x20}`)
+    expect(s.masks.length).toBe(n)
+    s.last().emit('g0')
+    expect(s.masks.at(-1)).toBe(LB); expect(sony.at(-1)).toBe(false)
   })
 })
 
@@ -95,7 +149,7 @@ describe('GamepadWatcher', () => {
     s.w.setWanted(true)
     s.last().emit('ready')
     expect(s.last().written).toEqual(['1'])
-    s.last().emit('m256')
+    s.last().emit('x256')
     expect(s.masks).toEqual([256])
     s.w.setWanted(false)
     expect(s.last().written).toEqual(['1', '0'])
@@ -108,7 +162,7 @@ describe('GamepadWatcher', () => {
     const s = watcher()
     s.w.setWanted(true); s.last().emit('ready'); s.w.setWanted(false)
     const n = s.masks.length
-    s.last().emit('m4096')
+    s.last().emit('x4096')
     expect(s.masks.length).toBe(n)
   })
   it(`連續失敗 ${MAX_FAILURES} 次 → unavailable,之後不再啟動`, () => {
@@ -144,7 +198,7 @@ describe('GamepadHotkeys', () => {
     s.h.setGameActive(true)
     expect(s.procs.length).toBe(1)
     s.last().emit('ready')
-    s.last().emit(`m${Y}`)
+    s.last().emit(`x${Y}`)
     expect(s.actions).toEqual(['menu'])
     s.h.setGameActive(false)
     expect(s.last().written.at(-1)).toBe('0')
@@ -161,25 +215,32 @@ describe('GamepadHotkeys', () => {
     s.h.setGameActive(true)
     s.last().emit('ready')
     s.h.record(true)
-    s.last().emit(`m${Y}`)
-    s.last().emit(`m${Y | LB}`)
-    s.last().emit('m0')
+    s.last().emit(`x${Y}`)
+    s.last().emit(`x${Y | LB}`)
+    s.last().emit('x0')
     expect(s.actions).toEqual([])
-    expect(s.records.at(-1)).toEqual({ live: 'LB + Y', done: true })
-    s.last().emit(`m${Y}`)
+    expect(s.records.at(-1)).toEqual({ live: 'LB + Y', done: true, sony: false })
+    s.last().emit(`x${Y}`)
     expect(s.actions).toEqual(['menu'])
   })
   it('錄製開始時手把上還按著的鍵要先放開才開始記', () => {
     const s = hotkeys()
     s.h.setBindings({ menu: 'Y' }); s.h.setGameActive(true); s.last().emit('ready')
-    s.last().emit(`m${Y}`)
+    s.last().emit(`x${Y}`)
     s.h.record(true)
-    s.last().emit(`m${Y | A}`)
+    s.last().emit(`x${Y | A}`)
     expect(s.records).toEqual([])
-    s.last().emit('m0')
-    s.last().emit(`m${A}`)
-    s.last().emit('m0')
-    expect(s.records.at(-1)).toEqual({ live: 'A', done: true })
+    s.last().emit('x0')
+    s.last().emit(`x${A}`)
+    s.last().emit('x0')
+    expect(s.records.at(-1)).toEqual({ live: 'A', done: true, sony: false })
+  })
+  it('用 Sony 手把錄 → sony: true', () => {
+    const s = hotkeys()
+    s.h.record(true); s.last().emit('ready')
+    s.last().emit(`h0 ${0x08 | 0x80 | (0x01 << 8)}`)
+    s.last().emit('h0 8')
+    expect(s.records.at(-1)).toEqual({ live: 'LB + Y', done: true, sony: true })
   })
   it('錄製 15 秒沒完成 → 結束(空組合)', () => {
     const s = hotkeys()

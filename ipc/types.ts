@@ -179,7 +179,7 @@ export interface HostConfigForMain {
 }
 
 /** 2026-12-21 手把錄製(main → renderer `gamepad-record`):`live` = 目前按著的組合,`done` = 錄好(或逾時 / 取消,live 空),`unavailable` = 讀不到手把 */
-export interface GamepadRecordEvent { live: string, done: boolean, unavailable?: boolean }
+export interface GamepadRecordEvent { live: string, done: boolean, unavailable?: boolean, /** 用 Sony 手把(DS4 / DualSense)錄的 → 設定頁改顯示 PS 名稱 */ sony?: boolean }
 
 /** 2026-11-10 speedrun 計時器熱鍵(main → renderer `timer-action`) */
 /** `away` / `back` 不是熱鍵:main 在 overlay 視窗失焦且焦點不在遊戲時送 away、焦點回到 overlay 時送 back(切窗暫停,2026-11-20) */

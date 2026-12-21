@@ -30,7 +30,7 @@
   "ppz": {
     "gamepad": {
       "title": "手把",
-      "help": "支援 XInput 手把(Xbox 手把;PS / Switch 手把經 Steam Input 或 DS4Windows 轉換後也可以)。只在遊戲在前景時有作用,與鍵盤熱鍵做同一件事;同時按下好幾個鍵的組合,只觸發按鍵最多的那一組。程式只讀手把狀態,不會送出任何手把或鍵盤輸入。",
+      "help": "支援 Xbox 手把(XInput)與 PS4 / PS5 手把(DS4、DualSense,USB 或藍牙皆可,不需要 Steam Input 或 DS4Windows)。只在遊戲在前景時有作用,與鍵盤熱鍵做同一件事;同時按下好幾個鍵的組合,只觸發按鍵最多的那一組。程式只讀手把狀態,不會送出任何手把或鍵盤輸入。",
       "lead": "用手把按鍵叫出查價與懸浮選單。按「錄製」後在手把上按住想要的組合,全部放開就完成。",
       "action": {
         "price": "查價",
@@ -43,7 +43,7 @@
       "press": "請按手把…",
       "duplicate": "與另一個動作使用同一組按鍵,按下去兩個都會觸發",
       "no_record": "瀏覽器預覽讀不到手把,請在程式的設定視窗錄製。",
-      "unavailable": "讀不到手把(需要 Windows 的 XInput);鍵盤熱鍵照常可用。",
+      "unavailable": "讀不到手把(需要 Windows);鍵盤熱鍵照常可用。",
       "overlay_only": "手把按鍵只在遊戲內模式(overlay)有作用。"
     },
     "augment": {

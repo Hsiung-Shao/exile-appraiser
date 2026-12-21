@@ -1,18 +1,23 @@
 // 2026-12-21 手把熱鍵:設定值正規化、重複組合、三語字串、設定與設定頁接線
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { GAMEPAD_ACTIONS, defaultGamepad, gamepadDuplicates, normGamepad } from '../src/web/gamepad-bindings'
+import { GAMEPAD_ACTIONS, defaultGamepad, gamepadDuplicates, gamepadLabel, normGamepad } from '../src/web/gamepad-bindings'
 
 const read = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8')
 
 describe('gamepad-bindings', () => {
   it('舊設定檔沒有 / 壞值 → 逐欄空字串', () => {
     expect(normGamepad(undefined)).toEqual(defaultGamepad())
-    expect(normGamepad({ price: 'LB + A', menu: 3, priceLocked: 'x'.repeat(200) })).toEqual({ price: 'LB + A', priceLocked: '', menu: '' })
+    expect(normGamepad({ price: 'LB + A', menu: 3, priceLocked: 'x'.repeat(200) })).toEqual({ price: 'LB + A', priceLocked: '', menu: '', style: 'xbox' })
+    expect(normGamepad({ style: 'ps' }).style).toBe('ps')
+  })
+  it('PS 顯示名稱', () => {
+    expect(gamepadLabel('LB + RB + A', 'ps')).toBe('L1 + R1 + ✕')
+    expect(gamepadLabel('LB + RB + A', 'xbox')).toBe('LB + RB + A')
   })
   it('同一組按鍵(不分順序 / 大小寫)標成重複', () => {
-    expect(gamepadDuplicates({ price: 'LB + A', priceLocked: 'a+lb', menu: 'Y' })).toEqual(['price', 'priceLocked'])
-    expect(gamepadDuplicates({ price: '', priceLocked: '', menu: 'Y' })).toEqual([])
+    expect(gamepadDuplicates({ price: 'LB + A', priceLocked: 'a+lb', menu: 'Y', style: 'xbox' })).toEqual(['price', 'priceLocked'])
+    expect(gamepadDuplicates({ price: '', priceLocked: '', menu: 'Y', style: 'xbox' })).toEqual([])
   })
   it('三語都有字串', () => {
     for (const lang of ['cmn-Hant', 'cmn-Hans', 'en']) {

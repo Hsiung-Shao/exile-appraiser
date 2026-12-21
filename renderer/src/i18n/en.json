@@ -30,7 +30,7 @@
   "ppz": {
     "gamepad": {
       "title": "Gamepad",
-      "help": "Works with XInput controllers (Xbox; PlayStation / Switch controllers through Steam Input or DS4Windows). Only active while the game is in the foreground and does the same thing as the keyboard hotkey; when combinations overlap, only the one with the most buttons fires. The app only reads the controller state and never sends any controller or keyboard input.",
+      "help": "Works with Xbox controllers (XInput) and PS4 / PS5 controllers (DS4, DualSense; USB or Bluetooth, no Steam Input or DS4Windows needed). Only active while the game is in the foreground and does the same thing as the keyboard hotkey; when combinations overlap, only the one with the most buttons fires. The app only reads the controller state and never sends any controller or keyboard input.",
       "lead": "Use controller buttons to open price check and the floating menu. Click Record, hold the combination on the controller, then release all buttons.",
       "action": {
         "price": "Price check",
@@ -43,7 +43,7 @@
       "press": "Press buttons…",
       "duplicate": "Same buttons as another action; both will fire",
       "no_record": "The browser preview cannot read controllers. Record in the app's settings window.",
-      "unavailable": "No controller support (needs Windows XInput); keyboard hotkeys still work.",
+      "unavailable": "Controllers can't be read (needs Windows); keyboard hotkeys still work.",
       "overlay_only": "Controller buttons only work in overlay mode."
     },
     "augment": {
