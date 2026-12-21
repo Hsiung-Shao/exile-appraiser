@@ -55,7 +55,10 @@ export function pickInDirection (from: Rect, cands: Rect[], dir: NavDir): number
       const overlap = Math.min(r.bottom, from.bottom) - Math.max(r.top, from.top)
       secondary = overlap > 0 ? 0 : Math.abs(c.y - fc.y)
     }
-    const score = Math.max(0, primary) + secondary * 2
+    // 上下移動時偏向左緣對齊的(閱讀順序):查價面板同一列左邊是開關、右邊是數值框,
+    // 從寬的元件往下兩個都「投影重疊」,數值框只近 3 px 就一直被選到,開關永遠選不到(2026-12-21 使用者回報)
+    const align = dir === 'up' || dir === 'down' ? Math.abs(r.left - from.left) * 0.1 : 0
+    const score = Math.max(0, primary) + secondary * 2 + align
     if (score < bestScore) { bestScore = score; best = i }
   })
   return best
@@ -189,10 +192,16 @@ export function installGamepadNav (host: { onGamepadNav: (cb: (mask: number) => 
   let current: HTMLElement | null = null
   let moved = 0
 
+  // Vue 重新算 class 綁定時會把外框的 class 蓋掉(按下開關後外框消失)→ 盯著目前元件的 class,被拿掉就補回
+  const keepClass = new MutationObserver(() => {
+    if (current && !current.classList.contains(PAD_FOCUS_CLASS)) current.classList.add(PAD_FOCUS_CLASS)
+  })
   const mark = (el: HTMLElement | null) => {
+    keepClass.disconnect()
     current?.classList.remove(PAD_FOCUS_CLASS)
     current = el
     if (!el) return
+    keepClass.observe(el, { attributes: true, attributeFilter: ['class'] })
     moved = 0
     el.classList.add(PAD_FOCUS_CLASS)
     el.focus({ preventScroll: true })
@@ -232,7 +241,7 @@ export function installGamepadNav (host: { onGamepadNav: (cb: (mask: number) => 
       if (!cur) { const list = candidates(); if (list.length) mark(list[0]); return }
       if (cur instanceof HTMLInputElement && !['checkbox', 'radio', 'button', 'submit'].includes(cur.type)) { cur.focus(); return }
       if (cur instanceof HTMLSelectElement || cur instanceof HTMLTextAreaElement) { cur.focus(); return }
-      cur.click()
+      pressElement(cur)
     },
     step (delta) {
       const list = candidates()
@@ -269,17 +278,31 @@ export function installGamepadNav (host: { onGamepadNav: (cb: (mask: number) => 
   const clear = () => { mark(null) }
   // 滑鼠真的動了(累積 > 8 px)才拿掉外框:手把操控時滑鼠的小抖動 / 合成事件不算
   const onMove = (e: MouseEvent) => {
-    if (!current) return
+    if (!current || !e.isTrusted) return
     moved += Math.abs(e.movementX) + Math.abs(e.movementY)
     if (moved > 8) { moved = 0; clear() }
   }
   window.addEventListener('mousemove', onMove, { passive: true })
-  window.addEventListener('mousedown', clear, { passive: true })
+  // 手把按下時自己送的滑鼠事件(isTrusted false)不算
+  const onDown = (e: MouseEvent) => { if (e.isTrusted) clear() }
+  window.addEventListener('mousedown', onDown, { passive: true })
   return () => {
-    off(); nav.dispose(); clear(); style.remove()
+    off(); nav.dispose(); clear(); keepClass.disconnect(); style.remove()
     window.removeEventListener('mousemove', onMove)
-    window.removeEventListener('mousedown', clear)
+    window.removeEventListener('mousedown', onDown)
   }
+}
+
+/**
+ * 按下 = 一次滑鼠點擊(`detail: 1`)。不能用 `el.click()`:那是 detail 0,
+ * 移植自 APT 的查價面板開關把 detail 0 當成鍵盤 Enter 誤觸而略過(FilterModifier `toggleFilter`,2026-12-21 使用者回報勾選不了)。
+ */
+export function pressElement (el: HTMLElement): void {
+  const r = el.getBoundingClientRect()
+  const opts = { bubbles: true, cancelable: true, composed: true, detail: 1, button: 0, clientX: (r.left + r.right) / 2, clientY: (r.top + r.bottom) / 2, view: window }
+  el.dispatchEvent(new MouseEvent('mousedown', { ...opts, buttons: 1 }))
+  el.dispatchEvent(new MouseEvent('mouseup', opts))
+  el.dispatchEvent(new MouseEvent('click', opts))
 }
 
 /** 下拉選單 / 滑桿:左右改值。改了回傳 true */

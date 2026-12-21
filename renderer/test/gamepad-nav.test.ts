@@ -40,6 +40,14 @@ describe('pickInDirection', () => {
     const narrowAbove = box(20, 100, 46, 24) // 「全部」膠囊:中心比設定鈕偏左
     expect(pickInDirection(settingsBtn, [narrowAbove], 'left')).toBe(-1)
   })
+  it('查價面板:從寬的元件往下,左邊的開關比右邊近 3 px 的數值框優先(實跑重現的版面)', () => {
+    const wideCardHeader = box(122, 236, 400, 22)
+    const numberInput = box(433, 307, 60, 20)
+    const modSwitch = box(122, 310, 30, 18)
+    expect(pickInDirection(wideCardHeader, [numberInput, modSwitch], 'down')).toBe(1)
+    // 從開關往下仍是下一個開關,不跳到右邊的數值框
+    expect(pickInDirection(modSwitch, [box(433, 357, 60, 20), box(122, 360, 30, 18)], 'down')).toBe(1)
+  })
   it('寬的元件下面有兩個 → 選投影重疊的那個,不選斜下方較近的', () => {
     const wide = box(0, 0, 200, 20)
     const cands = [box(300, 25), box(150, 60)]
@@ -103,6 +111,19 @@ describe('createNavInput', () => {
     nav.update(0)
     vi.advanceTimersByTime(200)
     expect(log.length).toBe(n)
+  })
+})
+
+describe('按下 = 滑鼠點擊(detail 1)', () => {
+  it('不用 el.click()(detail 0 會被查價面板開關當成 Enter 誤觸略過);外框被 Vue 蓋掉會補回;只有真的滑鼠操作才清外框', () => {
+    const src = readFileSync(new URL('../src/web/gamepad-nav.ts', import.meta.url), 'utf8')
+    expect(src).toContain("new MouseEvent('click', opts)")
+    expect(src).toMatch(/detail: 1/)
+    expect(src).not.toMatch(/cur\.click\(\)/)
+    expect(src).toContain('new MutationObserver')
+    expect(src).toContain('if (e.isTrusted) clear()')
+    // 會略過 detail 0 的上游寫法還在(所以手把一定要送 detail 1)
+    expect(readFileSync(new URL('../../poe1/src/web/price-check/filters/FilterModifier.vue', import.meta.url), 'utf8')).toContain('if (e.detail === 0) return')
   })
 })
 
