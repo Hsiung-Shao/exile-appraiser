@@ -258,7 +258,7 @@ describe('接線守門', () => {
   })
   it('OverlayWindow:assertOverlayActive 先設可互動(→ 顯示)再 activateOverlay', () => {
     const src = read('../src/windowing/OverlayWindow.ts')
-    const fn = src.slice(src.indexOf('assertOverlayActive = () =>'), src.indexOf('assertGameActive = () =>'))
+    const fn = src.slice(src.indexOf('assertOverlayActive = (opts?: { mouse?: boolean }) =>'), src.indexOf('assertGameActive = () =>'))
     expect(fn.indexOf('this.isInteractable = true')).toBeGreaterThan(-1)
     expect(fn.indexOf('this.isInteractable = true')).toBeLessThan(fn.indexOf('OverlayController.activateOverlay()'))
     expect(src).toContain('this.onInteractableChange?.(v)')
@@ -266,7 +266,7 @@ describe('接線守門', () => {
 
   it('OverlayWindow:attachByTitle 之前 assertOverlayActive 不呼叫 activateOverlay(否則套件 throw → main 錯誤框)', () => {
     const src = read('../src/windowing/OverlayWindow.ts')
-    const fn = src.slice(src.indexOf('assertOverlayActive = () =>'), src.indexOf('assertGameActive = () =>'))
+    const fn = src.slice(src.indexOf('assertOverlayActive = (opts?: { mouse?: boolean }) =>'), src.indexOf('assertGameActive = () =>'))
     const guard = fn.indexOf('if (!this.poeWindow.isTracking)')
     expect(guard).toBeGreaterThan(-1)
     expect(guard).toBeLessThan(fn.indexOf('OverlayController.activateOverlay()'))

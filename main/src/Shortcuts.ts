@@ -279,7 +279,8 @@ export class Shortcuts {
     }
     if (action.type === 'toggle-overlay') {
       this.opts.areaTracker?.removeListeners()
-      this.opts.overlay?.toggleActiveState()
+      // 手把:只拿焦點、維持點擊穿透(OverlayWindow.assertOverlayActive 註解:否則 PoE2 會切回鍵盤介面)
+      this.opts.overlay?.toggleActiveState(fromGamepad ? { mouse: false } : undefined)
       return
     }
     if (action.type === 'paste-in-chat') {
@@ -298,7 +299,7 @@ export class Shortcuts {
 
     const pressPosition = screen.getCursorScreenPoint()
     this.opts.beforeItemCopy?.()
-    void this.copyAndReadItem(action.focusOverlay, entry, combo, pressPosition, action.target).catch((e: unknown) => { console.warn('[shortcuts] 查價熱鍵失敗', e) })
+    void this.copyAndReadItem(action.focusOverlay, entry, combo, pressPosition, action.target, fromGamepad).catch((e: unknown) => { console.warn('[shortcuts] 查價熱鍵失敗', e) })
   }
 
   /** 沒讀到物品 → 切換一次焦點後重送複製鍵(copy-refocus.ts)。回傳是否重送過 */
@@ -327,7 +328,7 @@ export class Shortcuts {
    * 查價熱鍵:先 arm(讀剪貼簿 before 並清空)**完成**,才送複製鍵,最後輪詢物品文字。
    * Electron 44 起清空是非同步,若先送鍵再清空,晚到的清空會蓋掉遊戲剛複製的物品文字。
    */
-  private async copyAndReadItem (focusOverlay: boolean, entry: ShortcutAction, combo: string, pressPosition: { x: number, y: number }, target?: ItemTextTarget): Promise<void> {
+  private async copyAndReadItem (focusOverlay: boolean, entry: ShortcutAction, combo: string, pressPosition: { x: number, y: number }, target?: ItemTextTarget, fromGamepad = false): Promise<void> {
     const armStart = Date.now()
     try {
       await this.clipboard.armItemRead()
@@ -368,7 +369,7 @@ export class Shortcuts {
     this.opts.onItem(target ? { clipboard, position: pressPosition, focusOverlay, target } : { clipboard, position: pressPosition, focusOverlay })
     const { overlay } = this.opts
     if (focusOverlay && overlay?.wasUsedRecently) {
-      overlay.assertOverlayActive()
+      overlay.assertOverlayActive(fromGamepad ? { mouse: false } : undefined)
     }
   }
 }

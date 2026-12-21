@@ -322,6 +322,23 @@ describe('GamepadHotkeys', () => {
   })
 })
 
+describe('手把叫出 overlay 不改點擊穿透(PoE2 切回鍵盤介面,使用者回報)', () => {
+  it('OverlayWindow:mouse: false 只拿焦點、不呼叫 activateOverlay / setIgnoreMouseEvents', () => {
+    const src = readFileSync(new URL('../src/windowing/OverlayWindow.ts', import.meta.url), 'utf8')
+    const body = src.slice(src.indexOf('assertOverlayActive = (opts?: { mouse?: boolean })'), src.indexOf('assertGameActive = () =>'))
+    const branch = body.slice(body.indexOf("if (opts?.mouse === false"), body.indexOf('} else {')).split('\n').filter(l => !l.trim().startsWith('//')).join('\n')
+    expect(branch).toContain('this.window.focus()')
+    expect(branch).toContain("focusNext = 'overlay'")
+    expect(branch).not.toContain('setIgnoreMouseEvents')
+    expect(branch).not.toContain('activateOverlay')
+  })
+  it('Shortcuts:手把叫出選單、鎖定查價都帶 mouse: false;鍵盤熱鍵照舊', () => {
+    const src = readFileSync(new URL('../src/Shortcuts.ts', import.meta.url), 'utf8')
+    expect(src).toContain('this.opts.overlay?.toggleActiveState(fromGamepad ? { mouse: false } : undefined)')
+    expect(src).toContain('overlay.assertOverlayActive(fromGamepad ? { mouse: false } : undefined)')
+  })
+})
+
 describe('接到 Shortcuts', () => {
   const cfg = { hotkey: 'D', hotkeyHold: 'Ctrl', hotkeyLocked: 'Ctrl + Alt + D', overlayKey: 'Shift + Space', game: 'poe2' } as Parameters<typeof buildShortcutActions>[0]
   it('手把動作對到鍵盤熱鍵的同一個動作,清掉 shortcut / keepModKeys', () => {

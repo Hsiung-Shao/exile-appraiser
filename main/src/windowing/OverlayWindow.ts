@@ -84,7 +84,13 @@ export class OverlayWindow {
     })
   }
 
-  assertOverlayActive = () => {
+  /**
+   * 2026-12-21 手把:只拿鍵盤焦點、維持點擊穿透(`mouse: false`)。
+   * 套件的 activateOverlay 會先 setIgnoreMouseEvents(false):游標下的視窗從遊戲換成 overlay、回遊戲時再換回來,
+   * Windows 會替這種切換送「滑鼠移動」訊息,PoE2 1.0 收到就切回鍵盤介面(使用者回報;Alt+Tab 不會切 —— 游標下的視窗沒變)。
+   * 手把操控介面不需要滑鼠,所以不改穿透狀態;實測 focus() 本身不產生任何鍵盤 / 滑鼠事件。
+   */
+  assertOverlayActive = (opts?: { mouse?: boolean }) => {
     // 2026-10-07:還沒 attachByTitle(第一次 host-config 之前)時 electron-overlay-window 的 activateOverlay 會 throw
     // 「You are using the library in tracking mode」→ main 行程錯誤框。例:啟動中又開一次程式(second-instance → showApp)。
     // 這時 overlay 還沒有內容可互動,略過即可
@@ -96,7 +102,13 @@ export class OverlayWindow {
       console.log('[overlay] assertOverlayActive → overlay 取得焦點(可點擊)')
       this.restoreBounds('overlay 取得焦點')
       this.isInteractable = true
-      OverlayController.activateOverlay()
+      if (opts?.mouse === false && process.platform === 'win32') {
+        // 套件 activateOverlay 的焦點部分(focusNext 讓它的 blur 處理不把 overlay 藏起來),不碰 setIgnoreMouseEvents
+        ;(OverlayController as unknown as { focusNext?: string }).focusNext = 'overlay'
+        this.window.focus()
+      } else {
+        OverlayController.activateOverlay()
+      }
       this.poeWindow.isActive = false
     }
   }
@@ -110,12 +122,12 @@ export class OverlayWindow {
     }
   }
 
-  toggleActiveState = () => {
+  toggleActiveState = (opts?: { mouse?: boolean }) => {
     this.isOverlayKeyUsed = true
     if (this.isInteractable) {
       this.assertGameActive()
     } else {
-      this.assertOverlayActive()
+      this.assertOverlayActive(opts)
     }
   }
 
