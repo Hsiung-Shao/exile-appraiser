@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { HostApi, HostFetchInit, HostConfigForMain, ItemTextEvent, FocusChangeEvent, TrackAreaOpts, WindowMode, GameId, UpdaterInfo, SettingsTabId, LegacySettingsTabId, ConfigChangedEvent, OcrRegionPickTarget, RevealScanEvent, RuneshapeScanEvent, RuneshapeUiState, StashCursorEvent, StashScanEvent, ScanMaskReport, LogEntry, OverlayContentState, RegexBookmarkRunEvent, RegexPasteRequest, RegexShareRequest, PerfRendererReport, PerfStateEvent, GameAreaEvent, GameLevelEvent, GuideAction, TimerAction, FilterSyncView } from '@ipc/types'
+import type { HostApi, HostFetchInit, HostConfigForMain, ItemTextEvent, FocusChangeEvent, TrackAreaOpts, WindowMode, GameId, UpdaterInfo, SettingsTabId, LegacySettingsTabId, ConfigChangedEvent, OcrRegionPickTarget, RevealScanEvent, RuneshapeScanEvent, RuneshapeUiState, StashCursorEvent, StashScanEvent, ScanMaskReport, LogEntry, GamepadRecordEvent, OverlayContentState, RegexBookmarkRunEvent, RegexPasteRequest, RegexShareRequest, PerfRendererReport, PerfStateEvent, GameAreaEvent, GameLevelEvent, GuideAction, TimerAction, FilterSyncView } from '@ipc/types'
 
 function subscribe<T> (channel: string, cb: (e: T) => void): () => void {
   const listener = (_: unknown, e: T) => cb(e)
@@ -107,6 +107,9 @@ const api: HostApi = {
   getLog: (sinceSeq?: number) => ipcRenderer.invoke('log-get', sinceSeq),
   logSubscribe: (on: boolean) => { ipcRenderer.send('log-subscribe', on) },
   onLogLines: (cb: (entries: LogEntry[]) => void) => subscribe('log-lines', cb),
+  // 2026-12-21 手把熱鍵錄製(設定 › 熱鍵)
+  gamepadRecord: (on: boolean) => { ipcRenderer.send('gamepad-record', on) },
+  onGamepadRecord: (cb: (e: GamepadRecordEvent) => void) => subscribe('gamepad-record', cb),
   openLogFolder: () => ipcRenderer.invoke('log-open-folder'),
   exportLog: (summary: string[]) => ipcRenderer.invoke('log-export', summary),
   // 步 38:設定 › 啟動與更新 › 開啟設定資料夾(userData;只有 Electron 視窗)

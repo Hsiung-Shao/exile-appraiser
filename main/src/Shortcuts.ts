@@ -34,7 +34,7 @@ import type { GameId, HostConfigForMain, HotkeyRegistration, ItemTextEvent, Item
 import { DEFAULT_SHOW_MODS_KEY, type Poe2GameConfig } from './game-config'
 import { HostClipboard } from './HostClipboard'
 import { refocusAndResend } from './copy-refocus'
-import { buildShortcutActions, matchCopyHotkey, normalizeHotkey, ownShortcutHitBy, reservedShortcuts, sameShortcutActions, type ShortcutAction } from './shortcut-actions'
+import { buildShortcutActions, gamepadEntry, matchCopyHotkey, normalizeHotkey, ownShortcutHitBy, reservedShortcuts, sameShortcutActions, type ShortcutAction } from './shortcut-actions'
 import { uiohookGate, type UiohookGate } from './uiohook-gate'
 import { stashSearch, typeInChat, type TextBoxDeps } from './text-box'
 import type { OverlayWindow } from './windowing/OverlayWindow'
@@ -206,9 +206,21 @@ export class Shortcuts {
     console.log('[shortcuts] unregister(遊戲視窗不在前景)')
   }
 
-  private trigger (entry: ShortcutAction) {
+  /**
+   * 2026-12-21 手把熱鍵(gamepad.ts):與鍵盤熱鍵同一個動作;只在鍵盤熱鍵也會生效時(遊戲前景、已註冊)觸發。
+   * 鍵盤沒有按著任何鍵 → 不送「放開熱鍵按鍵」。
+   */
+  triggerGamepad (action: 'price' | 'priceLocked' | 'menu'): void {
+    if (!this.isRegistered) return
+    const entry = gamepadEntry(this.actions, action)
+    if (!entry) return
+    console.log(`[shortcuts] 手把觸發 ${action}`)
+    this.trigger(entry, true)
+  }
+
+  private trigger (entry: ShortcutAction, fromGamepad = false) {
     this.lastTriggerAt = Date.now()
-    console.log(`[shortcuts] 觸發 ${entry.shortcut} (${entry.action.type})`)
+    if (!fromGamepad) console.log(`[shortcuts] 觸發 ${entry.shortcut} (${entry.action.type})`)
     if (entry.action.type === 'ocr-reveal') {
       // WP-S:只截圖 + OCR,不動鍵盤(不放開修飾鍵、不送複製鍵)
       this.opts.onOcrReveal?.()
@@ -246,7 +258,9 @@ export class Shortcuts {
       return
     }
     const combo = entry.action.type === 'copy-item' ? this.copyCombo(entry) : ''
-    if (entry.keepModKeys || heldCopyMods(entry, combo).length) {
+    if (fromGamepad) {
+      // 手把:鍵盤上沒有要放開的鍵
+    } else if (entry.keepModKeys || heldCopyMods(entry, combo).length) {
       const nonModKey = entry.shortcut.split(' + ').filter(key => !isModKey(key))[0]
       uIOhook.keyToggle(UiohookKey[nonModKey as UiohookKeyT], 'up')
     } else {

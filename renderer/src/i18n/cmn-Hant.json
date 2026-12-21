@@ -28,6 +28,49 @@
   "Not recognized modifier": "無法辨識的詞綴",
   "Refresh": "重新整理",
   "ppz": {
+    "gamepad": {
+      "title": "手把",
+      "help": "支援 XInput 手把(Xbox 手把;PS / Switch 手把經 Steam Input 或 DS4Windows 轉換後也可以)。只在遊戲在前景時有作用,與鍵盤熱鍵做同一件事;同時按下好幾個鍵的組合,只觸發按鍵最多的那一組。程式只讀手把狀態,不會送出任何手把或鍵盤輸入。",
+      "lead": "用手把按鍵叫出查價與懸浮選單。按「錄製」後在手把上按住想要的組合,全部放開就完成。",
+      "action": {
+        "price": "查價",
+        "priceLocked": "查價(鎖定面板)",
+        "menu": "懸浮選單"
+      },
+      "record": "錄製",
+      "cancel": "取消",
+      "clear": "清除",
+      "press": "請按手把…",
+      "duplicate": "與另一個動作使用同一組按鍵,按下去兩個都會觸發",
+      "no_record": "瀏覽器預覽讀不到手把,請在程式的設定視窗錄製。",
+      "unavailable": "讀不到手把(需要 Windows 的 XInput);鍵盤熱鍵照常可用。",
+      "overlay_only": "手把按鍵只在遊戲內模式(overlay)有作用。"
+    },
+    "augment": {
+      "hint": "選一個符文:有空插槽會直接放進去,DPS 跟著更新;要換掉已有的符文,選好後點上方的插槽。",
+      "save_type": "預設符文套用於:",
+      "caster_weapon": "法術武器",
+      "martial_weapon": "近戰武器",
+      "armour": "護甲",
+      "all": "全部(預設)",
+      "save": "儲存",
+      "saved": "已儲存",
+      "clear": "清除已存",
+      "cleared": "已清除",
+      "none": "這件物品沒有可放符文的插槽",
+      "tab": {
+        "rune": "符文",
+        "soul_core": "魂核",
+        "idol": "魔偶",
+        "legacy": "傳承",
+        "other": "其他",
+        "lesser": "低階",
+        "normal": "一般",
+        "greater": "高階",
+        "perfect": "完美",
+        "special": "特殊"
+      }
+    },
     "search_scope": "搜尋範圍",
     "listing": {
       "within": {

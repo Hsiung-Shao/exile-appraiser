@@ -5,6 +5,7 @@ import { describeStartError, uiohookGate } from './uiohook-gate'
 import { uIOhook, UiohookKey } from 'uiohook-napi'
 import { StashScroll } from './stash-scroll'
 import { CtrlWatcher } from './ctrl-watch'
+import { GamepadHotkeys, GamepadWatcher } from './gamepad'
 import { HotkeyPriority } from './hotkey-priority'
 import { OVERLAY_WINDOW_OPTS } from 'electron-overlay-window'
 import { overlayBorderOpts } from './windowing/overlay-bounds'
@@ -1118,6 +1119,17 @@ if (!skipStartup) app.whenReady().then(() => {
   const ctrlWatch = windowMode === 'overlay' && poeWindow ? new CtrlWatcher() : undefined
   ctrlWatch?.onState((s) => { hotkeyPriority.setCtrl(s) })
   app.on('will-quit', () => { ctrlWatch?.dispose() })
+  // 2026-12-21 手把熱鍵(gamepad.ts):只在 overlay 模式;有設定手把按鍵且遊戲在前景、或設定頁在錄製時才輪詢 XInput
+  const gamepadWatcher = windowMode === 'overlay' && poeWindow ? new GamepadWatcher() : undefined
+  const gamepad = gamepadWatcher
+    ? new GamepadHotkeys({
+      watcher: gamepadWatcher,
+      onAction: (action) => { shortcuts.triggerGamepad(action) },
+      onRecord: (e) => { send('gamepad-record', e) }
+    })
+    : undefined
+  poeWindow?.on('active-change', (isActive) => { gamepad?.setGameActive(isActive) })
+  app.on('will-quit', () => { gamepadWatcher?.dispose() })
   const stashScroll = windowMode === 'overlay' && poeWindow
     ? new StashScroll({
       ctrl: ctrlWatch,
@@ -1565,6 +1577,7 @@ if (!skipStartup) app.whenReady().then(() => {
   let lastScanKey: string | null = null
   const onHostConfig = (ctx: HandlerCtx, cfg: HostConfigForMain): HotkeyRegistration => {
     const result = shortcuts.updateActions(cfg)
+    gamepad?.setBindings(cfg.gamepad)
     hostCfg = cfg
     syncGameLog()
     // 第 15 步:倉庫頁籤捲動(舊 renderer / 缺欄位 → 開;只在 overlay 模式有物件)
@@ -2092,6 +2105,15 @@ if (!skipStartup) app.whenReady().then(() => {
     // log-subscribe(send)= 記錄分頁開著才讓 main 送 log-lines 即時追加;開資料夾只給 Electron 視窗
     'log-get': { kind: 'invoke', fn: (_ctx, sinceSeq?: unknown) => appLog.snapshot(typeof sinceSeq === 'number' ? sinceSeq : undefined) },
     'log-subscribe': { kind: 'send', fn: (_ctx, on: unknown) => { appLog.setSubscribed(on === true) } },
+    // 2026-12-21 手把熱鍵:設定頁「錄製」開始 / 取消(結果經事件 gamepad-record 回來;沒有 overlay = 視窗模式,直接回「用不了」)
+    'gamepad-record': {
+      kind: 'send',
+      preview: false,
+      fn: (_ctx, on: unknown) => {
+        if (gamepad) gamepad.record(on === true)
+        else if (on === true) send('gamepad-record', { live: '', done: true, unavailable: true })
+      }
+    },
     'log-open-folder': {
       kind: 'invoke',
       preview: false,

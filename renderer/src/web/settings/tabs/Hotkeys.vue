@@ -56,6 +56,7 @@
       </div>
     </section>
   </div>
+  <gamepad-card />
   <p v-if="!config.overlayMode" class="foot" data-setting="hk-window-only">{{ t('ppz.hk.window_only') }}</p>
   <p v-if="otherError" class="err-line">{{ t('ppz.hotkey_error', { error: otherError }) }}</p>
 </template>
@@ -68,6 +69,7 @@ import { AppConfig } from '@/web/Config'
 import { mergeTwoHotkeys } from '@ipc/KeyToCode'
 import HotkeyInput from '../HotkeyInput.vue'
 import HelpTip from '../HelpTip.vue'
+import GamepadCard from '../GamepadCard.vue'
 import { normalizeHotkey } from '../hotkey-conflicts'
 import { hotkeyTable, type HotkeyField, type HotkeyRow } from '../hotkey-table'
 import { useHotkeyIssues } from '../useHotkeyIssues'
@@ -100,7 +102,7 @@ const FIELD_DS: Record<HotkeyField, string> = {
 }
 
 export default defineComponent({
-  components: { HotkeyInput, HelpTip },
+  components: { HotkeyInput, HelpTip, GamepadCard },
   setup () {
     const { t } = useI18n()
     const config = AppConfig()

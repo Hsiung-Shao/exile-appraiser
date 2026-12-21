@@ -31,6 +31,17 @@ export interface ShortcutAction {
   | { type: 'guide-prev' } | { type: 'guide-next' }
 }
 
+/**
+ * 2026-12-21 手把熱鍵(gamepad.ts):手把動作對應到哪一個已註冊的動作。手把觸發時鍵盤沒有按著任何鍵 →
+ * 回傳的動作清掉 `shortcut` 與 `keepModKeys`(複製鍵完整按下再放開,不沿用「按住的修飾鍵」)。找不到(例如視窗模式沒有懸浮選單)= null。
+ */
+export function gamepadEntry (actions: ShortcutAction[], action: 'price' | 'priceLocked' | 'menu'): ShortcutAction | null {
+  const hit = actions.find(a => action === 'menu'
+    ? a.action.type === 'toggle-overlay'
+    : a.action.type === 'copy-item' && a.action.target == null && a.action.focusOverlay === (action === 'priceLocked'))
+  return hit ? { ...hit, shortcut: '', keepModKeys: false } : null
+}
+
 /** 聊天指令 / 倉庫搜尋最多各幾條(設定檔被手改成超大陣列時不註冊一大堆熱鍵) */
 export const MAX_TEXT_ACTIONS = 50
 

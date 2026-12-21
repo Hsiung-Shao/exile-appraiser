@@ -10,7 +10,7 @@
  */
 import type { HostApi, ItemTextEvent, HostConfigForMain, FocusChangeEvent, TrackAreaOpts, WindowMode, GameId, ClientLogStatus, GameAreaEvent, GameLevelEvent, GuideAction, TimerAction } from '@ipc/types'
 import type { ConfigChangedEvent, HotkeyRegistration, OcrAvailability, OcrRegionPickTarget, RevealScanEvent, SettingsTabId, LegacySettingsTabId, UpdaterInfo } from '@ipc/types'
-import type { LogEntry, LogSnapshot, PerfRendererReport, PerfState, PerfStateEvent, RuneshapeScanEvent, RuneshapeStats, RuneshapeUiState, ScanMaskReport, OverlayContentState, StashCursorEvent, StashDumpResult, StashScanEvent, StashStats } from '@ipc/types'
+import type { GamepadRecordEvent, LogEntry, LogSnapshot, PerfRendererReport, PerfState, PerfStateEvent, RuneshapeScanEvent, RuneshapeStats, RuneshapeUiState, ScanMaskReport, OverlayContentState, StashCursorEvent, StashDumpResult, StashScanEvent, StashStats } from '@ipc/types'
 import type { FilterSyncActionResult, FilterSyncView } from '@ipc/types'
 import type { RegexBookmarkRunEvent, RegexPasteRequest, RegexPasteResult, RegexShareRequest } from '@ipc/types'
 import { shallowRef } from 'vue'
@@ -284,6 +284,13 @@ class HostTransport {
   logSubscribe (on: boolean): void { window.host?.logSubscribe?.(on) }
   onLogLines (cb: (entries: LogEntry[]) => void): () => void {
     return window.host?.onLogLines?.(cb) ?? (() => {})
+  }
+
+  /** 2026-12-21 手把熱鍵錄製:只有 Electron 視窗(預覽 / 純瀏覽器讀不到手把) */
+  get canRecordGamepad (): boolean { return !this.isPreview && typeof window.host?.gamepadRecord === 'function' }
+  gamepadRecord (on: boolean): void { window.host?.gamepadRecord?.(on) }
+  onGamepadRecord (cb: (e: GamepadRecordEvent) => void): () => void {
+    return window.host?.onGamepadRecord?.(cb) ?? (() => {})
   }
 
   /** 預覽端收不到 `log-lines`(不在 PREVIEW_EVENTS),記錄分頁要改輪詢 */

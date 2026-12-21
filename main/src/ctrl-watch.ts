@@ -93,9 +93,12 @@ export interface CtrlWatcherDeps {
 }
 
 /** 實際的 PowerShell 行程(`-EncodedCommand`,stdin 留給控制指令) */
-export function spawnCtrlProc (): CtrlProc {
+export function spawnCtrlProc (): CtrlProc { return spawnPsPoller(CTRL_WATCH_SCRIPT) }
+
+/** 常駐 PowerShell 輪詢器(stdout 逐行回報、stdin 一行一個指令);2026-12-21 手把輪詢器(gamepad.ts)共用 */
+export function spawnPsPoller (script: string): CtrlProc {
   const proc = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass',
-    '-EncodedCommand', Buffer.from(CTRL_WATCH_SCRIPT, 'utf16le').toString('base64')], { windowsHide: true })
+    '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')], { windowsHide: true })
   let buf = ''
   const lineFns: Array<(l: string) => void> = []
   const exitFns: Array<(r: string) => void> = []
