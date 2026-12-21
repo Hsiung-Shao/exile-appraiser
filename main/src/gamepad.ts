@@ -494,6 +494,7 @@ export class GamepadHotkeys {
   private bindings: GamepadBindings = {}
   private gameActive = false
   private uiActive = false
+  private backArmed = false
   private recording: { best: number, sony: boolean } | null = null
   private recordTimer: unknown = null
   private prev = 0
@@ -529,6 +530,7 @@ export class GamepadHotkeys {
   setUiActive (on: boolean): void {
     if (this.uiActive === on) return
     this.uiActive = on
+    this.backArmed = false
     if (!on) this.deps.onNav?.(0)
     this.sync()
   }
@@ -571,8 +573,14 @@ export class GamepadHotkeys {
       return
     }
     if (this.uiActive) {
+      // ○ / B 放開才回遊戲(2026-12-21 使用者回報:按下就交還焦點,遊戲拿到焦點時 ○ 還按著,
+      // 遊戲自己的「○ = 關閉視窗」把背包也關了)。按下時記下、按著期間不轉送,全部放開才交還
       const B = 0x2000
-      if ((mask & B) && !(prev & B)) { this.deps.onBack?.(); return }
+      if ((mask & B) && !(prev & B)) this.backArmed = true
+      if (this.backArmed) {
+        if ((mask & BUTTON_BITS) === 0) { this.backArmed = false; this.deps.onBack?.() }
+        return
+      }
       this.deps.onNav?.(mask)
       return
     }
