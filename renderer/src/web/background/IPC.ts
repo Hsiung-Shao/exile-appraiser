@@ -292,6 +292,9 @@ class HostTransport {
   onGamepadRecord (cb: (e: GamepadRecordEvent) => void): () => void {
     return window.host?.onGamepadRecord?.(cb) ?? (() => {})
   }
+  onGamepadNav (cb: (mask: number) => void): () => void {
+    return window.host?.onGamepadNav?.(cb) ?? (() => {})
+  }
 
   /** 預覽端收不到 `log-lines`(不在 PREVIEW_EVENTS),記錄分頁要改輪詢 */
   get logIsPolled (): boolean { return this.isPreview || typeof window.host?.onLogLines !== 'function' }

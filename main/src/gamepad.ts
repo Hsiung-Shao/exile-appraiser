@@ -26,6 +26,15 @@ export const GAMEPAD_BUTTONS = [
 
 export type GamepadButton = typeof GAMEPAD_BUTTONS[number][0]
 
+/** 可以綁熱鍵的按鍵位元(搖桿方向不算) */
+export const BUTTON_BITS = GAMEPAD_BUTTONS.reduce((m, [, bit]) => m | bit, 0)
+
+/**
+ * 2026-12-21 介面操控用的搖桿方向(超過一半行程當成按下;不能綁熱鍵、錄製時忽略)。
+ * Sony 手把在按鍵值的第 16 位以上依同樣順序送來(`sonyMask` 左移 2 位即可)。
+ */
+export const STICK_BITS = { LUp: 0x40000, LDown: 0x80000, LLeft: 0x100000, LRight: 0x200000, RUp: 0x400000, RDown: 0x800000 } as const
+
 /** 可以綁手把的動作(與鍵盤熱鍵同一個動作) */
 export const GAMEPAD_ACTIONS = ['price', 'priceLocked', 'menu'] as const
 export type GamepadAction = typeof GAMEPAD_ACTIONS[number]
@@ -147,7 +156,9 @@ export const GAMEPAD_SCRIPT = [
   '    while (!d.closed) {',
   '      int n; if (!ReadFile(d.h, b, b.Length, out n, IntPtr.Zero) || n <= 0) break;',
   '      int off = Off(d.ds, d.bt, b[0]); if (off < 0 || off + 2 > n) continue;',
-  '      int key = b[off] | (b[off + 1] << 8);',
+  '      int sb = b[0] == 0x11 ? 3 : b[0] == 0x31 ? 2 : 1;',
+  '      int st = 0; if (sb + 3 < n) { if (b[sb + 1] < 64) st |= 1; if (b[sb + 1] > 192) st |= 2; if (b[sb] < 64) st |= 4; if (b[sb] > 192) st |= 8; if (b[sb + 3] < 64) st |= 16; if (b[sb + 3] > 192) st |= 32; }',
+  '      int key = b[off] | (b[off + 1] << 8) | (st << 16);',
   '      if (key != last) { last = key; if (!d.closed) Out("h" + d.id + " " + key); }',
   '    }',
   '    lock (devs) { Dev cur; if (devs.TryGetValue(d.path, out cur) && cur == d) devs.Remove(d.path); }',
@@ -175,6 +186,8 @@ export const GAMEPAD_SCRIPT = [
   '        if (r != 0) { conn[i] = false; next[i] = now.AddSeconds(2); continue; }',
   '        conn[i] = true;',
   '        mask |= s.pad.b; if (s.pad.lt > trig) mask |= 0x10000; if (s.pad.rt > trig) mask |= 0x20000;',
+  '        if (s.pad.ly > 16000) mask |= 0x40000; if (s.pad.ly < -16000) mask |= 0x80000; if (s.pad.lx < -16000) mask |= 0x100000; if (s.pad.lx > 16000) mask |= 0x200000;',
+  '        if (s.pad.ry > 16000) mask |= 0x400000; if (s.pad.ry < -16000) mask |= 0x800000;',
   '      }',
   '      if (mask != last) { last = mask; Out("x" + mask); }',
   '      wake.WaitOne(ms);',
@@ -234,6 +247,8 @@ export function sonyMask (key: number): number {
   if (b0 & 0x80) m |= BIT.Y
   const order: GamepadButton[] = ['LB', 'RB', 'LT', 'RT', 'Back', 'Start', 'LS', 'RS']
   order.forEach((n, i) => { if (b1 & (1 << i)) m |= BIT[n] })
+  // 搖桿方向(第 16–21 位:左上 / 左下 / 左左 / 左右 / 右上 / 右下)= STICK_BITS 的位置往右 2 位
+  m |= ((key >> 16) & 0x3f) << 18
   return m
 }
 
@@ -292,7 +307,8 @@ function popcount (n: number): number {
  * 錄製:從第一個按鍵按下起,記住同時按著最多的組合;全部放開時結束。
  * 回傳 `{ live, done }`:`live` = 目前畫面要顯示的組合,`done` = 完成的組合(還沒完成為 null)。
  */
-export function recordStep (state: { best: number }, mask: number): { live: string, done: string | null } {
+export function recordStep (state: { best: number }, rawMask: number): { live: string, done: string | null } {
+  const mask = rawMask & BUTTON_BITS
   if (mask) {
     if (popcount(mask) >= popcount(state.best)) state.best = mask
     return { live: maskToCombo(state.best), done: null }
@@ -471,10 +487,13 @@ export class GamepadWatcher {
 
 /**
  * 手把熱鍵:綁定 + 遊戲前景 + 錄製 → 要不要輪詢;組合成立 → 動作;錄製中 → 把目前組合交給設定頁。
+ * 2026-12-21 介面操控:overlay 可互動(懸浮選單、鎖定的查價面板、設定)時也輪詢,狀態整個交給 renderer(`onNav`),
+ * 只有 ○ / B 在 main 處理(= overlay 裡按 Esc:焦點還給遊戲,`onBack`)。
  */
 export class GamepadHotkeys {
   private bindings: GamepadBindings = {}
   private gameActive = false
+  private uiActive = false
   private recording: { best: number, sony: boolean } | null = null
   private recordTimer: unknown = null
   private prev = 0
@@ -484,6 +503,10 @@ export class GamepadHotkeys {
     onAction: (action: GamepadAction) => void
     /** 錄製中目前的組合(`done` = 錄好了) */
     onRecord: (e: { live: string, done: boolean, unavailable?: boolean, sony?: boolean }) => void
+    /** 介面操控:目前的手把狀態(按鍵 + 搖桿方向;變了才呼叫,離開時送 0) */
+    onNav?: (mask: number) => void
+    /** 介面操控:○ / B 剛按下 */
+    onBack?: () => void
     setTimer?: (fn: () => void, ms: number) => unknown
     clearTimer?: (t: unknown) => void
   }) {
@@ -499,6 +522,14 @@ export class GamepadHotkeys {
 
   setGameActive (on: boolean): void {
     this.gameActive = on
+    this.sync()
+  }
+
+  /** overlay 可互動(使用者可以操控介面)→ 輪詢並把狀態交給 renderer */
+  setUiActive (on: boolean): void {
+    if (this.uiActive === on) return
+    this.uiActive = on
+    if (!on) this.deps.onNav?.(0)
     this.sync()
   }
 
@@ -522,20 +553,27 @@ export class GamepadHotkeys {
   }
 
   private sync (): void {
-    this.deps.watcher.setWanted(this.recording != null || (this.hasBindings && this.gameActive))
+    this.deps.watcher.setWanted(this.recording != null || this.uiActive || (this.hasBindings && this.gameActive))
   }
 
   private onMask (mask: number, sony = false): void {
     const prev = this.prev
     this.prev = mask
     if (this.recording) {
-      // 錄製開始前就按著的鍵先放開才算(避免把剛才按的鍵錄進去)
-      if (!this.recording.best && prev && mask) return
+      // 錄製開始前就按著的鍵先放開才算(避免把剛才按的鍵錄進去);搖桿方向不算
+      if ((mask & BUTTON_BITS) === (prev & BUTTON_BITS) && mask !== 0) return
+      if (!this.recording.best && (prev & BUTTON_BITS) && (mask & BUTTON_BITS)) return
       const before = this.recording.best
       const r = recordStep(this.recording, mask)
       if (this.recording.best !== before) this.recording.sony = sony
       this.deps.onRecord({ live: r.live, done: r.done != null, sony: this.recording.sony })
       if (r.done != null) { this.stopRecordTimer(); this.recording = null; this.sync() }
+      return
+    }
+    if (this.uiActive) {
+      const B = 0x2000
+      if ((mask & B) && !(prev & B)) { this.deps.onBack?.(); return }
+      this.deps.onNav?.(mask)
       return
     }
     if (!this.gameActive) return

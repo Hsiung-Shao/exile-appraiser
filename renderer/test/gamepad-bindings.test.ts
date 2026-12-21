@@ -22,7 +22,7 @@ describe('gamepad-bindings', () => {
   it('三語都有字串', () => {
     for (const lang of ['cmn-Hant', 'cmn-Hans', 'en']) {
       const g = JSON.parse(read(`../src/i18n/${lang}.json`)).ppz.gamepad
-      for (const k of ['title', 'help', 'lead', 'record', 'cancel', 'clear', 'press', 'duplicate', 'no_record', 'unavailable', 'overlay_only']) expect(g[k], `${lang} ${k}`).toBeTruthy()
+      for (const k of ['title', 'help', 'lead', 'record', 'cancel', 'clear', 'press', 'duplicate', 'no_record', 'unavailable', 'overlay_only', 'nav']) expect(g[k], `${lang} ${k}`).toBeTruthy()
       for (const a of GAMEPAD_ACTIONS) expect(g.action[a], `${lang} ${a}`).toBeTruthy()
     }
   })

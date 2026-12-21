@@ -44,6 +44,7 @@
       "duplicate": "Same buttons as another action; both will fire",
       "no_record": "The browser preview cannot read controllers. Record in the app's settings window.",
       "unavailable": "Controllers can't be read (needs Windows); keyboard hotkeys still work.",
+      "nav": "Navigating: while the floating menu, a locked price panel or the settings window is open, use the D-pad / left stick to move, ✕ (A) to press, ○ (B) to close and return to the game, the right stick to scroll, L1 / R1 for previous / next, L2 / R2 to switch settings tabs; left / right changes dropdowns and sliders.",
       "overlay_only": "Controller buttons only work in overlay mode."
     },
     "augment": {

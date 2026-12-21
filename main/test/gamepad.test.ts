@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CtrlProc } from '../src/ctrl-watch'
 import { IDLE_EXIT_MS, MAX_FAILURES } from '../src/ctrl-watch'
 import {
-  GAMEPAD_POLL_MS, GAMEPAD_SCRIPT, PS_LABELS, SONY_PIDS, sonyButtonOffset, sonyKind, sonyMask, GamepadHotkeys, GamepadWatcher, comboMask, maskToCombo, newlyPressed, normGamepadCombo, parseGamepadLine, recordStep, type GamepadAction
+  BUTTON_BITS, GAMEPAD_POLL_MS, GAMEPAD_SCRIPT, STICK_BITS, PS_LABELS, SONY_PIDS, sonyButtonOffset, sonyKind, sonyMask, GamepadHotkeys, GamepadWatcher, comboMask, maskToCombo, newlyPressed, normGamepadCombo, parseGamepadLine, recordStep, type GamepadAction
 } from '../src/gamepad'
 import { buildShortcutActions, gamepadEntry } from '../src/shortcut-actions'
 import { PS_LABELS as RENDERER_PS_LABELS } from '../../renderer/src/web/gamepad-bindings'
@@ -120,6 +120,65 @@ describe('Sony 手把(DS4 / DualSense)', () => {
     expect(s.masks.length).toBe(n)
     s.last().emit('g0')
     expect(s.masks.at(-1)).toBe(LB); expect(sony.at(-1)).toBe(false)
+  })
+})
+
+describe('搖桿方向(介面操控用)', () => {
+  it('Sony 第 16 位以上 → STICK_BITS;不出現在組合文字、不影響熱鍵', () => {
+    expect(sonyMask(8 | (1 << 16))).toBe(STICK_BITS.LUp)
+    expect(sonyMask(8 | (0x20 << 16))).toBe(STICK_BITS.RDown)
+    expect(maskToCombo(STICK_BITS.LUp | A)).toBe('A')
+    expect(newlyPressed({ menu: 'Y' }, 0, STICK_BITS.LLeft)).toEqual([])
+    expect(STICK_BITS.LUp & BUTTON_BITS).toBe(0)
+  })
+  it('腳本:XInput 左右搖桿、Sony 搖桿位元組(依報告種類找起點)', () => {
+    expect(GAMEPAD_SCRIPT).toContain('if (s.pad.ly > 16000) mask |= 0x40000;')
+    expect(GAMEPAD_SCRIPT).toContain("int sb = b[0] == 0x11 ? 3 : b[0] == 0x31 ? 2 : 1;")
+  })
+  it('錄製時推搖桿不算按鍵', () => {
+    const s = hotkeys()
+    s.h.record(true); s.last().emit('ready')
+    s.last().emit(`x${STICK_BITS.LUp}`)
+    s.last().emit(`x${STICK_BITS.LUp | A}`)
+    s.last().emit(`x${STICK_BITS.LUp}`)
+    s.last().emit('x0')
+    expect(s.records.at(-1)).toEqual({ live: 'A', done: true, sony: false })
+  })
+})
+
+describe('介面操控(overlay 可互動)', () => {
+  function ui () {
+    const s = watcher()
+    const nav: number[] = []
+    let back = 0
+    const actions: GamepadAction[] = []
+    const h = new GamepadHotkeys({ watcher: s.w, onAction: a => { actions.push(a) }, onRecord: () => {}, onNav: m => { nav.push(m) }, onBack: () => { back++ } })
+    return { ...s, h, nav, actions, back: () => back }
+  }
+  it('沒有綁定也輪詢;狀態交給 renderer;○ / B 在 main 處理、不轉送;離開時送 0 並停止輪詢', () => {
+    const s = ui()
+    s.h.setUiActive(true)
+    expect(s.procs.length).toBe(1)
+    s.last().emit('ready')
+    s.last().emit(`x${A}`)
+    s.last().emit(`x${comboMask('B')}`)
+    expect(s.nav).toEqual([A])
+    expect(s.back()).toBe(1)
+    s.h.setUiActive(false)
+    expect(s.nav.at(-1)).toBe(0)
+    expect(s.last().written.at(-1)).toBe('0')
+  })
+  it('介面操控中不觸發手把熱鍵', () => {
+    const s = ui()
+    s.h.setBindings({ menu: 'Y' }); s.h.setGameActive(true); s.h.setUiActive(true)
+    s.last().emit('ready')
+    s.last().emit(`x${Y}`)
+    expect(s.actions).toEqual([])
+  })
+  it('main:overlay 可互動狀態接到手把(保留原本的閒置隱藏通知)、○ = 回遊戲', () => {
+    const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8')
+    expect(main).toMatch(/overlay\.onInteractableChange = \(v\) => \{ prevInteractable\?\.\(v\); gamepad\.setUiActive\(v\) \}/)
+    expect(main).toContain("onBack: () => { console.log('[gamepad] ○ / B → 回遊戲'); overlay?.assertGameActive() }")
   })
 })
 

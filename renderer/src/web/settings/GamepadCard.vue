@@ -11,6 +11,7 @@
       <help-tip id="hk-gamepad" :text="t('ppz.gamepad.help')" />
     </div>
     <p class="foot">{{ t('ppz.gamepad.lead') }}</p>
+    <p class="foot" data-gamepad-note="nav">{{ t('ppz.gamepad.nav') }}</p>
     <div v-for="a in ACTIONS" :key="a" class="srow" :data-gamepad-row="a">
       <span class="k">{{ t(`ppz.gamepad.action.${a}`) }}</span>
       <div class="ctl gp-ctl">

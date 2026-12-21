@@ -748,6 +748,8 @@ export interface HostApi {
   /** 2026-12-21 手把熱鍵:錄製開始 / 取消(IPC `gamepad-record`,`preview: false`);結果經 `onGamepadRecord` */
   gamepadRecord?: (on: boolean) => void
   onGamepadRecord?: (cb: (e: GamepadRecordEvent) => void) => () => void
+  /** 2026-12-21 介面操控:overlay 可互動時的手把狀態(按鍵 + 搖桿方向遮罩,main/src/gamepad.ts);預覽收不到 */
+  onGamepadNav?: (cb: (mask: number) => void) => () => void
   /** 第 28 步:記錄即時追加(~200 ms 一批;只在 `logSubscribe(true)` 之後才會收到)。預覽端永遠收不到(不在 PREVIEW_EVENTS)。 */
   onLogLines?: (cb: (entries: LogEntry[]) => void) => () => void
   /** 第 28 步:開啟記錄資料夾(userData/logs)。瀏覽器預覽 shim 沒有這個方法(`preview: false`)。 */

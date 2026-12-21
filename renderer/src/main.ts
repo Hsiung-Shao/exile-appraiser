@@ -5,6 +5,7 @@ import '@fortawesome/fontawesome-free/css/all.min.css'
 import 'animate.css/animate.css'
 import './assets/font.css'
 import { createApp, watch } from 'vue'
+import { installGamepadNav } from './web/gamepad-nav'
 import App from './web/App.vue'
 import * as I18n from './web/i18n'
 import { initConfig, AppConfig } from './web/Config'
@@ -145,6 +146,8 @@ async function boot () {
   // Vue 錯誤(沒被查價面板的 ErrorBoundary 攔下的)帶元件路徑與堆疊寫進 main log;正式版預設只印 `console.error(err)`
   installVueErrorHandler(app)
   app.use(i18nPlugin).mount('#app')
+  // 2026-12-21 手把操控介面(只有 Electron overlay 會收到 gamepad-nav;預覽 / 視窗模式不會)
+  if (Host.isOverlay) installGamepadNav(Host)
 
   // B8:效能診斷開著時才收 renderer 指標(longtask / 幀間隔 / 查價延遲 / 背景圖);關著 = 0 observer / 0 計時器
   initRendererPerf(Host, {

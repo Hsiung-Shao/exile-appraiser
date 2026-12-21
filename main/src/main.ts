@@ -1125,9 +1125,16 @@ if (!skipStartup) app.whenReady().then(() => {
     ? new GamepadHotkeys({
       watcher: gamepadWatcher,
       onAction: (action) => { shortcuts.triggerGamepad(action) },
-      onRecord: (e) => { send('gamepad-record', e) }
+      onRecord: (e) => { send('gamepad-record', e) },
+      // 2026-12-21 介面操控:overlay 可互動時把手把狀態交給 renderer;○ / B = overlay 裡按 Esc
+      onNav: (mask) => { send('gamepad-nav', mask) },
+      onBack: () => { console.log('[gamepad] ○ / B → 回遊戲'); overlay?.assertGameActive() }
     })
     : undefined
+  if (gamepad && overlay) {
+    const prevInteractable = overlay.onInteractableChange
+    overlay.onInteractableChange = (v) => { prevInteractable?.(v); gamepad.setUiActive(v) }
+  }
   poeWindow?.on('active-change', (isActive) => { gamepad?.setGameActive(isActive) })
   app.on('will-quit', () => { gamepadWatcher?.dispose() })
   const stashScroll = windowMode === 'overlay' && poeWindow

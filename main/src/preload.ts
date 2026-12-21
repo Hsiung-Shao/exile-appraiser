@@ -110,6 +110,7 @@ const api: HostApi = {
   // 2026-12-21 手把熱鍵錄製(設定 › 熱鍵)
   gamepadRecord: (on: boolean) => { ipcRenderer.send('gamepad-record', on) },
   onGamepadRecord: (cb: (e: GamepadRecordEvent) => void) => subscribe('gamepad-record', cb),
+  onGamepadNav: (cb: (mask: number) => void) => subscribe('gamepad-nav', cb),
   openLogFolder: () => ipcRenderer.invoke('log-open-folder'),
   exportLog: (summary: string[]) => ipcRenderer.invoke('log-export', summary),
   // 步 38:設定 › 啟動與更新 › 開啟設定資料夾(userData;只有 Electron 視窗)
