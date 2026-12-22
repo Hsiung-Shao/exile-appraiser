@@ -289,7 +289,7 @@ export function lookupRuneName(map: Map<string, Entry[]>, name: string, lang: Oc
   const c = lookupCache(map, lang);
   let r = c.results.get(name);
   if (r === undefined) {
-    r = (lang === "zh" ? foldedLookup(c, name) : null) ?? fuzzyLookup(c, name);
+    r = (lang === "zh" ? foldedLookup(c, name) : null) ?? fuzzyLookup(c, name) ?? (lang === "zh" ? oneCharLookup(c, name) : null);
     c.results.set(name, r);
   }
   // 每次回傳新物件(快取內容不外流)
@@ -328,6 +328,26 @@ function fuzzyLookup(c: LookupCache, name: string): Lookup | null {
   }
   if (!hits.length) return null;
   return { match: "fuzzy", entries: topEntries(hits), similarity: Math.round(best * 1000) / 1000 };
+}
+
+/**
+ * 5–6 個字的繁中名稱只要錯一個字,相似度就是 0.8 / 0.833,永遠過不了 0.85(2026-12-23,使用者截圖「遠古部族符文」是「?」)。
+ * 只收「同長度、恰好一個字不同、整個資料集只有一種物品符合」;兩種以上(高階 / 低階)維持對不上。
+ */
+function oneCharLookup(c: LookupCache, name: string): Lookup | null {
+  const N = codePoints(name);
+  if (N.length < 5 || N.length > 6) return null;
+  const digits = digitsOf(name);
+  const hits: Entry[] = [];
+  for (const i of c.cands.candidates(N.length)) {
+    const K = c.cands.cps[i];
+    if (K.length !== N.length || c.digits[i] !== digits) continue;
+    let diff = 0;
+    for (let j = 0; j < N.length && diff < 2; j++) if (K[j] !== N[j]) diff++;
+    if (diff === 1) hits.push(...c.cands.items[i][1]);
+  }
+  if (new Set(hits.map((e) => e.refName)).size !== 1) return null;
+  return { match: "fuzzy", entries: topEntries(hits), similarity: Math.round((1 - 1 / N.length) * 1000) / 1000 };
 }
 
 /** 精確勝模糊;同為模糊取相似度高者(同分取前者) */

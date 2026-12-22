@@ -189,9 +189,16 @@ describe("列格式解析 parseRuneRow", () => {
 describe("名稱比對:模糊、重名、類別", () => {
   const row = (text: string, y = 0): RuneshapeOcrRow => ({ text, x: 100, y, w: 200, h: 20 });
 
-  it("模糊:長名稱錯一字(相似度 ≥ 0.85)→ fuzzy;短名稱錯一字不猜", () => {
-    // 「崇敬狩獵符文」6 字錯 1 → 0.833 < 0.85:不猜
-    expect(matchRunesRows([row("1x 崇敬狩臘符文")])[0].refName).toBeUndefined();
+  it("模糊:長名稱錯一字(相似度 ≥ 0.85)→ fuzzy;5–6 字錯一字只有唯一候選才認", () => {
+    // 6 字錯 1 → 0.833 < 0.85:只有一種物品符合就認(使用者截圖「遠古部族符文」是「?」)
+    expect(matchRunesRows([row("1x 崇敬狩臘符文")])[0]).toMatchObject({ match: "fuzzy", refName: "Rune of the Hunt", similarity: 0.833 });
+    for (const text of ["遠古部旅符文", "達古部族符文", "遠古部族符又"]) {
+      expect(matchRunesRows([row(`1x ${text}`)])[0], text).toMatchObject({ match: "fuzzy", refName: "Ancient Rune of the Horde" });
+    }
+    // 高階 / 低階都符合 → 不猜;錯兩個字、少一個字、4 個字以下 → 不猜
+    for (const text of ["咼皆心靈符文", "某階心靈符文", "達古部旅符文", "古部旅符文", "混屯石"]) {
+      expect(matchRunesRows([row(`1x ${text}`)])[0].refName, text).toBeUndefined();
+    }
     // 「奇術熔劑(等級18)」10 字錯 1 → 0.9
     const [a] = matchRunesRows([row("1x 奇術溶劑（等級18）")]);
     expect(a).toMatchObject({ match: "fuzzy", refName: "Thaumaturgic Flux (Level 18)", level: 18, similarity: 0.9 });
