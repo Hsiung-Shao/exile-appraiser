@@ -142,6 +142,19 @@ describe('徽章文字(runeTradeBadge / runeTradeShortFilter)', () => {
     expect(runeTradeBadge({ state: 'done' }, a, GEM_L20, tZh).text).toBe('市 2 annul · L20')
   })
 
+  it('台服大宗掛單只是開價 → 「掛單 X(N 筆)」;國際服 / 寶石 search 不變', () => {
+    const d = disp({ unit: 'divine', converted: false, count: 1, min: 1, max: 1, few: true, skipped: 0 }, {})
+    const TW: Poe2RuneTradeFilter[] = [{ id: 'realm', value: 'tw' }, ...BULK]
+    expect(runeTradeBadge({ state: 'done' }, d, TW, tZh, 1)).toMatchObject({ status: 'price', few: false, asks: 1, text: '掛單 1 神聖 （1 筆）' })
+    const intl = runeTradeBadge({ state: 'done' }, d, [{ id: 'realm', value: 'intl' }, ...BULK], tZh, 1)
+    expect(intl).toMatchObject({ few: true, text: '市 1 神聖 少' })
+    expect(intl.asks).toBeUndefined()
+    const gem = GEM_L20.map(f => f.id === 'realm' ? { id: 'realm' as const, value: 'tw' as const } : f)
+    expect(runeTradeBadge({ state: 'done' }, d, gem, tZh, 1).text).toBe('市 1 神聖 少 · L20')
+    const none = disp({ unit: 'exalted', converted: false, count: 0, few: true, skipped: 0 })
+    expect(runeTradeBadge({ state: 'done' }, none, TW, tZh, 0).text).toBe('市 無掛單')
+  })
+
   it('沒有掛單 / 查詢失敗', () => {
     const empty = disp({ unit: 'exalted', converted: false, count: 0, few: true, skipped: 0 })
     expect(runeTradeBadge({ state: 'done' }, empty, GEM_L20, tZh)).toMatchObject({ status: 'empty', text: '市 無掛單 · L20' })

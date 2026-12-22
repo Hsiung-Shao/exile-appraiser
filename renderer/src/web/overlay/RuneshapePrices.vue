@@ -26,7 +26,7 @@
   <div v-if="active" ref="layer" class="rs-layer pob-dark" data-runeshape-layer :data-runeshape-state="state" :style="styleVars">
     <template v-if="state === 'rows'">
       <div v-for="b in badges" :key="b.key" class="rs-badge"
-        :class="[`tier-${b.tier}`, `kind-${b.kind}`, b.noPrice ? `no-price-${b.noPrice}` : '', { market: !!b.tradeKey, [`trade-${marketOf(b)?.status}`]: !!b.tradeKey }, priceTierClass(b)]"
+        :class="[`tier-${b.tier}`, `kind-${b.kind}`, b.noPrice ? `no-price-${b.noPrice}` : '', { market: !!b.tradeKey, 'ask-only': marketOf(b)?.asks != null, [`trade-${marketOf(b)?.status}`]: !!b.tradeKey }, priceTierClass(b)]"
         data-runeshape="badge" :data-kind="b.kind" :data-tier="b.tier" :data-ref="b.refName" :data-no-price="b.noPrice"
         :data-approx="b.approx ? '1' : undefined" :data-trade="b.tradeKey ? (marketOf(b)?.status ?? 'queued') : undefined"
         :data-trade-text="b.tradeKey ? marketOf(b)?.text : undefined" :data-market-tier="marketOf(b)?.tier"
@@ -34,10 +34,11 @@
         :title="badgeTitle(b)">
         <template v-if="b.tradeKey && marketOf(b)">
           <span v-if="b.approx" class="rs-approx" :title="t('ppz.runeshape.approx')">≈</span>
-          <span class="rs-mkt">{{ t('ppz.runeshape.trade.market_short') }}</span>
+          <span class="rs-mkt">{{ t(marketOf(b)!.asks != null ? 'ppz.runeshape.trade.ask_short' : 'ppz.runeshape.trade.market_short') }}</span>
           <template v-if="marketOf(b)!.status === 'price'">
             <span class="rs-total">{{ marketOf(b)!.value }}<span class="rs-unit">{{ marketOf(b)!.unit }}</span></span>
             <span v-if="marketOf(b)!.few" class="rs-few" :title="t('ppz.runeshape.trade.few')">{{ t('ppz.runeshape.trade.few_short') }}</span>
+            <span v-if="marketOf(b)!.asks != null" class="rs-asks" :title="t('ppz.runeshape.trade.ask_title')">{{ t('ppz.runeshape.trade.ask_count', { n: marketOf(b)!.asks }) }}</span>
           </template>
           <span v-else class="rs-mkt-state">{{ marketWord(marketOf(b)!.status) }}</span>
           <span v-if="marketOf(b)!.short" class="rs-short">· {{ marketOf(b)!.short }}</span>
@@ -251,7 +252,7 @@ export default defineComponent({
         const display = e?.state === 'done'
           ? formatRuneTrade(Poe2.summarizeRuneTrade(e.raw.listings, config.realm === 'intl' ? runeTradeToExalted(rates.value) : undefined), rates.value, fixedUnit.value)
           : undefined
-        const badge = runeTradeBadge(e, display, plan?.filters ?? [], t)
+        const badge = runeTradeBadge(e, display, plan?.filters ?? [], t, e?.state === 'done' ? e.raw.total : undefined)
         // 第 20 步:市集價依崇高石等值 × 數量套三段色(原幣 / 非價格狀態 = 不分段)
         if (badge.status === 'price') badge.tier = runeTradeTier(display, b.quantity, config.runeshapeThresholds)
         out[b.key] = badge
@@ -434,6 +435,11 @@ export default defineComponent({
   font-size: var(--badge-fs-xs, var(--fs-xs));
   font-weight: 600;
 }
+/* 台服大宗掛單:只是開價不是行情 → 警示色小標 + 虛線左框、價格不加粗 */
+.rs-badge.market.ask-only { color: var(--ink-1); border-left-style: dashed; border-left-color: var(--warn); }
+.rs-badge.ask-only .rs-total { font-weight: var(--badge-weight, 400); }
+.rs-badge.ask-only .rs-mkt { background: color-mix(in srgb, var(--warn) 22%, transparent); color: var(--warn); }
+.rs-badge .rs-asks { font-size: var(--badge-fs-xs, var(--fs-xs)); color: var(--warn); }
 .rs-badge .rs-short { font-size: var(--badge-fs-xs, var(--fs-xs)); color: var(--ink-2); }
 .rs-toast {
   position: absolute;

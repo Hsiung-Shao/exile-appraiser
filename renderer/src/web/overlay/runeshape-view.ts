@@ -303,12 +303,22 @@ export interface RuneTradeBadge {
   unit?: string
   /** 筆數 < 3(主價是最低價)→ 標「少」 */
   few: boolean
+  /** 台服大宗掛單的總筆數:有值 = 只是開價、不是行情(`isAskOnly`),改標「掛單 X(N 筆)」警示樣式 */
+  asks?: number
   /** status = price 且已換算崇高石:依 主價 × 數量 的三段(`runeTradeTier`,呼叫端填);其他 = undefined */
   tier?: PriceTier
   /** 關鍵篩選短字(`runeTradeShortFilter`) */
   short?: string
   /** 整枚徽章的文字(log / 測試 / data 屬性用):`市 80 崇高 · L20`、`市 … · 等級不限` */
   text: string
+}
+
+/**
+ * 台服大宗兌換(2026-12-22 使用者裁定「保留但標警示」):交易站只有零星幾筆、幾乎都隨手標 1 神聖,又沒有交易所 / poe.ninja 可比對
+ * → 不能當行情看。技能寶石走 search,不在此列。
+ */
+export function isAskOnly (filters: readonly Poe2RuneTradeFilter[]): boolean {
+  return filters.some(f => f.id === 'realm' && f.value === 'tw') && filters.some(f => f.id === 'mode' && f.value === 'bulk')
 }
 
 /**
@@ -319,7 +329,9 @@ export function runeTradeBadge (
   entry: Pick<Poe2RuneTradeEntry, 'state'> | undefined,
   display: RuneTradeDisplay | undefined,
   filters: readonly Poe2RuneTradeFilter[],
-  t: Translate
+  t: Translate,
+  /** 掛單總筆數(只有 `isAskOnly` 時用) */
+  total?: number
 ): RuneTradeBadge {
   const short = runeTradeShortFilter(filters, t)
   const mkt = t('ppz.runeshape.trade.market_short')
@@ -327,6 +339,10 @@ export function runeTradeBadge (
   const state = entry?.state ?? 'queued'
   if (state === 'done' && display?.headline != null) {
     const unit = display.known ? t(`ppz.runeshape.unit_${display.unit}`) : display.unit
+    if (total != null && isAskOnly(filters)) {
+      const text = `${t('ppz.runeshape.trade.ask_short')} ${display.headline} ${unit} ${t('ppz.runeshape.trade.ask_count', { n: total })}${tail}`
+      return { status: 'price', value: display.headline, unit, few: false, asks: total, short, text }
+    }
     const few = !display.isMedian
     const fewText = few ? ` ${t('ppz.runeshape.trade.few_short')}` : ''
     return { status: 'price', value: display.headline, unit, few, short, text: `${mkt} ${display.headline} ${unit}${fewText}${tail}` }

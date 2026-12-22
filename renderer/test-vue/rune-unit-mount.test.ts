@@ -108,3 +108,24 @@ it('設定頁清單:自動 + 主要三種 + poe.ninja 通貨', async () => {
   expect(opts.filter(o => o === '混沌石')).toHaveLength(1)
   app.unmount()
 })
+
+it('台服大宗掛單:標「掛單 1 神聖（1 筆）」警示樣式,不標「市」「少」', async () => {
+  const config = AppConfig()
+  config.realm = 'tw'
+  await useLeagues().load()
+  await settle()
+  const listing = { id: 'a', listing: { indexed: '2026-12-22T00:00:00Z', offers: [{ exchange: { currency: 'divine', amount: 1 }, item: { currency: 'artificers', amount: 1, stock: 9 } }], account: { name: 'x', lastCharacterName: 'x', online: {} } } }
+  const prev = Host.proxy.bind(Host)
+  const spy = vi.spyOn(Host, 'proxy').mockImplementation(async (url, init) =>
+    url.includes('pathofexile.tw/api/trade2/exchange/') ? new Response(JSON.stringify({ id: 'q', total: 1, result: { a: listing } })) : await prev(url, init))
+  let emit: (e: RuneshapeScanEvent) => void = () => {}
+  Host.onRuneshapeScanResult = ((cb: typeof emit) => { emit = cb; return () => {} }) as never
+  const { container, app } = show(RuneshapePrices)
+  emit({ seq: 4, ts: 4, reason: 'rows', client: { w: 1920, h: 1080 }, rows: [{ text: '2x 巧匠石', x: 400, y: 20, w: 160, h: 20 }] })
+  await settle()
+  expect(badges(container)[0]).toMatch(/^掛單 ?1 ?神聖 ?（1 筆）$/)
+  expect(String(findAll(container, byAttr('data-runeshape', 'badge'))[0].attrs.class)).toContain('ask-only')
+  app.unmount()
+  spy.mockImplementation(prev)
+  config.realm = 'intl'
+})
