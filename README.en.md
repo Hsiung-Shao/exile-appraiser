@@ -16,7 +16,7 @@ A price checker for Path of Exile 1 and 2: hover an item in game, press a hotkey
 
 | File | What it is |
 |---|---|
-| `ExileAppraiser-Setup-<version>.exe` | **Installer — recommended.** By default installs for the current user into your user folder, needs no administrator rights, and creates shortcuts (you can also choose the install location). **Only the installed version updates itself**: new versions download in the background and are applied when you quit the app; you can turn this off in Settings › Startup & updates. |
+| `ExileAppraiser-Setup-<version>.exe` | **Installer — recommended.** By default installs for the current user into your user folder, needs no administrator rights, and creates shortcuts (you can also choose the install location). **Only the installed version updates itself**: new versions download in the background and are installed the next time you open the app (it closes for about a minute and reopens by itself; don't shut down meanwhile); you can turn this off in Settings › Startup & updates. |
 | `ExileAppraiser-<version>-portable.exe` | Portable build; just double-click to run. **Does not update itself**; Settings › Startup & updates tells you when a new version is out, and "Open Releases" takes you to the download page. |
 | `ExileAppraiser-Setup-<version>.exe.blockmap` | Used by the auto-updater (delta download: only the changed parts are fetched). **You don't need to download it.** |
 | `latest.yml` | Used by the auto-updater (version info and file hash check). **You don't need to download it.** |
@@ -77,7 +77,7 @@ A price checker for Path of Exile 1 and 2: hover an item in game, press a hotkey
 
 - **Separate interface language** (中文 / English), independent of the client language; four themes, accent colour and font size, with a separate font size for the Settings window; your own background image for the price panel and settings window (brightness, panel opacity, frosted blur and position are adjustable).
 - **Browser preview of settings**: view and edit settings in a normal browser; changes sync back to the overlay instantly.
-- **Automatic updates and update reminders**: the installed version downloads updates in the background and applies them when you quit; later updates only download what changed. A reminder appears at the bottom right while a new version is waiting, and you can skip a version.
+- **Automatic updates and update reminders**: the installed version downloads updates in the background and installs them the next time you open the app; later updates only download what changed. A reminder appears at the bottom right while a new version is waiting, and you can skip a version.
 - **Startup notice**: a short "running in the background" notice with your price-check hotkey appears at the bottom right after launch, and shows the new version after an update.
 - **One-click report**: report buttons sit next to unrecognized mods and in price-check error boxes; a GitHub issue draft is prepared for you to review and submit yourself.
 - **Log page**: Settings › Log shows the app's log directly (filter by errors / OCR / price check / hotkeys, keyword search, copy) and can record performance data for bug reports.

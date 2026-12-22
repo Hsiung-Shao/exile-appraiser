@@ -5,7 +5,10 @@
 import { EventEmitter } from 'node:events'
 import { describe, expect, it } from 'vitest'
 import type { UpdaterInfo } from '@ipc/types'
+import * as fs from 'node:fs'
+import * as path from 'node:path'
 import { UpdaterCore, classifyError, resolveReason, updaterFlags, type UpdaterLike } from '../src/updater-core'
+import { STARTUP_INSTALL_WINDOW_MS, parsePendingUpdate, withRelaunchedFlag, type PendingUpdate } from '../src/startup-update'
 
 class FakeUpdater extends EventEmitter implements UpdaterLike {
   autoDownload = true
@@ -50,22 +53,30 @@ class FakeUpdater extends EventEmitter implements UpdaterLike {
   }
 }
 
-function setup (opts: { argv?: string[], portableDir?: string, platform?: string, isDev?: boolean } = {}) {
+function setup (opts: { argv?: string[], portableDir?: string, platform?: string, isDev?: boolean, pending?: PendingUpdate | null, allowed?: boolean, writeFails?: boolean } = {}) {
   const updater = new FakeUpdater()
   const sent: UpdaterInfo[] = []
-  const deferred: Array<() => void> = []
+  /** 磁碟上的記錄 */
+  const disk = { pending: opts.pending ?? null as PendingUpdate | null }
+  const announced: Array<{ version: string, go: () => void }> = []
+  const clock = { now: 1_000 }
   const core = new UpdaterCore({
     updater,
     env: { argv: opts.argv ?? ['exe'], portableDir: opts.portableDir, platform: opts.platform ?? 'win32', version: '3.29.90', isDev: opts.isDev ?? false },
     send: (i) => { sent.push(i) },
     log: () => {},
-    defer: (fn) => { deferred.push(fn) }
+    now: () => clock.now,
+    pending: {
+      read: () => disk.pending,
+      write: (p) => { if (opts.writeFails) return false; disk.pending = p; return true }
+    },
+    startupInstallAllowed: () => opts.allowed !== false,
+    announceStartupInstall: (version, go) => { announced.push({ version, go }) }
   })
   const flush = async () => {
     for (let i = 0; i < 5; i++) await Promise.resolve()
-    while (deferred.length) deferred.shift()!()
   }
-  return { updater, core, sent, flush, states: () => sent.map(s => s.state) }
+  return { updater, core, sent, flush, disk, announced, clock, states: () => sent.map(s => s.state) }
 }
 
 describe('resolveReason / updaterFlags', () => {
@@ -75,13 +86,11 @@ describe('resolveReason / updaterFlags', () => {
     expect(resolveReason({ argv: [], platform: 'linux' })).toBe('not-supported')
     expect(resolveReason({ argv: ['--no-updates'], platform: 'win32', portableDir: 'D:/x' })).toBe('disabled-by-flag')
   })
-  it('旗標:下載完成前 autoInstallOnAppQuit 恆 true(安裝版),之後 = autoUpdate;portable 全關', () => {
-    expect(updaterFlags('unsigned-build', true, false)).toEqual({ autoDownload: true, autoInstallOnAppQuit: true })
-    expect(updaterFlags('unsigned-build', false, false)).toEqual({ autoDownload: false, autoInstallOnAppQuit: true })
-    expect(updaterFlags('unsigned-build', true, true)).toEqual({ autoDownload: true, autoInstallOnAppQuit: true })
-    expect(updaterFlags('unsigned-build', false, true)).toEqual({ autoDownload: false, autoInstallOnAppQuit: false })
-    expect(updaterFlags('not-supported', true, false)).toEqual({ autoDownload: false, autoInstallOnAppQuit: false })
-    expect(updaterFlags('disabled-by-flag', true, true)).toEqual({ autoDownload: false, autoInstallOnAppQuit: false })
+  it('旗標:autoInstallOnAppQuit 一律 false;autoDownload = 安裝版且 autoUpdate', () => {
+    expect(updaterFlags('unsigned-build', true)).toEqual({ autoDownload: true, autoInstallOnAppQuit: false })
+    expect(updaterFlags('unsigned-build', false)).toEqual({ autoDownload: false, autoInstallOnAppQuit: false })
+    expect(updaterFlags('not-supported', true)).toEqual({ autoDownload: false, autoInstallOnAppQuit: false })
+    expect(updaterFlags('disabled-by-flag', true)).toEqual({ autoDownload: false, autoInstallOnAppQuit: false })
   })
 })
 
@@ -96,25 +105,17 @@ describe('classifyError', () => {
 })
 
 describe('autoUpdate 開(預設)', () => {
-  it('檢查 → 自動下載 → downloaded → 正常結束時靜默安裝(不重新啟動)', async () => {
-    const { updater, core, flush, states } = setup()
+  it('檢查 → 自動下載 → downloaded → 結束程式時不安裝,記下來等下次開啟', async () => {
+    const { updater, core, flush, states, disk, announced } = setup()
     expect(updater.autoDownload).toBe(true)
     core.checkAtStartup()
     await flush()
     expect(states()).toEqual(['checking', 'downloading', 'downloaded'])
     expect(core.info).toMatchObject({ state: 'downloaded', version: '3.29.91', autoUpdate: true, reason: 'unsigned-build' })
-    expect(updater.downloads).toBe(1)
-    expect(updater.quitHandlerAdded).toBe(true)
-    expect(updater.autoInstallOnAppQuit).toBe(true)
     updater.quit(0)
-    expect(updater.installs).toEqual([{ silent: true, runAfter: false, via: 'quit' }])
-  })
-  it('exit code ≠ 0 不安裝', async () => {
-    const { updater, core, flush } = setup()
-    core.checkAtStartup()
-    await flush()
-    updater.quit(1)
-    expect(updater.installs).toEqual([])
+    expect(updater.installs, '結束後常常馬上關機,不可在這時安裝').toEqual([])
+    expect(announced, '這次才下載完的,不在使用中途安裝').toEqual([])
+    expect(disk.pending).toEqual({ version: '3.29.91', attempts: 0 })
   })
   it('「立即重啟並更新」= quitAndInstall(true, true)', async () => {
     const { updater, core, flush } = setup()
@@ -144,17 +145,76 @@ describe('autoUpdate 開(預設)', () => {
     await core.check(); await flush()
     expect(core.info.state).toBe('downloaded')
   })
-  it('下載完成後關掉 autoUpdate → 結束時不安裝;再打開 → 又會安裝', async () => {
-    const { updater, core, flush } = setup()
+  it('下載完成後關掉 autoUpdate → 清掉記錄;再打開 → 又記下', async () => {
+    const { core, flush, disk } = setup()
     await core.check(); await flush()
     core.setAutoUpdate(false)
-    expect(updater.autoInstallOnAppQuit).toBe(false)
     expect(core.info.autoUpdate).toBe(false)
-    updater.quit(0)
-    expect(updater.installs).toEqual([])
+    expect(disk.pending).toBeNull()
     core.setAutoUpdate(true)
-    updater.quit(0)
-    expect(updater.installs).toEqual([{ silent: true, runAfter: false, via: 'quit' }])
+    expect(disk.pending).toEqual({ version: '3.29.91', attempts: 0 })
+  })
+})
+
+describe('下次開啟程式時安裝', () => {
+  const pending = { version: '3.29.91', attempts: 0 }
+  it('先記次數、顯示提示,再靜默安裝並重新開啟', async () => {
+    const { updater, core, flush, disk, announced } = setup({ pending })
+    core.checkAtStartup(); await flush()
+    expect(announced.map(a => a.version)).toEqual(['3.29.91'])
+    expect(disk.pending, '安裝前就要寫入').toEqual({ version: '3.29.91', attempts: 1 })
+    expect(updater.installs).toEqual([])
+    announced[0].go()
+    expect(updater.installs).toEqual([{ silent: true, runAfter: true, via: 'quitAndInstall' }])
+  })
+  it('試過 2 次仍是舊版 → 不再自動安裝(不會無限重裝),仍可手動', async () => {
+    const { updater, core, flush, disk, announced } = setup({ pending: { ...pending, attempts: 2 } })
+    core.checkAtStartup(); await flush()
+    expect(announced).toEqual([])
+    expect(disk.pending).toEqual({ version: '3.29.91', attempts: 2 })
+    core.install()
+    expect(updater.installs.length).toBe(1)
+  })
+  it('次數寫不進磁碟 → 不安裝', async () => {
+    const { core, flush, announced } = setup({ pending, writeFails: true })
+    core.checkAtStartup(); await flush()
+    expect(announced).toEqual([])
+  })
+  it('自我重新啟動 / 預覽不安裝;啟動太久才取回也不安裝', async () => {
+    const a = setup({ pending, allowed: false })
+    a.core.checkAtStartup(); await a.flush()
+    expect(a.announced).toEqual([])
+    const b = setup({ pending })
+    b.core.checkAtStartup()
+    b.clock.now += STARTUP_INSTALL_WINDOW_MS + 1
+    await b.flush()
+    expect(b.announced).toEqual([])
+    expect(b.disk.pending).toEqual(pending)
+  })
+  it('記錄的是舊版號、現在有更新的版本 → 這次只下載,次數重算', async () => {
+    const { core, flush, disk, announced } = setup({ pending: { version: '3.29.80', attempts: 2 } })
+    core.checkAtStartup(); await flush()
+    expect(announced).toEqual([])
+    expect(disk.pending).toEqual({ version: '3.29.91', attempts: 0 })
+  })
+  it('自動更新關 → 不下載也不安裝;已是最新 → 清掉記錄', async () => {
+    const a = setup({ pending })
+    a.core.setAutoUpdate(false)
+    a.core.checkAtStartup(); await a.flush()
+    expect(a.updater.downloads).toBe(0)
+    expect(a.announced).toEqual([])
+    const b = setup({ pending })
+    b.updater.latest = null
+    b.core.checkAtStartup(); await b.flush()
+    expect(b.disk.pending).toBeNull()
+  })
+  it('記錄檔損毀當成沒有;重新啟動旗標只留一個;main.ts 有接線', () => {
+    for (const raw of [null, '', '{', 'null', '{"version":"x","attempts":0}', '{"version":"1.2.3"}', '{"version":"1.2.3","attempts":-1}']) expect(parsePendingUpdate(raw)).toBeNull()
+    expect(parsePendingUpdate('{"version":"1.2.3","attempts":1}')).toEqual({ version: '1.2.3', attempts: 1 })
+    expect(withRelaunchedFlag(['--relaunched', '--window'])).toEqual(['--window', '--relaunched'])
+    const main = fs.readFileSync(path.join(__dirname, '../src/main.ts'), 'utf8')
+    expect(main).toContain('withRelaunchedFlag(stripRegexShareArgs(')
+    expect(main).toContain('startupInstallToastMessage(')
   })
 })
 
@@ -168,9 +228,6 @@ describe('autoUpdate 關(手動流程)', () => {
     expect(updater.downloads).toBe(0)
     await core.download(); await flush()
     expect(states().slice(-2)).toEqual(['downloading', 'downloaded'])
-    // quit handler 有註冊(下載完成當下旗標為 true),但之後旗標 = autoUpdate = false
-    expect(updater.quitHandlerAdded).toBe(true)
-    expect(updater.autoInstallOnAppQuit).toBe(false)
     updater.quit(0)
     expect(updater.installs).toEqual([])
     core.install()
@@ -184,7 +241,6 @@ describe('autoUpdate 關(手動流程)', () => {
     await flush()
     expect(updater.downloads).toBe(1)
     expect(core.info.state).toBe('downloaded')
-    expect(updater.autoInstallOnAppQuit).toBe(true)
   })
   it('同值 setAutoUpdate 不重送狀態', () => {
     const { core, sent } = setup()

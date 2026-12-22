@@ -29,7 +29,7 @@ export interface ReminderTarget {
   action: ReminderAction
   /** 新版的 Release 頁(portable「前往 Releases」用)。 */
   url: string
-  /** `autoUpdate`(install 的說明文字:開 = 不按也會在結束程式時套用)。 */
+  /** `autoUpdate`(install 的說明文字:開 = 不按也會在下次開啟程式時套用)。 */
   autoUpdate: boolean
 }
 
@@ -253,7 +253,7 @@ const REMINDER_STRINGS: Readonly<Record<ToastLang, {
   'cmn-Hant': {
     title: { install: '流亡鑑價 v{v} 已下載,可以更新', download: '流亡鑑價有新版本 v{v}', releases: '流亡鑑價有新版本 v{v}' },
     hint: {
-      install: '立即更新會重新啟動程式;不按也會在結束程式時自動套用',
+      install: '立即更新會重新啟動程式;不按也會在下次開啟程式時自動更新',
       installManual: '按「立即更新」重新啟動並安裝新版',
       download: '立即更新會開啟設定 › 啟動與更新並開始下載',
       releases: '免安裝版請到 Releases 頁下載新版'
@@ -266,7 +266,7 @@ const REMINDER_STRINGS: Readonly<Record<ToastLang, {
   en: {
     title: { install: 'ExileAppraiser v{v} is ready to install', download: 'ExileAppraiser v{v} is available', releases: 'ExileAppraiser v{v} is available' },
     hint: {
-      install: 'Update now restarts the app; otherwise it installs when you quit',
+      install: 'Update now restarts the app; otherwise it installs next time you open it',
       installManual: 'Update now restarts the app and runs the installer',
       download: 'Update now opens Settings › Startup & updates and starts the download',
       releases: 'Download the portable build from the Releases page'

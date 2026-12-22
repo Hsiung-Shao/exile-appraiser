@@ -263,8 +263,8 @@ describe('提醒頁:字串、HTML、按鈕、位置', () => {
   const t = (action: ReminderTarget['action'], autoUpdate = true): ReminderTarget => ({ version: '0.2.0', action, url: 'u', autoUpdate })
   it('雙語字串跟 uiLanguage;portable 主按鈕是「前往 Releases」', () => {
     expect(reminderMessage('cmn-Hant', t('install'))).toMatchObject({ title: '流亡鑑價 v0.2.0 已下載,可以更新', primary: '立即更新', later: '稍後', skip: '略過此版本' })
-    expect(reminderMessage('cmn-Hant', t('install')).hint).toContain('結束程式時自動套用')
-    expect(reminderMessage('cmn-Hant', t('install', false)).hint).not.toContain('結束程式時自動套用')
+    expect(reminderMessage('cmn-Hant', t('install')).hint).toContain('下次開啟程式時自動更新')
+    expect(reminderMessage('cmn-Hant', t('install', false)).hint).not.toContain('下次開啟程式時自動更新')
     // 2026-11-18 設定重整:更新卡片在「啟動與更新」
     expect(reminderMessage('cmn-Hant', t('download')).hint).toContain('設定 › 啟動與更新')
     expect(reminderMessage('en', t('download')).hint).toContain('Settings › Startup & updates')
