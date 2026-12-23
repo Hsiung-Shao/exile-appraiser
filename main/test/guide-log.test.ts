@@ -21,53 +21,84 @@ class MemLog implements LogFile {
 const isLine = (t: string) => t === '終於……團聚了……'
 const kinds = (ev: GuideLogEvent[]) => ev.map(e => e.k === 'area' ? e.area : e.k)
 
-describe('readGuideLog', () => {
-  it('只讀最近一次起點之後;聊天與其他對話不留', async () => {
-    const f = new MemLog(gen('G1_1') + points + gen('G1_1') + gen('G1_town') + say('Someone', '哈囉') + say('政務官', '終於……團聚了……') + points)
-    const r = await readGuideLog(f, { start: 'G1_1', isLine })
-    expect(kinds(r.events)).toEqual(['G1_1', 'G1_town', 'line', 'points'])
-    expect(r.events[0].at).toBe('2026/12/12 03:11:11')
-    expect(r.upTo).toBe(f.data.length)
+const SELECT = `${T} 3ef2 [INFO Client 1] [SCENE] Set Source [(unknown)]\r\n`
+const scene = (n: string) => `${T} 3ef2 [INFO Client 1] [SCENE] Set Source [${n}]\r\n`
+const lv = (n: string, l: number, mine = true) => `${T} 3ef2 [INFO Client 1] : ${n} (女巫) 目前等級： ${l}\r\n` + (mine ? `${T} 3ef2 [INFO Client 1] : Reached level ${l} in 0:1:2\r\n` : '')
+const dead = (n: string) => `${T} 3ef2 [INFO Client 1] : ${n} 被殺死了。\r\n`
+const opts = (names: string[] = []) => ({ start: () => 'G1_1', isLine, names: new Set(names) })
+const scan = (f: MemLog, o: Partial<Parameters<typeof readGuideLog>[1]> = {}) => readGuideLog(f, { ...opts(), from: null, ...o })
+const logins = (ev: GuideLogEvent[]) => ev.flatMap(e => e.k === 'area' && e.login != null ? [e.area] : [])
+
+describe('認角色的依據', () => {
+  it('登入 / 選角畫面之後的第一個區域 = 一次登入;PoE2 過場動畫不算', async () => {
+    const r = await scan(new MemLog(SELECT + gen('G1_1') + scene('河岸') + gen('G1_town') + SELECT + scene('皆伐營地') + gen('G1_2') + SELECT + scene('(null)') + gen('G1_town')))
+    expect(kinds(r.events)).toEqual(['G1_1', 'G1_town', 'G1_2', 'G1_town'])
+    expect(logins(r.events)).toEqual(['G1_1', 'G1_town'])
+    expect(r.atLogin).toBe(false)
+    expect((await scan(new MemLog(gen('G1_town') + SELECT))).atLogin).toBe(true)
   })
-  it('起點那一行落在任何一塊的邊界都找得到(256 KB 一塊)', async () => {
-    const CHUNK = 256 * 1024
-    const head = gen('G9_9')
-    const line = gen('G1_1')
-    for (const cut of [0, 1, 40, Buffer.byteLength(line) - 30, Buffer.byteLength(line) - 1, Buffer.byteLength(line)]) {
-      // 起點行之後補到「檔尾往回一塊」剛好切在這一行的第 cut 個位元組
-      const tailLen = CHUNK - (Buffer.byteLength(line) - cut)
-      const f = new MemLog(head.repeat(50) + line + 'x'.repeat(tailLen - 2) + '\r\n')
-      expect(kinds((await readGuideLog(f, { start: 'G1_1', isLine })).events), String(cut)).toEqual(['G1_1'])
-    }
-  })
-  it('聊天裡貼的「進入起點」不算;別人升級的名字不送出', async () => {
-    const lv = (n: string, l: number) => `${T} 3ef2 [INFO Client 1] : ${n} (女巫) 目前等級： ${l}\r\n`
-    const f = new MemLog(gen('G1_1') + lv('Me', 2) + lv('Other', 54) + lv('Me', 3) + say('#Someone', 'Generating level 1 area "G1_1" with seed 1') + points)
-    const r = await readGuideLog(f, { start: 'G1_1', isLine })
-    expect(kinds(r.events)).toEqual(['G1_1', 'level', 'level', 'points'])
+  it('只送自己的升級 / 死亡:附近玩家的名字不離開 main', async () => {
+    const f = new MemLog(SELECT + gen('G1_1') + lv('Me', 2, false) + gen('G1_2') + lv('Other', 54, false) + dead('Other') + lv('Me', 3) + dead('Me') + lv('Alt', 9) + dead('Me') + dead('Me'))
+    const r = await scan(f)
+    expect(r.events.flatMap(e => e.k === 'level' ? [`${e.name}${e.level}`] : e.k === 'name' ? [e.name] : [])).toEqual(['Me2', 'Me3', 'Alt9', 'Me'])
     expect(JSON.stringify(r)).not.toContain('Other')
   })
-  it('中文跨塊不壞;超過上限 / 沒有起點 = 沒有事件,位置照給', async () => {
-    const f = new MemLog(gen('G1_1') + say('路人', '測試文字').repeat(9000) + points)
-    expect(kinds((await readGuideLog(f, { start: 'G1_1', isLine })).events)).toEqual(['G1_1', 'points'])
-    expect(await readGuideLog(f, { start: 'G1_1', isLine, maxBack: 256 * 1024 })).toEqual({ events: [], upTo: f.data.length })
-    expect((await readGuideLog(new MemLog(points), { start: 'G1_1', isLine })).events).toEqual([])
+  it('聊天貼的不算', async () => {
+    const r = await scan(new MemLog(SELECT + gen('G1_town') + say('#Someone', 'Generating level 1 area "G1_1" with seed 1') + say('#Someone', '[SCENE] Set Source [(unknown)]') + say('#Someone', ': Me 被殺死了。') + gen('G1_2')))
+    expect(kinds(r.events)).toEqual(['G1_town', 'G1_2'])
+    expect(logins(r.events)).toEqual(['G1_town'])
+  })
+})
+
+it('另一代遊戲的記錄:整份不用', async () => {
+  const f = new MemLog(SELECT + gen('HideoutX') + gen('1_1_1') + lv('Me', 2) + points)
+  expect((await scan(f)).foreign).toBe(true)
+  expect((await scan(f, { start: () => '1_1_1' })).foreign).toBe(false)
+  // 路線還沒載好(不知道是哪一代)不判斷
+  expect((await scan(f, { start: () => '' })).foreign).toBe(false)
+})
+
+describe('readGuideLog', () => {
+  it('從上次登入接續;換了檔案 / 被清空 / 位置不在行首 → 從頭掃', async () => {
+    const a = SELECT + gen('G1_1') + points + SELECT
+    const f = new MemLog(a + gen('G1_town') + say('Someone', '哈囉') + say('政務官', '終於……團聚了……') + points)
+    const all = await scan(f)
+    const last = all.events.findLast(e => e.k === 'area')!
+    expect(last.k === 'area' && last.login).toBe(Buffer.byteLength(a))
+    const from = { pos: Buffer.byteLength(a), head: all.head }
+    const r = await scan(f, { from })
+    expect([r.full, kinds(r.events), logins(r.events)]).toEqual([false, ['G1_town', 'line', 'points'], ['G1_town']])
+    expect(r.events[0]).toEqual(last)
+    expect(r.upTo).toBe(f.data.length)
+    expect((await scan(f, { from: { ...from, head: '2020/01/01 00:00:00' } })).full).toBe(true)
+    expect((await scan(f, { from: { ...from, pos: from.pos + 3 } })).full).toBe(true)
+    expect((await scan(f, { from: { ...from, pos: 1e9 } })).full).toBe(true)
+  })
+  it('跨塊(256 KB)的行與中文不壞、位置正確;超過上限只讀後面', async () => {
+    const f = new MemLog(gen('G1_1') + say('路人', '測試文字').repeat(9000) + points + gen('G1_town'))
+    const r = await scan(f)
+    expect(kinds(r.events)).toEqual(['G1_1', 'points', 'G1_town'])
+    expect(r.events.at(-1)!.pos).toBe(f.data.length)
+    expect(kinds((await scan(f, { maxBack: 1000 })).events)).toEqual(['points', 'G1_town'])
   })
   it('寫到一半的最後一行留給監看;監看事件的位置接得上、不重複', async () => {
     const f = new MemLog(gen('G1_1') + points)
     let change = () => {}
     const live: GuideLogEvent[] = []
-    const w = new GameLogWatcher({ open: async () => f, watch: (_p, _i, cb) => { change = cb; return () => {} }, onArea: () => {}, onGuide: e => live.push(e), isGuideLine: isLine })
+    const w = new GameLogWatcher({ open: async () => f, watch: (_p, _i, cb) => { change = cb; return () => {} }, onArea: () => {}, onGuide: e => live.push(e), guide: opts() })
     await w.setTarget('x')
     const half = Buffer.byteLength(gen('G1_town')) - 10
     f.append(gen('G1_town').slice(0, half))
-    const r = await readGuideLog(f, { start: 'G1_1', isLine })
+    const r = await scan(f)
     expect(kinds(r.events)).toEqual(['G1_1', 'points'])
-    f.append(gen('G1_town').slice(half) + say('政務官', '終於……團聚了……') + say('Someone', '哈囉'))
+    f.append(gen('G1_town').slice(half) + say('政務官', '終於……團聚了……') + SELECT)
+    const at = f.data.length
+    f.append(gen('G1_2'))
     change()
     await new Promise(resolve => setTimeout(resolve, 20))
-    expect(kinds(live)).toEqual(['G1_town', 'line'])
+    expect(kinds(live)).toEqual(['G1_town', 'line', 'G1_2'])
     expect(live.every(e => e.pos > r.upTo)).toBe(true)
+    expect(live[2]).toMatchObject({ login: at, pos: f.data.length })
     await w.dispose()
   })
 })
@@ -78,7 +109,7 @@ it('檔案被清空:通知重讀;章節助手關著不解析', async () => {
   let truncated = 0
   let on = false
   const live: GuideLogEvent[] = []
-  const w = new GameLogWatcher({ open: async () => f, watch: (_p, _i, cb) => { change = cb; return () => {} }, onArea: () => {}, onGuide: e => live.push(e), guideOn: () => on, onTruncate: () => { truncated++ } })
+  const w = new GameLogWatcher({ open: async () => f, watch: (_p, _i, cb) => { change = cb; return () => {} }, onArea: () => {}, onGuide: e => live.push(e), guideOn: () => on, onTruncate: () => { truncated++ }, guide: opts() })
   await w.setTarget('x')
   f.data = Buffer.from(points)
   change()

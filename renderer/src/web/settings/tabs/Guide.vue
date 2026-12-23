@@ -53,6 +53,12 @@
           <button class="icon" data-action="guide-next" :disabled="isLast" :aria-label="t('ppz.guide.next')" :title="t('ppz.guide.next')" @click="guideAction('next')"><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
           <button class="btn sm reset" data-action="guide-reset-progress" @click="resetGuide()">{{ t('ppz.guide.reset_progress') }}</button>
         </div>
+        <div v-if="guideChars.length" class="gd-jump" data-setting="guide-char">
+          <span class="jk">{{ t('ppz.guide.char') }}<help-tip id="guide-char" :text="t('ppz.guide.char_help')" /></span>
+          <select class="select sm area" :value="guideChar?.id ?? ''" data-setting="guide-char-pick" @change="pickGuideChar(($event.target as HTMLSelectElement).value)">
+            <option v-for="c in guideChars" :key="c.id" :value="c.id">{{ charText(c) }}</option>
+          </select>
+        </div>
         <div class="gd-actions">
           <button v-if="g.pos" class="btn sm" data-action="guide-reset-pos" @click="g.pos = null">{{ t('ppz.guide.reset_pos') }}</button>
           <span class="grow" />
@@ -200,7 +206,8 @@ import GuideMapView from '../GuideMapView.vue'
 import { guideView, jumpToTab } from '../tabState'
 import { GUIDE_BANDITS, GUIDE_FONT_MAX, GUIDE_FONT_MIN } from '@/web/overlay/guide-config'
 import { guideAction, guideBlock, guideData, guideGemPlan, guideJumpStep, guideLang, guideNextStop, guidePlan, guidePointer, guideSteps, isPoe2Guide, loadGuideData } from '@/web/overlay/guide-state'
-import { guideBlockTodos, resetGuide } from '@/web/overlay/guide-todo'
+import { guideBlockTodos, guideChar, guideChars, pickGuideChar, resetGuide } from '@/web/overlay/guide-todo'
+import type { GuideChar } from '../../../../../core/src/campaign/chars'
 import { actName, areaLabel, areaLevel, blockEnd, gemLabel, pickText, routeBlocks, stepKey, stepParts, stepText, type AreaLevel } from '../../../../../core/src/campaign/guide'
 import { allPlanGems } from '../../../../../core/src/campaign/plan'
 
@@ -290,6 +297,7 @@ export default defineComponent({
       }
     })
 
+    const charText = (c: GuideChar) => [c.name ?? t(c.fresh ? 'ppz.guide.char_new' : 'ppz.guide.char_unknown'), c.level ? `Lv ${c.level}` : '', c.step ? actText(c.step.act) : ''].filter(Boolean).join(' · ')
     /** 簡易版預覽 = 目前進度那一區的待辦 */
     const simpleSample = computed(() => {
       const d = guideData.value
@@ -361,7 +369,7 @@ export default defineComponent({
     })
 
     return {
-      t, config, g, views, guideView, view, poe2, hasLevels, actText, sample2, resetGuide, simpleSample, bandits: GUIDE_BANDITS, classes, progress, classStatus, planStatus, gemStatus, sample,
+      t, config, g, views, guideView, view, poe2, hasLevels, actText, sample2, resetGuide, guideChar, guideChars, pickGuideChar, charText, simpleSample, bandits: GUIDE_BANDITS, classes, progress, classStatus, planStatus, gemStatus, sample,
       gemRows, missing, transfig, transfigHead, jumpToTab, guideAction, guideJumpStep, pointer, acts, curAct, curBlock, actBlocks, isLast, jumpAct, FONT_MIN: GUIDE_FONT_MIN, FONT_MAX: GUIDE_FONT_MAX
     }
   }

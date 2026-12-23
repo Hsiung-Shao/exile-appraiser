@@ -8,7 +8,7 @@
  * - 瀏覽器預覽(main 的 preview-server,docs/browser-preview.md):boot script 造的 `window.host` shim(`isPreview: true`),
  *   方法經 RPC 到 main,與 Electron 內行為相同(設定寫同一份 config.json);視窗控制類是 no-op。
  */
-import type { HostApi, ItemTextEvent, HostConfigForMain, FocusChangeEvent, TrackAreaOpts, WindowMode, GameId, ClientLogStatus, GameAreaEvent, GameLevelEvent, GuideAction, GuideLogReplay, TimerAction } from '@ipc/types'
+import type { HostApi, ItemTextEvent, HostConfigForMain, FocusChangeEvent, TrackAreaOpts, WindowMode, GameId, ClientLogStatus, GameAreaEvent, GuideAction, GuideLogReplay, GuideLogRequest, TimerAction } from '@ipc/types'
 import type { GuideLogEvent } from '../../../../core/src/campaign/todo'
 import type { ConfigChangedEvent, HotkeyRegistration, OcrAvailability, OcrRegionPickTarget, RevealScanEvent, SettingsTabId, LegacySettingsTabId, UpdaterInfo } from '@ipc/types'
 import type { GamepadRecordEvent, LogEntry, LogSnapshot, PerfRendererReport, PerfState, PerfStateEvent, RuneshapeScanEvent, RuneshapeStats, RuneshapeUiState, ScanMaskReport, OverlayContentState, StashCursorEvent, StashDumpResult, StashScanEvent, StashStats } from '@ipc/types'
@@ -439,10 +439,6 @@ class HostTransport {
     return window.host?.onGameArea?.(cb) ?? (() => {})
   }
 
-  /** 2026-12-06 章節助手:Client.txt 升級訊息(角色職業) */
-  onGameLevel (cb: (e: GameLevelEvent) => void): () => void {
-    return window.host?.onGameLevel?.(cb) ?? (() => {})
-  }
 
   /** 2026-12-06 章節助手熱鍵(只有 overlay 會收到) */
   onGuideAction (cb: (action: GuideAction) => void): () => void {
@@ -460,7 +456,7 @@ class HostTransport {
   }
 
   /** 回讀這一輪的進度;遊戲沒開 / 瀏覽器預覽 = null */
-  async readGuideLog (req: { start: string, lines: string[] }): Promise<GuideLogReplay | null> {
+  async readGuideLog (req: GuideLogRequest): Promise<GuideLogReplay | null> {
     return (await window.host?.readGuideLog?.(req)) ?? null
   }
 

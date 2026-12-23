@@ -5,9 +5,9 @@
  * 只讀檔、不送任何輸入;沒有 setTarget 就沒有監看(關著零成本)。
  */
 import path from 'node:path'
-import { parseAreaLine, parseKitavaLine, parseLevelLine } from '../../core/src/speedrun/client-log'
+import { parseAreaLine, parseKitavaLine } from '../../core/src/speedrun/client-log'
 import type { GuideLogEvent } from '../../core/src/campaign/todo'
-import { lineTime, parseGuideLine } from './guide-log'
+import { GuideLogParser, type GuideParserOptions } from './guide-log'
 
 export interface LogFile { size (): Promise<number>, read (buf: Buffer, position: number): Promise<number>, close (): Promise<void> }
 export interface GameLogDeps {
@@ -15,15 +15,12 @@ export interface GameLogDeps {
   /** 回傳取消監看 */
   watch (path: string, intervalMs: number, onChange: () => void): () => void
   onArea (e: { area: string, level: number }): void
-  /** 2026-12-06 章節助手:升級訊息(角色名 / 職業 / 等級) */
-  onLevel? (e: { name: string, cls: string, level: number }): void
-  /** 2026-12-23 章節助手待辦自動打勾(guide-log.ts);沒給 / `guideOn` 回 false = 不解析。升級走 onLevel */
+  /** 2026-12-23 章節助手待辦自動打勾(guide-log.ts);沒給 / `guideOn` 回 false = 不解析 */
   onGuide? (e: GuideLogEvent): void
   guideOn? (): boolean
   /** 檔案被清空 / 截斷:之後的位置從 0 算起 */
   onTruncate? (): void
-  /** 是不是章節助手要找的台詞(正規化後) */
-  isGuideLine? (text: string): boolean
+  guide?: GuideParserOptions
   log? (msg: string): void
 }
 
@@ -35,6 +32,7 @@ export class GameLogWatcher {
   /** 每次換目標遞增:舊目標的非同步讀取完成後不再送事件 */
   private gen = 0
   private readonly buf = Buffer.allocUnsafe(64 * 1024)
+  private parser: GuideLogParser | null = null
 
   constructor (deps: GameLogDeps) {
     this.deps = deps
@@ -58,6 +56,7 @@ export class GameLogWatcher {
     }
     if (gen !== this.gen) { await file.close(); return }
     const offset = await file.size()
+    this.parser = this.deps.guide ? new GuideLogParser(this.deps.guide) : null
     const st = { path: target, file, offset, cancel: () => {}, reading: false, again: false, rest: Buffer.alloc(0) }
     this.state = st
     st.cancel = this.deps.watch(target, intervalMs, () => { void this.onChange(gen) })
@@ -119,15 +118,12 @@ export class GameLogWatcher {
       if (kitava) this.deps.log?.(`[speedrun] 基塔弗訊息 → 視同進入 ${kitava}`)
       if (hit) this.deps.onArea(hit)
       else if (kitava) this.deps.onArea({ area: kitava, level: 0 })
-      else if (this.deps.onLevel) {
-        const lv = parseLevelLine(line)
-        if (lv) this.deps.onLevel(lv)
-      }
+      // st.offset 是已讀到的位置,data 是還沒處理的
+      const from = st.offset - data.length
       data = data.subarray(nl + 1)
-      if (this.deps.onGuide && this.deps.guideOn?.() !== false) {
-        const e = parseGuideLine(line, t => this.deps.isGuideLine?.(t) ?? false)
-        // 位置 = 這一行結尾(st.offset 是已讀到的位置,data 是還沒處理的)
-        if (e && e.k !== 'level') this.deps.onGuide({ ...e, pos: st.offset - data.length, at: lineTime(line) } as GuideLogEvent)
+      if (this.parser && this.deps.onGuide && this.deps.guideOn?.() !== false) {
+        const e = this.parser.parse(line, from, st.offset - data.length)
+        if (e) this.deps.onGuide(e)
       }
     }
     st.rest = Buffer.from(data)

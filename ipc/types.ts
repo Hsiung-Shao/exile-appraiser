@@ -190,12 +190,21 @@ export interface GamepadRecordEvent { live: string, done: boolean, unavailable?:
 export type TimerAction = 'toggle' | 'reset' | 'pause' | 'undo' | 'skip' | 'away' | 'back'
 /** Client.txt 進入區域(main → renderer `game-area`) */
 export interface GameAreaEvent { area: string, level: number }
-/** 2026-12-06 章節助手:Client.txt 升級訊息(main → renderer `game-level`;cls = 括號裡的職業 / 昇華名,客戶端語言) */
-export interface GameLevelEvent { name: string, cls: string, level: number }
 /** 2026-12-06 章節助手熱鍵(main → renderer `guide-action`) */
 export type GuideAction = 'prev' | 'next' | 'toggle'
 /** 2026-12-23 章節助手:回讀 Client.txt 的結果;`upTo` = 讀到的位元組位置(監看事件的 `pos` 不超過它 = 已經算過) */
-export interface GuideLogReplay { events: GuideLogEvent[], upTo: number }
+export interface GuideLogReplay {
+  events: GuideLogEvent[]
+  upTo: number
+  /** 檔案第一行的時間(認是不是同一個檔) */
+  head: string
+  /** 從頭掃的(第一次、換了檔案、被清空) */
+  full: boolean
+  /** 停在登入 / 選角畫面:下一個區域是新的一次登入 */
+  atLogin: boolean
+}
+/** `from` = 從這次登入接續;`names` = 已知的自己角色名 */
+export interface GuideLogRequest { start: string, lines: string[], names: string[], from: { pos: number, head: string } | null }
 /** Client.txt 監看狀態(設定頁) */
 export interface ClientLogStatus {
   /** 正在監看的檔案;沒有 = null */
@@ -721,14 +730,13 @@ export interface HostApi {
   /** 2026-11-10:Client.txt 進入區域(只有 overlay + 自動開始 / 分段開著時才有) */
   onGameArea?: (cb: (e: GameAreaEvent) => void) => () => void
   /** 2026-12-06 章節助手:Client.txt 升級訊息(監看條件同 onGameArea,另含章節助手開著) */
-  onGameLevel?: (cb: (e: GameLevelEvent) => void) => () => void
   /** 2026-12-06 章節助手熱鍵 */
   onGuideAction?: (cb: (action: GuideAction) => void) => () => void
   /** 2026-11-10:Client.txt 監看狀態;預覽端沒有 */
   /** 2026-12-23 章節助手待辦自動打勾:Client.txt 新的一筆 / 開始監看某個檔案 / 回讀這一輪 */
   onGuideLog?: (cb: (e: GuideLogEvent) => void) => () => void
   onGuideLogReady?: (cb: () => void) => () => void
-  readGuideLog?: (req: { start: string, lines: string[] }) => Promise<GuideLogReplay | null>
+  readGuideLog?: (req: GuideLogRequest) => Promise<GuideLogReplay | null>
   clientLogStatus?: () => Promise<ClientLogStatus>
   /** 2026-11-10:檔案對話框選 Client.txt → 路徑(取消 = null);預覽端沒有 */
   clientLogPick?: () => Promise<string | null>

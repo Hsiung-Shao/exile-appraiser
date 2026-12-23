@@ -14,7 +14,7 @@ import fsSync from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { format } from 'node:util'
-import type { ClientLogStatus, ConfigChangedEvent, GameId, GuideLogReplay, HostConfigForMain, HostFetchInit, HotkeyRegistration, ItemTextEvent, PerfState, RegexPasteResult, RuneshapeUiState, SettingsTabId, TrackAreaOpts, WindowMode } from '@ipc/types'
+import type { ClientLogStatus, ConfigChangedEvent, GameId, GuideLogReplay, GuideLogRequest, HostConfigForMain, HostFetchInit, HotkeyRegistration, ItemTextEvent, PerfState, RegexPasteResult, RuneshapeUiState, SettingsTabId, TrackAreaOpts, WindowMode } from '@ipc/types'
 import { abortHostFetch, abortKeyOf, hostFetch, installCookiePatch } from './http'
 import { Shortcuts, normalizeHotkey } from './Shortcuts'
 import { Poe2GameConfig, poe2ConfigPaths } from './game-config'
@@ -1587,6 +1587,9 @@ if (!skipStartup) app.whenReady().then(() => {
   }
   /** 章節助手要找的台詞(renderer 依路線資料給;其他對話不送出 main) */
   let guideLines = new Set<string>()
+  let guideStart = ''
+  /** 回讀與監看共用:認出來的自己角色名兩邊都要知道 */
+  const guideParse = { start: () => guideStart, isLine: (t: string) => guideLines.has(t), names: new Set<string>() }
   const gameLog = new GameLogWatcher({
     open: openLog,
     watch: (p, intervalMs, onChange) => {
@@ -1598,14 +1601,10 @@ if (!skipStartup) app.whenReady().then(() => {
       console.log(`[speedrun] 進入區域 ${e.area}(等級 ${e.level})`)
       send('game-area', e)
     },
-    onLevel: (e) => {
-      console.log(`[guide] 升級:${e.name}(${e.cls})等級 ${e.level}`)
-      send('game-level', e)
-    },
     guideOn: () => hostCfg?.campaignGuide === true,
     onGuide: (e) => { send('guide-log', e) },
     onTruncate: () => { if (hostCfg?.campaignGuide === true) send('guide-log-ready') },
-    isGuideLine: (t) => guideLines.has(t),
+    guide: guideParse,
     log: (m) => { console.log(m) }
   })
   let clientLogStatus: ClientLogStatus = { path: null, reason: 'off' }
@@ -1634,22 +1633,27 @@ if (!skipStartup) app.whenReady().then(() => {
     gameLogQueue = gameLogQueue.then(async () => {
       const cfg = hostCfg
       // 計時器自動開始 / 分段,或 2026-12-06 章節助手(PoE1 / PoE2)
+      const before = gameLog.path
+      const stop = async (): Promise<void> => {
+        await gameLog.setTarget(null)
+        // 遊戲關了 → renderer 知道沒有記錄可接(之後選角色只是看)
+        if (before && cfg?.campaignGuide === true) send('guide-log-ready')
+      }
       const want = windowMode === 'overlay' && cfg != null &&
         ((cfg.timerDisplay !== 'off' && cfg.speedrunAutoLog === true) || cfg.campaignGuide === true)
       if (!want || !cfg) {
         clientLogStatus = { path: null, reason: 'off' }
-        await gameLog.setTarget(null)
+        await stop()
         return
       }
       if (!gameAttached) {
         clientLogStatus = { path: null, reason: 'no-game' }
-        await gameLog.setTarget(null)
+        await stop()
         return
       }
       if (refreshExes || gameExes == null) gameExes = await findGameExes(cfg)
       const target = resolveClientLogPath({ manual: cfg.clientLogPath ?? '', processExes: gameExes, exists: p => fsSync.existsSync(p), defaults: DEFAULT_CLIENT_LOGS[cfg.game] })
       if (!target && clientLogStatus.reason !== 'not-found') console.log('[speedrun] 找不到 Client.txt(遊戲沒開或安裝在其他位置;可在設定手動選擇)')
-      const before = gameLog.path
       await gameLog.setTarget(target, undefined, refreshExes)
       // 章節助手:換了檔案 / 遊戲剛開 → renderer 重新回讀這一輪的進度
       if (gameLog.path && (refreshExes || gameLog.path !== before) && cfg.campaignGuide === true) send('guide-log-ready')
@@ -2119,16 +2123,19 @@ if (!skipStartup) app.whenReady().then(() => {
     'guide-log-read': {
       kind: 'invoke',
       preview: false,
-      fn: async (_ctx, req: { start: string, lines: string[] }): Promise<GuideLogReplay | null> => {
+      fn: async (_ctx, req: GuideLogRequest): Promise<GuideLogReplay | null> => {
         await gameLogQueue
         guideLines = new Set(req.lines)
+        guideStart = req.start
+        for (const n of req.names) guideParse.names.add(n)
         const p = gameLog.path
         if (!p) return null
         const t0 = performance.now()
         const file = await openLog(p)
         try {
-          const r = await readGuideLog(file, { start: req.start, isLine: t => guideLines.has(t) })
-          console.log(`[guide] 回讀 Client.txt:${r.events.length} 個事件(${Math.round(performance.now() - t0)} ms)`)
+          const r = await readGuideLog(file, { ...guideParse, from: req.from })
+          console.log(`[guide] 回讀 Client.txt(${r.full ? '全部' : '接續上次登入'}):${r.events.length} 個事件(${Math.round(performance.now() - t0)} ms)`)
+          if (r.foreign) { console.log('[guide] 這份 Client.txt 是另一代遊戲的,不用'); return null }
           return r
         } finally {
           await file.close()

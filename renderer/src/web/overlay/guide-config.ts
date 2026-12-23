@@ -3,7 +3,7 @@
  * 相對路徑匯入(renderer vitest 不載別名)。
  */
 import { REWARD_KINDS, type Bandit, type RewardKind, type StepRef } from '../../../../core/src/campaign/guide'
-import { emptyTodo, normTodo, type TodoSave } from '../../../../core/src/campaign/todo'
+import { emptyTodo, normTodo, type TodoSave } from '../../../../core/src/campaign/chars'
 import { normPlan, PLAN_LIMITS, type LevelingPlan } from '../../../../core/src/campaign/plan'
 import { normOverlayPos, type OverlayPos } from './float-menu-geom'
 
@@ -14,7 +14,7 @@ export interface CampaignGuideConfig {
   mode: 'simple' | 'full'
   /** 小卡縮成一行(熱鍵 `hotkeyGuideToggle` / 小卡上的按鈕) */
   collapsed: boolean
-  /** 待辦打勾(兩代各一份;自動判斷 + 手動覆寫,core campaign/todo.ts) */
+  /** 每個角色各一份的進度與待辦打勾(兩代分開;core campaign/chars.ts) */
   todo: { poe1: TodoSave, poe2: TodoSave }
   /** 開季路線(exile-leveling `LEAGUE_START`:多拿幾個傳送點與支線) */
   leagueStart: boolean
@@ -56,7 +56,7 @@ export interface CampaignGuideConfig {
   fontSize: number
   /** 小卡位置(overlay 比例;懸浮選單開著時拖曳)。null = 畫面右上 */
   pos: OverlayPos | null
-  /** 目前進度(該章原始步驟序號;換設定不變)—— PoE1 */
+  /** 目前角色的進度(該章原始步驟序號;換設定不變)—— PoE1 */
   step: StepRef | null
   /** PoE2 的進度(2026-12-06;與 PoE1 分開存,切遊戲不互相覆蓋) */
   poe2Step: StepRef | null

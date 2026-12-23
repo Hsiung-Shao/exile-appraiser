@@ -234,7 +234,7 @@ import { openItemOnPoedb } from './poedb-open'
 import { timerAction, timerArea, timerFocus } from './overlay/timer-state'
 import TimerWidget from './overlay/TimerWidget.vue'
 import GuideCard from './overlay/GuideCard.vue'
-import { guideAction, guideArea, guideLevel } from './overlay/guide-state'
+import { guideAction } from './overlay/guide-state'
 import { guideLogEvent, syncGuideLog } from './overlay/guide-todo'
 import type { ItemTextLanguage } from '@exile-appraiser/core/games/adapter'
 import { TRADE_PATHS } from '@exile-appraiser/core/realm'
@@ -571,13 +571,10 @@ export default defineComponent({
         // 2026-11-10 speedrun:Client.txt 進入區域 → 自動開始 / 分段
         unsubscribers.push(Host.onGameArea((e) => {
           timerArea(e.area, e.level)
-          // 2026-12-06 章節助手(基塔弗訊息 level 0 = 還沒真的進城,不算)
-          if (e.level !== 0) guideArea(e.area)
         }))
-        // 2026-12-06 章節助手:升級訊息(職業)、熱鍵
-        unsubscribers.push(Host.onGameLevel(guideLevel))
+        // 2026-12-06 章節助手熱鍵
         unsubscribers.push(Host.onGuideAction(guideAction))
-        // 2026-12-23 待辦自動打勾(guide-todo.ts)
+        // 章節助手:進入區域 / 升級 / 完成訊號,依角色分開記(2026-12-23,guide-todo.ts)
         unsubscribers.push(Host.onGuideLog(guideLogEvent))
         unsubscribers.push(Host.onGuideLogReady(() => { void syncGuideLog() }))
         // 第 33 步:快速面板熱鍵(main 已讓 overlay 取得焦點)→ 收起查價面板 / 設定,開面板

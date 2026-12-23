@@ -239,7 +239,7 @@ describe('main.ts 接線(使用者 2026-11-10 裁定)', () => {
   const src = fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../src/main.ts'), 'utf8')
   const block = src.slice(src.indexOf('const syncGameLog'), src.indexOf("app.on('will-quit', () => { void gameLog.dispose() })"))
   it('遊戲沒附著就停止監看(狀態 no-game),遊戲關掉時重新判斷', () => {
-    expect(block).toMatch(/if \(!gameAttached\) \{[\s\S]*?reason: 'no-game'[\s\S]*?setTarget\(null\)/)
+    expect(block).toMatch(/if \(!gameAttached\) \{[\s\S]*?reason: 'no-game'[\s\S]*?await stop\(\)/)
     expect(block).toMatch(/poeWindow\?\.onDetach\(\(\) => \{ syncGameLog\(\) \}\)/)
   })
   it('先用 overlay 綁定的視窗標題找遊戲程式,標題經環境變數傳、不拼進指令', () => {

@@ -22,6 +22,13 @@
       <button v-if="interactive" type="button" class="gd-fold" data-action="guide-toggle" :aria-expanded="!collapsed" :aria-label="t(collapsed ? 'ppz.guide.expand' : 'ppz.guide.collapse')" :title="t(collapsed ? 'ppz.guide.expand' : 'ppz.guide.collapse')"
         @pointerdown.stop @click="guideAction('toggle')"><i class="fas" :class="collapsed ? 'fa-plus' : 'fa-minus'" aria-hidden="true"></i></button>
     </div>
+    <!-- 兩個角色以上才標:進度與打勾是哪一隻的(自動認,認錯可在這裡改) -->
+    <div v-if="guideChars.length > 1 && charLabel && !collapsed" class="gd-who" data-guide="char">
+      <select v-if="interactive" :value="guideChar?.id" data-action="guide-char" :aria-label="t('ppz.guide.char')" @pointerdown.stop @change="pickGuideChar(($event.target as HTMLSelectElement).value)">
+        <option v-for="c in guideChars" :key="c.id" :value="c.id">{{ charText(c) }}</option>
+      </select>
+      <template v-else>{{ charLabel }}</template>
+    </div>
     <template v-if="!collapsed">
     <div v-if="lvLine" class="gd-lv" :class="lvLine.tone" data-guide="area-level" :data-tone="lvLine.tone">{{ lvLine.text }}</div>
     <div v-if="offRoute" class="gd-off" data-guide="off-route">{{ t('ppz.guide.off_route', { area: offRoute }) }}</div>
@@ -130,7 +137,8 @@ import { actName, areaLabel, areaLevel, areaParamId, filterReward, gemLabel, gem
 import { GUIDE_FONT_DEFAULT, GUIDE_FONT_MAX, GUIDE_FONT_MIN } from './guide-config'
 import { useScaleHandle } from './overlay-scale'
 import { isPoe2Guide, guideAction, guideActive, guideBlock, guideData, guideGemPlan, guideJumpAct, guideLang, guideNextStop, guideOffRoute, guidePlan, guidePlanStage, guideStageBanner, guideSteps, loadGuideData, campaignMaps, loadCampaignMaps } from './guide-state'
-import { guideBlockTodos, setGuideTodo } from './guide-todo'
+import { guideBlockTodos, guideChar, guideChars, pickGuideChar, setGuideTodo } from './guide-todo'
+import type { GuideChar } from '../../../../core/src/campaign/chars'
 import { fitView, pinOfArea, pinOrder } from '../../../../core/src/campaign/map'
 import ActMap from './ActMap.vue'
 import AreaPeek from './AreaPeek.vue'
@@ -215,6 +223,8 @@ const mini = computed(() => {
 
 const simple = computed(() => config.campaignGuide.mode === 'simple')
 const collapsed = computed(() => config.campaignGuide.collapsed)
+const charText = (c: GuideChar) => [c.name ?? t(c.fresh ? 'ppz.guide.char_new' : 'ppz.guide.char_unknown'), c.level ? `Lv ${c.level}` : ''].filter(Boolean).join(' · ')
+const charLabel = computed(() => guideChar.value ? charText(guideChar.value) : '')
 /** 這一區的待辦(簡易版清單、標題的完成數);PoE1 沒有短句 = 步驟本身 */
 const todos = computed(() => {
   const g = guideData.value
@@ -475,6 +485,8 @@ onUnmounted(() => {
 .gd-steps { list-style: none; margin: 0.25em 0 0; padding: 0; }
 .gd-step { padding: 0.16em 0; }
 .gd-step + .gd-step { border-top: 1px solid rgb(255 255 255 / 0.06); }
+.gd-who { margin-top: 0.15em; font-size: 0.82em; color: #b6bcc6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gd-who select { max-width: 100%; height: 1.9em; padding: 0 0.3em; border-radius: 0.3em; background: rgb(29 29 29 / 0.86); color: #fff; }
 .gd-count { margin-left: auto; font-size: 0.85em; opacity: 0.8; font-variant-numeric: tabular-nums; }
 .gd-fold { flex: none; align-self: center; width: 1.7em; height: 1.5em; border-radius: 0.3em; background: rgb(29 29 29 / 0.86); color: #fff; font-size: 0.8em; line-height: 1; }
 .gd-count + .gd-fold { margin-left: 0; }

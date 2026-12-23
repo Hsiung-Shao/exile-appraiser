@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { AppConfig, _roundTripForTest, hostConfigOf } from '../src/web/Config'
 import { defaultGuideConfig, normGuideConfig } from '../src/web/overlay/guide-config'
 import { guideActivePlan, guidePlan, guidePlans, guidePlanStage, guideProgress, guideStageBanner, isPoe2Guide, setGuideActivePlan, setGuideProgress } from '../src/web/overlay/guide-state'
-import { guideAction, guideArea, guideBlock, guideData, guideGemPlan, guideJumpAct, guideJumpStep, guideLevel, guideNextStop, guideOffRoute, guidePointer, guideSteps } from '../src/web/overlay/guide-state'
+import { guideAction, guideArea, guideCharacter, guideBlock, guideData, guideGemPlan, guideJumpAct, guideJumpStep, guideLevel, guideNextStop, guideOffRoute, guidePointer, guideSteps } from '../src/web/overlay/guide-state'
 import { isTabVisible, resolveSettingsTab, SETTINGS_TABS } from '../src/web/settings/settings-tabs'
 import { actName, areaLevel, levelTone, routeArea, stepParts, stepText, type GuideData } from '../../core/src/campaign/guide'
 import { decodePlan, encodePlan, emptyPlan, planGame } from '../../core/src/campaign/plan'
@@ -102,13 +102,12 @@ describe('進度狀態(真資料)', () => {
     expect(guidePointer.value).toBe(second)
     expect(guideOffRoute.value).toBeNull()
   })
-  it('S4 新角色:進入絕望岩灘 → 回第 1 步、自動判斷的職業清掉;下一站跟著進度', () => {
+  it('S4 換成另一個角色:進度、等級一起換,自動判斷的職業清掉;下一站跟著進度', () => {
     const c = AppConfig()
     guideJumpAct(3)
     c.campaignGuide.cls = 'Witch'
     c.campaignGuide.charName = 'Old'
-    guideArea('1_1_1')
-    expect(c.campaignGuide.step).toBeNull()
+    guideCharacter({ name: null, cls: null, level: 1, step: { act: 1, i: 0 } }, true)
     expect(guidePointer.value).toBe(0)
     expect(c.campaignGuide.cls).toBeNull()
     expect(c.campaignGuide.charName).toBeNull()
@@ -116,7 +115,7 @@ describe('進度狀態(真資料)', () => {
     // 手動選的職業(關掉自動判斷)不清
     c.campaignGuide.clsAuto = false
     c.campaignGuide.cls = 'Ranger'
-    guideArea('1_1_1')
+    guideCharacter({ name: null, cls: null, level: 1, step: { act: 1, i: 0 } }, true)
     expect(c.campaignGuide.cls).toBe('Ranger')
     c.campaignGuide.clsAuto = true
   })
@@ -133,7 +132,7 @@ describe('進度狀態(真資料)', () => {
     await nextTick()
     expect(guidePlanStage.value).toEqual({ cur: 0, next: 1 })
     expect(guideGemPlan.value).not.toBeNull()
-    guideArea('1_1_1') // 新角色:等級回 1、提示記錄清掉
+    guideCharacter({ name: null, cls: null, level: 1, step: null }, true) // 新角色:等級回 1、提示記錄清掉
     await nextTick()
     expect(c.campaignGuide.charLevel).toBe(1)
     guideLevel({ name: 'Me', cls: 'Witch', level: 4 })
@@ -181,8 +180,7 @@ describe('接線與字串', () => {
   it('W1 App.vue:小卡、區域 / 升級 / 熱鍵事件', () => {
     const app = read('renderer/src/web/App.vue')
     expect(app).toMatch(/<guide-card v-if="isOverlay"/)
-    expect(app).toContain('guideArea(')
-    expect(app).toContain('Host.onGameLevel(guideLevel)')
+    expect(app).toContain('Host.onGuideLog(guideLogEvent)')
     expect(app).toContain('Host.onGuideAction(guideAction)')
     const card = read('renderer/src/web/overlay/GuideCard.vue')
     expect(card).toContain('overlayLayers.guide')
@@ -360,9 +358,6 @@ describe('PoE2 路線(真資料 data/poe2/campaign/guide.json)', () => {
     guideJumpAct(2)
     guideArea('G2_3a')
     expect(guideBlock.value[0].step.area).toBe('G2_3')
-    guideArea('G1_1')
-    expect(c.campaignGuide.poe2Step).toBeNull()
-    expect(guidePointer.value).toBe(0)
     setGuideProgress({ act: 5, i: 0 })
     expect(guideBlock.value[0].step.area).toBe('G5_1') // 1.0 第五章(原本是間章)
     c.game = 'poe1'

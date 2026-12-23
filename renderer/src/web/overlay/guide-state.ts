@@ -1,7 +1,7 @@
 /**
  * 章節助手狀態(2026-12-06):路線資料(`./data/<遊戲>/campaign/guide.json`;PoE2 2026-12-06 起)+ 進度(兩代各存一份)。
- * - Client.txt 進入區域(`game-area`)→ `guideArea`:在路線附近找同區域的塊,找到就存進度;找不到 = 不在路線上(畫面標出來,不動進度)。
- * - 升級訊息(`game-level`)→ `guideLevel`:括號裡的職業 / 昇華名 → 基礎職業(`clsAuto` 開著才改)。
+ * - Client.txt 進入區域(guide-todo.ts)→ `guideArea`:在路線附近找同區域的塊,找到就存進度;找不到 = 不在路線上(畫面標出來,不動進度)。
+ * - 認出目前角色(guide-todo.ts)→ `guideCharacter`:括號裡的職業 / 昇華名 → 基礎職業(`clsAuto` 開著才改)。
  * - 熱鍵 / 小卡按鈕 → `guideAction('prev' | 'next' | 'toggle')`(toggle = 小卡縮成一行 / 展開)。
  * - 待辦自動打勾在 `guide-todo.ts`。
  * - 進入起點(PoE1「絕望岩灘」`1_1_1`、PoE2 資料的 `startArea`)= 新角色 → 進度回第 1 步、自動判斷的職業清掉(等第一次升級再判斷)。
@@ -226,23 +226,14 @@ function setPointer (i: number): void {
   setGuideProgress({ act: s.act, i: s.i })
 }
 
-export function guideArea (raw: string): void {
+/** 進入區域;`ptr` = 目前角色走到的步驟(guide-todo.ts 算好的,小卡跟著它) */
+export function guideArea (raw: string, ptr?: number | null): void {
   if (!guideActive()) return
   const g = guideData.value
   const steps = guideSteps.value
   if (!g || !steps.length) return
   const area = routeArea(g, raw)
-  if (area === (g.startArea ?? NEW_CHARACTER_AREA)) {
-    const c = AppConfig().campaignGuide
-    guideOffRoute.value = null
-    if (guidePointer.value !== 0 || guideProgress() != null) console.log(`[guide] 進入起點 ${area} = 新角色,從第 1 步開始`)
-    setGuideProgress(null)
-    c.charLevel = 1
-    c.planSeen = null
-    if (c.clsAuto) { c.cls = null; c.charName = null }
-    return
-  }
-  const at = locate(steps, guidePointer.value, area)
+  const at = ptr === undefined ? locate(steps, guidePointer.value, area) : ptr != null && steps[ptr]?.step.area === area ? ptr : null
   if (at == null && g.towns?.includes(area)) {
     // 回城鎮(PoE2 路線不列回城鎮的步驟):不動進度、也不標「不在路線上」
     guideOffRoute.value = null
@@ -254,8 +245,22 @@ export function guideArea (raw: string): void {
     return
   }
   guideOffRoute.value = null
-  if (at !== guidePointer.value) console.log(`[guide] 進入 ${area} → 第 ${steps[at].act} 章第 ${steps[at].i} 步`)
+  if (at !== guidePointer.value || guideProgress() == null) console.log(`[guide] 進入 ${area} → 第 ${steps[at].act} 章第 ${steps[at].i} 步`)
   setPointer(at)
+}
+
+/** 目前角色的進度、等級、職業 → 小卡;`changed` = 換成另一個角色(換技能提示重來) */
+export function guideCharacter (e: { name: string | null, cls: string | null, level: number | null, step: StepRef | null }, changed: boolean): void {
+  const c = AppConfig().campaignGuide
+  guideOffRoute.value = null
+  setGuideProgress(e.step)
+  c.charLevel = e.level
+  if (changed) {
+    c.planSeen = null
+    if (c.clsAuto) c.cls = null
+  }
+  c.charName = e.name
+  if (e.name != null && e.cls != null && e.level != null) guideLevel({ name: e.name, cls: e.cls, level: e.level })
 }
 
 export function guideLevel (e: { name: string, cls: string, level: number }): void {
