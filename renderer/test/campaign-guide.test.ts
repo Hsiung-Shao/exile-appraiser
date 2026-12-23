@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { AppConfig, _roundTripForTest, hostConfigOf } from '../src/web/Config'
 import { defaultGuideConfig, normGuideConfig } from '../src/web/overlay/guide-config'
-import { guideActivePlan, guidePlan, guidePlans, guidePlanStage, guideProgress, guideStageBanner, isPoe2Guide, setGuideActivePlan, setGuideProgress } from '../src/web/overlay/guide-state'
+import { guideActivePlan, guidePlan, guidePlans, guidePlanStage, guideProgress, guideStageBanner, isPoe2Guide, localizeGuide, setGuideActivePlan, setGuideProgress } from '../src/web/overlay/guide-state'
 import { guideAction, guideArea, guideCharacter, guideBlock, guideData, guideGemPlan, guideJumpAct, guideJumpStep, guideLevel, guideNextStop, guideOffRoute, guidePointer, guideSteps } from '../src/web/overlay/guide-state'
 import { isTabVisible, resolveSettingsTab, SETTINGS_TABS } from '../src/web/settings/settings-tabs'
 import { actName, areaLevel, levelTone, routeArea, stepParts, stepText, type GuideData } from '../../core/src/campaign/guide'
@@ -252,7 +252,28 @@ describe('劇情指南與迷你地圖(2026-12-09)', () => {
     expect(card).toContain('config.campaignGuide.miniMap')
     expect(card).toContain('filterReward(')
     // 地圖只讀本機資料檔,不上網
-    expect(read('renderer/src/web/overlay/guide-state.ts')).toContain("'./data/poe1/campaign/maps/pins.json'")
+    expect(read('renderer/src/web/overlay/guide-state.ts')).toContain('`./data/${game}/campaign/maps/pins.json`')
+    // PoE2(2026-12-23 路線示意圖):劇情指南也是第一個子分頁
+    expect(tab).toMatch(/\['map', 'card', 'plan'\]/)
+  })
+  it('G4 地圖跟著目前路線的遊戲;PoE2 示意圖的名稱取自畫面用的路線資料(簡中換字後也跟著換)', async () => {
+    const { campaignMaps, loadCampaignMaps } = await import('../src/web/overlay/guide-state')
+    const realFetch = globalThis.fetch
+    const c = AppConfig(); const before = { game: c.game, data: guideData.value }
+    const load = (g: string) => JSON.parse(read(`data/${g}/campaign/guide.json`)) as GuideData
+    globalThis.fetch = (async (u: string) => ({ ok: true, json: async () => JSON.parse(read(u.replace('./', ''))) })) as unknown as typeof fetch
+    try {
+      const g2 = load('poe2')
+      c.game = 'poe2'; guideData.value = g2
+      expect(await loadCampaignMaps()).toBe(true)
+      const name = () => campaignMaps.value!.acts[1].pins.find(p => p.id === 'G1_2')!.name.zh
+      expect([campaignMaps.value!.cell != null, name()]).toEqual([true, '皆伐'])
+      guideData.value = localizeGuide(g2, { 皆伐: '换字' })
+      expect(name()).toBe('换字')
+      c.game = 'poe1'; guideData.value = load('poe1')
+      await loadCampaignMaps()
+      expect([campaignMaps.value!.cell, campaignMaps.value!.acts[1].img]).toEqual([undefined, 'act1.webp'])
+    } finally { globalThis.fetch = realFetch; c.game = before.game; guideData.value = before.data }
   })
   it('G3 兩語 ppz.guide.map / reward_kind 鍵相同', () => {
     const zh = JSON.parse(read('renderer/src/i18n/cmn-Hant.json')).ppz.guide
@@ -375,7 +396,7 @@ describe('PoE2 路線(真資料 data/poe2/campaign/guide.json)', () => {
     expect(tab).toContain('resetGuide()')
     expect(tab).toContain("source_poe2")
     // 2026-12-11:PoE2 子分頁只列小卡外觀 / 流派計畫
-    expect(tab).toMatch(/poe2\.value \? \['card', 'plan'\] as const/)
+    expect(tab).toMatch(/poe2\.value \? \['map', 'card', 'plan'\] as const/)
     // PoE2 預覽跟著目前進度(2026-12-07 使用者要求),不是固定範例
     expect(tab).toMatch(/const sample2 = computed\(\(\) => \{[\s\S]*?guideBlock\.value[\s\S]*?guideNextStop\.value/)
     const state = read('renderer/src/web/overlay/guide-state.ts')
@@ -536,12 +557,12 @@ describe('地名懸停小視窗(2026-12-11,1 / 2 代)', () => {
     expect(peekPlace({ top: 1000 }, { left: 1500, right: 1800 }, { w: 300, h: 200 }, view).top).toBe(872)
     expect(peekPlace({ top: -20 }, { left: 1500, right: 1800 }, { w: 300, h: 200 }, view).top).toBe(8)
   })
-  it('H4 接線:步驟的區域參數與下一站加底線、只在可互動時掛小視窗;PoE1 一律載入地圖;兩語字串', () => {
+  it('H4 接線:步驟的區域參數與下一站加底線、只在可互動時掛小視窗;兩代一律載入地圖;兩語字串', () => {
     const card = read('renderer/src/web/overlay/GuideCard.vue')
     expect(card).toMatch(/'gd-place': x\.area/)
     expect(card).toMatch(/data-guide="next-place"/)
     expect(card).toMatch(/<area-peek v-if="peek && interactive"/)
-    expect(card).toMatch(/watch\(\(\) => active\.value && !poe2\.value, \(on\) => \{ if \(on\) void loadCampaignMaps\(\) \}/)
+    expect(card).toMatch(/watch\(\(\) => active\.value && config\.game, \(on\) => \{ if \(on\) void loadCampaignMaps\(\) \}/)
     const peek = read('renderer/src/web/overlay/AreaPeek.vue')
     expect(peek).toMatch(/pointer-events: none/)
     for (const f of ['cmn-Hant', 'en', 'cmn-Hans']) {

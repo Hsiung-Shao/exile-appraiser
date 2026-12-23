@@ -165,7 +165,7 @@
 
       <guide-plan-editor v-else-if="view === 'plan'" />
 
-      <!-- 劇情指南(2026-12-09):整章地圖 + 這一區要做的事;只有 PoE1 -->
+      <!-- 劇情指南(2026-12-09):整章地圖 + 這一區要做的事;PoE2 2026-12-23 起 = 路線示意圖 -->
       <guide-map-view v-else-if="view === 'map'" />
 
       <!-- 寶石:依使用中流派計畫,列出每顆寶石在哪個任務選、向誰買(2026-12-06 使用者裁定拿掉另外的寶石匯入) -->
@@ -221,11 +221,11 @@ export default defineComponent({
     const lang = () => guideLang()
     // PoE2 路線(資料已載入且是 PoE2;還沒載入時看設定的遊戲)
     const poe2 = computed(() => guideData.value ? isPoe2Guide() : config.game === 'poe2')
-    /** PoE2 只有小卡外觀 / 流派計畫(路線沒有可選的分支、沒有職業獎勵 / 寶石在哪拿) */
-    const view = computed(() => poe2.value && (guideView.value === 'route' || guideView.value === 'gems' || guideView.value === 'map') ? 'card' : guideView.value)
+    /** PoE2 只有劇情指南 / 小卡外觀 / 流派計畫(路線沒有可選的分支、沒有職業獎勵 / 寶石在哪拿) */
+    const view = computed(() => poe2.value && (guideView.value === 'route' || guideView.value === 'gems') ? 'card' : guideView.value)
     const actText = (n: number) => actName(guideData.value, n, lang()) ?? t('ppz.guide.act', { n })
 
-    const views = computed(() => (poe2.value ? ['card', 'plan'] as const : ['map', 'route', 'card', 'plan', 'gems'] as const).map(id => ({ id, label: t(`ppz.guide.view_${id}`) })))
+    const views = computed(() => (poe2.value ? ['map', 'card', 'plan'] as const : ['map', 'route', 'card', 'plan', 'gems'] as const).map(id => ({ id, label: t(`ppz.guide.view_${id}`) })))
     const hasLevels = computed(() => !!guideData.value?.areaLevels && Object.keys(guideData.value.areaLevels).length > 0)
     const classes = computed(() => {
       const d = guideData.value

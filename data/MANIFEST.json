@@ -78,6 +78,12 @@
       "fetchedAt": "2026-12-17T03:47:07+00:00",
       "generatedAt": "2026-12-23T03:42:12.290Z"
     },
+    "data/poe2/campaign/maps": {
+      "repo": "scripts/poe2-campaign/map-layout.txt(手排的示意位置,sha256 ead830c1855ddda1f47f023a5514355cf818f2bf54c5e66d0367d47cf9a8b3bc)+ PoE2 GGPK worldareas.Connections 1.0.0.5(cache datc64 sha256 12d917cf08ea41c2d30abc960c025a4d3805188c0e8755b494d57e57af3eeae2);scripts/sync-campaign-maps-poe2.mjs 產生",
+      "path": "tools-local/ggpk-engine/tools/ggpk2_zh/cache/data/balance/worldareas.datc64(維護者本機 GGPK 抽取,不進 git)",
+      "fetchedAt": "2026-12-17T03:47:07+00:00",
+      "generatedAt": "2026-12-23T05:44:03.346Z"
+    },
     "data/poe2/desecration": {
       "repo": "PoB2 868135ae4(0.25.0 之後)src/Data/*.lua + stats.ndjson",
       "path": "scripts/build-desecration-tiers.mjs --git(commit 欄 = PoB2 上游 commit)",
@@ -355,6 +361,10 @@
     "data/poe2/campaign/guide.json": {
       "sha256": "bdad3f14518947397ff5ec4b4fb3971ee151f25e2b6b4cb3040e7c55ba470c2e",
       "bytes": 178650
+    },
+    "data/poe2/campaign/maps/pins.json": {
+      "sha256": "a6386e8f1915ed0e69831171b858d5cc9e5cfeda9777c66e10fffa95657ad878",
+      "bytes": 7128
     },
     "data/poe2/cmn-Hant/app_i18n.json": {
       "sha256": "1b6af5a96358d4676c05055506ac1b4ce2db738069a102b21ea144cc6cf7aa69",

@@ -19,7 +19,7 @@ import {
 } from '../../../../core/src/campaign/guide'
 import type { CampaignGuideConfig } from './guide-config'
 import { allPlanGems, currentStage, nextStage, type LevelingPlan } from '../../../../core/src/campaign/plan'
-import type { CampaignMaps } from '../../../../core/src/campaign/map'
+import { schematicMaps, type CampaignMaps, type SchematicData } from '../../../../core/src/campaign/map'
 
 export const guideData = shallowRef<GuideData | null>(null)
 type GuideGame = 'poe1' | 'poe2'
@@ -105,24 +105,30 @@ export function loadGuideData (): Promise<GuideData | null> {
   return p
 }
 
-/** 章節地圖(2026-12-09;只有 PoE1:data/poe1/campaign/maps/pins.json + actN.webp) */
-export const campaignMaps = shallowRef<CampaignMaps | null>(null)
-let mapsLoading: Promise<CampaignMaps | null> | null = null
-export function loadCampaignMaps (): Promise<CampaignMaps | null> {
-  if (campaignMaps.value) return Promise.resolve(campaignMaps.value)
-  if (mapsLoading) return mapsLoading
-  mapsLoading = (async () => {
+/** 章節地圖:PoE1(2026-12-09)= 世界面板底圖 + 節點;PoE2(2026-12-23)= 路線示意圖,沒有底圖。各自 data/<遊戲>/campaign/maps/pins.json */
+const rawMaps = { poe1: shallowRef<CampaignMaps | null>(null), poe2: shallowRef<SchematicData | null>(null) }
+/** 目前路線那個遊戲的地圖(PoE2 的名稱 / 頭目取自路線資料 → 換介面語言會跟著換) */
+export const campaignMaps = computed<CampaignMaps | null>(() => {
+  const g = guideData.value
+  if (dataGame(g) !== 'poe2') return rawMaps.poe1.value
+  return g && rawMaps.poe2.value ? schematicMaps(rawMaps.poe2.value, g) : null
+})
+const mapsLoading: Record<GuideGame, Promise<boolean> | null> = { poe1: null, poe2: null }
+/** 載入目前遊戲的地圖;成功(或已載入)= true */
+export function loadCampaignMaps (): Promise<boolean> {
+  const game: GuideGame = AppConfig().game === 'poe2' ? 'poe2' : 'poe1'
+  if (rawMaps[game].value) return Promise.resolve(true)
+  return mapsLoading[game] ??= (async () => {
     try {
-      const res = await fetch('./data/poe1/campaign/maps/pins.json')
+      const res = await fetch(`./data/${game}/campaign/maps/pins.json`)
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
-      campaignMaps.value = await res.json() as CampaignMaps
-      return campaignMaps.value
+      rawMaps[game].value = await res.json()
+      return true
     } catch (e) {
       console.error('[guide] 章節地圖載入失敗', e)
-      return null
-    } finally { mapsLoading = null }
+      return false
+    } finally { mapsLoading[game] = null }
   })()
-  return mapsLoading
 }
 export function mapImageUrl (img: string): string {
   return `./data/poe1/campaign/maps/${img}`

@@ -1810,15 +1810,15 @@
         "you_are_here": "目前进度",
         "next": "下一站",
         "hint": "滑过节点放大附近地图,点一下看那一区要做什么",
+        "hint_schematic": "示意图:位置不是真实方位,连线照游戏数据;点节点看那一区要做什么",
         "visit_n": "第 {n} 次经过",
         "set_progress": "设为目前进度",
         "no_steps": "路线不经过这一区",
         "prefs": "偏好设置",
         "mini_map": "小卡显示迷你地图",
-        "mini_map_note": "游戏里的小卡下方放大显示目前区域与下一站(只有 PoE1)",
+        "mini_map_note": "游戏里的小卡下方放大显示当前区域与下一站(PoE2 是路线示意图)",
         "reward_kinds": "要显示的奖励类型",
-        "reward_kinds_note": "游戏里的小卡与剧情指南都只显示选了的类型",
-        "poe1_only": "章节地图目前只有 PoE1"
+        "reward_kinds_note": "游戏里的小卡与剧情指南都只显示选了的类型"
       },
       "reward_kind": {
         "skill": "天赋点",

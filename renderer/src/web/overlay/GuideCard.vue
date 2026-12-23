@@ -96,9 +96,9 @@
       <div v-if="planView.removed.length" class="gd-removed" data-guide="plan-removed">{{ t('ppz.guide.plan.remove') }}:{{ planView.removed.join(t('ppz.guide.sep')) }}</div>
       <div v-for="(nt, n) in planView.notes" :key="'n' + n" class="gd-note" :class="{ warn: nt.warn }" data-guide="plan-note">{{ nt.warn ? '⚠ ' : '' }}{{ nt.text }}</div>
     </div>
-    <!-- 迷你地圖(2026-12-09,PoE1):目前區域與下一站放大顯示 -->
+    <!-- 迷你地圖(2026-12-09;PoE2 2026-12-23 起 = 路線示意圖):目前區域與下一站放大顯示 -->
     <div v-if="mini" class="gd-mini" data-guide="mini-map">
-      <act-map :map="mini.map" :panel="mini.panel" :view="mini.view" :lang="lang" :order="mini.order" :current="mini.cur" :next="mini.next" labels="marked" />
+      <act-map :map="mini.map" :panel="mini.panel" :cell="mini.cell" :view="mini.view" :lang="lang" :order="mini.order" :current="mini.cur" :next="mini.next" labels="marked" />
     </div>
     <div v-if="nextChange" class="gd-next-change" data-guide="plan-next">{{ t('ppz.guide.plan.next_change', { where: nextChange }) }}</div>
     <div v-if="nextName" class="gd-next" data-guide="next-stop">{{ nextLine[0] }}<span class="gd-place" data-guide="next-place" :data-area="guideNextStop?.area"
@@ -139,7 +139,7 @@ import { useScaleHandle } from './overlay-scale'
 import { isPoe2Guide, guideAction, guideActive, guideBlock, guideData, guideGemPlan, guideJumpAct, guideLang, guideNextStop, guideOffRoute, guidePlan, guidePlanStage, guideStageBanner, guideSteps, loadGuideData, campaignMaps, loadCampaignMaps } from './guide-state'
 import { guideBlockTodos, guideChar, guideChars, pickGuideChar, setGuideTodo } from './guide-todo'
 import type { GuideChar } from '../../../../core/src/campaign/chars'
-import { fitView, pinOfArea, pinOrder } from '../../../../core/src/campaign/map'
+import { fitView, pinOfArea, pinOrder, zoomOpt } from '../../../../core/src/campaign/map'
 import ActMap from './ActMap.vue'
 import AreaPeek from './AreaPeek.vue'
 import { stageDiff } from '../../../../core/src/campaign/plan'
@@ -198,12 +198,12 @@ const offRoute = computed(() => {
   return g && a ? areaLabel(g, a, lang.value) : ''
 })
 
-// 迷你地圖:PoE1 + 設定開著;以目前區域為中心,下一站在同一章就一起框進來
-// 地名懸停小視窗也要用(2026-12-11):PoE1 一律載入,迷你地圖關著也一樣
-watch(() => active.value && !poe2.value, (on) => { if (on) void loadCampaignMaps() }, { immediate: true })
+// 迷你地圖:設定開著;以目前區域為中心,下一站在同一章就一起框進來
+// 地名懸停小視窗也要用(2026-12-11):一律載入,迷你地圖關著也一樣
+watch(() => active.value && config.game, (on) => { if (on) void loadCampaignMaps() }, { immediate: true })
 const mini = computed(() => {
   const m = campaignMaps.value
-  if (!m || poe2.value || !config.campaignGuide.miniMap) return null
+  if (!m || !config.campaignGuide.miniMap) return null
   const a = act.value
   const map = m.acts[a]
   const cur = pinOfArea(map, block.value[0]?.step.area)
@@ -214,7 +214,8 @@ const mini = computed(() => {
   return {
     map,
     panel: m.panel,
-    view: fitView(pts, m.panel, { aspect: 2, minW: 240, pad: 34 }),
+    cell: m.cell,
+    view: fitView(pts, m.panel, { aspect: m.cell ? 2.8 : 2, ...zoomOpt(m, 'mini') }),
     order: pinOrder(map, guideSteps.value, a),
     cur: cur.id,
     next: next && next !== cur ? next.id : null

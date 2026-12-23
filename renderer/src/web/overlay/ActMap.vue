@@ -4,11 +4,12 @@
   - `view` = 要畫的範圍(世界面板座標);外框寬高比照它,底圖以比例放大平移(不依賴底圖像素大小)。
   - 節點:路線上的(`order` 有)亮、帶順序數字;`current` 金色光暈(你在這裡)、`next` 橘框(下一站)、`selected` 白框。
   - `interactive` 才可點 / 滑過(emit select / hover);小卡裡不可互動(點擊穿透由外層決定)。
+  - 沒有底圖(`map.img` 沒有,PoE2 2026-12-23)= 路線示意圖:點陣底、標籤可折兩行、城鎮不淡化、傳送點 ◆ / 頭目小標記。
   - 尺寸全用 em,跟著外層字級。
 -->
 <template>
-  <div ref="root" class="am" :class="{ interactive }" :style="{ aspectRatio: `${view.w} / ${view.h}` }" data-guide="act-map">
-    <img class="am-img" :src="src" alt="" draggable="false" :style="imgStyle" @error="broken = true">
+  <div ref="root" class="am" :class="{ interactive, schematic }" :style="{ aspectRatio: `${view.w} / ${view.h}` }" data-guide="act-map">
+    <img v-if="src" class="am-img" :src="src" alt="" draggable="false" :style="imgStyle" @error="broken = true">
     <div v-if="broken" class="am-broken">{{ brokenText }}</div>
     <svg class="am-lines" :viewBox="`${view.x} ${view.y} ${view.w} ${view.h}`" preserveAspectRatio="none" aria-hidden="true">
       <line v-for="e in lines" :key="e.k" :x1="e.x1" :y1="e.y1" :x2="e.x2" :y2="e.y2" :class="e.cls" vector-effect="non-scaling-stroke" />
@@ -17,8 +18,9 @@
       :class="p.cls" :style="{ left: p.left, top: p.top }" :data-pin="p.id" :title="p.title" :aria-label="interactive ? p.name : undefined"
       @mouseenter="interactive && emit('hover', p.id)" @mouseleave="interactive && emit('hover', null)" @focus="interactive && emit('hover', p.id)" @blur="interactive && emit('hover', null)"
       @click="interactive && emit('select', p.id)">
-      <span class="am-dot"><span v-if="p.n" class="am-n">{{ p.n }}</span><i v-else-if="p.town" class="fas fa-house" aria-hidden="true"></i></span>
-      <span v-if="p.label" class="am-lbl">{{ p.name }}</span>
+      <span class="am-dot"><span v-if="p.n" class="am-n">{{ p.n }}</span><i v-else-if="p.town" class="fas fa-house" aria-hidden="true"></i>
+        <span v-if="p.boss" class="am-boss" data-mark="boss"><i class="fas fa-skull" aria-hidden="true"></i></span><span v-if="p.wp" class="am-wp" data-mark="wp" aria-hidden="true">◆</span></span>
+      <span v-if="p.label" class="am-lbl" :style="labelW ? { maxWidth: `${labelW}px` } : undefined">{{ p.name }}</span>
     </component>
   </div>
 </template>
@@ -33,6 +35,8 @@ const props = withDefaults(defineProps<{
   map: ActMap
   panel: { w: number, h: number }
   view: ViewRect
+  /** 示意圖一格的大小(標籤最寬 = 一格) */
+  cell?: { w: number, h: number }
   lang: GuideLang
   order?: Map<string, number> | null
   current?: string | null
@@ -46,7 +50,8 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{ select: [id: string], hover: [id: string | null] }>()
 
 const broken = shallowRef(false)
-const src = computed(() => mapImageUrl(props.map.img))
+const schematic = computed(() => !props.map.img)
+const src = computed(() => props.map.img ? mapImageUrl(props.map.img) : '')
 watch(src, () => { broken.value = false })
 
 const imgStyle = computed(() => {
@@ -83,11 +88,15 @@ watch(root, (el) => {
 }, { flush: 'post' })
 onUnmounted(() => ro?.disconnect())
 
+/** 示意圖的標籤最寬(px)= 一格再少一點;0 = 不限(一行) */
+const labelW = computed(() => props.cell && box.value.w ? Math.floor(props.cell.w / props.view.w * box.value.w * 0.96) : 0)
+
 /** 標籤大約的外框(px;CJK 一字一個字寬、其他半個) */
 function labelRect (x: number, y: number, name: string) {
   const f = box.value.fs * 0.72
-  const w = [...name].reduce((n, ch) => n + (/[⺀-￿]/.test(ch) ? 1 : 0.56), 0) * f + f * 0.7
-  const h = f * 1.4
+  const full = [...name].reduce((n, ch) => n + (/[⺀-￿]/.test(ch) ? 1 : 0.56), 0) * f + f * 0.7
+  const w = labelW.value ? Math.min(full, labelW.value) : full
+  const h = f * (schematic.value ? 1.2 : 1.4) * Math.ceil(full / w)
   const top = y + box.value.fs * 0.62
   return { l: x - w / 2, r: x + w / 2, t: top, b: top + h }
 }
@@ -99,7 +108,7 @@ const shown = computed(() => {
   const pins = props.map.pins.filter(p => inView(p.x, p.y))
   const isMarked = (id: string) => id === props.current || id === props.next || id === props.selected
   // 決定哪些顯示名稱:依優先序放,撞到已放的就不放(還沒量到大小 = 全放)
-  const want = pins.filter(p => props.labels === 'all' || isMarked(p.id) || (props.labels === 'route' && (props.order?.get(p.id) ?? 0) > 0))
+  const want = pins.filter(p => props.labels === 'all' || isMarked(p.id) || (props.labels === 'route' && ((props.order?.get(p.id) ?? 0) > 0 || schematic.value)))
   want.sort((a, b) => (isMarked(b.id) ? 1 : 0) - (isMarked(a.id) ? 1 : 0) || ((props.order?.get(a.id) ?? 999) - (props.order?.get(b.id) ?? 999)))
   const labeled = new Set<string>()
   const placed: Array<ReturnType<typeof labelRect>> = []
@@ -118,13 +127,15 @@ const shown = computed(() => {
       name: pickText(p.name, props.lang),
       n,
       town: p.town === true,
+      wp: schematic.value && p.wp === true,
+      boss: schematic.value && p.boss === true,
       label,
       title: label ? undefined : pickText(p.name, props.lang),
       left: `${(p.x - v.x) / v.w * 100}%`,
       top: `${(p.y - v.y) / v.h * 100}%`,
       cls: {
         route: n > 0,
-        off: props.order != null && n === 0,
+        off: props.order != null && n === 0 && !(schematic.value && p.town),
         wp: p.wp === true,
         town: p.town === true,
         current: p.id === props.current,
@@ -141,7 +152,9 @@ const lines = computed(() => {
   for (const [a, b] of props.map.edges) {
     const p = at.get(a); const q = at.get(b)
     if (!p || !q) continue
-    const onRoute = (props.order?.get(a) ?? 0) > 0 && (props.order?.get(b) ?? 0) > 0
+    // 示意圖:PoE2 路線不列回城鎮的步驟,城鎮照樣算在路線上
+    const on = (x: typeof p) => (props.order?.get(x.id) ?? 0) > 0 || (schematic.value && x.town === true)
+    const onRoute = on(p) && on(q)
     out.push({ k: `${a}|${b}`, x1: p.x, y1: p.y, x2: q.x, y2: q.y, cls: onRoute || !props.order ? 'route' : 'off' })
   }
   // 目前 → 下一站:另畫一條醒目的(不一定相鄰,例:傳送點)
@@ -183,4 +196,18 @@ const lines = computed(() => {
 }
 .am-pin.current .am-lbl { color: #ffd98a; }
 .am-pin.next .am-lbl { color: #ffb36b; }
+.am.schematic { background: #15120d radial-gradient(rgb(255 255 255 / 0.07) 1px, transparent 1.5px) 0 0 / 1.4em 1.4em; }
+.am.schematic .am-lines line { stroke-dasharray: none; stroke: rgb(214 196 150 / 0.55); stroke-width: 2; }
+.am.schematic .am-lines line.off { stroke: rgb(214 196 150 / 0.22); }
+.am.schematic .am-lines line.go { stroke: #ffb36b; stroke-width: 2.6; stroke-dasharray: 6 4; }
+/* 圓點中心對準節點、標籤掛在下面(折成兩行也不會把圓點推離連線) */
+.am.schematic .am-pin { transform: translate(-50%, 0); margin-top: -0.54em; }
+.am.schematic .am-pin.off { margin-top: -0.36em; }
+.am.schematic .am-pin.current { margin-top: -0.64em; }
+.am.schematic .am-dot { position: relative; flex: none; }
+.am.schematic .am-lbl { white-space: normal; text-align: center; text-wrap: balance; width: max-content; padding: 0; background: none; line-height: 1.2; text-shadow: 0 0 0.25em #000, 0 0 0.25em #000, 0 0 0.12em #000; }
+.am.schematic .am-pin.off .am-lbl { opacity: 0.65; }
+.am-boss, .am-wp { position: absolute; top: -0.62em; line-height: 1; text-shadow: 0 0 0.2em #000, 0 0 0.2em #000; }
+.am-boss { right: -0.75em; color: #ff8f80; font-size: 0.72em; }
+.am-wp { left: -0.72em; color: #8fc7ff; font-size: 0.8em; }
 </style>

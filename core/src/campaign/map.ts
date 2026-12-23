@@ -1,9 +1,11 @@
 // 章節地圖(2026-12-09,章節助手「劇情指南」):PoE1 遊戲內世界面板的節點與底圖。
 // 資料 = data/poe1/campaign/maps/pins.json(scripts/sync-campaign-maps.mjs,全部取自 GGPK:mappins / worldareas / acts)。
 // 座標 = 世界面板座標(`panel`,902 × 570);底圖不論解析度都以比例對位。
+// PoE2(2026-12-23,使用者要求):遊戲的世界地圖是 3D 場景,沒有座標與底圖 → 路線示意圖(`schematic`):節點手排成格子、連線取自 GGPK,
+//   data/poe2/campaign/maps/pins.json(scripts/sync-campaign-maps-poe2.mjs)只有位置與連線,名稱 / 傳送點 / 頭目由 `schematicMaps` 從 guide.json 補上。
 // 零依賴:main(esbuild)與 renderer 都能 import。
 
-import { blockEnd, type FlatStep, type GuideText } from './guide'
+import { areaInfoOf, blockEnd, type FlatStep, type GuideData, type GuideText } from './guide'
 
 export interface MapPin {
   id: string
@@ -14,13 +16,68 @@ export interface MapPin {
   name: GuideText
   wp?: true
   town?: true
+  /** 有頭目(只有示意圖用) */
+  boss?: true
 }
-export interface ActMap { img: string, pins: MapPin[], edges: Array<[string, string]> }
+/** `img` 沒有 = 示意圖(不畫底圖) */
+export interface ActMap { img?: string, pins: MapPin[], edges: Array<[string, string]> }
 export interface CampaignMaps {
   schema: number
   source: { ggpk: string }
   panel: { w: number, h: number }
   acts: Record<string, ActMap>
+  /** 示意圖:一格的大小(節點間距;標籤寬度與檢視範圍依它算) */
+  cell?: { w: number, h: number }
+}
+
+/** data/poe2/campaign/maps/pins.json:只有位置與連線 */
+export interface SchematicData {
+  schema: number
+  source: { ggpk: string }
+  schematic: true
+  cell: { w: number, h: number }
+  panel: { w: number, h: number }
+  acts: Record<string, { pins: Array<{ id: string, x: number, y: number, areas: string[] }>, edges: Array<[string, string]> }>
+}
+
+/** 示意圖資料 + 路線資料(名稱 / 城鎮 / 傳送點 / 頭目;介面換字後的那一份)→ 與 PoE1 同一種地圖 */
+export function schematicMaps (d: SchematicData, g: GuideData): CampaignMaps {
+  const acts: Record<string, ActMap> = {}
+  for (const [n, a] of Object.entries(d.acts)) {
+    acts[n] = {
+      edges: a.edges,
+      pins: a.pins.map(p => {
+        const info = areaInfoOf(g, p.id)
+        return {
+          ...p,
+          name: g.areas[p.id] ?? { en: p.id, zh: null },
+          ...(info?.wp ? { wp: true as const } : {}),
+          ...(info?.bosses?.length ? { boss: true as const } : {}),
+          ...(g.towns?.includes(p.id) ? { town: true as const } : {})
+        }
+      })
+    }
+  }
+  return { schema: d.schema, source: d.source, panel: d.panel, cell: d.cell, acts }
+}
+
+/** 放大檢視的參數:`minW` = 至少看到多寬、`pad` = 四周留多少(示意圖的節點間距固定,依格子算) */
+export function zoomOpt (m: CampaignMaps, kind: 'full' | 'zoom' | 'mini' | 'peek'): { minW: number, pad: number } {
+  if (m.cell) return { minW: m.cell.w * 3, pad: m.cell.h * 0.5 }
+  // PoE1 世界面板
+  return { full: { minW: 360, pad: 46 }, zoom: { minW: 300, pad: 30 }, mini: { minW: 240, pad: 34 }, peek: { minW: 220, pad: 40 } }[kind]
+}
+
+/** 示意圖:圓點在一格裡的高度位置(下面留給名稱;scripts/sync-campaign-maps-poe2.mjs `DOT` 同值) */
+export const SCHEMATIC_DOT = 0.3
+
+/** 示意圖整章:剛好包住有節點的格子(寬高比跟著那一章,沒有底圖要遷就);底部多一點,英文長名會折成三行 */
+export function schematicView (pins: MapPin[], cell: { w: number, h: number }): ViewRect {
+  const xs = pins.map(p => p.x)
+  const ys = pins.map(p => p.y)
+  const x = Math.min(...xs) - cell.w / 2
+  const y = Math.min(...ys) - cell.h * SCHEMATIC_DOT
+  return { x, y, w: Math.max(...xs) + cell.w / 2 - x, h: Math.max(...ys) + cell.h * (1.1 - SCHEMATIC_DOT) - y }
 }
 
 /** 檢視範圍(世界面板座標) */

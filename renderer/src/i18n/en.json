@@ -1879,15 +1879,15 @@
         "you_are_here": "Current",
         "next": "Next stop",
         "hint": "Hover a node to zoom in; click to see what to do there",
+        "hint_schematic": "Schematic: positions are not geographic, connections come from game data. Click a node to see what to do there",
         "visit_n": "Visit {n}",
         "set_progress": "Set as current",
         "no_steps": "The route does not pass through here",
         "prefs": "Preferences",
         "mini_map": "Mini map on the card",
-        "mini_map_note": "Zoomed map of the current area and next stop under the in-game card (PoE1 only)",
+        "mini_map_note": "Shows the current area and next stop at the bottom of the in-game card (PoE2 uses a route schematic)",
         "reward_kinds": "Reward types to show",
-        "reward_kinds_note": "The in-game card and the act guide only show the selected types",
-        "poe1_only": "Act maps are PoE1 only for now"
+        "reward_kinds_note": "The in-game card and the act guide only show the selected types"
       },
       "reward_kind": {
         "skill": "Passive points",

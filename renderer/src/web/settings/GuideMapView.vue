@@ -1,6 +1,7 @@
 <!--
   設定 › 章節助手 › 劇情指南(2026-12-09,使用者提供的參考畫面:選章節 / 區域,左邊整章地圖與節點,右邊這一區要做的事與獎勵,
-  滑過節點放大顯示那一區的地圖)。只有 PoE1(底圖與節點 = GGPK 世界面板,data/poe1/campaign/maps/)。
+  滑過節點放大顯示那一區的地圖)。PoE1:底圖與節點 = GGPK 世界面板,data/poe1/campaign/maps/。
+  PoE2(2026-12-23):路線示意圖(沒有底圖,data/poe2/campaign/maps/);右側多一行區域等級 / 傳送點 / 頭目,步驟帶警告與補充;沒有滑過放大與獎勵類型。
   - 節點數字 = 路線第一次到達的順序;金色 = 目前進度、橘框 = 下一站。點節點 / 選單 = 看那一區;「設為目前進度」= 把進度跳到那一塊。
   - 下方偏好設定:小卡迷你地圖、要顯示的獎勵類型(小卡與這頁共用 `campaignGuide.rewardKinds`)。
 -->
@@ -20,13 +21,17 @@
 
     <div class="gm-body">
       <div class="gm-map">
-        <act-map v-if="actMap && maps" :map="actMap" :panel="maps.panel" :view="fullMapView" :lang="lang" :order="order" :current="curPin" :next="nextPin" :selected="selPin"
+        <act-map v-if="actMap && maps" :map="actMap" :panel="maps.panel" :cell="maps.cell" :view="fullMapView" :lang="lang" :order="order" :current="curPin" :next="nextPin" :selected="selPin"
           labels="route" interactive :broken-text="t('ppz.guide.map.broken')" @select="onPin" @hover="hoverPin = $event" />
         <div v-else class="gm-empty">{{ mapsFailed ? t('ppz.guide.map.broken') : t('ppz.guide.map.loading') }}</div>
         <div class="gm-legend">
           <span><i class="lg cur" aria-hidden="true" />{{ t('ppz.guide.map.you_are_here') }}</span>
           <span><i class="lg nxt" aria-hidden="true" />{{ t('ppz.guide.map.next') }}</span>
-          <span class="note">{{ t('ppz.guide.map.hint') }}</span>
+          <template v-if="schematic">
+            <span><i class="fas fa-skull lg-boss" aria-hidden="true" />{{ t('ppz.guide.peek.boss') }}</span>
+            <span><i class="lg-wp" aria-hidden="true">◆</i>{{ t('ppz.guide.peek.waypoint') }}</span>
+          </template>
+          <span class="note">{{ schematic ? t('ppz.guide.map.hint_schematic') : t('ppz.guide.map.hint') }}</span>
         </div>
       </div>
 
@@ -34,6 +39,11 @@
         <div class="gm-title">
           <span class="gm-name" data-guide="map-area">{{ selEntry?.name ?? '' }}</span>
           <span v-if="selKey === curKey && act === curAct" class="gm-here">{{ t('ppz.guide.map.you_are_here') }}</span>
+        </div>
+        <div v-if="info" class="gm-info" data-guide="map-info">
+          <span v-if="info.lv">{{ info.lv }}</span>
+          <span v-if="info.wp" class="wp"><span aria-hidden="true">◆ </span>{{ t('ppz.guide.peek.waypoint') }}</span>
+          <span v-if="info.bosses" class="boss">{{ t('ppz.guide.peek.boss') }}:{{ info.bosses }}</span>
         </div>
         <p v-if="!blocks.length" class="note">{{ t('ppz.guide.map.no_steps') }}</p>
         <div v-for="(b, bi) in blocks" :key="b.start" class="gm-block" :class="{ current: b.start === curBlockStart }" :data-block="b.start">
@@ -43,8 +53,9 @@
             <button v-if="b.start !== curBlockStart" type="button" class="linkish" data-action="guide-map-set" @click="guideJumpStep(b.start)">{{ t('ppz.guide.map.set_progress') }}</button>
           </div>
           <ul class="gm-steps">
-            <li v-for="s in b.rows" :key="s.key" :class="{ move: s.move }">
+            <li v-for="s in b.rows" :key="s.key" :class="{ move: s.move, warn: s.warn }">
               <span v-for="(x, n) in s.parts" :key="n" :class="x.k ? `k-${x.k}` : undefined">{{ x.k === 'waypoint' ? `【${x.text}】` : x.text }}</span>
+              <div v-for="(h, n) in s.subs" :key="'s' + n" class="gm-sub">{{ h }}</div>
               <div v-if="s.reward" class="gm-reward" data-guide="map-reward">
                 <span v-if="s.reward.skill" class="pill gold">{{ t('ppz.guide.skill_points', { n: s.reward.skill }) }}</span>
                 <span v-if="s.reward.respec" class="pill">{{ t('ppz.guide.respec_points', { n: s.reward.respec }) }}</span>
@@ -70,7 +81,7 @@
       <div class="gm-pk"><span class="label">{{ t('ppz.guide.map.mini_map') }}</span><span class="note">{{ t('ppz.guide.map.mini_map_note') }}</span></div>
       <label class="scan-switch"><input v-model="g.miniMap" type="checkbox" role="switch" :aria-checked="g.miniMap" :aria-label="t('ppz.guide.map.mini_map')" data-setting="guide-mini-map"><span class="scan-switch-track" aria-hidden="true"><span class="scan-switch-knob" /></span></label>
     </div>
-    <div class="gm-pref">
+    <div v-if="!schematic" class="gm-pref">
       <div class="gm-pk"><span class="label">{{ t('ppz.guide.map.reward_kinds') }}</span><span class="note">{{ t('ppz.guide.map.reward_kinds_note') }}</span></div>
       <div class="gm-chips" data-setting="guide-reward-kinds">
         <button v-for="k in kinds" :key="k" type="button" :class="{ on: g.rewardKinds.includes(k) }" :aria-pressed="g.rewardKinds.includes(k)" :data-value="k" @click="toggleKind(k)">
@@ -86,8 +97,8 @@ import { useI18n } from 'vue-i18n'
 import { AppConfig } from '@/web/Config'
 import ActMap from '@/web/overlay/ActMap.vue'
 import { campaignMaps, guideBlock, guideData, guideJumpStep, guideLang, guideNextStop, guidePointer, guideSteps, loadCampaignMaps } from '@/web/overlay/guide-state'
-import { actName, areaLabel, filterReward, pickText, questReward, REWARD_KINDS, stepParts, type RewardKind } from '../../../../core/src/campaign/guide'
-import { actAreaOrder, areaBlocks, fitView, fullView, pinOfArea, pinOrder } from '../../../../core/src/campaign/map'
+import { actName, areaInfoOf, areaLabel, areaLevel, filterReward, pickText, questReward, REWARD_KINDS, stepParts, type RewardKind } from '../../../../core/src/campaign/guide'
+import { actAreaOrder, areaBlocks, fitView, fullView, pinOfArea, pinOrder, schematicView, zoomOpt } from '../../../../core/src/campaign/map'
 
 const { t } = useI18n()
 const config = AppConfig()
@@ -95,7 +106,9 @@ const g = computed(() => config.campaignGuide)
 const lang = computed(() => guideLang())
 const maps = computed(() => campaignMaps.value)
 const mapsFailed = shallowRef(false)
-void loadCampaignMaps().then(m => { mapsFailed.value = m == null })
+watch(() => config.game, () => { void loadCampaignMaps().then(ok => { mapsFailed.value = !ok }) }, { immediate: true })
+/** 示意圖(PoE2,沒有底圖) */
+const schematic = computed(() => maps.value?.cell != null)
 
 const actText = (n: number) => actName(guideData.value, n, lang.value) ?? t('ppz.guide.act', { n })
 const acts = computed(() => guideData.value?.acts.map(a => a.act) ?? [])
@@ -126,6 +139,8 @@ const entries = computed(() => {
       out.push({ key: `area:${a}`, areas: [a], name: areaLabel(d, a, lang.value), n: 0, pin: null })
     }
   }
+  // 示意圖:城鎮與路線外的支線區域也點得到(看等級 / 頭目;沒有步驟)
+  if (m && schematic.value) for (const p of m.pins) if (!out.some(x => x.pin === p.id)) out.push({ key: `pin:${p.id}`, areas: [p.id], name: pickText(p.name, lang.value), n: 0, pin: p.id })
   return out
 })
 const keyOfArea = (area: string | null) => entries.value.find(x => area != null && x.areas.includes(area))?.key ?? null
@@ -168,16 +183,18 @@ const nextName = computed(() => {
 const fullMapView = computed(() => {
   const m = maps.value
   if (!m) return { x: 0, y: 0, w: 902, h: 570 }
+  if (m.cell && actMap.value) return schematicView(actMap.value.pins, m.cell)
   const aspect = m.panel.w / m.panel.h
-  return actMap.value ? fitView(actMap.value.pins, m.panel, { aspect, minW: 360, pad: 46 }) : fullView(m.panel, aspect)
+  return actMap.value ? fitView(actMap.value.pins, m.panel, { aspect, ...zoomOpt(m, 'full') }) : fullView(m.panel, aspect)
 })
 
 const hoverPin = shallowRef<string | null>(null)
 watch(act, () => { hoverPin.value = null })
 const zoom = computed(() => {
+  if (schematic.value) return null
   const p = hoverPin.value ? actMap.value?.pins.find(x => x.id === hoverPin.value) : null
   if (!p || !maps.value) return null
-  return { pin: p.id, view: fitView([p], maps.value.panel, { aspect: 1.6, minW: 300, pad: 30 }) }
+  return { pin: p.id, view: fitView([p], maps.value.panel, { aspect: 1.6, ...zoomOpt(maps.value, 'zoom') }) }
 })
 
 const kinds = REWARD_KINDS
@@ -185,6 +202,18 @@ function toggleKind (k: RewardKind) {
   const cur = g.value.rewardKinds
   g.value.rewardKinds = cur.includes(k) ? cur.filter(x => x !== k) : REWARD_KINDS.filter(x => x === k || cur.includes(x))
 }
+
+/** 選取區域的等級 / 傳送點 / 頭目(PoE2) */
+const info = computed(() => {
+  const d = guideData.value
+  const a = selEntry.value?.areas[0]
+  if (!schematic.value || !d || !a) return null
+  const x = areaInfoOf(d, a)
+  const l = areaLevel(d, a)
+  const lv = l ? [t('ppz.guide.area_level', { n: l.lv }), l.rec != null ? t('ppz.guide.rec_level', { n: l.rec }) : ''].filter(Boolean).join(' · ') : ''
+  const bosses = (x?.bosses ?? []).map(b => pickText(b, lang.value)).join(t('ppz.guide.sep'))
+  return lv || x?.wp || bosses ? { lv, wp: x?.wp === true, bosses } : null
+})
 
 const blocks = computed(() => {
   const d = guideData.value
@@ -196,13 +225,16 @@ const blocks = computed(() => {
     start: b.start,
     // 同一節點的另一層(禁靈之獄兩層這類):標出這一塊在哪一層
     areaNote: e.areas.length > 1 ? areaLabel(d, b.steps[0].step.area, lang.value) : '',
-    rows: b.steps.map(s => {
+    rows: b.steps.filter(s => s.step.t).map(s => {
       const hasItems = !!(s.step.q && d.quests[s.step.q.id]?.offers)
       return {
         key: `${s.act}-${s.i}`,
         parts: stepParts(d, s.step, lang.value),
         move: s.step.t.startsWith('➞') || s.step.t === '{waypoint}' || s.step.t === '{logout}',
         hasItems,
+        warn: s.step.warn === true,
+        // PoE1 的提示(方向等)由小卡顯示,這裡維持原樣
+        subs: schematic.value ? (s.step.sub ?? []).map(h => pickText(h, lang.value)) : [],
         reward: c.rewards && s.step.q ? filterReward(questReward(d, s.step.q, c.cls, lang.value), c.rewardKinds, hasItems) : null
       }
     })
@@ -230,6 +262,16 @@ const blocks = computed(() => {
 .gm-name { font-size: 1.12em; font-weight: 700; }
 .gm-here { font-size: 0.78em; padding: 0 0.4em; border-radius: 0.25em; background: color-mix(in srgb, #e0a83a 30%, transparent); color: #ffd98a; }
 .gm-side .note { color: #9aa0a6; }
+.gm-info { display: flex; flex-wrap: wrap; gap: 0.1em 0.8em; margin-bottom: 0.35em; font-size: 0.88em; color: #cfc7b8; }
+.gm-info .wp { color: #8fc7ff; }
+.gm-info .boss { color: #ff8f8f; }
+.gm-steps li.warn { color: #ffb36b; }
+.gm-sub { font-size: 0.88em; color: #b9b1a4; }
+.k-passive { color: #ffd76e; }
+.k-spirit { color: #f39cff; }
+.k-gem { color: #4fd8c8; }
+.lg-boss { margin-right: 0.3em; color: #d9534f; }
+.lg-wp { margin-right: 0.3em; color: #4d94d6; font-style: normal; }
 .gm-block.current .gm-steps { border-left: 2px solid #e0a83a; margin-left: -0.35em; padding-left: 1.45em; }
 .gm-block + .gm-block { margin-top: 0.45em; padding-top: 0.35em; border-top: 1px dashed rgb(255 255 255 / 0.14); }
 .gm-bhead { display: flex; align-items: baseline; gap: 0.4em; font-size: 0.82em; color: #9aa0a6; }
