@@ -412,9 +412,9 @@ export function createFilters(
           disabled: !opts.exact,
         };
       } else {
-        // TODO limit level by item type
+        // exile-appraiser: 直接用物品的等級(使用者 2026-12-23 裁定,GitHub issue #177;上游以 maxUsefulItemLevel 封頂,82 等的長杖顯示成 81)
         filters.itemLevel = {
-          value: Math.min(item.itemLevel, maxUsefulItemLevel(item.category)),
+          value: item.itemLevel,
           disabled:
             !opts.exact ||
             item.category === ItemCategory.Flask ||

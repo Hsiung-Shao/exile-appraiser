@@ -199,6 +199,24 @@ describe('PoE2 GitHub issue #176–#182', () => {
     expect(req).toContain('33255')
   })
 
+  // 使用者 2026-12-23 裁定:物品等級條件直接用查價物品的等級(上游長杖 / 法杖封頂 81、聖物 80、其他 82)
+  it.each([
+    ['長杖 82(原本變 81)', (s: string) => s, 82],
+    ['長杖 84', (s: string) => s.replace('物品等級: 82', '物品等級: 84'), 84],
+    ['長杖 40(低等照舊)', (s: string) => s.replace('物品等級: 82', '物品等級: 40'), 40]
+  ])('#177 神化長杖:物品等級條件 = 物品的等級 — %s', (_name, change, level) => {
+    const item = parse(change(file(177)))
+    expect(item.itemLevel).toBe(level)
+    const { presets } = createPresets(item, opts)
+    const withLevel = presets.filter(p => p.filters.itemLevel)
+    expect(withLevel.length).toBeGreaterThan(0)
+    for (const p of withLevel) {
+      expect(p.filters.itemLevel!.value).toBe(level)
+      p.filters.itemLevel!.disabled = false
+      expect(JSON.stringify(createTradeRequest(p as any, item))).toContain(`"ilvl":{"min":${level}}`)
+    }
+  })
+
   // 失敗代表:碑牌另一種實機寫法(GGPK 與台服交易站都沒有)認不得
   it('#178 探險碑牌:「增加 32(30-40)% 地圖中找到的換界石數量」', () => {
     const item = read(178)
