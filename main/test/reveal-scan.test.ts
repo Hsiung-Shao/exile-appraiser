@@ -447,8 +447,7 @@ describe('2026-12-19:沒有「靈魂之井」標題也沒有「確認」→ 不�
     const h = harness({ ...FULL02, lines: strip(FULL02.lines), lines1: strip(FULL02.lines1!) }, { region: { x: 0.17, y: 0.14, w: 0.5, h: 0.63 } })
     await h.scan.tick()
     await h.scan.tick()
-    await h.scan.tick()
-    expect(h.state.ocrs.map(o => o.scale)).toEqual([3, 2, 1, 3, 2, 1, 3]) // 同一份候選連續兩次確認失敗 → 2.5 秒內不再多讀
+    expect(h.state.ocrs.map(o => o.scale)).toEqual([3, 2, 1, 3, 2, 1]) // 頭兩次都到附近多讀;之後的冷卻見 runeshape-scan.test.ts
     expect(h.events.every(e => e.rows.length === 0)).toBe(true)
     expect(h.logs.some(l => l.includes('附近沒有「靈魂之井」'))).toBe(true)
   })
