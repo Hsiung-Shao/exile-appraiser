@@ -9,7 +9,7 @@
 //   xp               「你已獲得經驗值」
 // 這個檔只管「一個角色」的一串事件;是哪個角色、各角色的存檔在 chars.ts。
 // 零依賴:main(esbuild)與 renderer 都能 import。
-import { blockEnd, blockStart, locate, routeArea, stepKey, NEW_CHARACTER_AREA, type FlatStep, type GuideData, type GuideText } from './guide'
+import { blockEnd, blockStart, locate, pickText, routeArea, stepKey, stepParts, NEW_CHARACTER_AREA, type FlatStep, type GuideData, type GuideLang, type GuideTodo, type ParamKind } from './guide'
 
 export type GuideStat = 'cold' | 'fire' | 'lightning' | 'life' | 'spirit' | 'mana' | 'draught' | 'xp'
 /**
@@ -85,11 +85,19 @@ export interface TodoItem {
   /** 在過濾後步驟裡的位置 */
   idx: number
   /** 待辦短句;null = 用步驟本身的文字(PoE1) */
-  text: GuideText | null
+  text: GuideTodo | null
   k?: 'perm' | 'opt'
   d: string[]
   /** 給天賦點的任務 id(`/passives` 逐條清單對得上) */
   quest?: string
+}
+
+/** 待辦的文字切段:短句的獎勵(「：」後面)帶種類;沒有短句(PoE1)= 步驟本身。簡易版清單與設定頁預覽共用 */
+export function todoParts (g: GuideData, steps: FlatStep[], it: TodoItem, lang: GuideLang): Array<{ text: string, k?: ParamKind }> {
+  if (!it.text) return stepParts(g, steps[it.idx].step, lang)
+  const s = pickText(it.text, lang)
+  const i = it.text.r ? s.indexOf('：') + 1 : 0
+  return i > 0 ? [{ text: s.slice(0, i) }, { text: s.slice(i), k: it.text.r }] : [{ text: s }]
 }
 
 /**

@@ -136,7 +136,7 @@
             <div v-if="g.mode === 'simple' && simpleSample" class="gd-preview" :class="{ mono: !g.colored }" :style="{ fontSize: Math.min(g.fontSize, 22) + 'px' }" data-guide="preview">
               <div class="pv-head"><span class="pv-act">{{ actText(simpleSample.act) }}</span> <b>{{ simpleSample.area }}</b></div>
               <div v-if="g.areaLevel && simpleSample.lv" class="pv-lv" data-guide="preview-level">{{ simpleSample.lv }}</div>
-              <div v-for="x in simpleSample.todos" :key="x.key" class="pv-step">{{ x.done ? '☑' : '☐' }} {{ x.k === 'perm' ? '★ ' : '' }}{{ x.text }}</div>
+              <div v-for="x in simpleSample.todos" :key="x.key" class="pv-step">{{ x.done ? '☑' : '☐' }} {{ x.k === 'perm' ? '★ ' : '' }}<span v-for="(y, m) in x.parts" :key="m" :class="y.k ? `k-${y.k}` : undefined">{{ y.k === 'waypoint' ? `【${y.text}】` : y.text }}</span></div>
             </div>
             <div v-else-if="poe2 && sample2" class="gd-preview" :class="{ mono: !g.colored }" :style="{ fontSize: Math.min(g.fontSize, 22) + 'px' }" data-guide="preview">
               <div class="pv-head"><span class="pv-act">{{ actText(sample2.act) }}</span> <b>{{ sample2.area }}</b></div>
@@ -209,7 +209,8 @@ import { GUIDE_BANDITS, GUIDE_FONT_MAX, GUIDE_FONT_MIN } from '@/web/overlay/gui
 import { guideAction, guideBlock, guideData, guideGemPlan, guideJumpStep, guideLang, guideNextStop, guidePlan, guidePointer, guideSteps, isPoe2Guide, loadGuideData } from '@/web/overlay/guide-state'
 import { guideBlockTodos, guideChar, guideChars, pickGuideChar, resetGuide } from '@/web/overlay/guide-todo'
 import type { GuideChar } from '../../../../../core/src/campaign/chars'
-import { actName, areaLabel, areaLevel, blockEnd, gemLabel, pickText, routeBlocks, stepKey, stepList, stepParts, stepText, type AreaLevel } from '../../../../../core/src/campaign/guide'
+import { actName, areaLabel, areaLevel, blockEnd, gemLabel, pickText, routeBlocks, stepKey, stepList, stepParts, type AreaLevel } from '../../../../../core/src/campaign/guide'
+import { todoParts } from '../../../../../core/src/campaign/todo'
 import { allPlanGems } from '../../../../../core/src/campaign/plan'
 
 export default defineComponent({
@@ -308,7 +309,7 @@ export default defineComponent({
         act: s.act,
         area: areaLabel(d, s.step.area, lang()),
         lv: levelText(areaLevel(d, s.step.area)),
-        todos: guideBlockTodos.value.map(x => ({ key: x.key, done: x.done, k: x.k, text: x.text ? pickText(x.text, lang()) : stepText(d, guideSteps.value[x.idx].step, lang()) }))
+        todos: guideBlockTodos.value.map(x => ({ key: x.key, done: x.done, k: x.k, parts: todoParts(d, guideSteps.value, x, lang()) }))
       }
     })
 
@@ -430,11 +431,13 @@ p.note { margin: 0.3em 0 0; }
 .k-passive { color: #ffd76e; }
 .k-spirit { color: #f39cff; }
 .k-gem { color: #4fd8c8; }
-.k-wp { color: #8fd3ff; }
+.k-wp, .k-waypoint { color: #8fd3ff; }
+.k-item { color: #9be39b; }
+.k-area, .k-trial { color: #c8b8ff; }
 .pv-plan { margin-top: 0.25em; padding: 0.2em 0.4em; border-radius: 0.3em; background: rgb(255 255 255 / 0.06); font-size: 0.92em; color: #d8aa4b; }
 .pv-gem { margin-left: 0.4em; padding: 0 0.35em; border-radius: 0.25em; background: rgb(255 255 255 / 0.1); color: #f2efe6; }
 .pv-next { margin-top: 0.3em; color: #ffb36b; font-size: 0.95em; }
-.gd-preview.mono .k-quest, .gd-preview.mono .k-kill, .gd-preview.mono .k-passive, .gd-preview.mono .k-spirit, .gd-preview.mono .k-gem, .gd-preview.mono .k-wp, .gd-preview.mono .pv-next, .gd-preview.mono .pv-reward, .gd-preview.mono .pv-act, .gd-preview.mono .pv-plan, .gd-preview.mono .pv-warn { color: inherit; }
+.gd-preview.mono .k-quest, .gd-preview.mono .k-kill, .gd-preview.mono .k-passive, .gd-preview.mono .k-spirit, .gd-preview.mono .k-gem, .gd-preview.mono .k-wp, .gd-preview.mono .k-waypoint, .gd-preview.mono .k-item, .gd-preview.mono .k-area, .gd-preview.mono .k-trial, .gd-preview.mono .pv-next, .gd-preview.mono .pv-reward, .gd-preview.mono .pv-act, .gd-preview.mono .pv-plan, .gd-preview.mono .pv-warn { color: inherit; }
 .warn { color: var(--warn, #e8b04a); font-size: var(--fs-xs); }
 .gd-gemlist { list-style: none; margin: 0.4em 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.3em; }
 .gd-gemlist li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2em 0.7em; padding: 0.35em 0.5em; border-radius: 0.35em; background: var(--surface-2, rgb(128 128 128 / 0.12)); font-size: var(--fs-sm); }

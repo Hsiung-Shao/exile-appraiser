@@ -82,7 +82,8 @@ const [npcLines, npcLinesZh] = audioRaw.map(readAudio)
 /** @typedef {{ en: string, zh: string }} Txt */
 /** @typedef {{ en: string, zh: string, k: 'passive' | 'spirit' | 'gem' }} Param */
 /** 待辦短句(route.txt 的 `=` 行;`k` = 永久獎勵 / 可選,`d` = Client.txt 的完成訊號,規則 core/src/campaign/todo.ts) */
-/** @typedef {{ en: string, zh: string, k?: 'perm' | 'opt', d?: string[] }} Todo */
+/** `r` = 「：」後面那段獎勵的種類(上色用) */
+/** @typedef {{ en: string, zh: string, k?: 'perm' | 'opt', r?: 'passive' | 'spirit' | 'gem' | 'item', d?: string[] }} Todo */
 /** @typedef {{ area: string, t: string, p: Param[], warn?: true, list?: Array<{ t: string, p: Param[] }>, sub?: Txt[], todo?: Todo[] }} Step */
 
 // 分色關鍵字(順序 = 優先序:「精魂技能寶石」算精魂、不算技能寶石;「紅寶石」這類不帶「技能 / 輔助 / N 等」的不算)
@@ -134,6 +135,10 @@ fs.readFileSync(ROUTE, 'utf8').split(/\r?\n/).forEach((raw, n) => {
     /** @type {Todo} */
     const td = { en: m[2], zh: m[2] }
     if (m[1]) td.k = m[1] === '*' ? 'perm' : 'opt'
+    const colon = m[2].indexOf('：')
+    const marks = markStep(m[2].slice(colon + 1)).p
+    if (colon >= 0) td.r = marks[0]?.k ?? 'item'
+    else if (marks.length || td.k === 'perm') errors.push(`${at} 有獎勵的待辦要寫成「做什麼：獎勵」(簡易版只有冒號後面會上色)`)
     /** @type {string[]} */
     const d = []
     for (const sig of (m[3] ?? '').split(/\s+/).filter(Boolean)) {

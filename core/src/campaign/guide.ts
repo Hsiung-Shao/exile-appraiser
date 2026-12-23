@@ -26,8 +26,8 @@ export interface GuideStep {
   /** 這一步的完成訊號(PoE1 頭目;PoE1 的步驟本身就是待辦) */
   d?: string[]
 }
-/** 待辦短句:`k` = 永久獎勵 / 可選;`d` = 完成訊號(todo.ts),沒有 = 只能手動打勾 */
-export interface GuideTodo extends GuideText { k?: 'perm' | 'opt', d?: string[] }
+/** 待辦短句:`k` = 永久獎勵 / 可選;`r` = 「做什麼：獎勵」冒號後面那段的種類(上色);`d` = 完成訊號(todo.ts),沒有 = 只能手動打勾 */
+export interface GuideTodo extends GuideText { k?: 'perm' | 'opt', r?: ParamKind, d?: string[] }
 export interface GuideQuest extends GuideText {
   act: number
   skill?: number

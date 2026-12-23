@@ -8,7 +8,8 @@ import { defaultGuideConfig, normGuideConfig } from '../src/web/overlay/guide-co
 import { guideActivePlan, guidePlan, guidePlans, guidePlanStage, guideProgress, guideStageBanner, isPoe2Guide, localizeGuide, setGuideActivePlan, setGuideProgress } from '../src/web/overlay/guide-state'
 import { guideAction, guideArea, guideCharacter, guideBlock, guideData, guideGemPlan, guideJumpAct, guideJumpStep, guideLevel, guideNextStop, guideOffRoute, guidePointer, guideSteps } from '../src/web/overlay/guide-state'
 import { isTabVisible, resolveSettingsTab, SETTINGS_TABS } from '../src/web/settings/settings-tabs'
-import { actName, areaLevel, levelTone, routeArea, stepList, stepParts, stepText, type GuideData } from '../../core/src/campaign/guide'
+import { actName, areaLevel, levelTone, routeArea, stepList, stepParts, stepText, type GuideData, type GuideTodo } from '../../core/src/campaign/guide'
+import { todoParts } from '../../core/src/campaign/todo'
 import { decodePlan, encodePlan, emptyPlan, planGame } from '../../core/src/campaign/plan'
 import { filterGems, pickerGems } from '../src/web/settings/gem-picker'
 import { hotkeyTable } from '../src/web/settings/hotkey-table'
@@ -372,6 +373,25 @@ describe('PoE2 路線(真資料 data/poe2/campaign/guide.json)', () => {
     }
     const spirit = all.find(s => s.list?.some(l => l.p.some(p => p.k === 'spirit')))!
     expect(stepList(d2, spirit, 'cmn-Hant').flat().find(x => x.k === 'spirit')?.text).toBe('精魂 +40')
+  })
+
+  it('P6 簡易版的待辦:獎勵(「：」後面)帶種類才會上色;沒有冒號的不能藏獎勵;簡中換字後照樣切得開', () => {
+    const dict = JSON.parse(read('renderer/src/i18n/cmn-Hans.guide.poe2.json')) as Record<string, string>
+    const steps = d2.acts.flatMap(a => a.steps.map((step, i) => ({ act: a.act, i, step })))
+    const parts = (text: GuideTodo) => todoParts(d2, steps, { key: '', idx: 0, text, d: [] }, 'cmn-Hant')
+    const todos = steps.flatMap(s => s.step.todo ?? [])
+    for (const x of todos) {
+      expect(parts(x).map(p => p.text).join('')).toBe(x.zh)
+      expect(x.zh!.includes('：'), x.zh!).toBe(x.r != null)
+      if (!x.r) expect(x.zh).not.toMatch(/天賦點|精魂|技能寶石|輔助寶石|抗性 \+|最大(生命|魔力)/)
+      if (x.k === 'perm') expect(x.r, x.zh!).toBeTruthy()
+      if (x.r && dict[x.zh!]) expect(parts({ ...x, zh: dict[x.zh!], en: dict[x.zh!] })[1].text.length, x.zh!).toBeGreaterThan(0)
+    }
+    const kindOf = (zh: string) => parts(todos.find(x => x.zh === zh)!)[1]
+    expect(kindOf('鴉鈴：2 點天賦點')).toEqual({ text: '2 點天賦點', k: 'passive' })
+    expect(kindOf('迷霧之王：精魂 +30')).toEqual({ text: '精魂 +30', k: 'spirit' })
+    expect(kindOf('豺狼首領：5 等技能寶石')).toEqual({ text: '5 等技能寶石', k: 'gem' })
+    expect(kindOf('寒冰女巫：冰冷抗性 +10%')).toEqual({ text: '冰冷抗性 +10%', k: 'item' })
   })
 
   it('P2 進度:跟著區域走、同名區域併成一個、回城鎮不標「不在路線上」、起點 = 新角色;進度與 PoE1 分開', () => {

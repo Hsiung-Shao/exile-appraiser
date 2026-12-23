@@ -46,6 +46,16 @@ describe('條列項目', () => {
     expect(findAll(a.container, n => n.attrs?.['data-guide'] === 'hints')).toEqual([])
   })
 
+  it('簡易版:獎勵跟詳細版一樣上色(2026-12-23 使用者回報原本整句白字)', async () => {
+    const c = AppConfig()
+    const act1 = guideData.value!.acts.find(a => a.act === 1)!.steps
+    c.campaignGuide = { ...c.campaignGuide, mode: 'simple', poe2Step: { act: 1, i: act1.findIndex(s => s.area === 'G1_11') } }
+    const a = show(GuideCard, { interactive: false })
+    await settle()
+    const colored = findAll(a.container, n => n.tag === 'span' && /^k-/.test(String(n.attrs?.class ?? ''))).map(n => [n.attrs.class, text(n)])
+    expect(colored).toEqual([['k-passive', '2 點天賦點'], ['k-gem', '輔助寶石']])
+  })
+
   it('設定頁劇情指南:同一份條列', async () => {
     const a = show(GuideMapView)
     await settle()

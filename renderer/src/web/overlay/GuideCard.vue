@@ -138,6 +138,7 @@ import { overlayLayers } from './overlay-content'
 import { overlayPlace, overlayPosOf } from './float-menu-geom'
 import { Host } from '../background/IPC'
 import { actName, areaLabel, areaLevel, areaParamId, filterReward, gemLabel, gemSearchStrings, levelTone, pickText, questReward, stepKey, stepList, stepParts } from '../../../../core/src/campaign/guide'
+import { todoParts } from '../../../../core/src/campaign/todo'
 import { GUIDE_FONT_DEFAULT, GUIDE_FONT_MAX, GUIDE_FONT_MIN } from './guide-config'
 import { useScaleHandle } from './overlay-scale'
 import { isPoe2Guide, guideAction, guideActive, guideBlock, guideData, guideGemPlan, guideJumpAct, guideLang, guideNextStop, guideOffRoute, guidePlan, guidePlanStage, guideStageBanner, guideSteps, loadGuideData, campaignMaps, loadCampaignMaps } from './guide-state'
@@ -235,8 +236,7 @@ const todos = computed(() => {
   const g = guideData.value
   if (!g) return []
   return guideBlockTodos.value.map(it => {
-    const s = guideSteps.value[it.idx]
-    const parts: Array<{ text: string, k?: string }> = it.text ? [{ text: pickText(it.text, lang.value) }] : stepParts(g, s.step, lang.value)
+    const parts = todoParts(g, guideSteps.value, it, lang.value)
     return { ...it, parts, label: parts.map(x => x.text).join('') }
   })
 })
