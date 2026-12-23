@@ -440,9 +440,9 @@ function createFiltersInner (
           disabled: !opts.exact
         }
       } else {
-        // TODO limit level by item type
+        // exile-appraiser: 直接用物品的等級(使用者 2026-12-23 裁定,GitHub issue #177,與 PoE2 一致;上游封頂 86)
         filters.itemLevel = {
-          value: Math.min(item.itemLevel, 86),
+          value: item.itemLevel,
           disabled: (!opts.exact || item.category === ItemCategory.Flask || item.category === ItemCategory.Tincture)
         }
       }
