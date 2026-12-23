@@ -290,7 +290,8 @@ export class FilterSyncService {
     let res: SyncFetchResponse
     try {
       const headers: Record<string, string> = { Authorization: `Bearer ${token}` }
-      if (this.st.etag) headers['If-None-Match'] = this.st.etag
+      // 玩家把檔案刪掉 / 搬走時不帶 ETag,否則伺服器回 304、畫面說「已是最新」但檔案不在
+      if (this.st.etag && await this.writtenStillThere()) headers['If-None-Match'] = this.st.etag
       res = await this.d.fetch(`${this.d.baseUrl}/api/sync/filter`, { method: 'GET', headers })
     } catch (e) {
       this.log(`檢查(${trigger})連線失敗:${errText(e)}`)
@@ -338,6 +339,14 @@ export class FilterSyncService {
     }
   }
 
+  private async writtenStillThere (): Promise<boolean> {
+    const folder = this.folderFor(this.st.game)
+    const w = this.st.written
+    // 資料夾本身有問題由 install 回報;沒寫過(例如同名檔等玩家決定)照原本帶 ETag
+    if (!w || !folder || !await isDir(folder)) return true
+    return await exists(path.join(folder, w.file))
+  }
+
   /** 驗證過的新版 → 遊戲資料夾。同名檔不是自己寫的 → 暫存起來等玩家決定 */
   private async install (
     file: string, bytes: Buffer, sha: string,
@@ -352,7 +361,14 @@ export class FilterSyncService {
       return
     }
     const target = path.join(folder!, file)
-    const existing = await readOrNull(target)
+    let existing: Buffer | null
+    try {
+      existing = await readOrNull(target)
+    } catch (e) {
+      // 讀不到 ≠ 沒有:可能是玩家自己的同名檔,不可以直接蓋掉
+      await this.commit({ lastCheckOutcome: 'error', message: { kind: 'error', text: SYNC_TEXT.writeFailed(errText(e)) } })
+      return
+    }
     if (existing && sha256Hex(existing) === sha) {
       // 內容已經一樣(例如還原後伺服器又發回同一版)
       await this.commit({ etag: meta.etag, written: { file, sha256: sha }, lastCheckOutcome: 'unchanged', message: null, conflict: null })
@@ -402,7 +418,7 @@ export class FilterSyncService {
       await this.commit({ conflict: null, etag: c.etag, message: null, lastCheckOutcome: 'unchanged' })
       return await this.result()
     }
-    const bytes = await readOrNull(this.pendingPath)
+    const bytes = await readOrNull(this.pendingPath).catch(() => null)
     if (!bytes || sha256Hex(bytes) !== c.sha256) {
       await this.commit({ conflict: null })
       return await this.result(SYNC_TEXT.noConflict)
@@ -444,7 +460,7 @@ export class FilterSyncService {
     const file = this.st.file
     if (!file || !/^\d{10,16}$/.test(id)) return await this.result(SYNC_TEXT.noBackup)
     const src = path.join(this.backupDir(file), `${id}.filter`)
-    const bytes = await readOrNull(src)
+    const bytes = await readOrNull(src).catch(() => null)
     if (!bytes) return await this.result(SYNC_TEXT.noBackup)
     const folder = this.folderFor(this.st.game)
     const problem = await this.folderProblem(folder)
@@ -495,8 +511,14 @@ async function exists (p: string): Promise<boolean> {
   try { await fs.access(p); return true } catch { return false }
 }
 
+/** 檔案不存在 → null;其他讀取錯誤照丟 */
 async function readOrNull (p: string): Promise<Buffer | null> {
-  try { return await fs.readFile(p) } catch { return null }
+  try {
+    return await fs.readFile(p)
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === 'ENOENT') return null
+    throw e
+  }
 }
 
 /** 先寫同資料夾的暫存檔,成功後再換掉原檔;失敗時原檔不動、暫存檔刪掉 */

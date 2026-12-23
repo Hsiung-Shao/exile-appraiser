@@ -19,6 +19,8 @@
     <section v-for="g in groups" :key="g.id" class="card hk-group" :data-hk-group="g.id">
       <div class="hk-group-head">
         <span class="label">{{ t(g.title) }}</span>
+        <!-- GitHub issue #174:換了查價熱鍵還是叫出 QQ 截圖 —— 撞到的是送給遊戲的複製鍵 -->
+        <help-tip v-if="g.id === 'price' && config.game === 'poe2'" id="hk-copy" :text="t('ppz.hk.copy_note')" />
         <help-tip v-if="g.id === 'scan'" id="hk-scan" :text="t('ppz.hk.scan_note')" />
         <span class="grow" />
         <button v-if="g.tab" class="hk-link hk-goto" :data-goto="g.tab" @click="goto(g.tab, $event)">{{ t('ppz.hk.goto_page', { page: tabName(g.tab) }) }}</button>

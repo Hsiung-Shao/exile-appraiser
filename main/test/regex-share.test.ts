@@ -118,7 +118,7 @@ describe('stripRegexShareArgs(重新啟動不帶分享碼參數)', () => {
     const main = read('../src/main.ts')
     const fn = main.slice(main.indexOf('function relaunchSelf'), main.indexOf('function relaunchSelf') + 900)
     expect(fn).toContain('stripRegexShareArgs(process.argv.slice(1))')
-    expect(fn).toContain('app.relaunch({ args })')
+    expect(fn).toMatch(/app\.relaunch\(\{ args[,\s]/)
   })
 })
 

@@ -2,7 +2,7 @@
  * 匯率列「通貨 A : 通貨 B」的共用狀態(2026-12-19):查價面板最上方、懸浮選單「市況」、設定 › 查價用同一份設定(最多三組) `ratePairs`(兩代各一份)。
  * 只讀 poe.ninja 快照,不觸發上網。
  */
-import { computed, shallowRef } from 'vue'
+import { computed, shallowRef, watch } from 'vue'
 import type { CurrencyIconKey } from '@/web/price-panel/currency-icon'
 import { CHAOS_KEY, DIVINE_KEY, EXALTED_KEY, MAIN_KEYS, RATE_PAIR_MAX, defaultPairOf, marketRateOf, nextRatePair, pickRate, type RatePair, type RateSide } from './market-rate'
 import { trackRowOf, type TrackRow } from './price-track'
@@ -36,6 +36,8 @@ export function useRatePairs () {
   const canAdd = computed(() => pairs.value.length < RATE_PAIR_MAX)
 
   function isPicking (index: number, side: RateSide) { return picking.value?.index === index && picking.value.side === side }
+  // 別處(設定頁 / 瀏覽器設定頁)增減了組 → 第幾組可能已經不是原來那一組
+  watch(() => pairs.value.length, close)
   function close () { picking.value = null }
   function toggle (index: number, side: RateSide) { picking.value = isPicking(index, side) ? null : { index, side } }
   function save (list: RatePair[]) {
@@ -45,11 +47,14 @@ export function useRatePairs () {
   function setAt (index: number, p: RatePair) { save(pairs.value.map((x, i) => i === index ? p : x)) }
   function pick (key: string) {
     const p = picking.value
-    if (!p) return
+    if (!p || !pairs.value[p.index]) return
     setAt(p.index, pickRate(pairs.value[p.index], p.side, key))
     close()
   }
-  function swap (index: number) { setAt(index, { a: pairs.value[index].b, b: pairs.value[index].a }) }
+  function swap (index: number) {
+    const p = pairs.value[index]
+    if (p) setAt(index, { a: p.b, b: p.a })
+  }
   function add () {
     if (canAdd.value) save([...pairs.value, nextRatePair(pairs.value, game.value)])
   }

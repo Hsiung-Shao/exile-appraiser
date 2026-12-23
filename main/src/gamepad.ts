@@ -16,6 +16,9 @@
  */
 import { spawnPsPoller, START_TIMEOUT_MS, IDLE_EXIT_MS, MAX_FAILURES, type CtrlProc } from './ctrl-watch'
 
+/** 沒有綁任何手把熱鍵、只因為開過介面才啟動的行程,多久沒用就關 */
+export const UNBOUND_IDLE_EXIT_MS = 60_000
+
 /** XInput `wButtons` 位元;LT / RT 是類比板機,超過門檻當成按下,放在 16 / 17 位 */
 export const GAMEPAD_BUTTONS = [
   ['LB', 0x0100], ['RB', 0x0200], ['LT', 0x10000], ['RT', 0x20000],
@@ -360,7 +363,8 @@ export class GamepadWatcher {
   /** 按鍵組合改變(只在需要輪詢期間);`sony` = 有 Sony 手把的按鍵按著(設定頁顯示 PS 名稱) */
   onMask (fn: (mask: number, sony: boolean) => void): void { this.maskFns.push(fn) }
 
-  setWanted (on: boolean): void {
+  /** `idleMs`:不需要之後多久關行程 */
+  setWanted (on: boolean, idleMs = IDLE_EXIT_MS): void {
     if (this._state === 'unavailable' || this.wanted === on) return
     this.wanted = on
     if (on) {
@@ -371,7 +375,7 @@ export class GamepadWatcher {
       if (this.proc && this.ready) this.proc.write('0')
       this.reset()
       this.cancel('idle')
-      this.idleTimer = this.setTimer(() => { this.idleTimer = null; this.stop('閒置') }, IDLE_EXIT_MS)
+      this.idleTimer = this.setTimer(() => { this.idleTimer = null; this.stop('閒置') }, idleMs)
     }
   }
 
@@ -542,6 +546,8 @@ export class GamepadHotkeys {
     this.stopRecordTimer()
     if (!on) { this.recording = null; this.sync(); return }
     if (this.deps.watcher.state === 'unavailable') { this.deps.onRecord({ live: '', done: true, unavailable: true }); return }
+    // 錄製期間不轉送遮罩:先告訴畫面「全放開」,否則用手把按「錄製」的那個鍵會一直算按著
+    if (this.uiActive) this.deps.onNav?.(0)
     this.recording = { best: 0, sony: false }
     const set = this.deps.setTimer ?? ((fn, ms) => setTimeout(fn, ms))
     this.recordTimer = set(() => { this.recordTimer = null; this.recording = null; this.deps.onRecord({ live: '', done: true }); this.sync() }, 15_000)
@@ -555,7 +561,8 @@ export class GamepadHotkeys {
   }
 
   private sync (): void {
-    this.deps.watcher.setWanted(this.recording != null || this.uiActive || (this.hasBindings && this.gameActive))
+    // 沒綁手把熱鍵的人多半沒在用手把:關掉介面 1 分鐘就結束行程(約 86 MB),不等 10 分鐘
+    this.deps.watcher.setWanted(this.recording != null || this.uiActive || (this.hasBindings && this.gameActive), this.hasBindings ? IDLE_EXIT_MS : UNBOUND_IDLE_EXIT_MS)
   }
 
   private onMask (mask: number, sony = false): void {

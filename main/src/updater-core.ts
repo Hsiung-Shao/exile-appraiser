@@ -50,6 +50,8 @@ export interface UpdaterCoreDeps {
   /** 顯示「正在更新」後呼叫 `go` 開始安裝 */
   announceStartupInstall?: (version: string, go: () => void) => void
   now?: () => number
+  /** 現在不能安裝的原因(磁碟空間不足);null = 可以。被擋時狀態變 error,舊版照常使用 */
+  installBlocker?: () => string | null
 }
 
 export function releaseTagUrl (version: string): string {
@@ -176,16 +178,30 @@ export class UpdaterCore {
       msSinceStartupCheck: this.startupCheckAt ? this.now() - this.startupCheckAt : Infinity,
       allowed: this.deps.startupInstallAllowed?.() !== false
     })) {
-      // 次數沒寫成功就不裝:裝失敗又開起舊版時會無限重裝
-      if (this.deps.pending.write({ version, attempts: pending!.attempts + 1 })) {
-        this.log(`[updater] 啟動時安裝 ${version}(第 ${pending!.attempts + 1} 次)`)
-        this.deps.announceStartupInstall(version, () => { this.install() })
-        return
-      }
-      this.log('[updater] 更新記錄寫入失敗,這次不自動安裝')
+      if (this.blockedFromInstall()) return
+      const attempts = pending!.attempts + 1
+      this.deps.announceStartupInstall(version, () => {
+        // 提示顯示期間使用者可能關掉自動更新
+        if (!this._autoUpdate) return
+        // 真的要裝才計次;沒寫成功就不裝:裝失敗又開起舊版時會無限重裝
+        if (!this.deps.pending!.write({ version, attempts })) {
+          this.log('[updater] 更新記錄寫入失敗,這次不自動安裝')
+          return
+        }
+        this.log(`[updater] 啟動時安裝 ${version}(第 ${attempts} 次)`)
+        this.install()
+      })
       return
     }
     this.syncPending()
+  }
+
+  /** 先擋再關程式;不計入嘗試次數,下次開啟再試 */
+  private blockedFromInstall (): boolean {
+    const why = this.deps.installBlocker?.() ?? null
+    if (why === null) return false
+    this.set({ state: 'error', error: why, errorKind: 'disk-space' })
+    return true
   }
 
   /** 已下載而且自動更新開著 → 記下「下次開啟時安裝」(同一版保留次數);自動更新關 → 清掉 */
@@ -294,6 +310,7 @@ export class UpdaterCore {
       this.log('[updater] 開發模式不執行安裝程式(假更新來源)')
       return
     }
+    if (this.blockedFromInstall()) return
     const silent = this._autoUpdate
     this.log(`[updater] quitAndInstall(${silent ? 'silent, run after' : 'interactive'})`)
     if (silent) this.deps.updater.quitAndInstall(true, true)

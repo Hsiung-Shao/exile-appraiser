@@ -665,6 +665,8 @@ export interface HostApi {
   downloadUpdate: () => Promise<void>
   /** `downloaded` 後結束並執行安裝程式:`autoUpdate` 開 = 靜默安裝並重新啟動(`quitAndInstall(true, true)`);關 = 顯示安裝程式(`quitAndInstall(false)`)。 */
   installUpdate: () => Promise<void>
+  /** 熱鍵註冊結果有變(遊戲回到前景、自動補註冊) */
+  onHotkeyRegistration: (cb: (r: HotkeyRegistration) => void) => () => void
   onUpdaterState: (cb: (info: UpdaterInfo) => void) => () => void
   /** 第 34 步:更新提醒裡按了「略過此版本」→ renderer 寫進設定 `updateSkippedVersion`(只有 Electron 視窗收得到;不在 PREVIEW_EVENTS)。 */
   onUpdateReminderSkip?: (cb: (version: string) => void) => () => void
@@ -813,7 +815,7 @@ export interface UpdaterInfo {
   releaseNotesUrl?: string
   /** `error`:一行錯誤說明(`not-found` = 404,多半是 repo / Release / latest.yml 還不存在)。 */
   error?: string
-  errorKind?: 'not-found' | 'network' | 'other'
+  errorKind?: 'not-found' | 'network' | 'disk-space' | 'other'
   /** 最近一次檢查完成的時間(ms)。 */
   checkedAt?: number
 }

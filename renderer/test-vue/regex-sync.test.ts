@@ -76,7 +76,7 @@ describe('regex-state-changed', () => {
 
   it('main 寫檔後廣播、瀏覽器設定頁收得到、preload 略過自己存的', () => {
     const read = (f: string): string => readFileSync(resolve(process.cwd(), '..', f), 'utf8')
-    expect(read('main/src/main.ts')).toMatch(/fs\.rename\(tmp, file\)[\s\S]{0,400}send\('regex-state-changed', ev\)/)
+    expect(read('main/src/main.ts')).toMatch(/writeFileAtomic\(file, [\s\S]{0,400}send\('regex-state-changed', ev\)/)
     expect(read('main/src/host-handlers.ts')).toMatch(/PREVIEW_EVENTS[^\n]*'regex-state-changed'/)
     expect(read('main/src/preload.ts')).toMatch(/'regex-state-changed', \(e\) => \{\s*if \(e\?\.source !== 'electron'\)/)
   })

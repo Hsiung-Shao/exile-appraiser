@@ -196,6 +196,27 @@ Start-Process "$env:LOCALAPPDATA\Programs\ExileAppraiser\ExileAppraiser.exe" -Ar
   NSIS `StdUtils.ExecShellAsUser` 沒啟動任何行程,**待使用者在一般桌面親測**「立即重啟並更新」是否會自動重新開啟。
 - **2026-10-15 重測(v0.2.5 分支合併 main 後,A 0.0.90 / B 0.0.91)**:步驟 2–5 全過(下載檔 SHA256 = B、`--quit` → Auto install update on quit → 0.0.91、B 啟動 not-available);步驟 6 `--install-update` → quitAndInstall(silent, run after)→ 版本變 0.0.91,自動化 shell 下同樣沒有重新開啟(與上次相同);步驟 7 裝回 0.2.5、app-update.yml 指回 GitHub、config.json SHA256 不變。⚠ worktree 沒有自己的 node_modules → 腳本要在主 checkout 執行(electron-builder 路徑寫死 `<ROOT>/node_modules`)。
 
+### 安裝中斷的復原(2026-12-23)
+使用者回報「捷徑指向的項目 ExileAppraiser.exe 已變更或移至別處」:安裝程式先移走舊版再複製新版,中途關機兩版都沒有。防護分兩邊:
+
+| 層 | 做什麼 | 在哪 |
+|---|---|---|
+| 安裝程式 | 動手前檢查磁碟空間(暫存 1200 MB、安裝位置 700 MB),不夠就不裝、把舊版開回來 | `main/build/installer.nsh` |
+| 安裝程式 | 移走舊版前登記 HKCU `RunOnce`「下次登入再裝一次」,新版檔案齊全才刪;靜默更新時顯示小視窗 | 同上 |
+| 程式 | 更新改在下次開啟時安裝;空間不夠不關程式,右下角說明;所有使用者安裝(要管理員權限)不自動裝,只提醒 | `updater-core.ts`、`install-space.ts`、`AppUpdater.ts` |
+| 程式 | 啟動 10 秒後把桌面 / 開始功能表 / 工作列釘選中指向不存在檔案的本程式捷徑改指目前的 exe | `shortcut-repair.ts` |
+
+- 寫在安裝程式裡的部分,從舊版升級上來的那一次就有效(執行的是新版安裝檔)。
+- 使用者手動復原:重跑 `%LOCALAPPDATA%\exile-appraiser-updater\pending` 裡的安裝檔,或重新下載。
+- **只涵蓋「只為目前使用者安裝」**(預設);不同位置裝了兩份時只修指向不存在檔案的捷徑,不會合併。
+- 小視窗大小固定,每行最多約 16 個中文字(`main/test/installer-nsh.test.ts` 鎖住)。
+
+```bash
+npm run build
+node scripts/installer-guard-test.mjs     # 約 5 分鐘;另一個名稱(EaInstallTest)打包真安裝檔裝到暫存目錄,在兩個時間點強制中斷再補裝,最後自己解除安裝
+```
+可攜版:每次開啟解壓到自己的暫存目錄(`portable.unpackDirName: true`,執行中再點一次不會動到正在用的檔案),異常結束留下的殘留由 `portable-temp.ts` 在 30 分鐘後清掉。
+
 ### 單一實例控制參數(第二個行程轉交主行程,自己立刻結束;沒有主行程時什麼都不做)
 - `--quit`:主行程走與托盤「結束」相同的正常結束(exit code 0;2026-12-23 起不安裝更新,下次啟動才裝)。
 - `--install-update`:等同關於頁「立即重啟並更新」(只在 `downloaded` 時有作用)。

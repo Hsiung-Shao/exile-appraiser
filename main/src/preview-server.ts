@@ -75,6 +75,7 @@ export const HOST_EVENT_METHODS: Readonly<Record<string, string>> = {
   onSwitchGame: 'switch-game',
   onOpenSettings: 'open-settings',
   onUpdaterState: 'updater-state',
+  onHotkeyRegistration: 'hotkey-registration',
   onConfigChanged: 'config-changed',
   onRegexStateChanged: 'regex-state-changed',
   // 褻瀆自動辨識:事件不在 PREVIEW_EVENTS,預覽端永遠收不到(只訂閱不報錯)

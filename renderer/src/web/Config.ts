@@ -602,11 +602,12 @@ function applyLoaded (raw: string) {
   const fresh = createConfig()
   for (const key of ['game', 'realm', 'language', 'accountName', 'restoreClipboard', 'hotkey',
     'hotkeyHold', 'hotkeyLocked', 'overlayKey', 'autoSwitchGame', 'overlayMode', 'overlayBackgroundClose'] as const) {
-    if (loaded[key] !== undefined) (config as any)[key] = loaded[key]
+    // 型別不對的欄位略過用預設;不能讓一個壞值拋錯、使後面整份設定都沒載入
+    if (loaded[key] !== undefined && typeof loaded[key] === typeof fresh[key]) (config as any)[key] = loaded[key]
   }
   config.poe2TradeWeb = normPoe2TradeWeb(loaded.poe2TradeWeb) // 壞值 / 舊檔 → pathofexile2.com
   // 舊版設定 `hotkey: 'Ctrl+D'`(整組)→ APT 語意:主鍵 `D` + 按住 `Ctrl`
-  if (loaded.hotkey?.includes('+') && loaded.hotkeyHold === undefined) {
+  if (typeof loaded.hotkey === 'string' && loaded.hotkey.includes('+') && loaded.hotkeyHold === undefined) {
     const keys = loaded.hotkey.split('+').map(k => k.trim()).filter(Boolean)
     const mods = keys.filter(k => /^(ctrl|control|alt|shift)$/i.test(k))
     const main = keys.filter(k => !mods.includes(k))
@@ -917,11 +918,17 @@ export async function initConfig (): Promise<void> {
     saveTimer = null
     if (contents === appliedExternal) return
     appliedExternal = null
-    saveTimer = setTimeout(() => { void Host.saveConfig(contents) }, 300)
+    saveTimer = setTimeout(() => { saveTimer = null; void Host.saveConfig(contents) }, 300)
+  })
+  // 遊戲回到前景才真的註冊熱鍵,結果之後才知道(needsRestart 只由 host-config 的回傳帶)
+  Host.onHotkeyRegistration((r) => {
+    hotkeyRegistration.value = { ...r, needsRestart: hotkeyRegistration.value?.needsRestart }
   })
   // 另一端(Electron 視窗 ↔ 瀏覽器預覽分頁)存了設定:內容不同才套用,且不觸發再次存檔
   Host.onConfigChanged(({ contents, source }) => {
     if (contents === serialize()) return
+    // 這邊剛改、還沒寫出去:不套用對方的(否則這次的改動無聲消失),寫出後由對方套用
+    if (saveTimer) return
     try {
       applyLoaded(contents)
       appliedExternal = serialize()

@@ -344,6 +344,14 @@ describe('FilterSyncService', () => {
     expect(server.calls[2].headers['If-None-Match']).toBe(`"${sha('v1').slice(0, 8)}"`)
     expect((await svc.view()).lastCheckOutcome).toBe('unchanged')
 
+    // 玩家把檔案刪了:不帶 ETag → 伺服器給完整內容,補回來
+    fs.rmSync(target())
+    await clock.advance(60_000)
+    server.responses.push(filterResponse('v1'))
+    await svc.checkNow(); await flush()
+    expect(server.calls[3].headers['If-None-Match']).toBeUndefined()
+    expect(fs.readFileSync(target(), 'utf8')).toBe('v1')
+
     // 新版:舊檔先備份再覆蓋
     await clock.advance(60_000)
     server.responses.push(filterResponse('v2', { 'x-filter-reason': 'prices' }))

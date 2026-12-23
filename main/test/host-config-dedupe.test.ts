@@ -1,5 +1,5 @@
 // host-config 去重:Shortcuts.updateActions 動作清單沒變就不重註冊;掃描排程欄位沒變就不 poke。
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const reg = vi.hoisted(() => ({ register: vi.fn(() => true), unregisterAll: vi.fn() }))
 vi.mock('electron', () => ({
@@ -10,7 +10,7 @@ vi.mock('electron', () => ({
 }))
 vi.mock('uiohook-napi', () => ({ uIOhook: { on: () => {} }, UiohookKey: {} }))
 
-import { Shortcuts } from '../src/Shortcuts'
+import { HOTKEY_RETRY_MS, Shortcuts } from '../src/Shortcuts'
 import { scanConfigKey } from '../src/scan-config'
 import { buildShortcutActions, sameShortcutActions } from '../src/shortcut-actions'
 
@@ -92,6 +92,64 @@ describe('Shortcuts.updateActions 去重', () => {
     } finally {
       reg.register.mockReturnValue(true)
     }
+  })
+})
+
+describe('熱鍵被別的程式佔用(2026-12-23)', () => {
+  /** taken 裡的 accelerator 註冊會失敗 */
+  function overlay () {
+    const taken = new Set<string>(['Ctrl+D'])
+    const handlers: Array<(a: boolean) => void> = []
+    const poeWindow: any = { isActive: false, on: (_e: string, h: (a: boolean) => void) => { handlers.push(h) } }
+    const seen: any[] = []
+    reg.register.mockImplementation(((a: string) => !taken.has(a)) as any)
+    const s = new Shortcuts({ mode: 'overlay', poeWindow, onItem: () => {}, onRegistration: r => { seen.push(r) } })
+    const focus = async (on: boolean) => {
+      poeWindow.isActive = on
+      handlers.forEach(h => { h(on) })
+      await Promise.resolve(); await new Promise<void>(resolve => { process.nextTick(resolve) })
+    }
+    return { s, taken, seen, focus }
+  }
+  beforeEach(() => { reg.register.mockClear(); reg.unregisterAll.mockClear(); vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] }) })
+  afterEach(() => { vi.useRealTimers(); reg.register.mockReset(); reg.register.mockReturnValue(true) })
+
+  it('遊戲回到前景才發現被佔用 → 通知;離開遊戲後設定頁仍看得到', async () => {
+    const { s, seen, focus } = overlay()
+    expect(s.updateActions(cfg)).toEqual({ ok: true })
+    await focus(true)
+    expect(seen.at(-1)).toMatchObject({ ok: false, accelerator: 'Ctrl+D' })
+    expect(seen.at(-1).error).toContain('"Ctrl + D"')
+    await focus(false)
+    expect(s.updateActions({ ...cfg }).ok).toBe(false)
+    // 換掉那一組 → 不再顯示舊的失敗
+    expect(s.updateActions({ ...cfg, hotkey: 'E' }).ok).toBe(true)
+  })
+  it('對方放開後自動補註冊,只補那一個、其他熱鍵不中斷;補完停止重試', async () => {
+    const { s, taken, seen, focus } = overlay()
+    s.updateActions(cfg)
+    await focus(true)
+    reg.register.mockClear()
+    vi.advanceTimersByTime(HOTKEY_RETRY_MS)
+    expect(reg.register.mock.calls.map((c: any[]) => c[0])).toEqual(['Ctrl+D'])
+    expect(seen).toHaveLength(1)
+    taken.clear()
+    vi.advanceTimersByTime(HOTKEY_RETRY_MS)
+    expect(seen.at(-1)).toEqual({ ok: true })
+    expect(reg.unregisterAll).not.toHaveBeenCalled()
+    reg.register.mockClear()
+    vi.advanceTimersByTime(HOTKEY_RETRY_MS * 5)
+    expect(reg.register).not.toHaveBeenCalled()
+  })
+  it('離開遊戲就停止重試(不可以在別的程式裡搶熱鍵)', async () => {
+    const { s, focus } = overlay()
+    s.updateActions(cfg)
+    await focus(true)
+    await focus(false)
+    reg.register.mockClear()
+    vi.advanceTimersByTime(HOTKEY_RETRY_MS * 5)
+    s.retryTaken()
+    expect(reg.register).not.toHaveBeenCalled()
   })
 })
 

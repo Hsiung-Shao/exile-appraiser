@@ -290,6 +290,8 @@ export const PANEL_GONE_RATIO = 0.5
 
 /** 像面板但沒找到標題 / 確認鈕:證據可能在區域外(差分看不到)→ 畫面沒變也隔一段時間再試,每次加倍、最長這麼久 */
 export const UNSURE_RETRY_MAX_MS = 10_000
+/** 同一份候選確認失敗後,多久內不再確認(背景一直在動時每次掃描都會重來,一次確認 = 多兩次 OCR) */
+export const CONFIRM_RETRY_MS = 2500
 /** 補讀沒有改善後,同一份文字多久內不再補讀 */
 export const REREAD_DRY_MS = 5000
 
@@ -579,6 +581,8 @@ export class PanelScan {
   /** 直書重試裁出來的面板塊(鍵 = 區域鍵);只在記憶體 */
   /** 最近一次確認是面板的內容簽章(`PanelClassify.key`);沒找到面板就清掉 */
   private confirmedKey: string | null = null
+  /** 上次確認失敗的候選與時間:背景一直在動時,不要每次掃描都多讀兩次(`CONFIRM_RETRY_MS`) */
+  private refused: { key: string, at: number } | null = null
   /** 上次送出列時的畫面(徽章還在時拿來比;失焦 / 暫停後基準會清掉,這個留著) */
   private shownFp: { key: string, fp: Fingerprint } | null = null
   /** 畫面大幅改變時已經送過空結果(下一次連續兩次沒有列不必再送) */
@@ -1033,6 +1037,8 @@ export class PanelScan {
     if (c.found || !q) return { cls: c, ms: 0 }
     const ok: PanelClassify = { found: true, hits: c.hits, rows: q.rows, key: c.key }
     if (c.key != null && c.key === this.confirmedKey) return { cls: ok, ms: 0 }
+    const no: PanelClassify = { ...c, veto: c.veto ?? q.why }
+    if (c.key != null && c.key === this.refused?.key && this.clock.now() - this.refused.at < CONFIRM_RETRY_MS) return { cls: no, ms: 0 }
     const x = Math.max(0, Math.floor(q.rect.x))
     const y = Math.max(0, Math.floor(q.rect.y))
     const rect: PhysRect = { x, y, width: Math.min(cap.size.w, Math.ceil(q.rect.x + q.rect.w)) - x, height: Math.min(cap.size.h, Math.ceil(q.rect.y + q.rect.h)) - y }
@@ -1045,7 +1051,8 @@ export class PanelScan {
         if (q.test(r.lines)) return { cls: ok, ms }
       }
     }
-    return { cls: { ...c, veto: c.veto ?? q.why }, ms }
+    this.refused = c.key != null ? { key: c.key, at: this.clock.now() } : null
+    return { cls: no, ms }
   }
 
   /** 擷取與「放大 + 編碼」之間讓一次事件迴圈:排隊中的查價熱鍵先跑;熱鍵處理中 → true(這個 tick 不 OCR) */

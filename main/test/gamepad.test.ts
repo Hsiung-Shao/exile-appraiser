@@ -294,6 +294,22 @@ describe('GamepadHotkeys', () => {
     s.h.setGameActive(false)
     expect(s.last().written.at(-1)).toBe('0')
   })
+  it('沒綁定只開過介面:關掉 1 分鐘後結束行程;有綁定維持 10 分鐘', () => {
+    const s = hotkeys()
+    s.h.setBindings({}); s.h.setUiActive(true); s.last().emit('ready'); s.h.setUiActive(false)
+    vi.advanceTimersByTime(60_000)
+    expect(s.w.running).toBe(false)
+    s.h.setBindings({ menu: 'Y' }); s.h.setUiActive(true); s.last().emit('ready'); s.h.setUiActive(false)
+    vi.advanceTimersByTime(60_000)
+    expect(s.w.running).toBe(true)
+  })
+  it('介面操控中按「錄製」:先告訴畫面全放開,免得那個鍵一直算按著', () => {
+    const w = watcher(); const nav: number[] = []
+    const h = new GamepadHotkeys({ watcher: w.w, onAction: () => {}, onRecord: () => {}, onNav: m => { nav.push(m) } })
+    h.setUiActive(true); w.last().emit('ready'); w.last().emit(`x${A}`)
+    h.record(true)
+    expect(nav.at(-1)).toBe(0)
+  })
   it('沒有綁定時遊戲前景也不輪詢', () => {
     const s = hotkeys()
     s.h.setBindings({ price: 'Foo' })

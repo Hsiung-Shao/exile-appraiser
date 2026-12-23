@@ -435,7 +435,8 @@ describe('接線守門', () => {
   it('一般提示優先:presentToast 先收回更新提醒;提醒只在沒有其他提示時顯示', () => {
     const p = main.indexOf('function presentToast')
     expect(main.indexOf('interruptUpdateReminder?.()', p)).toBeGreaterThan(p)
-    expect(main).toContain('canShow: () => !(activeToast && !activeToast.isDestroyed())')
+    expect(main).toContain('canShow: () => !(activeToast && !activeToast.isDestroyed()) && !poeWindow?.isActive')
+    expect(main).toContain('if (isActive) interruptUpdateReminder?.()')
   })
   it('立即更新:已下載 → stop + updater.install();可下載 → 開關於 + download;portable → Releases', () => {
     const i = main.indexOf('const runReminderAction')

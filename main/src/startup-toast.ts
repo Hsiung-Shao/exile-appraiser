@@ -174,6 +174,28 @@ export function startupInstallToastMessage (lang: ToastLang, version: string): T
     : { lang, title: `正在更新至 v${version},請先不要關機`, hint: '程式會關閉約一分鐘,完成後自動開啟' }
 }
 
+/** 熱鍵被別的程式佔用(遊戲前景註冊失敗);`keys` 最多列三個 */
+export function hotkeyTakenToastMessage (lang: ToastLang, keys: readonly string[]): ToastMessage {
+  const more = keys.length > 3
+  return lang === 'en'
+    ? { lang, title: `Hotkey in use by another app: ${keys.slice(0, 3).join(', ')}${more ? ' …' : ''}`, hint: 'Close that app or change the hotkey in Settings › Hotkeys. Retrying automatically' }
+    : { lang, title: `熱鍵被其他程式佔用:${keys.slice(0, 3).join('、')}${more ? ' 等' : ''}`, hint: '關掉那個程式,或到 設定 › 熱鍵 換一組;放開後會自動恢復' }
+}
+
+/** 啟動時發現設定檔損毀 */
+export function configRecoveredToastMessage (lang: ToastLang, restored: boolean): ToastMessage {
+  if (lang === 'en') {
+    return { lang, title: restored ? 'Settings file was damaged and has been restored' : 'Settings file was damaged, using defaults', hint: restored ? 'Restored from the copy made at the last start' : 'The damaged file is kept as config.broken.json' }
+  }
+  return { lang, title: restored ? '設定檔損毀,已自動還原' : '設定檔損毀,改用預設值', hint: restored ? '還原到上次啟動時的設定' : '損毀的檔案留在 config.broken.json' }
+}
+
+export function diskShortageToastMessage (lang: ToastLang, s: { drive: string, freeMb: number, needMb: number }): ToastMessage {
+  return lang === 'en'
+    ? { lang, title: 'Update not installed: low disk space', hint: `${s.drive} has ${s.freeMb} MB free, ${s.needMb} MB needed. The current version keeps working` }
+    : { lang, title: '磁碟空間不足,這次沒有更新', hint: `${s.drive} 剩 ${s.freeMb} MB,需要 ${s.needMb} MB;目前版本可以照常使用` }
+}
+
 export function toastLang (uiLanguage: string | undefined): ToastLang {
   return uiLanguage === 'en' ? 'en' : 'cmn-Hant'
 }

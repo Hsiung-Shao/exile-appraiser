@@ -53,7 +53,7 @@ class FakeUpdater extends EventEmitter implements UpdaterLike {
   }
 }
 
-function setup (opts: { argv?: string[], portableDir?: string, platform?: string, isDev?: boolean, pending?: PendingUpdate | null, allowed?: boolean, writeFails?: boolean } = {}) {
+function setup (opts: { argv?: string[], portableDir?: string, platform?: string, isDev?: boolean, pending?: PendingUpdate | null, allowed?: boolean, writeFails?: boolean, blocker?: () => string | null } = {}) {
   const updater = new FakeUpdater()
   const sent: UpdaterInfo[] = []
   /** 磁碟上的記錄 */
@@ -71,6 +71,7 @@ function setup (opts: { argv?: string[], portableDir?: string, platform?: string
       write: (p) => { if (opts.writeFails) return false; disk.pending = p; return true }
     },
     startupInstallAllowed: () => opts.allowed !== false,
+    installBlocker: opts.blocker,
     announceStartupInstall: (version, go) => { announced.push({ version, go }) }
   })
   const flush = async () => {
@@ -162,8 +163,12 @@ describe('下次開啟程式時安裝', () => {
     const { updater, core, flush, disk, announced } = setup({ pending })
     core.checkAtStartup(); await flush()
     expect(announced.map(a => a.version)).toEqual(['3.29.91'])
-    expect(disk.pending, '安裝前就要寫入').toEqual({ version: '3.29.91', attempts: 1 })
     expect(updater.installs).toEqual([])
+    expect(disk.pending, '還在提示、沒真的裝 → 不計次').toEqual(pending)
+    updater.quitAndInstall = function (s = false, r = false) {
+      expect(disk.pending, '安裝前就要寫入').toEqual({ version: '3.29.91', attempts: 1 })
+      FakeUpdater.prototype.quitAndInstall.call(this, s, r)
+    }
     announced[0].go()
     expect(updater.installs).toEqual([{ silent: true, runAfter: true, via: 'quitAndInstall' }])
   })
@@ -176,9 +181,17 @@ describe('下次開啟程式時安裝', () => {
     expect(updater.installs.length).toBe(1)
   })
   it('次數寫不進磁碟 → 不安裝', async () => {
-    const { core, flush, announced } = setup({ pending, writeFails: true })
+    const { updater, core, flush, announced } = setup({ pending, writeFails: true })
     core.checkAtStartup(); await flush()
-    expect(announced).toEqual([])
+    announced[0].go()
+    expect(updater.installs).toEqual([])
+  })
+  it('提示顯示期間關掉自動更新 → 不裝(也不跳安裝精靈)', async () => {
+    const { updater, core, flush, announced } = setup({ pending })
+    core.checkAtStartup(); await flush()
+    core.setAutoUpdate(false)
+    announced[0].go()
+    expect(updater.installs).toEqual([])
   })
   it('自我重新啟動 / 預覽不安裝;啟動太久才取回也不安裝', async () => {
     const a = setup({ pending, allowed: false })
@@ -280,5 +293,27 @@ describe('portable / --no-updates / 開發模式', () => {
     expect(b.updater.autoInstallOnAppQuit).toBe(false)
     b.updater.quit(0)
     expect(b.updater.installs).toEqual([])
+  })
+})
+
+describe('磁碟空間不足時不安裝(2026-12-23)', () => {
+  it('啟動時安裝:不關程式、不計嘗試次數,清出空間後下次照裝', async () => {
+    const pending = { version: '3.29.91', attempts: 0 }
+    const a = setup({ pending, blocker: () => 'C: 300 MB < 1200 MB' })
+    a.core.checkAtStartup(); await a.flush()
+    expect(a.announced).toEqual([])
+    expect(a.updater.installs).toEqual([])
+    expect(a.disk.pending).toEqual(pending)
+    expect(a.core.info).toMatchObject({ state: 'error', errorKind: 'disk-space', error: 'C: 300 MB < 1200 MB' })
+    const b = setup({ pending: a.disk.pending, blocker: () => null })
+    b.core.checkAtStartup(); await b.flush()
+    expect(b.announced.map(x => x.version)).toEqual(['3.29.91'])
+  })
+  it('使用者按「立即重啟並更新」也擋', async () => {
+    const { updater, core, flush } = setup({ blocker: () => 'C: 300 MB < 1200 MB' })
+    await core.check(); await flush()
+    core.install()
+    expect(updater.installs).toEqual([])
+    expect(core.info.errorKind).toBe('disk-space')
   })
 })

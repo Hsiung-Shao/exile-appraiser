@@ -30,6 +30,8 @@ A price checker for Path of Exile 1 and 2: hover an item in game, press a hotkey
 
 **Windows SmartScreen**: the app is not code-signed, so the first launch may show "Windows protected your PC". If you downloaded the file from the Releases page above, click **More info → Run anyway**.
 
+**The shortcut says the item "has been changed or moved"**: the program file is gone, usually because the PC was shut down in the middle of an update, or antivirus quarantined it. The installer finishes the job the next time you sign in to Windows; if it doesn't, download and run the installer again. Your settings are kept. (The already downloaded installer is also in `%LOCALAPPDATA%\exile-appraiser-updater\pending`.) If it happens again, check your antivirus quarantine.
+
 ## Contents
 
 - [Features](#features)

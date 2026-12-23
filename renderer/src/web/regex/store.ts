@@ -442,9 +442,9 @@ export function flushSave (): Promise<void> {
   return saving
 }
 
-/** 有還沒寫完的存檔(排定中或寫入中) */
+/** 有還沒寫完的存檔(排定中、寫入中,或上次寫失敗 → 畫面上的編輯只在記憶體裡) */
 export function hasPendingSave (): boolean {
-  return saveTimer != null || writing > 0
+  return saveTimer != null || writing > 0 || saveError.value !== ''
 }
 
 // ---- 選擇 ----------------------------------------------------------------------

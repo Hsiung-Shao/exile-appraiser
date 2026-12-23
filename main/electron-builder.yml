@@ -34,6 +34,8 @@ nsis:
   # 檔名固定(無空白):latest.yml 的 path/url 指向它,GitHub Release 的資產名必須一致
   artifactName: "${productName}-Setup-${version}.${ext}"
   allowToChangeInstallationDirectory: true
+  # 安裝中斷的復原 + 磁碟空間檢查(2026-12-23)
+  include: "build/installer.nsh"
 win:
   # 安裝檔/exe 圖示;由 npm run build-icons 產生(renderer/public/brand/icon.svg)
   icon: "../renderer/public/icon.ico"
@@ -43,3 +45,5 @@ win:
 portable:
   # 預設檔名與 nsis 只差 "Setup",且含空白;改成固定格式。portable 不支援就地更新(AppUpdater → not-supported)
   artifactName: "${productName}-${version}-portable.${ext}"
+  # true = 每次啟動解壓到自己的暫存目錄。預設是固定目錄,執行中再點一次 exe 會把正在用的檔案刪掉(2026-12-23)
+  unpackDirName: true

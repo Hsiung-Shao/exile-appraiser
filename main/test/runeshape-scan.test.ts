@@ -423,6 +423,35 @@ describe('沒開面板不出現徽章、兩列面板正常(2026-12-19 使用者�
     expect(await h.scan.tick()).toMatchObject({ rows: 2 })
     expect(confirms).toBe(2)
   })
+  it('兩列像面板、一直沒標題、背景一直在動:確認失敗後 2.5 秒內不再多讀;之後標題出現照樣認得', async () => {
+    const h = harness()
+    h.state.lines = [at('1x 崇高石', 1010, 300), at('3x 富豪石', 1010, 355)]
+    const scan = h.scan as unknown as { deps: { capture: (b: unknown) => Promise<ScanCapture> } }
+    const capture = scan.deps.capture
+    let confirms = 0
+    let title = false
+    scan.deps.capture = async (b) => {
+      const c = await capture(b)
+      const rec = c.recognize
+      return { ...c, recognize: async (rect, s) => {
+        if (rect.width === 500) return await rec(rect, s)
+        confirms++
+        return { lines: title ? [TITLE] : [], ms: 5 }
+      } }
+    }
+    let ocr = 0
+    for (let i = 0; i < 10; i++) {
+      h.state.frame = fp(i % 2 ? 90 : 160)
+      if ((await h.scan.tick()).kind === 'ocr') ocr++
+      await h.clk.advance(500)
+    }
+    expect(ocr).toBeGreaterThan(5)
+    expect(confirms).toBe(4) // 5 秒內兩輪 × 兩個倍率
+    title = true
+    await h.clk.advance(2500)
+    h.state.frame = fp(30)
+    expect(await h.scan.tick()).toMatchObject({ rows: 2 })
+  })
   const names = (h: Harness) => h.events[0]?.rows.map(r => r.text)
   const col = (...texts: string[]) => texts.map((t, i) => at(t, 1010, 300 + i * 56))
   it('中間連續好幾列沒有前綴(泛稱 / 未發現)→ 上下兩段的列都送', async () => {

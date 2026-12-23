@@ -228,6 +228,10 @@ class HostTransport {
   async downloadUpdate (): Promise<void> { await window.host?.downloadUpdate() }
   async installUpdate (): Promise<void> { await window.host?.installUpdate() }
 
+  onHotkeyRegistration (cb: (r: HotkeyRegistration) => void): () => void {
+    return window.host?.onHotkeyRegistration?.(cb) ?? (() => {})
+  }
+
   onUpdaterState (cb: (info: UpdaterInfo) => void): () => void {
     return window.host?.onUpdaterState(cb) ?? (() => {})
   }

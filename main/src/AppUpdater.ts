@@ -25,11 +25,13 @@
  * - 結束程式時**不安裝**(常常接著關機,安裝中斷會讓整個程式不見);換遊戲的自我重新啟動(`--relaunched`)也不安裝。
  */
 import * as fs from 'node:fs'
+import * as os from 'node:os'
 import * as path from 'node:path'
 import { app } from 'electron'
 import { autoUpdater } from 'electron-updater'
 import type { HandlerTable } from './host-handlers'
 import { UPDATE_RECHECK_INTERVAL_MS, UpdaterCore, type SendUpdaterState, type UpdaterLike } from './updater-core'
+import { findDiskShortage, type DiskShortage } from './install-space'
 import { RELAUNCHED_FLAG, parsePendingUpdate, type PendingUpdateStore } from './startup-update'
 
 /** `userData/pending_update.json` */
@@ -52,10 +54,29 @@ function pendingStore (): PendingUpdateStore {
   }
 }
 
+/**
+ * 安裝位置寫不進去 = 為「所有使用者」安裝:更新要系統管理員權限。啟動時自動安裝會在程式關掉之後才跳 UAC,
+ * 按「否」程式就這樣不見了 → 這種安裝只提醒,由使用者自己按更新。
+ */
+function canWriteBeside (exe: string): boolean {
+  const probe = path.join(path.dirname(exe), `.ea-write-${process.pid}.tmp`)
+  try {
+    fs.writeFileSync(probe, '')
+    fs.rmSync(probe, { force: true })
+    return true
+  } catch {
+    return false
+  }
+}
+
 export type { SendUpdaterState } from './updater-core'
 
 export class AppUpdater extends UpdaterCore {
-  constructor (send: SendUpdaterState, announceStartupInstall: (version: string, go: () => void) => void) {
+  constructor (
+    send: SendUpdaterState,
+    announceStartupInstall: (version: string, go: () => void) => void,
+    onDiskShortage: (s: DiskShortage) => void
+  ) {
     // 只出貨完整的 nsis 安裝檔,沒有 web installer(不設會每次下載都印警告)
     autoUpdater.disableWebInstaller = true
     autoUpdater.logger = {
@@ -79,8 +100,17 @@ export class AppUpdater extends UpdaterCore {
       },
       send,
       pending: pendingStore(),
-      startupInstallAllowed: () => !process.argv.includes(RELAUNCHED_FLAG) && !process.argv.includes('--preview'),
-      announceStartupInstall
+      startupInstallAllowed: () => !process.argv.includes(RELAUNCHED_FLAG) && !process.argv.includes('--preview') && canWriteBeside(process.execPath),
+      announceStartupInstall,
+      installBlocker: () => {
+        const s = findDiskShortage(os.tmpdir(), path.dirname(process.execPath), (dir) => {
+          const st = fs.statfsSync(dir)
+          return st.bavail * st.bsize
+        })
+        if (!s) return null
+        onDiskShortage(s)
+        return `${s.drive} ${s.freeMb} MB < ${s.needMb} MB`
+      }
     })
     // 第 34 步:常駐時每 2 小時重新檢查(原本 16 小時;開著不關也收得到新版 → 提醒)。條件見 `shouldPeriodicCheck`
     setInterval(() => { this.periodicCheck() }, UPDATE_RECHECK_INTERVAL_MS).unref()

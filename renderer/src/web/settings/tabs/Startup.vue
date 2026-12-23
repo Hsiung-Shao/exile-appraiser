@@ -151,7 +151,9 @@ export default defineComponent({
         case 'error':
           return i.errorKind === 'not-found'
             ? t('ppz.update.not_found')
-            : t('ppz.update.error', { error: (i.error ?? '').split('\n')[0] })
+            : i.errorKind === 'disk-space'
+              ? t('ppz.update.disk_space', { detail: i.error ?? '' })
+              : t('ppz.update.error', { error: (i.error ?? '').split('\n')[0] })
         default: return ''
       }
     })

@@ -50,6 +50,9 @@ function shortcutToElectron (shortcut: string): string | null {
   return parts.every(Boolean) && parts.length ? parts.join('+') : null
 }
 
+/** 有熱鍵被別的程式佔用時,多久補註冊一次 */
+export const HOTKEY_RETRY_MS = 10_000
+
 export class Shortcuts {
   private actions: ShortcutAction[] = []
   /** 目前遊戲:決定送給遊戲的複製組合鍵(PoE1 Ctrl+C / PoE2 Ctrl+Alt+C) */
@@ -57,6 +60,9 @@ export class Shortcuts {
   private isRegistered = false
   /** 上一次 updateActions 的回傳(動作清單沒變時直接沿用,熱鍵註冊結果不變) */
   private lastResult: HotkeyRegistration | null = null
+  /** 最後一次**真的註冊**時被別的程式佔用的熱鍵。失焦解除註冊後仍留著:設定頁要看得到,不能一離開遊戲就顯示正常 */
+  private taken: ShortcutAction[] = []
+  private retryTimer: ReturnType<typeof setInterval> | null = null
   readonly clipboard = new HostClipboard()
   /** 診斷:最近一次任何熱鍵觸發的時間、是否已有一筆「按了沒觸發」在等 */
   private lastTriggerAt = 0
@@ -95,6 +101,8 @@ export class Shortcuts {
       onGuide?: (action: GuideAction) => void
       /** 第 33 步:正則書籤個別熱鍵(熱鍵按鍵已放開) */
       onRegexBookmark?: (e: RegexBookmarkRunEvent) => void
+      /** 熱鍵註冊結果有變(前景重新註冊、自動補註冊);host-config 觸發的由回傳值帶回,不另外通知 */
+      onRegistration?: (r: HotkeyRegistration) => void
     }
   ) {
     const { poeWindow } = opts
@@ -121,6 +129,7 @@ export class Shortcuts {
             if (isActive) {
               this.refreshGameConfig()
               this.lastResult = this.register()
+              this.opts.onRegistration?.(this.lastResult)
             } else {
               this.unregister()
               this.lastResult = { ok: true }
@@ -166,8 +175,9 @@ export class Shortcuts {
     // 動作清單(熱鍵 + 動作內容)與目前完全相同,且註冊狀態與「該不該註冊」一致 → 不 unregisterAll / 重註冊(中間空窗熱鍵會失效)。
     // code review 第 B 批:上次註冊失敗(被別的程式佔用)不去重,照常 unregister → register 重試(對方可能已放開)
     if (this.lastResult?.ok === true && this.isRegistered === this.shouldBeRegistered && sameShortcutActions(this.actions, nextActions)) {
-      return this.lastResult
+      return this.shouldBeRegistered ? this.lastResult : this.resultOf(this.taken)
     }
+    if (!sameShortcutActions(this.actions, nextActions)) this.taken = []
     this.actions = nextActions
     const reserved = reservedShortcuts(cfg)
     if (reserved.length) console.warn(`[shortcuts] 遊戲保留的熱鍵不註冊:${reserved.join(', ')}`)
@@ -177,32 +187,60 @@ export class Shortcuts {
     if (this.isRegistered) this.unregister()
     if (!this.shouldBeRegistered) console.log('[shortcuts] 遊戲視窗不在前景(或還沒找到遊戲視窗),等遊戲回到前景才註冊熱鍵')
     this.lastResult = this.shouldBeRegistered ? this.register() : { ok: true }
-    return this.lastResult
+    return this.shouldBeRegistered ? this.lastResult : this.resultOf(this.taken)
   }
 
   private register (): HotkeyRegistration {
     if (this.isRegistered) return { ok: true }
     this.isRegistered = true
-    const failed: string[] = []
-    let firstFailedAccelerator: string | undefined
-    for (const entry of this.actions) {
-      const accelerator = shortcutToElectron(entry.shortcut)
-      const isOk = accelerator != null && globalShortcut.register(accelerator, () => { this.trigger(entry) })
-      if (!isOk) {
-        failed.push(entry.shortcut)
-        firstFailedAccelerator ??= accelerator ?? entry.shortcut
-      }
+    this.taken = this.actions.filter(entry => !this.registerOne(entry))
+    console.log(`[shortcuts] register ${this.actions.map(a => a.shortcut).join(' / ')}${this.taken.length ? `(失敗:${this.taken.map(a => a.shortcut).join(', ')})` : ''}`)
+    this.syncRetry()
+    return this.resultOf(this.taken)
+  }
+
+  private registerOne (entry: ShortcutAction): boolean {
+    const accelerator = shortcutToElectron(entry.shortcut)
+    return accelerator != null && globalShortcut.register(accelerator, () => { this.trigger(entry) })
+  }
+
+  private resultOf (taken: ShortcutAction[]): HotkeyRegistration {
+    if (!taken.length) return { ok: true }
+    return {
+      ok: false,
+      error: `hotkey ${taken.map(a => `"${a.shortcut}"`).join(', ')} is already registered by another application`,
+      accelerator: shortcutToElectron(taken[0].shortcut) ?? taken[0].shortcut
     }
-    console.log(`[shortcuts] register ${this.actions.map(a => a.shortcut).join(' / ')}${failed.length ? `(失敗:${failed.join(', ')})` : ''}`)
-    return failed.length
-      ? { ok: false, error: `hotkey ${failed.map(s => `"${s}"`).join(', ')} is already registered by another application`, accelerator: firstFailedAccelerator }
-      : { ok: true }
+  }
+
+  private syncRetry () {
+    const need = this.isRegistered && this.taken.length > 0
+    if (need && !this.retryTimer) {
+      this.retryTimer = setInterval(() => { this.retryTaken() }, HOTKEY_RETRY_MS)
+      this.retryTimer.unref?.()
+    } else if (!need && this.retryTimer) {
+      clearInterval(this.retryTimer)
+      this.retryTimer = null
+    }
+  }
+
+  /** 對方可能已經放開:只補被佔用的那幾個(不 unregisterAll,其他熱鍵不會有空窗)。睡眠喚醒 / 解鎖時 main 也會呼叫 */
+  retryTaken () {
+    if (!this.isRegistered || !this.taken.length) return
+    const still = this.taken.filter(entry => !this.registerOne(entry))
+    if (still.length === this.taken.length) return
+    console.log(`[shortcuts] 補註冊成功:${this.taken.filter(a => !still.includes(a)).map(a => a.shortcut).join(', ')}`)
+    this.taken = still
+    this.syncRetry()
+    this.lastResult = this.resultOf(still)
+    this.opts.onRegistration?.(this.lastResult)
   }
 
   private unregister () {
     if (!this.isRegistered) return
     globalShortcut.unregisterAll()
     this.isRegistered = false
+    this.syncRetry()
     console.log('[shortcuts] unregister(遊戲視窗不在前景)')
   }
 
