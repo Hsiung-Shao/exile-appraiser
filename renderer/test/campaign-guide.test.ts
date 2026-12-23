@@ -8,7 +8,7 @@ import { defaultGuideConfig, normGuideConfig } from '../src/web/overlay/guide-co
 import { guideActivePlan, guidePlan, guidePlans, guidePlanStage, guideProgress, guideStageBanner, isPoe2Guide, localizeGuide, setGuideActivePlan, setGuideProgress } from '../src/web/overlay/guide-state'
 import { guideAction, guideArea, guideCharacter, guideBlock, guideData, guideGemPlan, guideJumpAct, guideJumpStep, guideLevel, guideNextStop, guideOffRoute, guidePointer, guideSteps } from '../src/web/overlay/guide-state'
 import { isTabVisible, resolveSettingsTab, SETTINGS_TABS } from '../src/web/settings/settings-tabs'
-import { actName, areaLevel, levelTone, routeArea, stepParts, stepText, type GuideData } from '../../core/src/campaign/guide'
+import { actName, areaLevel, levelTone, routeArea, stepList, stepParts, stepText, type GuideData } from '../../core/src/campaign/guide'
 import { decodePlan, encodePlan, emptyPlan, planGame } from '../../core/src/campaign/plan'
 import { filterGems, pickerGems } from '../src/web/settings/gem-picker'
 import { hotkeyTable } from '../src/web/settings/hotkey-table'
@@ -354,6 +354,24 @@ describe('PoE2 路線(真資料 data/poe2/campaign/guide.json)', () => {
     const card = read('renderer/src/web/overlay/GuideCard.vue')
     for (const k of ['passive', 'spirit', 'gem']) expect(card).toContain(`.gd .k-${k}`)
     expect(read('renderer/src/web/settings/tabs/Guide.vue')).toContain('<label class="chk"><input v-model="g.colored"')
+  })
+
+  it('P5 要選一個 / 要找齊幾樣的用條列(route.txt 的 `*`),不寫成一句;簡中對照也有', () => {
+    const all = d2.acts.flatMap(a => a.steps)
+    const dict = JSON.parse(read('renderer/src/i18n/cmn-Hans.guide.poe2.json')) as Record<string, string>
+    expect(all.filter(s => s.list).length).toBeGreaterThanOrEqual(12)
+    for (const s of all) {
+      const text = stepText(d2, s, 'cmn-Hant')
+      const list = stepList(d2, s, 'cmn-Hant').map(l => l.map(x => x.text).join(''))
+      // 「…：」結尾 = 底下一定有條列;有條列的那一步一定以「：」帶出來
+      expect(text.endsWith('：'), text).toBe(list.length > 0)
+      expect(text, text).not.toMatch(/選一：.|(?:確認|需要|找齊)[^：。]*：.*、/)
+      if (!list.length) continue
+      expect(list.length, text).toBeGreaterThan(1)
+      for (const x of [s.t, ...s.list!.map(l => l.t)]) if (x !== '{0}') expect(dict[x], x).toBeTruthy()
+    }
+    const spirit = all.find(s => s.list?.some(l => l.p.some(p => p.k === 'spirit')))!
+    expect(stepList(d2, spirit, 'cmn-Hant').flat().find(x => x.k === 'spirit')?.text).toBe('精魂 +40')
   })
 
   it('P2 進度:跟著區域走、同名區域併成一個、回城鎮不標「不在路線上」、起點 = 新角色;進度與 PoE1 分開', () => {

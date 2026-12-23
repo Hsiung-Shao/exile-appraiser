@@ -143,6 +143,7 @@
               <div v-if="g.areaLevel && sample2.lv" class="pv-lv" data-guide="preview-level">{{ sample2.lv }}</div>
               <template v-for="(x, n) in sample2.steps" :key="n">
                 <div class="pv-step" :class="{ 'pv-warn': x.warn }">{{ x.warn ? '⚠ ' : '' }}<span v-for="(y, m) in x.parts" :key="m" :class="y.k ? `k-${y.k}` : undefined">{{ y.text }}</span></div>
+                <ul v-if="x.list.length" class="pv-list" :class="{ 'pv-warn': x.warn }"><li v-for="(l, k) in x.list" :key="k"><span v-for="(y, m) in l" :key="m" :class="y.k ? `k-${y.k}` : undefined">{{ y.text }}</span></li></ul>
                 <ul v-if="g.hints && x.subs.length" class="pv-sub"><li v-for="(h, k) in x.subs" :key="k">{{ h }}</li></ul>
               </template>
               <div v-if="g.nextStop && sample2.next" class="pv-next">{{ t('ppz.guide.next_stop', { area: sample2.next }) }}</div>
@@ -208,7 +209,7 @@ import { GUIDE_BANDITS, GUIDE_FONT_MAX, GUIDE_FONT_MIN } from '@/web/overlay/gui
 import { guideAction, guideBlock, guideData, guideGemPlan, guideJumpStep, guideLang, guideNextStop, guidePlan, guidePointer, guideSteps, isPoe2Guide, loadGuideData } from '@/web/overlay/guide-state'
 import { guideBlockTodos, guideChar, guideChars, pickGuideChar, resetGuide } from '@/web/overlay/guide-todo'
 import type { GuideChar } from '../../../../../core/src/campaign/chars'
-import { actName, areaLabel, areaLevel, blockEnd, gemLabel, pickText, routeBlocks, stepKey, stepParts, stepText, type AreaLevel } from '../../../../../core/src/campaign/guide'
+import { actName, areaLabel, areaLevel, blockEnd, gemLabel, pickText, routeBlocks, stepKey, stepList, stepParts, stepText, type AreaLevel } from '../../../../../core/src/campaign/guide'
 import { allPlanGems } from '../../../../../core/src/campaign/plan'
 
 export default defineComponent({
@@ -321,7 +322,7 @@ export default defineComponent({
       return {
         act: block[0].act,
         area: areaLabel(d, block[0].step.area, L),
-        steps: block.map(s => ({ parts: stepParts(d, s.step, L), warn: s.step.warn === true, subs: (s.step.sub ?? []).map(h => pickText(h, L)) })),
+        steps: block.map(s => ({ parts: stepParts(d, s.step, L), list: stepList(d, s.step, L), warn: s.step.warn === true, subs: (s.step.sub ?? []).map(h => pickText(h, L)) })),
         next: nx ? (nx.act !== block[0].act ? `${actText(nx.act)} ` : '') + areaLabel(d, nx.area, L) : '',
         lv: levelText(areaLevel(d, block[0].step.area))
       }
@@ -421,6 +422,7 @@ p.note { margin: 0.3em 0 0; }
 .pv-warn { color: #ffb35c; }
 .pv-step { padding: 0.12em 0; }
 .pv-reward { margin-left: 0.6em; font-size: 0.88em; color: #d8aa4b; }
+.pv-list { list-style: disc; margin: 0.05em 0 0.1em 0.35em; padding-left: 1.25em; }
 .pv-sub { list-style: none; margin: 0 0 0 0.6em; padding: 0; font-size: 0.9em; opacity: 0.85; }
 .pv-sub .dir { font-style: italic; }
 .k-quest { color: #d8aa4b; }

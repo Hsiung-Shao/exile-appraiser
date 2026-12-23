@@ -83,7 +83,7 @@ const [npcLines, npcLinesZh] = audioRaw.map(readAudio)
 /** @typedef {{ en: string, zh: string, k: 'passive' | 'spirit' | 'gem' }} Param */
 /** 待辦短句(route.txt 的 `=` 行;`k` = 永久獎勵 / 可選,`d` = Client.txt 的完成訊號,規則 core/src/campaign/todo.ts) */
 /** @typedef {{ en: string, zh: string, k?: 'perm' | 'opt', d?: string[] }} Todo */
-/** @typedef {{ area: string, t: string, p: Param[], warn?: true, sub?: Txt[], todo?: Todo[] }} Step */
+/** @typedef {{ area: string, t: string, p: Param[], warn?: true, list?: Array<{ t: string, p: Param[] }>, sub?: Txt[], todo?: Todo[] }} Step */
 
 // 分色關鍵字(順序 = 優先序:「精魂技能寶石」算精魂、不算技能寶石;「紅寶石」這類不帶「技能 / 輔助 / N 等」的不算)
 const MARKS = /** @type {const} */ ([
@@ -149,7 +149,7 @@ fs.readFileSync(ROUTE, 'utf8').split(/\r?\n/).forEach((raw, n) => {
     if (td.k === 'perm' && d.some(x => !/^(points|stat:)/.test(x))) errors.push(`${at} 永久獎勵只能用 points / stat 訊號`)
     if (d.length) td.d = d
     ;(prev.todo ??= []).push(td)
-  } else if ((m = /^([-!>]) (.+)$/.exec(line))) {
+  } else if ((m = /^([-!>*]) (.+)$/.exec(line))) {
     const cur = acts[acts.length - 1]
     if (!cur || !area) { errors.push(`${at} 步驟前面沒有 @act / @area`); return }
     const text = m[2].trim()
@@ -157,9 +157,14 @@ fs.readFileSync(ROUTE, 'utf8').split(/\r?\n/).forEach((raw, n) => {
       const prev = cur.steps[cur.steps.length - 1]
       if (!prev || prev.area !== area) { errors.push(`${at} 補充前面沒有同區域的步驟`); return }
       ;(prev.sub ??= []).push({ en: text, zh: text })
+    } else if (/[{}]/.test(text)) {
+      errors.push(`${at} 步驟不能有大括號`)
+    } else if (m[1] === '*') {
+      const prev = cur.steps[cur.steps.length - 1]
+      if (!prev || prev.area !== area || !areaHasStep) { errors.push(`${at} 條列項目前面沒有同區域的步驟`); return }
+      ;(prev.list ??= []).push(markStep(text))
     } else {
       /** @type {Step} */
-      if (/[{}]/.test(text)) { errors.push(`${at} 步驟不能有大括號`); return }
       const s = { area, ...markStep(text) }
       areaHasStep = true
       if (m[1] === '!') s.warn = true

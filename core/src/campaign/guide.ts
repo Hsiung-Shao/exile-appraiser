@@ -9,12 +9,16 @@ export interface GuideText { en: string, zh: string | null }
 export type ParamKind = 'kill' | 'area' | 'waypoint' | 'item' | 'quest' | 'trial' | 'passive' | 'spirit' | 'gem'
 export interface GuideParam extends GuideText { k?: ParamKind }
 /** `warn` = 警告(PoE2 攻略的「別選錯」這類,小卡以警告色顯示) */
+/** 一行文字:句型 + 參數 */
+export interface GuideLine { t: string, p: GuideParam[] }
 export interface GuideStep {
   area: string
   cond?: string[]
   t: string
   p: GuideParam[]
   q?: { id: string, offer?: string }
+  /** 條列項目(PoE2 route.txt 的 `*` 行:要選一個 / 要找齊幾樣);一項一行、一律顯示 */
+  list?: GuideLine[]
   sub?: (GuideText & { dir?: true })[]
   warn?: true
   /** 待辦短句(PoE2;簡易版的清單與打勾,todo.ts) */
@@ -235,7 +239,7 @@ export function stepText (g: GuideData, step: GuideStep, lang: GuideLang): strin
 }
 
 /** 一步的文字切成段落:句型文字(沒有 k)與名稱(帶種類,小卡依種類上色)。串起來 = `stepText` */
-export function stepParts (g: GuideData, step: GuideStep, lang: GuideLang): Array<{ text: string, k?: ParamKind }> {
+export function stepParts (g: GuideData, step: GuideLine, lang: GuideLang): Array<{ text: string, k?: ParamKind }> {
   const tpl = g.templates[step.t]
   const base = tpl ? (lang === 'cmn-Hant' ? tpl.zh : tpl.en) : step.t
   const out: Array<{ text: string, k?: ParamKind }> = []
@@ -248,6 +252,11 @@ export function stepParts (g: GuideData, step: GuideStep, lang: GuideLang): Arra
   }
   if (last < base.length) out.push({ text: base.slice(last) })
   return out
+}
+
+/** 一步底下的條列項目,每項切成段落(同 `stepParts`);沒有 = 空 */
+export function stepList (g: GuideData, step: GuideStep, lang: GuideLang): Array<Array<{ text: string, k?: ParamKind }>> {
+  return (step.list ?? []).map(x => stepParts(g, x, lang))
 }
 
 /**

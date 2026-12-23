@@ -55,6 +55,9 @@
           <ul class="gm-steps">
             <li v-for="s in b.rows" :key="s.key" :class="{ move: s.move, warn: s.warn }">
               <span v-for="(x, n) in s.parts" :key="n" :class="x.k ? `k-${x.k}` : undefined">{{ x.k === 'waypoint' ? `【${x.text}】` : x.text }}</span>
+              <ul v-if="s.list.length" class="gm-list" data-guide="map-list">
+                <li v-for="(l, k) in s.list" :key="k"><span v-for="(x, n) in l" :key="n" :class="x.k ? `k-${x.k}` : undefined">{{ x.text }}</span></li>
+              </ul>
               <div v-for="(h, n) in s.subs" :key="'s' + n" class="gm-sub">{{ h }}</div>
               <div v-if="s.reward" class="gm-reward" data-guide="map-reward">
                 <span v-if="s.reward.skill" class="pill gold">{{ t('ppz.guide.skill_points', { n: s.reward.skill }) }}</span>
@@ -97,7 +100,7 @@ import { useI18n } from 'vue-i18n'
 import { AppConfig } from '@/web/Config'
 import ActMap from '@/web/overlay/ActMap.vue'
 import { campaignMaps, guideBlock, guideData, guideJumpStep, guideLang, guideNextStop, guidePointer, guideSteps, isPoe2Guide, loadCampaignMaps } from '@/web/overlay/guide-state'
-import { actName, areaInfoOf, areaLabel, areaLevel, filterReward, pickText, questReward, REWARD_KINDS, stepParts, type RewardKind } from '../../../../core/src/campaign/guide'
+import { actName, areaInfoOf, areaLabel, areaLevel, filterReward, pickText, questReward, REWARD_KINDS, stepList, stepParts, type RewardKind } from '../../../../core/src/campaign/guide'
 import { actAreaOrder, areaBlocks, fitView, fullView, pinOfArea, pinOrder, zoomOpt } from '../../../../core/src/campaign/map'
 
 const { t } = useI18n()
@@ -227,6 +230,7 @@ const blocks = computed(() => {
       return {
         key: `${s.act}-${s.i}`,
         parts: stepParts(d, s.step, lang.value),
+        list: stepList(d, s.step, lang.value),
         move: s.step.t.startsWith('➞') || s.step.t === '{waypoint}' || s.step.t === '{logout}',
         hasItems,
         warn: s.step.warn === true,
@@ -282,6 +286,7 @@ const blocks = computed(() => {
 .gm-steps { margin: 0.1em 0 0; padding-left: 1.1em; }
 .gm-steps li { padding: 0.08em 0; }
 .gm-steps li::marker { color: #8a8f99; }
+.gm-list { list-style: disc; margin: 0.05em 0 0.1em; padding-left: 1.25em; }
 .gm-steps li.move { color: #c9d6e8; }
 .gm-reward { display: flex; flex-wrap: wrap; gap: 0.25em; margin-top: 0.1em; }
 .pill { padding: 0 0.4em; border-radius: 0.25em; background: rgb(255 255 255 / 0.1); font-size: 0.85em; }

@@ -46,12 +46,16 @@
     <template v-else>
     <ol class="gd-steps">
       <li v-for="s in rows" :key="`${s.act}-${s.i}`" class="gd-step" :class="{ done: s.done }" :data-step="`${s.act}-${s.i}`">
-        <button v-if="s.todoKeys.length" type="button" class="gd-box in-step" role="checkbox" :aria-checked="s.done" :aria-label="s.parts.map(x => x.text).join('')" :tabindex="interactive ? 0 : -1" data-action="guide-step-done"
+        <button v-if="s.todoKeys.length" type="button" class="gd-box in-step" role="checkbox" :aria-checked="s.done" :aria-label="[s.parts, ...s.list].map(l => l.map(x => x.text).join('')).join(' ')" :tabindex="interactive ? 0 : -1" data-action="guide-step-done"
           @pointerdown.stop @click="setGuideTodo(s.todoKeys, !s.done)" />
         <div v-if="s.parts.some(x => x.text)" class="gd-text" :class="{ move: s.move, warn: s.warn }" :data-warn="s.warn ? '' : undefined"><span v-if="s.warn" class="gd-warn-icon" aria-hidden="true">⚠ </span><span v-for="(x, n) in s.parts" :key="n" :class="[x.k ? `k-${x.k}` : undefined, { 'gd-place': x.area }]" :data-kind="x.k" :data-area="x.area"
           @mouseenter="x.area && peekAt(x.area, $event)" @mouseleave="x.area && peekOff()">{{ x.k === 'waypoint' ? `【${x.text}】` : x.text }}</span></div>
         <!-- 2026-12-11 PoE2 1.0 第 5、6 章還沒有攻略:空白步驟顯示「目前暫無攻略」 -->
         <div v-else class="gd-text gd-none" data-guide="no-guide">{{ t('ppz.guide.no_guide') }}</div>
+        <!-- 要選一個 / 要找齊幾樣的:一項一行(2026-12-23 使用者要求) -->
+        <ul v-if="s.list.length" class="gd-list" :class="{ warn: s.warn }" data-guide="list">
+          <li v-for="(l, k) in s.list" :key="k"><span v-for="(x, n) in l" :key="n" :class="x.k ? `k-${x.k}` : undefined">{{ x.text }}</span></li>
+        </ul>
         <div v-if="s.reward" class="gd-reward" data-guide="reward">
           <span v-if="s.reward.skill" class="gd-pill gold">{{ t('ppz.guide.skill_points', { n: s.reward.skill }) }}</span>
           <span v-if="s.reward.respec" class="gd-pill">{{ t('ppz.guide.respec_points', { n: s.reward.respec }) }}</span>
@@ -133,7 +137,7 @@ import { AppConfig } from '../Config'
 import { overlayLayers } from './overlay-content'
 import { overlayPlace, overlayPosOf } from './float-menu-geom'
 import { Host } from '../background/IPC'
-import { actName, areaLabel, areaLevel, areaParamId, filterReward, gemLabel, gemSearchStrings, levelTone, pickText, questReward, stepKey, stepParts } from '../../../../core/src/campaign/guide'
+import { actName, areaLabel, areaLevel, areaParamId, filterReward, gemLabel, gemSearchStrings, levelTone, pickText, questReward, stepKey, stepList, stepParts } from '../../../../core/src/campaign/guide'
 import { GUIDE_FONT_DEFAULT, GUIDE_FONT_MAX, GUIDE_FONT_MIN } from './guide-config'
 import { useScaleHandle } from './overlay-scale'
 import { isPoe2Guide, guideAction, guideActive, guideBlock, guideData, guideGemPlan, guideJumpAct, guideLang, guideNextStop, guideOffRoute, guidePlan, guidePlanStage, guideStageBanner, guideSteps, loadGuideData, campaignMaps, loadCampaignMaps } from './guide-state'
@@ -259,6 +263,7 @@ const rows = computed(() => {
       todoKeys: mine.map(x => x.key),
       done: mine.length > 0 && mine.every(x => x.done),
       parts: placeParts(g, s),
+      list: stepList(g, s.step, lang.value),
       move: s.step.t.startsWith('➞') || s.step.t === '{waypoint}' || s.step.t === '{logout}',
       warn: s.step.warn === true,
       reward,
@@ -514,7 +519,10 @@ onUnmounted(() => {
 .gd-box.in-step { float: left; margin-right: 0.4em; }
 .gd-step.done > :not(.gd-box) { opacity: 0.5; }
 .gd-text.move { color: #c9d6e8; }
-.gd-text.warn { color: #ffb35c; }
+.gd-text.warn, .gd-list.warn { color: #ffb35c; }
+.gd-list { list-style: disc; margin: 0.05em 0 0.1em 0.35em; padding-left: 1.25em; }
+.gd-list li { padding: 0.04em 0; }
+.gd-list li::marker { color: rgb(255 255 255 / 0.55); }
 /* 2026-12-06 分色(參考 PoeAreaHint 的分層):要殺的紅、要拿的綠、傳送點藍(加【】)、任務金、區域淡紫、下一站橘;.mono = 單色 */
 .gd .k-kill { color: #ff8f80; }
 .gd .k-item { color: #9be39b; }
@@ -530,7 +538,7 @@ onUnmounted(() => {
 /* 地名(懸浮選單開著時滑上去看小視窗) */
 .gd-place { text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
 .gd.movable .gd-place { cursor: help; text-decoration-style: solid; }
-.gd.mono .gd-text, .gd.mono .gd-text span, .gd.mono .gd-todo-text span, .gd.mono .gd-next { color: inherit; }
+.gd.mono .gd-text, .gd.mono .gd-text span, .gd.mono .gd-list, .gd.mono .gd-list span, .gd.mono .gd-todo-text span, .gd.mono .gd-next { color: inherit; }
 .gd-reward { display: flex; flex-wrap: wrap; gap: 0.25em; margin: 0.15em 0 0 0.6em; font-size: 0.88em; }
 .gd-pill { padding: 0 0.4em; border-radius: 0.3em; background: rgb(255 255 255 / 0.1); }
 .gd-pill.gold { color: var(--gold, #d8aa4b); }
