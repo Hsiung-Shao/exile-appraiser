@@ -285,9 +285,9 @@ export class Shortcuts {
       this.opts.onTimer?.(entry.action.type.slice('timer-'.length) as TimerAction)
       return
     }
-    if (entry.action.type === 'guide-prev' || entry.action.type === 'guide-next') {
+    if (entry.action.type === 'guide-prev' || entry.action.type === 'guide-next' || entry.action.type === 'guide-toggle') {
       // 2026-12-06 章節助手:只通知 renderer,不動鍵盤
-      this.opts.onGuide?.(entry.action.type === 'guide-prev' ? 'prev' : 'next')
+      this.opts.onGuide?.(entry.action.type.slice('guide-'.length) as GuideAction)
       return
     }
     if (entry.action.type === 'scan-toggle-both') {

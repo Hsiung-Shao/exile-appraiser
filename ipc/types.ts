@@ -5,6 +5,8 @@
  * `window.host`(`isPreview: true`),方法走 `POST ~rpc`、事件走 SSE。
  * 視窗模式兩種:`overlay`(預設,照 APT 疊在遊戲視窗上)與 `window`(備援:獨立小視窗,`--window` 或設定 overlayMode=false)。
  */
+import type { GuideLogEvent } from '../core/src/campaign/todo'
+
 export interface HostFetchInit {
   method?: 'GET' | 'POST'
   headers?: Record<string, string>
@@ -174,6 +176,8 @@ export interface HostConfigForMain {
   /** 2026-12-06 章節助手上一區 / 下一區熱鍵(預設空;只在 overlay + PoE1 + 章節助手開著時註冊,不送任何按鍵) */
   hotkeyGuidePrev?: string
   hotkeyGuideNext?: string
+  /** 2026-12-23 章節助手小卡縮小 / 展開 */
+  hotkeyGuideToggle?: string
   /** 2026-12-21 手把熱鍵(main/src/gamepad.ts):`"LB + RB + A"`;空 / 省略 = 不綁。只在 overlay 模式有作用 */
   gamepad?: { price?: string, priceLocked?: string, menu?: string }
 }
@@ -189,7 +193,9 @@ export interface GameAreaEvent { area: string, level: number }
 /** 2026-12-06 章節助手:Client.txt 升級訊息(main → renderer `game-level`;cls = 括號裡的職業 / 昇華名,客戶端語言) */
 export interface GameLevelEvent { name: string, cls: string, level: number }
 /** 2026-12-06 章節助手熱鍵(main → renderer `guide-action`) */
-export type GuideAction = 'prev' | 'next'
+export type GuideAction = 'prev' | 'next' | 'toggle'
+/** 2026-12-23 章節助手:回讀 Client.txt 的結果;`upTo` = 讀到的位元組位置(監看事件的 `pos` 不超過它 = 已經算過) */
+export interface GuideLogReplay { events: GuideLogEvent[], upTo: number }
 /** Client.txt 監看狀態(設定頁) */
 export interface ClientLogStatus {
   /** 正在監看的檔案;沒有 = null */
@@ -719,6 +725,10 @@ export interface HostApi {
   /** 2026-12-06 章節助手熱鍵 */
   onGuideAction?: (cb: (action: GuideAction) => void) => () => void
   /** 2026-11-10:Client.txt 監看狀態;預覽端沒有 */
+  /** 2026-12-23 章節助手待辦自動打勾:Client.txt 新的一筆 / 開始監看某個檔案 / 回讀這一輪 */
+  onGuideLog?: (cb: (e: GuideLogEvent) => void) => () => void
+  onGuideLogReady?: (cb: () => void) => () => void
+  readGuideLog?: (req: { start: string, lines: string[] }) => Promise<GuideLogReplay | null>
   clientLogStatus?: () => Promise<ClientLogStatus>
   /** 2026-11-10:檔案對話框選 Client.txt → 路徑(取消 = null);預覽端沒有 */
   clientLogPick?: () => Promise<string | null>

@@ -33,7 +33,7 @@ describe('縮放', () => {
   it('Z3 接線:兩個小視窗都有把手(只在可互動時)、放開才寫、選單收起中止;設定頁滑桿;字串兩語', () => {
     for (const [f, key] of [['renderer/src/web/overlay/TimerWidget.vue', 'config.timerScale = v'], ['renderer/src/web/overlay/GuideCard.vue', 'config.campaignGuide.fontSize = v']] as const) {
       const src = read(f)
-      expect(src, f).toMatch(/<div v-if="interactive" class="ov-resize"/)
+      expect(src, f).toMatch(/<div v-if="interactive(?: && !collapsed)?" class="ov-resize"/)
       expect(src, f).toContain('useScaleHandle(')
       expect(src, f).toContain(key)
       expect(src, f).toContain('rs.cancel()')

@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type { HostApi, HostFetchInit, HostConfigForMain, HotkeyRegistration, ItemTextEvent, FocusChangeEvent, TrackAreaOpts, WindowMode, GameId, UpdaterInfo, SettingsTabId, LegacySettingsTabId, ConfigChangedEvent, OcrRegionPickTarget, RevealScanEvent, RuneshapeScanEvent, RuneshapeUiState, StashCursorEvent, StashScanEvent, ScanMaskReport, LogEntry, GamepadRecordEvent, OverlayContentState, RegexBookmarkRunEvent, RegexPasteRequest, RegexShareRequest, PerfRendererReport, PerfStateEvent, GameAreaEvent, GameLevelEvent, GuideAction, TimerAction, FilterSyncView } from '@ipc/types'
+import type { GuideLogEvent } from '../../core/src/campaign/todo'
 
 function subscribe<T> (channel: string, cb: (e: T) => void): () => void {
   const listener = (_: unknown, e: T) => cb(e)
@@ -91,6 +92,9 @@ const api: HostApi = {
   onGameArea: (cb: (e: GameAreaEvent) => void) => subscribe('game-area', cb),
   onGameLevel: (cb: (e: GameLevelEvent) => void) => subscribe('game-level', cb),
   onGuideAction: (cb: (action: GuideAction) => void) => subscribe('guide-action', (a) => { cb(a as GuideAction) }),
+  onGuideLog: (cb: (e: GuideLogEvent) => void) => subscribe('guide-log', cb),
+  onGuideLogReady: (cb: () => void) => subscribe('guide-log-ready', cb),
+  readGuideLog: (req: { start: string, lines: string[] }) => ipcRenderer.invoke('guide-log-read', req),
   clientLogStatus: () => ipcRenderer.invoke('client-log-status'),
   clientLogPick: () => ipcRenderer.invoke('client-log-pick'),
   onRegexBookmarkRun: (cb: (e: RegexBookmarkRunEvent) => void) => subscribe('regex-bookmark-run', cb),

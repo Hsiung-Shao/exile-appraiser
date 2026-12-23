@@ -9,7 +9,21 @@ export interface GuideText { en: string, zh: string | null }
 export type ParamKind = 'kill' | 'area' | 'waypoint' | 'item' | 'quest' | 'trial' | 'passive' | 'spirit' | 'gem'
 export interface GuideParam extends GuideText { k?: ParamKind }
 /** `warn` = 警告(PoE2 攻略的「別選錯」這類,小卡以警告色顯示) */
-export interface GuideStep { area: string, cond?: string[], t: string, p: GuideParam[], q?: { id: string, offer?: string }, sub?: (GuideText & { dir?: true })[], warn?: true }
+export interface GuideStep {
+  area: string
+  cond?: string[]
+  t: string
+  p: GuideParam[]
+  q?: { id: string, offer?: string }
+  sub?: (GuideText & { dir?: true })[]
+  warn?: true
+  /** 待辦短句(PoE2;簡易版的清單與打勾,todo.ts) */
+  todo?: GuideTodo[]
+  /** 這一步的完成訊號(PoE1 頭目;PoE1 的步驟本身就是待辦) */
+  d?: string[]
+}
+/** 待辦短句:`k` = 永久獎勵 / 可選;`d` = 完成訊號(todo.ts),沒有 = 只能手動打勾 */
+export interface GuideTodo extends GuideText { k?: 'perm' | 'opt', d?: string[] }
 export interface GuideQuest extends GuideText {
   act: number
   skill?: number
@@ -39,6 +53,8 @@ export interface GuideData {
   gemLabels?: { transfigured: GuideText, divineFont: GuideText }
   npcs: Record<string, GuideText>
   acts: Array<{ act: number, steps: GuideStep[] }>
+  /** 完成訊號 `line:<代號>` 的台詞(GGPK npctextaudio) */
+  lines?: Record<string, GuideText>
   /** 2026-12-06 PoE2(data/poe2/campaign/guide.json,scripts/sync-campaign-guide-poe2.mjs):沒有 = PoE1 */
   game?: 'poe1' | 'poe2'
   /** 新角色起點(進入這一區 = 從頭開始);沒有 = PoE1 的 NEW_CHARACTER_AREA */
@@ -49,7 +65,7 @@ export interface GuideData {
   areaAlias?: Record<string, string>
   /** 章名(GGPK);沒有 = 介面字串「第 N 章」 */
   actNames?: Record<string, GuideText>
-  /** 2026-12-11 PoE2:區域等級 / 最低等級 / 建議等級(使用者提供的試算表,第 1–4 章;1.0 起其餘路線區域只有 GGPK 區域等級);沒有 = 不顯示 */
+  /** 2026-12-11 PoE2:區域等級 / 最低等級 / 建議等級(使用者提供的試算表,第 1–4 章;1.0 起其餘路線區域只有 GGPK 區域等級);2026-12-23 起 PoE1 也有(只有區域等級);沒有 = 不顯示 */
   areaLevels?: Record<string, AreaLevel>
   /** 2026-12-11 PoE2:區域資訊(GGPK mappins / worldareas:傳送點 / 頭目 / 世界地圖說明);小卡地名懸停小視窗用 */
   areaInfo?: Record<string, AreaInfo>

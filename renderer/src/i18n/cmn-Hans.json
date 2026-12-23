@@ -1579,7 +1579,8 @@
       "timer_skip": "计时器 跳过分段",
       "goto_page": "{page} ›",
       "guide_prev": "章节助手 上一区",
-      "guide_next": "章节助手 下一区"
+      "guide_next": "章节助手 下一区",
+      "guide_toggle": "章节助手 缩小 / 展开"
     },
     "timer": {
       "section": "计时器",
@@ -1741,6 +1742,17 @@
       "class_unset": "未知",
       "progress": "目前进度",
       "jump": "跳到",
+      "mode": "内容",
+      "mode_simple": "简易",
+      "mode_full": "详细",
+      "mode_simple_note": "只列这一区的待办与建议等级,当备忘用。",
+      "mode_full_note": "完整步骤、说明与下一站,适合第一次走剧情。",
+      "todo_help": "待办会依游戏日志(Client.txt)自动打勾:进到下一区、击败头目的台词、获得天赋点。游戏没有记录的(例如部分头目、PoE2 的精魂与抗性奖励)要自己勾:叫出悬浮菜单后点小卡上的方框,也可以改掉自动勾错的。进入第 1 章起点会全部重来;同时玩好几个角色时分不出是哪一个。",
+      "todo_perm": "永久奖励",
+      "todo_opt": "(可选)",
+      "todo_none": "这一区没有待办。",
+      "collapse": "缩成一行",
+      "expand": "展开",
       "reset_progress": "从第 1 章开始",
       "reset_pos": "还原位置",
       "client_log": "Client.txt",
@@ -1901,7 +1913,7 @@
       "min_level": "最低 Lv {n}",
       "rec_short": "(建议 Lv {n})",
       "peek": { "waypoint": "有传送点", "boss": "头目" },
-      "show_area_level": "显示区域等级与建议等级(2 代;建议等级只有第 1–4 章)"
+      "show_area_level": "显示区域等级(PoE2 第 1–4 章另有建议等级)"
     },
     "overlay_resize": "拖动缩放(双击还原)"
   }

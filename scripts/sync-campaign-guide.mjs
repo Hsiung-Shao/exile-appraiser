@@ -17,6 +17,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { DatabaseSync } from 'node:sqlite'
 import { addNewGems } from './poe1-campaign/new-gems.mjs'
+import { addAreaLevels, addTodoSignals, npcTextOf } from './poe1-campaign/todo-signals.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const args = process.argv.slice(2)
@@ -657,6 +658,8 @@ const out = {
   acts
 }
 addNewGems(out)
+addTodoSignals(out, npcTextOf(db))
+addAreaLevels(out, db)
 fs.mkdirSync(path.dirname(OUT), { recursive: true })
 fs.writeFileSync(OUT, JSON.stringify(out) + '\n')
 const stepCount = acts.reduce((n, a) => n + a.steps.length, 0)

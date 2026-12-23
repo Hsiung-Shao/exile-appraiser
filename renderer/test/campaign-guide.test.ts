@@ -332,7 +332,7 @@ describe('PoE2 路線(真資料 data/poe2/campaign/guide.json)', () => {
     const ruby = all.find(s => stepText(d2, s, 'cmn-Hant').includes('紅寶石'))!
     expect(stepParts(d2, ruby, 'cmn-Hant').some(x => x.k && x.text.includes('紅寶石'))).toBe(false)
     const card = read('renderer/src/web/overlay/GuideCard.vue')
-    for (const k of ['passive', 'spirit', 'gem']) expect(card).toContain(`.gd-text .k-${k}`)
+    for (const k of ['passive', 'spirit', 'gem']) expect(card).toContain(`.gd .k-${k}`)
     expect(read('renderer/src/web/settings/tabs/Guide.vue')).toContain('<label class="chk"><input v-model="g.colored"')
   })
 
@@ -375,9 +375,9 @@ describe('PoE2 路線(真資料 data/poe2/campaign/guide.json)', () => {
     const card = read('renderer/src/web/overlay/GuideCard.vue')
     expect(card).toContain('actText(act)')
     expect(card).toContain('data-warn')
-    expect(card).toContain('v-if="!poe2" class="gd-foot"')
+    expect(card).toContain('v-if="!poe2 && !simple" class="gd-foot"')
     const tab = read('renderer/src/web/settings/tabs/Guide.vue')
-    expect(tab).toContain('setGuideProgress(null)')
+    expect(tab).toContain('resetGuide()')
     expect(tab).toContain("source_poe2")
     // 2026-12-11:PoE2 子分頁只列小卡外觀 / 流派計畫
     expect(tab).toMatch(/poe2\.value \? \['card', 'plan'\] as const/)
@@ -401,7 +401,8 @@ describe('PoE2 路線(真資料 data/poe2/campaign/guide.json)', () => {
     expect(areaLevel(d2, 'G2_3a')).toEqual(areaLevel(d2, 'G2_3'))
     expect(lv.G1_town).toEqual({ lv: 15 })
     expect(lv.G4_4_3).toEqual({ lv: 52 }) // 祖靈的試煉:試算表沒有建議等級
-    expect(areaLevel(d1, '1_1_1')).toBeNull() // PoE1 沒有資料
+    expect(areaLevel(d1, '1_1_2')).toEqual({ lv: 2 }) // 2026-12-23 起 PoE1 有區域等級(GGPK),沒有建議 / 最低等級
+    expect(areaLevel(d1, '1_1_town')).toBeNull()
     // 角色等級對建議 / 最低
     expect(levelTone(lv.G1_8, null)).toBe('ok')
     expect(levelTone(lv.G1_8, 5)).toBe('low') // 最低 6

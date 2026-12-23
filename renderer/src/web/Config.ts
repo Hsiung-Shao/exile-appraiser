@@ -230,6 +230,7 @@ export interface Config {
   /** 章節助手上一區 / 下一區熱鍵(預設空;只在 overlay + PoE1 + 章節助手開著) */
   hotkeyGuidePrev: string
   hotkeyGuideNext: string
+  hotkeyGuideToggle: string
   /** 2026-12-21 手把熱鍵(查價 / 鎖定查價 / 懸浮選單;gamepad-bindings.ts) */
   gamepad: GamepadBindingsConfig
   /** 計時器顯示的分段列數(1–20) */
@@ -474,6 +475,7 @@ function createConfig (): Config {
     campaignGuide: defaultGuideConfig(),
     hotkeyGuidePrev: '',
     hotkeyGuideNext: '',
+    hotkeyGuideToggle: '',
     gamepad: defaultGamepad(),
     speedrunRows: 5,
     timerMode: 'speedrun' as TimerMode,
@@ -581,6 +583,7 @@ function serialize (): string {
     campaignGuide: config.campaignGuide,
     hotkeyGuidePrev: config.hotkeyGuidePrev,
     hotkeyGuideNext: config.hotkeyGuideNext,
+    hotkeyGuideToggle: config.hotkeyGuideToggle,
     gamepad: config.gamepad,
     speedrunRows: config.speedrunRows,
     timerMode: config.timerMode,
@@ -769,6 +772,7 @@ function applyLoaded (raw: string) {
   config.campaignGuide = normGuideConfig(loaded.campaignGuide)
   config.hotkeyGuidePrev = typeof loaded.hotkeyGuidePrev === 'string' ? loaded.hotkeyGuidePrev : fresh.hotkeyGuidePrev
   config.hotkeyGuideNext = typeof loaded.hotkeyGuideNext === 'string' ? loaded.hotkeyGuideNext : fresh.hotkeyGuideNext
+  config.hotkeyGuideToggle = typeof loaded.hotkeyGuideToggle === 'string' ? loaded.hotkeyGuideToggle : fresh.hotkeyGuideToggle
   config.gamepad = normGamepad(loaded.gamepad)
   config.speedrunRows = typeof loaded.speedrunRows === 'number' && Number.isFinite(loaded.speedrunRows)
     ? Math.min(20, Math.max(1, Math.round(loaded.speedrunRows)))
@@ -867,6 +871,7 @@ export function hostConfigOf (c: Config, regexHotkeys: readonly RegexBookmarkHot
     campaignGuide: c.campaignGuide.enabled,
     hotkeyGuidePrev: c.hotkeyGuidePrev,
     hotkeyGuideNext: c.hotkeyGuideNext,
+    hotkeyGuideToggle: c.hotkeyGuideToggle,
     gamepad: { ...c.gamepad },
     // 第 33 步:書籤個別熱鍵存在 regex_state.json(regex/store.ts 讀檔後寫入這個 ref);main 只註冊目前遊戲的
     regexBookmarkHotkeys: regexHotkeys.map(b => ({ ...b }))

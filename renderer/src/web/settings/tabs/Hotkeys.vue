@@ -100,7 +100,8 @@ const FIELD_DS: Record<HotkeyField, string> = {
   hotkeyTimerUndo: 'hotkey-timer-undo',
   hotkeyTimerSkip: 'hotkey-timer-skip',
   hotkeyGuidePrev: 'hotkey-guide-prev',
-  hotkeyGuideNext: 'hotkey-guide-next'
+  hotkeyGuideNext: 'hotkey-guide-next',
+  hotkeyGuideToggle: 'hotkey-guide-toggle'
 }
 
 export default defineComponent({

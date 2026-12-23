@@ -68,6 +68,7 @@ export interface HotkeyConfigLike {
   campaignGuide?: { enabled: boolean }
   hotkeyGuidePrev?: string
   hotkeyGuideNext?: string
+  hotkeyGuideToggle?: string
 }
 
 /**
@@ -105,9 +106,10 @@ export function hotkeySlots (c: HotkeyConfigLike): HotkeySlot[] {
     slots.push({ id: 'timerUndo', hotkey: c.hotkeyTimerUndo ?? '' })
     slots.push({ id: 'timerSkip', hotkey: c.hotkeyTimerSkip ?? '' })
   }
-  if (c.game === 'poe1' && c.campaignGuide?.enabled) {
+  if (c.campaignGuide?.enabled) {
     slots.push({ id: 'guidePrev', hotkey: c.hotkeyGuidePrev ?? '' })
     slots.push({ id: 'guideNext', hotkey: c.hotkeyGuideNext ?? '' })
+    slots.push({ id: 'guideToggle', hotkey: c.hotkeyGuideToggle ?? '' })
   }
   return slots.map(s => ({ id: s.id, hotkey: s.hotkey ? normalizeHotkey(s.hotkey) : '' }))
 }

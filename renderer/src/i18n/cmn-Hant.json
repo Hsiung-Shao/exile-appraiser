@@ -1635,7 +1635,8 @@
       "timer_skip": "計時器 跳過分段",
       "goto_page": "{page} ›",
       "guide_prev": "章節助手 上一區",
-      "guide_next": "章節助手 下一區"
+      "guide_next": "章節助手 下一區",
+      "guide_toggle": "章節助手 縮小 / 展開"
     },
     "timer": {
       "section": "計時器",
@@ -1798,6 +1799,17 @@
       "class_unset": "未知",
       "progress": "目前進度",
       "jump": "跳到",
+      "mode": "內容",
+      "mode_simple": "簡易",
+      "mode_full": "詳細",
+      "mode_simple_note": "只列這一區的待辦與建議等級,當備忘用。",
+      "mode_full_note": "完整步驟、說明與下一站,適合第一次走劇情。",
+      "todo_help": "待辦會依遊戲記錄(Client.txt)自動打勾:進到下一區、擊敗頭目的台詞、獲得天賦點。遊戲沒有記錄的(例如部分頭目、PoE2 的精魂與抗性獎勵)要自己勾:叫出懸浮選單後點小卡上的方框,也可以改掉自動勾錯的。進入第 1 章起點會全部重來;同時玩好幾個角色時分不出是哪一個。",
+      "todo_perm": "永久獎勵",
+      "todo_opt": "(可選)",
+      "todo_none": "這一區沒有待辦。",
+      "collapse": "縮成一行",
+      "expand": "展開",
       "reset_progress": "從第 1 章開始",
       "reset_pos": "還原位置",
       "client_log": "Client.txt",
@@ -1958,7 +1970,7 @@
       "min_level": "最低 Lv {n}",
       "rec_short": "(建議 Lv {n})",
       "peek": { "waypoint": "有傳送點", "boss": "頭目" },
-      "show_area_level": "顯示區域等級與建議等級(2 代;建議等級只有第 1–4 章)"
+      "show_area_level": "顯示區域等級(PoE2 第 1–4 章另有建議等級)"
     },
     "overlay_resize": "拖曳縮放(雙擊還原)"
   }

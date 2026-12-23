@@ -1647,7 +1647,8 @@
       "timer_skip": "Timer skip split",
       "goto_page": "{page} ›",
       "guide_prev": "Campaign guide: previous zone",
-      "guide_next": "Campaign guide: next zone"
+      "guide_next": "Campaign guide: next zone",
+      "guide_toggle": "Campaign guide: shrink / expand"
     },
     "timer": {
       "section": "Timer",
@@ -1810,6 +1811,17 @@
       "class_unset": "Unknown",
       "progress": "Progress",
       "jump": "Jump to",
+      "mode": "Content",
+      "mode_simple": "Simple",
+      "mode_full": "Detailed",
+      "mode_simple_note": "Only the to-do list and suggested level for this zone.",
+      "mode_full_note": "Every step with notes and the next zone, for a first playthrough.",
+      "todo_help": "To-dos are ticked from the game log (Client.txt): entering the next zone, a boss's death line, gaining passive points. Things the game does not log (some bosses, PoE2 Spirit and resistance rewards) need ticking by hand: open the floating menu and click the box on the card. You can also undo a wrong tick. Entering the first zone starts over; several characters played side by side cannot be told apart.",
+      "todo_perm": "Permanent reward",
+      "todo_opt": "(optional)",
+      "todo_none": "Nothing to do in this zone.",
+      "collapse": "Shrink to one line",
+      "expand": "Expand",
       "reset_progress": "Start from Act 1",
       "reset_pos": "Reset position",
       "client_log": "Client.txt",
@@ -1970,7 +1982,7 @@
       "min_level": "Min Lv {n}",
       "rec_short": " (rec. Lv {n})",
       "peek": { "waypoint": "Waypoint", "boss": "Boss" },
-      "show_area_level": "Show area level and recommended level (PoE2; recommended level for Acts 1–4 only)"
+      "show_area_level": "Show area level (PoE2 Acts 1–4 also show the suggested level)"
     },
     "overlay_resize": "Drag to resize (double-click to reset)"
   }

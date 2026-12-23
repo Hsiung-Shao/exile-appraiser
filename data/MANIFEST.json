@@ -28,7 +28,7 @@
       "repo": "HeartofPhos/exile-leveling common/data/routes(MIT,步驟順序)+ PoE1 GGPK 3.30.0.6 row 資料庫(名稱與獎勵,sha256 96c1a86f938475c3b1df3ff4f62cf261a28dade9a18458ea241934f19fd7ba8b);scripts/sync-campaign-guide.mjs 產生",
       "path": "https://github.com/HeartofPhos/exile-leveling/tree/d6951db0ca9463e42074e1e05e9ffde3d42d1604/common/data/routes",
       "commit": "d6951db0ca9463e42074e1e05e9ffde3d42d1604",
-      "generatedAt": "2026-12-23T03:14:39.029Z"
+      "generatedAt": "2026-12-23T03:53:14.149Z"
     },
     "data/poe1/campaign/maps": {
       "repo": "PoE1 GGPK 3.30.0.6 世界面板:mappins / worldareas / acts(row 資料庫 sha256 96c1a86f938475c3b1df3ff4f62cf261a28dade9a18458ea241934f19fd7ba8b)+ Content.ggpk Art/UIImages1.txt 的 WorldPanelMapActN 底圖(4K 版,第 10 章只有一般版);scripts/sync-campaign-maps.mjs 產生。底圖著作權屬 Grinding Gear Games",
@@ -73,10 +73,10 @@
       "fetchedAt": "2026-12-23T03:04:08.586Z"
     },
     "data/poe2/campaign": {
-      "repo": "scripts/poe2-campaign/route.txt(第 1–4 章使用者提供的繁中攻略、第 5–6 章由攻略站整理,sha256 bfe8ba74a3cb95f6df89d2064b1b4e81ed4f1e6ed119d4532e7a5d18a112b836)+ area-levels.tsv(使用者提供的建議等級,sha256 9f343bacd3a75f8d0bd45a4b33ae5989b0b0121eca3a8b950fc2688400d950ad)+ PoE2 GGPK worldareas / baseitemtypes / characters 1.0.0.5(worldareas sha256 0ad0d887fbd4617a20c842f1cfd8fc118922aad323be609b45a2cae7631fae70)+ GGPK mappins / worldareas(cache datc64,mappins 英 / 繁 + worldareas sha256 cd80a8f3112b76e9fdbd30f0ac834db8aecf1e452b36effe7c6ad58ae123a806)+ PoB2 Data/Gems.lua(sha256 9c748de5622b2e52d90f15b13277d7d5440a69b673dd57042ead49c23072765a);scripts/sync-campaign-guide-poe2.mjs 產生",
+      "repo": "scripts/poe2-campaign/route.txt(第 1–4 章使用者提供的繁中攻略、第 5–6 章由攻略站整理,sha256 579c4a5d7ec49e658bec0ab6372e67b8c6b566d183f12bec4c801760504ff34d)+ area-levels.tsv(使用者提供的建議等級,sha256 9f343bacd3a75f8d0bd45a4b33ae5989b0b0121eca3a8b950fc2688400d950ad)+ PoE2 GGPK worldareas / baseitemtypes / characters 1.0.0.5(worldareas sha256 0ad0d887fbd4617a20c842f1cfd8fc118922aad323be609b45a2cae7631fae70)+ GGPK npctextaudio(英 / 繁 sha256 fca9558a4758b902b2d1ac768956161ebcd11bce1b44a4fed4dcc78b36307126,待辦自動打勾的台詞)+ GGPK mappins / worldareas(cache datc64,mappins 英 / 繁 + worldareas sha256 cd80a8f3112b76e9fdbd30f0ac834db8aecf1e452b36effe7c6ad58ae123a806)+ PoB2 Data/Gems.lua(sha256 9c748de5622b2e52d90f15b13277d7d5440a69b673dd57042ead49c23072765a);scripts/sync-campaign-guide-poe2.mjs 產生",
       "path": "tools-local/ggpk-engine/tools/ggpk2_zh/out/poe2/tables/worldareas.json(維護者本機 GGPK 抽取,不進 git)",
       "fetchedAt": "2026-12-17T03:47:07+00:00",
-      "generatedAt": "2026-12-23T03:15:03.937Z"
+      "generatedAt": "2026-12-23T03:42:12.290Z"
     },
     "data/poe2/desecration": {
       "repo": "PoB2 868135ae4(0.25.0 之後)src/Data/*.lua + stats.ndjson",
@@ -217,8 +217,8 @@
       "bytes": 972
     },
     "data/poe1/campaign/guide.json": {
-      "sha256": "5f749f7e19d33771504b25b6e61da0a60844310653249e1402fa9e25b5ae3c88",
-      "bytes": 367961
+      "sha256": "db2fbd832678446baa31a8d42ba20fbebd6754c96a4f7635c06a98c49a8304d6",
+      "bytes": 373268
     },
     "data/poe1/campaign/maps/act1.webp": {
       "sha256": "c6ec89f5eafcddd591983e1d60964897b84fb1717d3ac45ed3269a3ef99051dc",
@@ -353,8 +353,8 @@
       "bytes": 2720097
     },
     "data/poe2/campaign/guide.json": {
-      "sha256": "d5f1765c22e8ff6e301aa16e064c035456738a032b96dad078806e7dcdefedc1",
-      "bytes": 155598
+      "sha256": "bdad3f14518947397ff5ec4b4fb3971ee151f25e2b6b4cb3040e7c55ba470c2e",
+      "bytes": 178650
     },
     "data/poe2/cmn-Hant/app_i18n.json": {
       "sha256": "1b6af5a96358d4676c05055506ac1b4ce2db738069a102b21ea144cc6cf7aa69",

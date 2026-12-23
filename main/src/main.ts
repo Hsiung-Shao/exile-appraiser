@@ -14,7 +14,7 @@ import fsSync from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { format } from 'node:util'
-import type { ClientLogStatus, ConfigChangedEvent, GameId, HostConfigForMain, HostFetchInit, HotkeyRegistration, ItemTextEvent, PerfState, RegexPasteResult, RuneshapeUiState, SettingsTabId, TrackAreaOpts, WindowMode } from '@ipc/types'
+import type { ClientLogStatus, ConfigChangedEvent, GameId, GuideLogReplay, HostConfigForMain, HostFetchInit, HotkeyRegistration, ItemTextEvent, PerfState, RegexPasteResult, RuneshapeUiState, SettingsTabId, TrackAreaOpts, WindowMode } from '@ipc/types'
 import { abortHostFetch, abortKeyOf, hostFetch, installCookiePatch } from './http'
 import { Shortcuts, normalizeHotkey } from './Shortcuts'
 import { Poe2GameConfig, poe2ConfigPaths } from './game-config'
@@ -61,6 +61,7 @@ import { filterSyncFetch } from './http'
 import { DEFAULT_SCAN_INTERVAL_MS, RuneshapeScan } from './ocr/runeshape-scan'
 import { StashScan } from './ocr/stash-scan'
 import { DEFAULT_CLIENT_LOGS, GameLogWatcher, resolveClientLogPath } from './game-log'
+import { readGuideLog } from './guide-log'
 import { execFile } from 'node:child_process'
 import { isStashCaptureFile, saveStashDump, type StashDumpData } from './ocr/stash-dump'
 import { StashCursor } from './stash-cursor'
@@ -1123,7 +1124,7 @@ if (!skipStartup) app.whenReady().then(() => {
     onRegexBookmark: (e) => { send('regex-bookmark-run', e) },
     // 2026-11-09:計時器熱鍵(遊戲本來就在前景,不搶焦點;overlay 閒置隱藏由 renderer 圖層回報喚醒)
     onTimer: (action) => { send('timer-action', action) },
-    // 2026-12-06 章節助手熱鍵
+    // 2026-12-06 章節助手熱鍵(2026-12-23 起另有縮小 / 展開)
     onGuide: (action) => { send('guide-action', action) }
   })
   // uiohook 掛鉤不在啟動時開:只在 WidgetAreaTracker 追蹤查價面板期間開(uiohook-gate.ts;送鍵不需要掛鉤)。
@@ -1576,15 +1577,18 @@ if (!skipStartup) app.whenReady().then(() => {
   }
 
   // ---- 2026-11-10 speedrun 計時器:監看 Client.txt(只讀;overlay + 計時器沒關 + 目前遊戲的路線開了自動開始 / 分段) ----
+  const openLog = async (p: string) => {
+    const h = await fs.open(p, 'r')
+    return {
+      size: async () => (await h.stat()).size,
+      read: async (buf: Buffer, position: number) => (await h.read(buf, 0, buf.length, position)).bytesRead,
+      close: async () => { await h.close() }
+    }
+  }
+  /** 章節助手要找的台詞(renderer 依路線資料給;其他對話不送出 main) */
+  let guideLines = new Set<string>()
   const gameLog = new GameLogWatcher({
-    open: async (p) => {
-      const h = await fs.open(p, 'r')
-      return {
-        size: async () => (await h.stat()).size,
-        read: async (buf, position) => (await h.read(buf, 0, buf.length, position)).bytesRead,
-        close: async () => { await h.close() }
-      }
-    },
+    open: openLog,
     watch: (p, intervalMs, onChange) => {
       const listener = () => { onChange() }
       fsSync.watchFile(p, { interval: intervalMs }, listener)
@@ -1598,6 +1602,8 @@ if (!skipStartup) app.whenReady().then(() => {
       console.log(`[guide] 升級:${e.name}(${e.cls})等級 ${e.level}`)
       send('game-level', e)
     },
+    onGuide: (e) => { if (hostCfg?.campaignGuide === true) send('guide-log', e) },
+    isGuideLine: (t) => guideLines.has(t),
     log: (m) => { console.log(m) }
   })
   let clientLogStatus: ClientLogStatus = { path: null, reason: 'off' }
@@ -1641,7 +1647,10 @@ if (!skipStartup) app.whenReady().then(() => {
       if (refreshExes || gameExes == null) gameExes = await findGameExes(cfg)
       const target = resolveClientLogPath({ manual: cfg.clientLogPath ?? '', processExes: gameExes, exists: p => fsSync.existsSync(p), defaults: DEFAULT_CLIENT_LOGS[cfg.game] })
       if (!target && clientLogStatus.reason !== 'not-found') console.log('[speedrun] 找不到 Client.txt(遊戲沒開或安裝在其他位置;可在設定手動選擇)')
+      const before = gameLog.path
       await gameLog.setTarget(target, undefined, refreshExes)
+      // 章節助手:換了檔案 / 遊戲剛開 → renderer 重新回讀這一輪的進度
+      if (gameLog.path && (refreshExes || gameLog.path !== before) && cfg.campaignGuide === true) send('guide-log-ready')
       clientLogStatus = gameLog.watching ? { path: gameLog.path, reason: 'ok' } : { path: null, reason: 'not-found' }
     }).catch((e: unknown) => { console.warn('[speedrun] 監看 Client.txt 失敗', e) })
   }
@@ -2104,6 +2113,26 @@ if (!skipStartup) app.whenReady().then(() => {
     // 只複製選到的那一個檔;成功後刪掉資料夾裡其他舊的背景圖(只刪合法檔名的檔)。預覽端不開放(對話框在桌面上)
     'bg-pick': { kind: 'invoke', preview: false, fn: async () => (await pickImagesInto(BG_DIR(), 'bg', 'Background image'))[0] ?? null },
     // 2026-11-10 speedrun:Client.txt 監看狀態 / 手動選檔(只回路徑,設定由 renderer 寫;預覽端不開放)
+    // 2026-12-23 章節助手:回讀這一輪的進度(guide-log.ts);沒在監看 = null(遊戲沒開)
+    'guide-log-read': {
+      kind: 'invoke',
+      preview: false,
+      fn: async (_ctx, req: { start: string, lines: string[] }): Promise<GuideLogReplay | null> => {
+        await gameLogQueue
+        guideLines = new Set(req.lines)
+        const p = gameLog.path
+        if (!p) return null
+        const t0 = performance.now()
+        const file = await openLog(p)
+        try {
+          const r = await readGuideLog(file, { start: req.start, isLine: t => guideLines.has(t) })
+          console.log(`[guide] 回讀 Client.txt:${r.events.length} 個事件(${Math.round(performance.now() - t0)} ms)`)
+          return r
+        } finally {
+          await file.close()
+        }
+      }
+    },
     'client-log-status': { kind: 'invoke', preview: false, fn: async () => { await gameLogQueue; return clientLogStatus } },
     'client-log-pick': {
       kind: 'invoke',

@@ -18,7 +18,7 @@ import type { HotkeyConfigLike } from './hotkey-conflicts'
 export type HotkeyField = 'hotkey' | 'hotkeyLocked' | 'overlayKey' | 'hotkeyOcrReveal' | 'hotkeyOcrRegion' |
   'hotkeyRuneshapeToggle' | 'hotkeyRuneshapeRegion' | 'hotkeyRegexQuick' | 'hotkeyStashToggle' | 'hotkeyStashRegion' |
   'hotkeyPoedb' | 'hotkeyWiki' | 'hotkeyMapCheck' | 'hotkeyTimerToggle' | 'hotkeyTimerReset' | 'hotkeyTimerPause' | 'hotkeyTimerUndo' | 'hotkeyTimerSkip' |
-  'hotkeyGuidePrev' | 'hotkeyGuideNext'
+  'hotkeyGuidePrev' | 'hotkeyGuideNext' | 'hotkeyGuideToggle'
 
 export type HotkeyRow =
   /** `optional` = 選填(預設不綁;第 36 步:空值「未設定」用灰字,不用錯誤紅字) */
@@ -45,7 +45,7 @@ export interface HotkeyTableOpts {
 /** 選填熱鍵(Config 預設空 = 預設不綁;守門測試對照 Config 預設值) */
 export const OPTIONAL_HOTKEY_FIELDS: readonly HotkeyField[] = ['hotkeyOcrRegion', 'hotkeyRuneshapeToggle', 'hotkeyRuneshapeRegion', 'hotkeyRegexQuick', 'hotkeyStashToggle', 'hotkeyStashRegion',
   'hotkeyPoedb', 'hotkeyWiki', 'hotkeyMapCheck', 'hotkeyTimerToggle', 'hotkeyTimerReset', 'hotkeyTimerPause', 'hotkeyTimerUndo', 'hotkeyTimerSkip',
-  'hotkeyGuidePrev', 'hotkeyGuideNext']
+  'hotkeyGuidePrev', 'hotkeyGuideNext', 'hotkeyGuideToggle']
 
 /** 總表的組與列(順序 = main 的註冊順序,先到先得) */
 export function hotkeyTable (c: HotkeyConfigLike, opts: HotkeyTableOpts): HotkeyGroup[] {
@@ -135,7 +135,8 @@ export function hotkeyTable (c: HotkeyConfigLike, opts: HotkeyTableOpts): Hotkey
     tab: 'guide',
     rows: [
       { kind: 'edit', id: 'guidePrev', label: 'ppz.hk.guide_prev', field: 'hotkeyGuidePrev', needs: 'campaignGuide', optional: true },
-      { kind: 'edit', id: 'guideNext', label: 'ppz.hk.guide_next', field: 'hotkeyGuideNext', needs: 'campaignGuide', optional: true }
+      { kind: 'edit', id: 'guideNext', label: 'ppz.hk.guide_next', field: 'hotkeyGuideNext', needs: 'campaignGuide', optional: true },
+      { kind: 'edit', id: 'guideToggle', label: 'ppz.hk.guide_toggle', field: 'hotkeyGuideToggle', needs: 'campaignGuide', optional: true }
     ]
   })
   return groups

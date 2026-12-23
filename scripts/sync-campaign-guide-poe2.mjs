@@ -52,10 +52,38 @@ for (const r of rows) {
 }
 const isTown = (/** @type {string} */ id) => /_[Tt]own$/.test(id)
 
+// ---- NPC / 頭目台詞(2026-12-23,待辦自動打勾的 `line:` 訊號):cache 的 npctextaudio.datc64,只取 Id(位移 0)與 Text(位移 16) ----
+const AUDIO_DIR = path.join(path.resolve(from), 'tools/ggpk2_zh/cache/data/balance')
+const audioRaw = ['npctextaudio.datc64', 'traditional chinese/npctextaudio.datc64'].map(f => fs.readFileSync(path.join(AUDIO_DIR, f)))
+/** @returns {Map<string, string>} */
+function readAudio (/** @type {Buffer} */ b) {
+  const n = b.readUInt32LE(0)
+  const v = b.indexOf(Buffer.alloc(8, 0xbb))
+  const w = (v - 4) / n
+  if (!Number.isInteger(w)) throw new Error('npctextaudio.datc64 列寬不是整數')
+  const str = (/** @type {number} */ p) => {
+    let e = v + Number(b.readBigUInt64LE(p))
+    const s = e
+    while (e + 1 < b.length && b.readUInt16LE(e) !== 0) e += 2
+    return b.toString('utf16le', s, e)
+  }
+  const out = new Map()
+  for (let r = 0; r < n; r++) {
+    // 沒有文字的列讀到的是音檔路徑;`[NOAUDIO]` 是開發標記,遊戲不印
+    const text = str(4 + r * w + 16)
+    out.set(str(4 + r * w), /^Audio\//.test(text) ? '' : text.replace(/^\[NOAUDIO\] ?/, ''))
+  }
+  if (!out.has('BitterGuyDeath')) throw new Error('npctextaudio.datc64 讀不到已知的 Id(欄位位移變了?)')
+  return out
+}
+const [npcLines, npcLinesZh] = audioRaw.map(readAudio)
+
 // ---- 路線來源 ----
 /** @typedef {{ en: string, zh: string }} Txt */
 /** @typedef {{ en: string, zh: string, k: 'passive' | 'spirit' | 'gem' }} Param */
-/** @typedef {{ area: string, t: string, p: Param[], warn?: true, sub?: Txt[] }} Step */
+/** 待辦短句(route.txt 的 `=` 行;`k` = 永久獎勵 / 可選,`d` = Client.txt 的完成訊號,規則 core/src/campaign/todo.ts) */
+/** @typedef {{ en: string, zh: string, k?: 'perm' | 'opt', d?: string[] }} Todo */
+/** @typedef {{ area: string, t: string, p: Param[], warn?: true, sub?: Txt[], todo?: Todo[] }} Step */
 
 // 分色關鍵字(順序 = 優先序:「精魂技能寶石」算精魂、不算技能寶石;「紅寶石」這類不帶「技能 / 輔助 / N 等」的不算)
 const MARKS = /** @type {const} */ ([
@@ -100,6 +128,27 @@ fs.readFileSync(ROUTE, 'utf8').split(/\r?\n/).forEach((raw, n) => {
     closeArea()
     area = m[1]
     areaHasStep = false
+  } else if ((m = /^=([*?]?) ([^|]+?)(?: \| (.+))?$/.exec(line))) {
+    const prev = acts[acts.length - 1]?.steps.at(-1)
+    if (!prev || prev.area !== area) { errors.push(`${at} 待辦前面沒有同區域的步驟`); return }
+    /** @type {Todo} */
+    const td = { en: m[2], zh: m[2] }
+    if (m[1]) td.k = m[1] === '*' ? 'perm' : 'opt'
+    /** @type {string[]} */
+    const d = []
+    for (const sig of (m[3] ?? '').split(/\s+/).filter(Boolean)) {
+      const s = /^(points|xp|stat:(?:cold|fire|lightning|life|spirit|mana|draught)|area:(\S+)|line:([A-Za-z0-9_]+)(\*?))$/.exec(sig)
+      if (!s) { errors.push(`${at} 看不懂的訊號 ${sig}`); continue }
+      if (s[2] && !ggpk.has(s[2])) errors.push(`${at} GGPK 沒有區域 ${s[2]}`)
+      if (!s[3]) { d.push(sig); continue }
+      const ids = s[4] ? [...npcLines.keys()].filter(id => id.startsWith(s[3])) : npcLines.has(s[3]) ? [s[3]] : []
+      if (!ids.length) errors.push(`${at} GGPK npctextaudio 沒有 ${s[3]}${s[4]}`)
+      d.push(...ids.map(id => `line:${id}`))
+    }
+    // 永久獎勵只能靠「拿到了」的訊息:打贏頭目 / 走到下一區不代表已經拿
+    if (td.k === 'perm' && d.some(x => !/^(points|stat:)/.test(x))) errors.push(`${at} 永久獎勵只能用 points / stat 訊號`)
+    if (d.length) td.d = d
+    ;(prev.todo ??= []).push(td)
   } else if ((m = /^([-!>]) (.+)$/.exec(line))) {
     const cur = acts[acts.length - 1]
     if (!cur || !area) { errors.push(`${at} 步驟前面沒有 @act / @area`); return }
@@ -121,6 +170,35 @@ fs.readFileSync(ROUTE, 'utf8').split(/\r?\n/).forEach((raw, n) => {
 closeArea()
 for (const a of acts) if (!a.steps.length) errors.push(`第 ${a.act} 章沒有步驟`)
 if (errors.length) { console.error(errors.join('\n')); process.exit(1) }
+
+// 用到的台詞文字。同一句話還有別的代號(「啊!」這種共用台詞)→ 分不出是誰說的,不收
+const usedLines = new Set(acts.flatMap(a => a.steps.flatMap(s => (s.todo ?? []).flatMap(t => (t.d ?? []).filter(x => x.startsWith('line:')).map(x => x.slice(5))))))
+/** @type {Record<string, { en: string, zh: string | null }>} */
+const lines = {}
+const lineNorm = (/** @type {string} */ s) => s.replace(/\s+/g, '')
+const ambiguous = (/** @type {Map<string, string>} */ all, /** @type {string} */ id) => {
+  const t = lineNorm(all.get(id) ?? '')
+  if (t.length < 4) return true
+  for (const [k, v] of all) if (k !== id && !usedLines.has(k) && lineNorm(v) === t) return true
+  return false
+}
+const droppedLines = []
+for (const id of [...usedLines].sort()) {
+  const en = ambiguous(npcLines, id) ? '' : /** @type {string} */ (npcLines.get(id)).trim()
+  const zh = ambiguous(npcLinesZh, id) ? null : /** @type {string} */ (npcLinesZh.get(id)).trim()
+  if (en || zh) lines[id] = { en, zh }
+  else droppedLines.push(id)
+}
+for (const a of acts) {
+  for (const s of a.steps) {
+    for (const t of s.todo ?? []) {
+      const d = (t.d ?? []).filter(x => !x.startsWith('line:') || lines[x.slice(5)])
+      if (d.length) t.d = d
+      else delete t.d
+    }
+  }
+}
+if (droppedLines.length) console.log(`台詞太短或共用、不收:${droppedLines.join('、')}`)
 
 // ---- 章名(GGPK 世界地圖名) ----
 /** @type {Record<string, Txt>} */
@@ -288,19 +366,20 @@ const out = {
   items: {},
   gems: sortedGems,
   npcs: {},
+  lines,
   acts: acts.map(a => ({ act: a.act, steps: a.steps }))
 }
 fs.mkdirSync(path.dirname(OUT), { recursive: true })
 fs.writeFileSync(OUT, JSON.stringify(out) + '\n')
 const nSteps = acts.reduce((n, a) => n + a.steps.length, 0)
-console.log(`寫入 ${path.relative(ROOT, OUT)}:${acts.length} 章、${nSteps} 步、${Object.keys(areas).length} 個區域、別名 ${Object.keys(areaAlias).length}、區域等級 ${Object.keys(areaLevels).length}、區域資訊 ${Object.keys(areaInfo).length}、寶石 ${Object.keys(gems).length}(GGPK ${meta.game_version})`)
+console.log(`寫入 ${path.relative(ROOT, OUT)}:${acts.length} 章、${nSteps} 步、${Object.keys(areas).length} 個區域、別名 ${Object.keys(areaAlias).length}、區域等級 ${Object.keys(areaLevels).length}、區域資訊 ${Object.keys(areaInfo).length}、寶石 ${Object.keys(gems).length}、待辦 ${acts.reduce((n, a) => n + a.steps.reduce((k, s) => k + (s.todo?.length ?? 0), 0), 0)}(台詞 ${Object.keys(lines).length} 句)(GGPK ${meta.game_version})`)
 
 if (!args.includes('--no-manifest')) {
   const balance = path.join(from, 'tools/ggpk2_zh/cache/data/balance')
   const pinsSha = sha(Buffer.concat(['mappins.datc64', 'traditional chinese/mappins.datc64', 'worldareas.datc64'].map(f => fs.readFileSync(path.join(balance, f)))))
   const routeSha = sha(fs.readFileSync(ROUTE))
   execFileSync(process.execPath, [path.join(ROOT, 'scripts/verify-data-manifest.mjs'), '--write', '--prefix', 'data/poe2/campaign',
-    '--source', `scripts/poe2-campaign/route.txt(第 1–4 章使用者提供的繁中攻略、第 5–6 章由攻略站整理,sha256 ${routeSha})+ area-levels.tsv(使用者提供的建議等級,sha256 ${sha(levelsRaw)})+ PoE2 GGPK worldareas / baseitemtypes / characters ${meta.game_version}(worldareas sha256 ${sha(areasRaw)})+ GGPK mappins / worldareas(cache datc64,mappins 英 / 繁 + worldareas sha256 ${pinsSha})+ PoB2 Data/Gems.lua(sha256 ${sha(gemsLua)});scripts/sync-campaign-guide-poe2.mjs 產生`,
+    '--source', `scripts/poe2-campaign/route.txt(第 1–4 章使用者提供的繁中攻略、第 5–6 章由攻略站整理,sha256 ${routeSha})+ area-levels.tsv(使用者提供的建議等級,sha256 ${sha(levelsRaw)})+ PoE2 GGPK worldareas / baseitemtypes / characters ${meta.game_version}(worldareas sha256 ${sha(areasRaw)})+ GGPK npctextaudio(英 / 繁 sha256 ${sha(Buffer.concat(audioRaw))},待辦自動打勾的台詞)+ GGPK mappins / worldareas(cache datc64,mappins 英 / 繁 + worldareas sha256 ${pinsSha})+ PoB2 Data/Gems.lua(sha256 ${sha(gemsLua)});scripts/sync-campaign-guide-poe2.mjs 產生`,
     '--path', 'tools-local/ggpk-engine/tools/ggpk2_zh/out/poe2/tables/worldareas.json(維護者本機 GGPK 抽取,不進 git)',
     '--fetched-at', meta.generated_at], { stdio: 'inherit' })
 }

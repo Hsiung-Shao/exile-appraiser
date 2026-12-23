@@ -3,12 +3,19 @@
  * 相對路徑匯入(renderer vitest 不載別名)。
  */
 import { REWARD_KINDS, type Bandit, type RewardKind, type StepRef } from '../../../../core/src/campaign/guide'
+import { emptyTodo, normTodo, type TodoSave } from '../../../../core/src/campaign/todo'
 import { normPlan, PLAN_LIMITS, type LevelingPlan } from '../../../../core/src/campaign/plan'
 import { normOverlayPos, type OverlayPos } from './float-menu-geom'
 
 export interface CampaignGuideConfig {
   /** 預設關(新功能;開了才讀 Client.txt) */
   enabled: boolean
+  /** 2026-12-23 小卡內容:`simple` = 這一區的待辦清單 + 建議等級、`full` = 完整步驟與說明(給不熟的人) */
+  mode: 'simple' | 'full'
+  /** 小卡縮成一行(熱鍵 `hotkeyGuideToggle` / 小卡上的按鈕) */
+  collapsed: boolean
+  /** 待辦打勾(兩代各一份;自動判斷 + 手動覆寫,core campaign/todo.ts) */
+  todo: { poe1: TodoSave, poe2: TodoSave }
   /** 開季路線(exile-leveling `LEAGUE_START`:多拿幾個傳送點與支線) */
   leagueStart: boolean
   /** 盜賊任務選擇(預設全殺 = 多一點天賦) */
@@ -68,7 +75,7 @@ export const GUIDE_FONT_DEFAULT = 16
 export const GUIDE_BANDITS: readonly Bandit[] = ['kill', 'alira', 'kraityn', 'oak']
 
 export function defaultGuideConfig (): CampaignGuideConfig {
-  return { enabled: false, leagueStart: true, bandit: 'kill', library: false, hints: true, rewards: true, rewardKinds: [...REWARD_KINDS], miniMap: true, colored: true, nextStop: true, dirHints: true, plans: [], activePlan: -1, poe2Plans: [], poe2ActivePlan: -1, areaLevel: true, planShowCurrent: true, charLevel: null, planSeen: null, fontSize: GUIDE_FONT_DEFAULT, pos: null, step: null, poe2Step: null, cls: null, clsAuto: true, charName: null }
+  return { enabled: false, mode: 'full', collapsed: false, todo: { poe1: emptyTodo(), poe2: emptyTodo() }, leagueStart: true, bandit: 'kill', library: false, hints: true, rewards: true, rewardKinds: [...REWARD_KINDS], miniMap: true, colored: true, nextStop: true, dirHints: true, plans: [], activePlan: -1, poe2Plans: [], poe2ActivePlan: -1, areaLevel: true, planShowCurrent: true, charLevel: null, planSeen: null, fontSize: GUIDE_FONT_DEFAULT, pos: null, step: null, poe2Step: null, cls: null, clsAuto: true, charName: null }
 }
 
 function normStep (v: unknown): StepRef | null {
@@ -87,6 +94,9 @@ export function normGuideConfig (v: unknown): CampaignGuideConfig {
   const str = (k: keyof CampaignGuideConfig) => typeof o[k] === 'string' && (o[k] as string).trim() ? (o[k] as string).trim().slice(0, 64) : null
   const out: CampaignGuideConfig = {
     enabled: bool('enabled', d.enabled),
+    mode: o.mode === 'simple' ? 'simple' : 'full',
+    collapsed: bool('collapsed', d.collapsed),
+    todo: { poe1: normTodo((o.todo as Record<string, unknown> | undefined)?.poe1), poe2: normTodo((o.todo as Record<string, unknown> | undefined)?.poe2) },
     leagueStart: bool('leagueStart', d.leagueStart),
     bandit: GUIDE_BANDITS.includes(o.bandit as Bandit) ? o.bandit as Bandit : d.bandit,
     library: bool('library', d.library),

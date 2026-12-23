@@ -2,7 +2,8 @@
  * 章節助手狀態(2026-12-06):路線資料(`./data/<遊戲>/campaign/guide.json`;PoE2 2026-12-06 起)+ 進度(兩代各存一份)。
  * - Client.txt 進入區域(`game-area`)→ `guideArea`:在路線附近找同區域的塊,找到就存進度;找不到 = 不在路線上(畫面標出來,不動進度)。
  * - 升級訊息(`game-level`)→ `guideLevel`:括號裡的職業 / 昇華名 → 基礎職業(`clsAuto` 開著才改)。
- * - 熱鍵 / 小卡按鈕 → `guideAction('prev' | 'next')`。
+ * - 熱鍵 / 小卡按鈕 → `guideAction('prev' | 'next' | 'toggle')`(toggle = 小卡縮成一行 / 展開)。
+ * - 待辦自動打勾在 `guide-todo.ts`。
  * - 進入起點(PoE1「絕望岩灘」`1_1_1`、PoE2 資料的 `startArea`)= 新角色 → 進度回第 1 步、自動判斷的職業清掉(等第一次升級再判斷)。
  * - PoE2:同名區域的劇情前後版本經 `areaAlias` 併成一個;城鎮(`towns`)不在路線附近時不標「不在路線上」;寶石計畫(在哪拿)不用(任務獎勵資料只有 PoE1)。
  *   2026-12-11 起 PoE2 也有流派計畫(`poe2Plans` / `poe2ActivePlan`,寶石資料取自 PoB2 + GGPK)。
@@ -57,7 +58,8 @@ export function localizeGuide (g: GuideData, dict: HansDict): GuideData {
     return out
   }
   const out: Record<string, unknown> = {}
-  for (const [k, v] of Object.entries(g)) out[k] = k === 'gems' || k === 'gemLabels' ? v : walk(v)
+  // `lines` = 比對 Client.txt 用的台詞原文,不能換字
+  for (const [k, v] of Object.entries(g)) out[k] = k === 'gems' || k === 'gemLabels' || k === 'lines' ? v : walk(v)
   return out as unknown as GuideData
 }
 
@@ -270,8 +272,13 @@ export function guideLevel (e: { name: string, cls: string, level: number }): vo
   }
 }
 
-export function guideAction (a: 'prev' | 'next'): void {
+export function guideAction (a: 'prev' | 'next' | 'toggle'): void {
   if (!guideActive()) return
+  if (a === 'toggle') {
+    const c = AppConfig().campaignGuide
+    c.collapsed = !c.collapsed
+    return
+  }
   const steps = guideSteps.value
   if (!steps.length) return
   guideOffRoute.value = null

@@ -235,6 +235,7 @@ import { timerAction, timerArea, timerFocus } from './overlay/timer-state'
 import TimerWidget from './overlay/TimerWidget.vue'
 import GuideCard from './overlay/GuideCard.vue'
 import { guideAction, guideArea, guideLevel } from './overlay/guide-state'
+import { guideLogEvent, syncGuideLog } from './overlay/guide-todo'
 import type { ItemTextLanguage } from '@exile-appraiser/core/games/adapter'
 import { TRADE_PATHS } from '@exile-appraiser/core/realm'
 import UiErrorBox from '@/web/ui/UiErrorBox.vue'
@@ -576,6 +577,9 @@ export default defineComponent({
         // 2026-12-06 章節助手:升級訊息(職業)、熱鍵
         unsubscribers.push(Host.onGameLevel(guideLevel))
         unsubscribers.push(Host.onGuideAction(guideAction))
+        // 2026-12-23 待辦自動打勾(guide-todo.ts)
+        unsubscribers.push(Host.onGuideLog(guideLogEvent))
+        unsubscribers.push(Host.onGuideLogReady(() => { void syncGuideLog() }))
         // 第 33 步:快速面板熱鍵(main 已讓 overlay 取得焦點)→ 收起查價面板 / 設定,開面板
         unsubscribers.push(Host.onRegexQuickOpen(() => {
           floatMenuOpen.value = false

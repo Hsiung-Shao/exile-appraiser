@@ -27,8 +27,8 @@ export interface ShortcutAction {
   | { type: 'timer-toggle' } | { type: 'timer-reset' }
   /** 2026-11-10 speedrun:暫停 / 撤銷分段 / 跳過分段 */
   | { type: 'timer-pause' } | { type: 'timer-undo' } | { type: 'timer-skip' }
-  /** 2026-12-06 章節助手:上一區 / 下一區(renderer `guide-action`;不送按鍵) */
-  | { type: 'guide-prev' } | { type: 'guide-next' }
+  /** 2026-12-06 章節助手:上一區 / 下一區 / 縮小或展開小卡(renderer `guide-action`;不送按鍵) */
+  | { type: 'guide-prev' } | { type: 'guide-next' } | { type: 'guide-toggle' }
 }
 
 /**
@@ -62,7 +62,7 @@ type ActionCfg = Pick<HostConfigForMain, 'hotkey' | 'hotkeyHold' | 'hotkeyLocked
   Partial<Pick<HostConfigForMain, 'runeshapeEnabled' | 'hotkeyRuneshapeToggle' | 'hotkeyRuneshapeRegion' | 'revealAutoEnabled' | 'commands' | 'stashSearch' |
   'hotkeyRegexQuick' | 'regexBookmarkHotkeys' | 'hotkeyStashToggle' | 'hotkeyStashRegion' | 'stashPricesEnabled' |
   'hotkeyPoedb' | 'hotkeyWiki' | 'hotkeyMapCheck' | 'hotkeyTimerToggle' | 'hotkeyTimerReset' | 'timerDisplay' | 'hotkeyTimerPause' | 'hotkeyTimerUndo' | 'hotkeyTimerSkip' |
-  'campaignGuide' | 'hotkeyGuidePrev' | 'hotkeyGuideNext'>>
+  'campaignGuide' | 'hotkeyGuidePrev' | 'hotkeyGuideNext' | 'hotkeyGuideToggle'>>
 
 /**
  * 依設定組出要註冊的熱鍵(先到先得;空字串 / 重複 / 遊戲保留的不註冊)。
@@ -168,6 +168,7 @@ export function buildShortcutActions (cfg: ActionCfg, mode: WindowMode): Shortcu
     if (cfg.campaignGuide === true) {
       if (cfg.hotkeyGuidePrev) actions.push({ shortcut: normalizeHotkey(cfg.hotkeyGuidePrev), keepModKeys: false, action: { type: 'guide-prev' } })
       if (cfg.hotkeyGuideNext) actions.push({ shortcut: normalizeHotkey(cfg.hotkeyGuideNext), keepModKeys: false, action: { type: 'guide-next' } })
+      if (cfg.hotkeyGuideToggle) actions.push({ shortcut: normalizeHotkey(cfg.hotkeyGuideToggle), keepModKeys: false, action: { type: 'guide-toggle' } })
     }
   }
   const seen = new Set<string>()
@@ -197,7 +198,7 @@ export function reservedShortcuts (cfg: ActionCfg): string[] {
     cfg.hotkeyRuneshapeToggle ?? '', cfg.hotkeyRuneshapeRegion ?? '', cfg.hotkeyStashToggle ?? '', cfg.hotkeyStashRegion ?? '', ...(cfg.commands ?? []).map(c => c?.hotkey ?? ''), ...(cfg.stashSearch ?? []).map(s => s?.hotkey ?? ''),
     cfg.hotkeyRegexQuick ?? '', ...regexBookmarkHotkeysFor(cfg).map(b => b.hotkey),
     cfg.hotkeyPoedb ?? '', cfg.hotkeyWiki ?? '', cfg.hotkeyMapCheck ?? '', cfg.hotkeyTimerToggle ?? '', cfg.hotkeyTimerReset ?? '',
-    cfg.hotkeyTimerPause ?? '', cfg.hotkeyTimerUndo ?? '', cfg.hotkeyTimerSkip ?? '', cfg.hotkeyGuidePrev ?? '', cfg.hotkeyGuideNext ?? ''
+    cfg.hotkeyTimerPause ?? '', cfg.hotkeyTimerUndo ?? '', cfg.hotkeyTimerSkip ?? '', cfg.hotkeyGuidePrev ?? '', cfg.hotkeyGuideNext ?? '', cfg.hotkeyGuideToggle ?? ''
   ]
   return [...new Set(all.filter(Boolean).map(k => normalizeHotkey(k)).filter(isGameReservedHotkey))]
 }
