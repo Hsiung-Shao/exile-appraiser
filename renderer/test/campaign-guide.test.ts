@@ -387,6 +387,18 @@ describe('PoE2 路線(真資料 data/poe2/campaign/guide.json)', () => {
       if (x.k === 'perm') expect(x.r, x.zh!).toBeTruthy()
       if (x.r && dict[x.zh!]) expect(parts({ ...x, zh: dict[x.zh!], en: dict[x.zh!] })[1].text.length, x.zh!).toBeGreaterThan(0)
     }
+    // 輔助寶石都寫等級(2026-12-23 使用者要求),等級 = GGPK 1.0.0.5「Uncut Support Gem (Level N)」掉落等級對該區等級
+    const supportLevel = (lv: number) => [1, 16, 33, 45, 55].filter(n => lv >= n).length
+    let seen = 0
+    for (const s of steps) {
+      for (const text of [stepText(d2, s.step, 'cmn-Hant'), ...(s.step.todo ?? []).map(x => x.zh!)]) {
+        for (const m of text.matchAll(/(?:(\d) 等)?輔助寶石/g)) {
+          expect(Number(m[1]), text).toBe(supportLevel(areaLevel(d2, s.step.area)!.lv))
+          seen++
+        }
+      }
+    }
+    expect(seen).toBe(14)
     const kindOf = (zh: string) => parts(todos.find(x => x.zh === zh)!)[1]
     expect(kindOf('鴉鈴：2 點天賦點')).toEqual({ text: '2 點天賦點', k: 'passive' })
     expect(kindOf('迷霧之王：精魂 +30')).toEqual({ text: '精魂 +30', k: 'spirit' })

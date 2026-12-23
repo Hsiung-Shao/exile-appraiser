@@ -53,7 +53,7 @@ describe('條列項目', () => {
     const a = show(GuideCard, { interactive: false })
     await settle()
     const colored = findAll(a.container, n => n.tag === 'span' && /^k-/.test(String(n.attrs?.class ?? ''))).map(n => [n.attrs.class, text(n)])
-    expect(colored).toEqual([['k-passive', '2 點天賦點'], ['k-gem', '輔助寶石']])
+    expect(colored).toEqual([['k-passive', '2 點天賦點'], ['k-gem', '1 等輔助寶石']])
   })
 
   it('設定頁劇情指南:同一份條列', async () => {

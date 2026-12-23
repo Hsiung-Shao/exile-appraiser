@@ -73,10 +73,10 @@
       "fetchedAt": "2026-12-23T03:04:08.586Z"
     },
     "data/poe2/campaign": {
-      "repo": "scripts/poe2-campaign/route.txt(第 1–4 章使用者提供的繁中攻略、第 5–6 章由攻略站整理,sha256 a390d917684674fb7181480fedd32c2b1bb6c23e729101eef9fb4881603ca679)+ area-levels.tsv(使用者提供的建議等級,sha256 9f343bacd3a75f8d0bd45a4b33ae5989b0b0121eca3a8b950fc2688400d950ad)+ PoE2 GGPK worldareas / baseitemtypes / characters 1.0.0.5(worldareas sha256 0ad0d887fbd4617a20c842f1cfd8fc118922aad323be609b45a2cae7631fae70)+ GGPK npctextaudio(英 / 繁 sha256 fca9558a4758b902b2d1ac768956161ebcd11bce1b44a4fed4dcc78b36307126,待辦自動打勾的台詞)+ GGPK mappins / worldareas(cache datc64,mappins 英 / 繁 + worldareas sha256 cd80a8f3112b76e9fdbd30f0ac834db8aecf1e452b36effe7c6ad58ae123a806)+ PoB2 Data/Gems.lua(sha256 9c748de5622b2e52d90f15b13277d7d5440a69b673dd57042ead49c23072765a);scripts/sync-campaign-guide-poe2.mjs 產生",
+      "repo": "scripts/poe2-campaign/route.txt(第 1–4 章使用者提供的繁中攻略、第 5–6 章由攻略站整理,sha256 2020094a46f9f8cd2d5ef9c0b6849c27fe443e046ee843a97a55f29661a2d8b3)+ area-levels.tsv(使用者提供的建議等級,sha256 9f343bacd3a75f8d0bd45a4b33ae5989b0b0121eca3a8b950fc2688400d950ad)+ PoE2 GGPK worldareas / baseitemtypes / characters 1.0.0.5(worldareas sha256 0ad0d887fbd4617a20c842f1cfd8fc118922aad323be609b45a2cae7631fae70)+ GGPK npctextaudio(英 / 繁 sha256 fca9558a4758b902b2d1ac768956161ebcd11bce1b44a4fed4dcc78b36307126,待辦自動打勾的台詞)+ GGPK mappins / worldareas(cache datc64,mappins 英 / 繁 + worldareas sha256 cd80a8f3112b76e9fdbd30f0ac834db8aecf1e452b36effe7c6ad58ae123a806)+ PoB2 Data/Gems.lua(sha256 9c748de5622b2e52d90f15b13277d7d5440a69b673dd57042ead49c23072765a);scripts/sync-campaign-guide-poe2.mjs 產生",
       "path": "tools-local/ggpk-engine/tools/ggpk2_zh/out/poe2/tables/worldareas.json(維護者本機 GGPK 抽取,不進 git)",
       "fetchedAt": "2026-12-17T03:47:07+00:00",
-      "generatedAt": "2026-12-23T07:30:50.267Z"
+      "generatedAt": "2026-12-23T07:37:58.676Z"
     },
     "data/poe2/campaign/maps": {
       "repo": "PoE2 GGPK 1.0.0.5:底圖 = exileconworldmapact1–4.dds、第 5 / 6 章世界地圖場景(oriath_island_01 / act6_01);連線 = worldareas.Connections(cache datc64 sha256 12d917cf08ea41c2d30abc960c025a4d3805188c0e8755b494d57e57af3eeae2);第 1–4 章節點 = scripts/poe2-campaign/map-pins.txt(sha256 cb2e50fdae04799dfc4d4d277c2b4ba076a4f405a8e375643914bef561bc188b);scripts/sync-campaign-maps-poe2.mjs 產生",
@@ -359,8 +359,8 @@
       "bytes": 2720097
     },
     "data/poe2/campaign/guide.json": {
-      "sha256": "b1d97c5cf7f93b99458db61e2190a4e54e5422f3d550c009d18be8abc52234c8",
-      "bytes": 180003
+      "sha256": "c547c855e57a440712533f91df03762d890564e8c30bb96c6ab90ef29ce7055b",
+      "bytes": 180223
     },
     "data/poe2/campaign/maps/act1.webp": {
       "sha256": "af4c99819962fc3577fa285b929713464c3f2070f41e7f338566c4984a46a96d",
