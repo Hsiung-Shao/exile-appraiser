@@ -303,17 +303,20 @@ export class UpdaterCore {
    * `autoUpdate` 開:「立即重啟並更新」= 靜默安裝後自動重新啟動(`quitAndInstall(true, true)`)。
    * `autoUpdate` 關:沿用手動流程,顯示安裝程式畫面(`quitAndInstall(false)`,裝完照 electron-updater 預設重新啟動)。
    */
-  install () {
-    if (this._info.state !== 'downloaded') return
+  install (): boolean {
+    // 上次因磁碟空間不足沒裝:檔案還在,清出空間後要能再按
+    const blockedBySpace = this._info.state === 'error' && this._info.errorKind === 'disk-space'
+    if (this._info.state !== 'downloaded' && !blockedBySpace) return false
     if (this.isDev) {
       // 開發模式下載的是 make-fake-update-feed 的假 exe:絕不執行(第 34 步起提醒視窗也能觸發安裝)
       this.log('[updater] 開發模式不執行安裝程式(假更新來源)')
-      return
+      return false
     }
-    if (this.blockedFromInstall()) return
+    if (this.blockedFromInstall()) return false
     const silent = this._autoUpdate
     this.log(`[updater] quitAndInstall(${silent ? 'silent, run after' : 'interactive'})`)
     if (silent) this.deps.updater.quitAndInstall(true, true)
     else this.deps.updater.quitAndInstall(false)
+    return true
   }
 }

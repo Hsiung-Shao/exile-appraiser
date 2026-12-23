@@ -103,6 +103,62 @@ describe('ConfigFile 讀寫', () => {
     expect(read('config.json')).toBe('{"real":1}')
   })
 
+  it('啟動時讀不到、renderer 載入時已經讀得到 → 照常存檔', async () => {
+    fs.mkdirSync(file)
+    const c = new ConfigFile(file)
+    c.openSync()
+    fs.rmdirSync(file)
+    fs.writeFileSync(file, '{"real":1}')
+    expect(c.load()).toBe('{"real":1}')
+    await c.save('{"real":2}')
+    expect(read('config.json')).toBe('{"real":2}')
+  })
+
+  it('啟動時讀不到、renderer 拿到的是空的 → 之後讀得到也不准蓋掉', async () => {
+    fs.mkdirSync(file)
+    const c = new ConfigFile(file)
+    c.openSync()
+    expect(c.load()).toBeNull()
+    fs.rmdirSync(file)
+    fs.writeFileSync(file, '{"real":1}')
+    c.load() // 例如瀏覽器預覽另外載入一次
+    await expect(c.save('{"default":1}')).rejects.toThrow(/不蓋掉/)
+    expect(read('config.json')).toBe('{"real":1}')
+  })
+
+  it('啟動時讀不到、先用備份 → 存檔前把磁碟上較新的那份另存 config.previous.json', async () => {
+    fs.writeFileSync(`${file}.bak`, '{"theme":"old"}')
+    fs.mkdirSync(file)
+    const c = new ConfigFile(file)
+    c.openSync()
+    expect(c.load()).toBe('{"theme":"old"}')
+    fs.rmdirSync(file)
+    fs.writeFileSync(file, '{"theme":"new"}')
+    await c.save('{"theme":"old","x":1}')
+    expect(read('config.previous.json')).toBe('{"theme":"new"}')
+    expect(read('config.json')).toBe('{"theme":"old","x":1}')
+  })
+
+  it('換遊戲同步寫檔:改名被短暫鎖住會再試;讀不到又沒有內容 → 丟錯誤、不寫入', () => {
+    fs.writeFileSync(file, '{"game":"poe1"}')
+    const c = new ConfigFile(file)
+    c.openSync()
+    const orig = fs.renameSync
+    let n = 0
+    vi.spyOn(fs, 'renameSync').mockImplementation((a, b) => {
+      if (n++ < 2) throw Object.assign(new Error('locked'), { code: 'EPERM' })
+      orig(a, b)
+    })
+    expect(c.setFieldSync('game', 'poe2')).toBe(true)
+    expect(JSON.parse(read('config.json'))).toEqual({ game: 'poe2' })
+    vi.restoreAllMocks()
+    fs.rmSync(file); fs.rmSync(`${file}.bak`)
+    fs.mkdirSync(file)
+    const d = new ConfigFile(file)
+    d.openSync()
+    expect(() => d.setFieldSync('game', 'poe1')).toThrow(/讀不到設定檔/)
+  })
+
   it('連續存檔依序寫入,最後一次為準,不留暫存檔', async () => {
     const c = new ConfigFile(file)
     await Promise.all([1, 2, 3, 4, 5].map(n => c.save(JSON.stringify({ n }))))

@@ -1285,8 +1285,8 @@ if (!skipStartup) app.whenReady().then(() => {
   const runReminderAction = (t: ReminderTarget) => {
     console.log(`[update-reminder] 立即更新 v${t.version}(${t.action})`)
     if (t.action === 'install') {
-      reminder.stop()
-      updater.install()
+      if (updater.install()) reminder.stop()
+      else reminder.closed('action') // 磁碟空間不足等:沒裝,之後照常再提醒
       return
     }
     reminder.closed('action')
@@ -1456,12 +1456,24 @@ if (!skipStartup) app.whenReady().then(() => {
   /** 預覽端改了需要重新啟動的欄位:記下那組值,Electron 視窗跟著套用時不重啟。 */
   let deferredByPreview: { game: GameId, title: string, overlayMode: boolean } | null = null
   const scheduleRelaunch = (reason: string, game?: GameId) => {
-    if (relaunching || updateInstalling) return // 正在更新:安裝程式會關掉並重開本程式,這時重新啟動會搶檔案
+    if (relaunching) return
+    if (updateInstalling) { // 正在更新:安裝程式會關掉並重開本程式,這時重新啟動會搶檔案。沒裝成的話之後要能再偵測到
+      detector.rearm()
+      return
+    }
     relaunching = true
     detector.stop()
     // 等 renderer 的設定存檔(debounce 300 ms)落地,再寫 game、重新啟動
     setTimeout(() => {
-      if (game) writeGameToConfig(game)
+      try {
+        if (game) writeGameToConfig(game)
+      } catch (e) {
+        // 沒寫進去就重新啟動會開回原本的遊戲、再偵測再重啟:先不重啟,下一輪偵測再試
+        console.warn('[main] 設定檔寫不進去,先不切換遊戲', e)
+        relaunching = false
+        detector.start()
+        return
+      }
       relaunchSelf(reason)
     }, 500)
   }
@@ -1478,7 +1490,7 @@ if (!skipStartup) app.whenReady().then(() => {
       if (overlay) {
         scheduleRelaunch(`自動偵測:${bound?.game}→${game}`, game)
       } else {
-        writeGameToConfig(game)
+        try { writeGameToConfig(game) } catch (e) { console.warn('[main] 設定檔寫不進去(renderer 之後會再存)', e) }
         if (hostCfg) hostCfg = { ...hostCfg, game }
         console.log(`[main] window 模式:通知 renderer 切換到 ${game}(不重新啟動)`)
         send('switch-game', game)
@@ -1927,7 +1939,7 @@ if (!skipStartup) app.whenReady().then(() => {
     'http-abort': { kind: 'invoke', fn: (ctx, requestId: unknown) => abortHostFetch(abortKeyOf(ctx, requestId)) },
     'config-load': {
       kind: 'invoke',
-      fn: () => configFile.readSync()
+      fn: () => configFile.load()
     },
     'config-save': {
       kind: 'invoke',

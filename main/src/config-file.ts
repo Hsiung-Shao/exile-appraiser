@@ -49,6 +49,10 @@ export async function writeFileAtomic (file: string, contents: string): Promise<
   }
 }
 
+function waitSync (ms: number): void {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
+}
+
 function writeFileAtomicSync (file: string, contents: string): void {
   // 與非同步版不同名:自我重新啟動時 renderer 的存檔可能還在寫
   const tmp = `${file}.sync.tmp`
@@ -61,7 +65,15 @@ function writeFileAtomicSync (file: string, contents: string): void {
     } finally {
       fsSync.closeSync(fd)
     }
-    fsSync.renameSync(tmp, file)
+    for (let i = 0; ; i++) {
+      try {
+        fsSync.renameSync(tmp, file)
+        break
+      } catch (e) {
+        if (!isLocked(e) || i >= RETRY_DELAYS_MS.length) throw e
+        waitSync(RETRY_DELAYS_MS[i])
+      }
+    }
   } catch (e) {
     fsSync.rmSync(tmp, { force: true })
     throw e
@@ -84,7 +96,7 @@ function readConfigPatiently (file: string): ReadResult {
   let r = readConfig(file)
   for (const ms of RETRY_DELAYS_MS) {
     if (r.kind !== 'unreadable') return r
-    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
+    waitSync(ms)
     r = readConfig(file)
   }
   return r
@@ -106,12 +118,18 @@ export class ConfigFile {
   /** 最後一次讀到 / 寫入成功的內容 */
   private lastGood: string | null = null
   private saveChain: Promise<void> = Promise.resolve()
-  /** 啟動時讀不到、又沒有備份:畫面上是預設值,磁碟上可能有真的設定 → 這次執行不可以蓋掉 */
-  private unseen = false
+  /**
+   * 啟動時設定檔讀不到(被鎖住)。`none` = 也沒有備份、`backup` = 先用上次啟動時的備份。
+   * renderer 載入設定時(`load`)讀到真的內容就解除;否則畫面上的不是磁碟上那份 → 存檔時不可以直接蓋掉。
+   */
+  private blind: 'none' | 'backup' | null = null
+  /** 被鎖住期間交給 renderer 的內容(undefined = 還沒交) */
+  private servedBlind: string | null | undefined
 
   constructor (readonly file: string, private readonly log: (msg: string, e?: unknown) => void = () => {}) {}
 
   private get backup (): string { return `${this.file}.bak` }
+  private get previous (): string { return path.join(path.dirname(this.file), 'config.previous.json') }
   private get broken (): string { return path.join(path.dirname(this.file), 'config.broken.json') }
 
   /** 啟動時呼叫一次(任何人讀設定之前) */
@@ -127,7 +145,7 @@ export class ConfigFile {
     if (r.kind === 'unreadable') {
       this.log('[config] 設定檔讀不到', r.error)
       if (bak.kind === 'ok') this.lastGood = bak.text
-      else this.unseen = true
+      this.blind = bak.kind === 'ok' ? 'backup' : 'none'
       return 'unreadable'
     }
     try { fsSync.copyFileSync(this.file, this.broken) } catch (e) { this.log('[config] 保留損毀的設定檔失敗', e) }
@@ -150,10 +168,21 @@ export class ConfigFile {
     return r.text
   }
 
+  /** renderer 載入設定用:它之後會把整份寫回來,所以要記住它拿到的是不是磁碟上那份 */
+  load (): string | null {
+    if (this.blind && this.servedBlind === undefined) {
+      const r = readConfig(this.file)
+      if (r.kind === 'ok' || r.kind === 'missing') this.blind = null
+      else this.servedBlind = this.lastGood
+    }
+    return this.readSync()
+  }
+
   save (contents: string): Promise<void> {
     const run = async () => {
       if (!parseObject(contents)) throw new Error('設定內容不是 JSON 物件,不寫入')
-      if (this.unseen) throw new Error('啟動時讀不到原本的設定檔,為了不蓋掉它,這次的變更不存檔(重新開啟程式即可)')
+      if (this.blind === 'none') throw new Error('啟動時讀不到原本的設定檔,為了不蓋掉它,這次的變更不存檔(重新開啟程式即可)')
+      if (this.blind === 'backup') await this.keepPrevious()
       await writeFileAtomic(this.file, contents)
       this.lastGood = contents
     }
@@ -162,9 +191,22 @@ export class ConfigFile {
     return next
   }
 
+  /** 畫面用的是備份、磁碟上的比較新 → 蓋掉前另存一份 `config.previous.json` */
+  private async keepPrevious (): Promise<void> {
+    const r = readConfig(this.file)
+    if (r.kind === 'unreadable') throw new Error('設定檔仍被其他程式鎖住,這次的變更先不存檔')
+    if (r.kind === 'ok' && r.text !== this.servedBlind) {
+      await writeFileAtomic(this.previous, r.text)
+      this.log(`[config] 啟動時設定檔被鎖住、改用備份;原本的設定另存成 ${path.basename(this.previous)}`)
+    }
+    this.blind = null
+  }
+
   /** 只改一個欄位(換遊戲的自我重新啟動前同步寫);其餘原封不動,鍵順序與縮排同 renderer `serialize()` */
   setFieldSync (key: string, value: unknown): boolean {
-    const obj = parseObject(this.readSync() ?? '{}') ?? {}
+    const current = this.readSync()
+    if (current === null && readConfig(this.file).kind === 'unreadable') throw new Error('讀不到設定檔,不寫入(會蓋掉其他設定)')
+    const obj = parseObject(current ?? '{}') ?? {}
     if (obj[key] === value) return false
     obj[key] = value
     const text = JSON.stringify(obj, null, 2)

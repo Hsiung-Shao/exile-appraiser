@@ -316,4 +316,13 @@ describe('磁碟空間不足時不安裝(2026-12-23)', () => {
     expect(updater.installs).toEqual([])
     expect(core.info.errorKind).toBe('disk-space')
   })
+  it('清出空間後再按就會安裝(審查 2026-12-23)', async () => {
+    let why: string | null = 'C: 300 MB < 1200 MB'
+    const { updater, core, flush } = setup({ blocker: () => why })
+    await core.check(); await flush()
+    expect(core.install()).toBe(false)
+    why = null
+    expect(core.install()).toBe(true)
+    expect(updater.installs.length).toBe(1)
+  })
 })

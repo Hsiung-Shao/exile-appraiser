@@ -441,7 +441,9 @@ describe('接線守門', () => {
   it('立即更新:已下載 → stop + updater.install();可下載 → 開關於 + download;portable → Releases', () => {
     const i = main.indexOf('const runReminderAction')
     const block = main.slice(i, main.indexOf('const devAuto', i))
-    expect(block).toMatch(/reminder\.stop\(\)\s+updater\.install\(\)/)
+    // 被擋下(磁碟空間不足)時提醒不停掉,之後照常再提醒
+    expect(block).toContain('if (updater.install()) reminder.stop()')
+    expect(block).toContain("else reminder.closed('action')")
     expect(block).toContain("openSettings('startup')")
     expect(block).toContain('void updater.download()')
     expect(block).toContain('openExternalSafe(t.url')

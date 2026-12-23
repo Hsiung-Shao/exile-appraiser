@@ -343,7 +343,8 @@ export class FilterSyncService {
     const folder = this.folderFor(this.st.game)
     const w = this.st.written
     // 資料夾本身有問題由 install 回報;沒寫過(例如同名檔等玩家決定)照原本帶 ETag
-    if (!w || !folder || !await isDir(folder)) return true
+    // 上次寫的是另一份(換過過濾器 / 遊戲)也一樣:目前這份從沒寫過
+    if (!w || w.file !== this.st.file || !folder || !await isDir(folder)) return true
     return await exists(path.join(folder, w.file))
   }
 

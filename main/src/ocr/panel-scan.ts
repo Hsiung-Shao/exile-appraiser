@@ -582,7 +582,7 @@ export class PanelScan {
   /** 最近一次確認是面板的內容簽章(`PanelClassify.key`);沒找到面板就清掉 */
   private confirmedKey: string | null = null
   /** 上次確認失敗的候選與時間:背景一直在動時,不要每次掃描都多讀兩次(`CONFIRM_RETRY_MS`) */
-  private refused: { key: string, at: number } | null = null
+  private refused: { key: string, at: number, fails: number } | null = null
   /** 上次送出列時的畫面(徽章還在時拿來比;失焦 / 暫停後基準會清掉,這個留著) */
   private shownFp: { key: string, fp: Fingerprint } | null = null
   /** 畫面大幅改變時已經送過空結果(下一次連續兩次沒有列不必再送) */
@@ -1032,13 +1032,15 @@ export class PanelScan {
   }
 
   /** 缺固定元素的候選:到附近多讀一次確認(`PanelClassify.confirm`)。查價熱鍵進來 → null(這個 tick 不算) */
-  private async confirmPanel (cap: ScanCapture, c: PanelClassify): Promise<{ cls: PanelClassify, ms: number } | null> {
+  private async confirmPanel (cap: ScanCapture, c: PanelClassify): Promise<{ cls: PanelClassify, ms: number, skipped?: true } | null> {
     const q = c.confirm
     if (c.found || !q) return { cls: c, ms: 0 }
     const ok: PanelClassify = { found: true, hits: c.hits, rows: q.rows, key: c.key }
     if (c.key != null && c.key === this.confirmedKey) return { cls: ok, ms: 0 }
     const no: PanelClassify = { ...c, veto: c.veto ?? q.why }
-    if (c.key != null && c.key === this.refused?.key && this.clock.now() - this.refused.at < CONFIRM_RETRY_MS) return { cls: no, ms: 0 }
+    const last = c.key != null && c.key === this.refused?.key ? this.refused : null
+    // 第一次失敗不冷卻:面板淡入時列會先讀到、標題晚一點才讀得到
+    if (last && last.fails >= 2 && this.clock.now() - last.at < CONFIRM_RETRY_MS) return { cls: no, ms: 0, skipped: true }
     const x = Math.max(0, Math.floor(q.rect.x))
     const y = Math.max(0, Math.floor(q.rect.y))
     const rect: PhysRect = { x, y, width: Math.min(cap.size.w, Math.ceil(q.rect.x + q.rect.w)) - x, height: Math.min(cap.size.h, Math.ceil(q.rect.y + q.rect.h)) - y }
@@ -1051,7 +1053,7 @@ export class PanelScan {
         if (q.test(r.lines)) return { cls: ok, ms }
       }
     }
-    this.refused = c.key != null ? { key: c.key, at: this.clock.now() } : null
+    this.refused = c.key != null ? { key: c.key, at: this.clock.now(), fails: (last?.fails ?? 0) + 1 } : null
     return { cls: no, ms }
   }
 
@@ -1233,7 +1235,7 @@ export class PanelScan {
       const checked = seen && await this.confirmPanel(cap, seen)
       if (!res || !checked) return { kind: 'hotkey-hold' }
       const cls = checked.cls
-      this.unsure = !cls.found && seen.confirm ? { tries: this.unsure.tries + 1, at: now() } : { tries: 0, at: 0 }
+      this.unsure = !cls.found && seen.confirm ? { tries: this.unsure.tries + (checked.skipped ? 0 : 1), at: now() } : { tries: 0, at: 0 }
       this.confirmedKey = cls.found ? cls.key ?? null : null
       timings.ocrWallMs = now() - t2
       timings.ocrMs = res.ms + checked.ms

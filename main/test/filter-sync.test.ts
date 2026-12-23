@@ -467,6 +467,22 @@ describe('FilterSyncService', () => {
     expect((await svc.view()).conflict).toBeNull()
   })
 
+  it('上次寫的是另一份過濾器:對目前這份選「不覆蓋」後照樣帶 ETag,不會每次檢查都再問', async () => {
+    const svc = make()
+    await paired(svc)
+    fs.writeFileSync(path.join(path.dirname(target()), '另一份.filter'), 'player own filter')
+    fs.rmSync(target())
+    await clock.advance(60_000)
+    server.responses.push(filterResponse('v2', { 'x-filter-file': encodeURIComponent('另一份.filter') }))
+    await svc.checkNow(); await flush()
+    expect((await svc.view()).conflict).not.toBeNull()
+    await svc.resolveConflict(false)
+    await clock.advance(60_000)
+    server.responses.push(status(304))
+    await svc.checkNow(); await flush()
+    expect(server.calls.at(-1)!.headers['If-None-Match']).toBe(`"${sha('v2').slice(0, 8)}"`)
+  })
+
   it('備份輪替:每份過濾器只留最近 3 版', async () => {
     const svc = make()
     await paired(svc)
