@@ -278,3 +278,12 @@ G1_2、G1_11、G1_12、G1_15、G2_4_1、G2_9_2、G3_1(歐洛克營火)、G3_3、
 - 刺青可重選的第二來源。
 - poe2wiki.net 內容(反機器人頁,沒有繞過);maxroll 的第 5、6 章攻略還沒寫。
 - 沒有進遊戲實測。
+
+## 8. 待辦自動打勾的依據(2026-12-23)
+
+- 訊號一律來自玩家自己的 Client.txt,用使用者的實際記錄重放驗證:PoE2 一整輪與 PoE1 兩輪,劇情天賦點全部配對正確。
+- 判不出、只能手動:PoE2 的精魂 / 抗性 / 最大生命獎勵(1.0 起遊戲不寫記錄)、沒有死亡台詞的頭目、PoE1 已解鎖過的工藝配方。
+- 同時玩好幾個角色分不出來;進入第 1 章起點 = 新的一輪。
+- 「終結饑荒」2 點天賦點:GGPK `queststaticrewards` 沒有,依據是遊戲 `/passives` 的逐條清單。
+- PoE1 區域等級 = GGPK `worldareas.AreaLevel`,與記錄檔印出的 136 區一致;PoE1 沒有建議等級的來源,不顯示。
+- 重產:`node scripts/poe1-campaign/todo-signals.mjs --ggpk <ggpk_rows_<版本>.sqlite>`、`node scripts/sync-campaign-guide-poe2.mjs --from <ggpk-engine> --pob <PoB2 Data>`。

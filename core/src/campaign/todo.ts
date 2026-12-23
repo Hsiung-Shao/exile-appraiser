@@ -25,8 +25,8 @@ export type GuideLogEvent = { pos: number, at: string } & (
 
 // 句型 = GGPK backenderrors(ReceivedPassivePoint*、ReceivedWeaponSpecialisationPoint*、ReceivedStatBonusWithName)/ clientstrings
 // (PassiveInfoQuest:`/passives` 的逐條清單);都錨在系統訊息的 `] : `(說話者欄是空的),玩家聊天不會中。
-const SYSTEM_RE = /\[INFO Client \d+\] : (.*?)\s*$/
-const SPEECH_RE = /\[INFO Client \d+\] ([^:#$%&@<]{1,40}): (.*?)\s*$/
+const SYSTEM_RE = /^[^[]*\[INFO Client \d+\] : (.*?)\s*$/
+const SPEECH_RE = /^[^[]*\[INFO Client \d+\] ([^:#$%&@<]{1,40}): (.*?)\s*$/
 const POINTS_RE = /^(?:你得到了 \d+ 點(武器套裝)?天賦點數。|You have received (?:a|\d+) (Weapon Set )?Passive Skill Points?\.)$/
 const BONUS_RE = /^\S+ ?(?:已獲得 ?(.+)。|has received (.+)\.)$/
 const QUEST_RE = /^\(\+([1-9]\d*) (?:從|from) (.+)\)$/
@@ -92,6 +92,9 @@ export interface TodoItem {
  */
 export function todoItems (g: GuideData, steps: FlatStep[]): TodoItem[] {
   const out: TodoItem[] = []
+  // 同一個任務交付兩次(沙瀑女王:中途先交一次)= 最後一次才給天賦點
+  const lastTurnIn = new Map<string, number>()
+  steps.forEach((s, idx) => { if (s.step.q) lastTurnIn.set(s.step.q.id, idx) })
   steps.forEach((s, idx) => {
     const { step } = s
     if (g.game === 'poe2') {
@@ -99,7 +102,7 @@ export function todoItems (g: GuideData, steps: FlatStep[]): TodoItem[] {
       return
     }
     const item: TodoItem = { key: `${stepKey(s)}:0`, idx, text: null, d: [...(step.d ?? [])] }
-    if (step.q && g.quests[step.q.id]?.skill) {
+    if (step.q && g.quests[step.q.id]?.skill && lastTurnIn.get(step.q.id) === idx) {
       item.k = 'perm'
       item.quest = step.q.id
       item.d = ['points']
@@ -113,10 +116,10 @@ export function todoItems (g: GuideData, steps: FlatStep[]): TodoItem[] {
   return out
 }
 
-/** 資料改版(步驟增減)→ 舊的打勾紀錄對不上,換掉 */
+/** 資料改版(步驟 / 待辦增減)→ 舊的打勾紀錄對不上,換掉。只看結構:改錯字、換介面語言(簡中換字)不清掉玩家勾的 */
 export function todoRev (g: GuideData): string {
   let h = 5381
-  for (const a of g.acts) for (const s of a.steps) for (const t of s.todo ?? [{ en: s.t }]) for (const c of `${a.act}${s.area}${t.en}`) h = (h * 33 ^ c.codePointAt(0)!) >>> 0
+  for (const a of g.acts) for (const s of a.steps) for (const c of `${a.act}${s.area}${s.todo?.length ?? 0}|`) h = (h * 33 ^ c.codePointAt(0)!) >>> 0
   return h.toString(36)
 }
 
@@ -137,10 +140,20 @@ export interface TodoFoldOptions {
   after?: string | null
   /** 記錄裡看不到起點時從這裡接下去(設定檔存的進度) */
   seed?: { done: readonly string[], ptr: number }
+  /** 玩家自己跳過進度(選單 / 上一區 / 下一區):這個時間之後從 `ptr` 算起 */
+  jump?: { at: string, ptr: number } | null
+}
+export interface TodoFolder {
+  state: TodoFold
+  apply: (e: GuideLogEvent) => void
+  /** 對齊小卡目前的位置 */
+  moveTo: (ptr: number) => void
+  /** 回讀完:套用還沒用到的跳轉,併進同一輪先前已經打的勾 */
+  settle: (done: Iterable<string>) => void
 }
 
 /** 依序套用事件;`state` 會跟著更新 */
-export function createTodoFolder (g: GuideData, steps: FlatStep[], items: TodoItem[], opts: TodoFoldOptions = {}): { state: TodoFold, apply: (e: GuideLogEvent) => void } {
+export function createTodoFolder (g: GuideData, steps: FlatStep[], items: TodoItem[], opts: TodoFoldOptions = {}): TodoFolder {
   const after = opts.after ?? null
   const start = g.startArea ?? NEW_CHARACTER_AREA
   const st: TodoFold = { done: new Set(opts.seed?.done), ptr: opts.seed?.ptr ?? null, run: null, level: null }
@@ -149,11 +162,21 @@ export function createTodoFolder (g: GuideData, steps: FlatStep[], items: TodoIt
     for (const s of [t.en, t.zh]) if (s) byLine.set(normLine(s), [...(byLine.get(normLine(s)) ?? []), `line:${id}`])
   }
   let area = start
+  /** 人在路線上離記錄位置很遠的地方(換別的角色玩、跳著玩)→ 獎勵不配對,免得勾到前面的 */
+  let lost = false
+  let jump = opts.jump ?? null
+  const isLost = (): boolean => {
+    if (st.ptr == null || !inCampaign(area) || /hideout/i.test(area)) return lost
+    if (locate(steps, st.ptr, area) != null) return false
+    const act = area === 'G_Endgame_Town' ? steps.at(-1)?.act : /_town$/i.test(area) ? Number(/^(?:[12]_|[GP])(\d+)_/.exec(area)?.[1]) : null
+    return act == null || Math.abs(act - steps[st.ptr].act) > 1
+  }
+  const moveTo = (ptr: number) => { st.ptr = ptr; lost = false; lost = isLost() }
   let pair: { at: string, set: boolean } | null = null
   const tick = (it: TodoItem, at: string) => { if (after == null || at > after) st.done.add(it.key) }
   /** 沒帶任務名的獎勵:目前這一區還沒完成的優先,否則往回找最近走過的 */
   const claim = (sig: string, at: string) => {
-    if (st.ptr == null || !inCampaign(area)) return
+    if (st.ptr == null || lost || !inCampaign(area)) return
     const from = blockStart(steps, st.ptr)
     const to = blockEnd(steps, from)
     const open = items.filter(it => it.idx <= to && it.d.includes(sig) && !claimed.has(it.key))
@@ -163,6 +186,7 @@ export function createTodoFolder (g: GuideData, steps: FlatStep[], items: TodoIt
   /** 配對用過的(`after` 之前的也要記,之後的獎勵才不會配到前面) */
   const claimed = new Set<string>(opts.seed?.done)
   const apply = (e: GuideLogEvent): void => {
+    if (jump && e.at > jump.at) { moveTo(jump.ptr); jump = null }
     switch (e.k) {
       case 'area': {
         area = routeArea(g, e.area)
@@ -171,6 +195,7 @@ export function createTodoFolder (g: GuideData, steps: FlatStep[], items: TodoIt
           claimed.clear()
           st.ptr = 0
           st.run = e.at
+          lost = false
           break
         }
         const at = st.ptr == null ? steps.findIndex(s => s.step.area === area) : locate(steps, st.ptr, area)
@@ -183,6 +208,7 @@ export function createTodoFolder (g: GuideData, steps: FlatStep[], items: TodoIt
           }
         }
         if (at != null && at >= 0) st.ptr = at
+        lost = isLost()
         break
       }
       case 'points':
@@ -217,7 +243,15 @@ export function createTodoFolder (g: GuideData, steps: FlatStep[], items: TodoIt
         break
     }
   }
-  return { state: st, apply }
+  return {
+    state: st,
+    apply,
+    moveTo,
+    settle: (done) => {
+      if (jump) { moveTo(jump.ptr); jump = null }
+      for (const k of done) { st.done.add(k); claimed.add(k) }
+    }
+  }
 }
 
 export function foldTodo (g: GuideData, steps: FlatStep[], items: TodoItem[], events: readonly GuideLogEvent[], opts: TodoFoldOptions = {}): TodoFold {
@@ -242,26 +276,30 @@ export interface TodoSave {
   auto: string[]
   /** 手動覆寫(優先於自動) */
   manual: Record<string, boolean>
+  /** 玩家最近一次自己跳進度(時間、章、步) */
+  jump: { at: string, act: number, i: number } | null
 }
-export const emptyTodo = (): TodoSave => ({ rev: '', run: null, after: null, auto: [], manual: {} })
+export const emptyTodo = (): TodoSave => ({ rev: '', run: null, after: null, auto: [], manual: {}, jump: null })
 
 const KEY_RE = /^\d{1,2}:\d{1,3}:\d{1,2}$/
 export function normTodo (v: unknown): TodoSave {
   const o = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>
   const str = (x: unknown) => typeof x === 'string' && x.length <= 40 ? x : null
+  const j = (o.jump && typeof o.jump === 'object' ? o.jump : {}) as Record<string, unknown>
   const manual = o.manual && typeof o.manual === 'object' ? Object.entries(o.manual) : []
   return {
     rev: str(o.rev) ?? '',
     run: str(o.run),
     after: str(o.after),
     auto: Array.isArray(o.auto) ? o.auto.filter((k): k is string => typeof k === 'string' && KEY_RE.test(k)) : [],
-    manual: Object.fromEntries(manual.filter((e): e is [string, boolean] => KEY_RE.test(e[0]) && typeof e[1] === 'boolean'))
+    manual: Object.fromEntries(manual.filter((e): e is [string, boolean] => KEY_RE.test(e[0]) && typeof e[1] === 'boolean')),
+    jump: str(j.at) && Number.isInteger(j.act) && Number.isInteger(j.i) ? { at: j.at as string, act: j.act as number, i: j.i as number } : null
   }
 }
 
 /** 存檔 + 重算結果 → 新存檔。看到起點 = 結果完整,直接換掉;沒看到(記錄被刪短)= 併進原本的 */
 export function mergeTodo (save: TodoSave, fold: TodoFold, rev: string): TodoSave {
-  const base = save.rev === rev ? save : { ...emptyTodo(), rev, after: save.after }
+  const base = save.rev === rev ? save : { ...emptyTodo(), rev, after: save.after, jump: save.jump }
   if (fold.run == null) return { ...base, auto: [...new Set([...base.auto, ...fold.done])] }
   return { ...base, run: fold.run, auto: [...fold.done], manual: base.run === fold.run || base.run == null ? base.manual : {} }
 }

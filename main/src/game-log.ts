@@ -17,8 +17,11 @@ export interface GameLogDeps {
   onArea (e: { area: string, level: number }): void
   /** 2026-12-06 章節助手:升級訊息(角色名 / 職業 / 等級) */
   onLevel? (e: { name: string, cls: string, level: number }): void
-  /** 2026-12-23 章節助手待辦自動打勾(guide-log.ts);沒給 = 不解析 */
+  /** 2026-12-23 章節助手待辦自動打勾(guide-log.ts);沒給 / `guideOn` 回 false = 不解析。升級走 onLevel */
   onGuide? (e: GuideLogEvent): void
+  guideOn? (): boolean
+  /** 檔案被清空 / 截斷:之後的位置從 0 算起 */
+  onTruncate? (): void
   /** 是不是章節助手要找的台詞(正規化後) */
   isGuideLine? (text: string): boolean
   log? (msg: string): void
@@ -89,6 +92,7 @@ export class GameLogWatcher {
           this.deps.log?.(`[speedrun] Client.txt 變小(${st.offset} → ${size}),從頭讀`)
           st.offset = 0
           st.rest = Buffer.alloc(0)
+          this.deps.onTruncate?.()
         }
         for (;;) {
           const n = await st.file.read(this.buf, st.offset)
@@ -120,10 +124,10 @@ export class GameLogWatcher {
         if (lv) this.deps.onLevel(lv)
       }
       data = data.subarray(nl + 1)
-      if (this.deps.onGuide) {
+      if (this.deps.onGuide && this.deps.guideOn?.() !== false) {
         const e = parseGuideLine(line, t => this.deps.isGuideLine?.(t) ?? false)
         // 位置 = 這一行結尾(st.offset 是已讀到的位置,data 是還沒處理的)
-        if (e) this.deps.onGuide({ ...e, pos: st.offset - data.length, at: lineTime(line) } as GuideLogEvent)
+        if (e && e.k !== 'level') this.deps.onGuide({ ...e, pos: st.offset - data.length, at: lineTime(line) } as GuideLogEvent)
       }
     }
     st.rest = Buffer.from(data)

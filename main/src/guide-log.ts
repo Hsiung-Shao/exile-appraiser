@@ -41,14 +41,20 @@ async function findLastArea (file: LogFile, size: number, area: string, maxBack:
     const from = Math.max(0, end - CHUNK)
     // 往後多讀一點,找得到跨在兩塊中間的
     const n = await readFull(file, buf.subarray(0, Math.min(CHUNK, size - from)), from)
-    const hit = buf.subarray(0, n).lastIndexOf(needle)
-    if (hit !== -1) {
+    for (let hit = buf.subarray(0, n).lastIndexOf(needle); hit !== -1; hit = buf.subarray(0, hit + needle.length - 1).lastIndexOf(needle)) {
       const nl = buf.subarray(0, hit).lastIndexOf(0x0a)
-      if (nl !== -1 || from === 0) return from + nl + 1
-      // 行首在前一塊:從這一行所在的前一小段重讀
-      const back = Math.max(0, from - 4096)
-      const m = await readFull(file, buf.subarray(0, from - back), back)
-      return back + buf.subarray(0, m).lastIndexOf(0x0a) + 1
+      let at = from + nl + 1
+      let text = buf.toString('utf8', nl + 1, hit + needle.length)
+      if (nl === -1 && from > 0) {
+        // 行首在前一塊
+        const head = Buffer.allocUnsafe(Math.min(4096, from))
+        const m = await readFull(file, head, from - head.length)
+        const cut = head.subarray(0, m).lastIndexOf(0x0a) + 1
+        at = from - head.length + cut
+        text = head.toString('utf8', cut, m) + text
+      }
+      // 聊天裡貼的不算,往前繼續找
+      if (parseAreaLine(text)?.area === area) return at
     }
     if (from === 0) return null
     end = from + needle.length
@@ -74,6 +80,8 @@ export async function readGuideLog (file: LogFile, opts: { start: string, isLine
   let pos = await findLastArea(file, size, opts.start, opts.maxBack ?? GUIDE_LOG_MAX_BACK)
   if (pos == null) return { events, upTo: size }
   const buf = Buffer.allocUnsafe(CHUNK)
+  /** 附近玩家升級也會寫進記錄 → 只認這一輪第一個升級的角色,別人的名字不送出 */
+  let me: string | null = null
   while (pos < size) {
     const n = await readFull(file, buf.subarray(0, Math.min(CHUNK, size - pos)), pos)
     // 只處理到最後一個換行;不完整的最後一行留給監看
@@ -81,6 +89,7 @@ export async function readGuideLog (file: LogFile, opts: { start: string, isLine
     if (nl === -1) break
     for (const line of buf.toString('utf8', 0, nl).split('\n')) {
       const e = parseGuideLine(line, opts.isLine)
+      if (e?.k === 'level' && e.name !== (me ??= e.name)) continue
       if (e) events.push({ ...e, pos: 0, at: lineTime(line) } as GuideLogEvent)
     }
     pos += nl + 1

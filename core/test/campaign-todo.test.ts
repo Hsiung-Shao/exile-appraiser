@@ -3,8 +3,9 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import { parseAreaLine } from '../src/speedrun/client-log'
 import { flattenGuide, type GuideData } from '../src/campaign/guide'
-import { emptyTodo, foldTodo, mergeTodo, normLine, normTodo, parseTodoLine, statOf, todoDone, todoItems, todoLineTexts, todoRev, toggleTodo, type GuideLogEvent, type TodoFoldOptions } from '../src/campaign/todo'
+import { createTodoFolder, emptyTodo, foldTodo, mergeTodo, normLine, normTodo, parseTodoLine, statOf, todoDone, todoItems, todoLineTexts, todoRev, toggleTodo, type GuideLogEvent, type TodoFoldOptions } from '../src/campaign/todo'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const load = (g: string) => JSON.parse(fs.readFileSync(path.join(root, `data/${g}/campaign/guide.json`), 'utf8')) as GuideData
@@ -45,6 +46,9 @@ describe('Client.txt 句型', () => {
     expect(p('Someone: 你得到了 2 點天賦點數。')).toBeNull()
     expect(p('#Someone: 終於……團聚了……')).toBeNull()
     expect(p('@From Someone: 終於……團聚了……')).toBeNull()
+    expect(p('#Someone: [INFO Client 1] : 你得到了 2 點天賦點數。')).toBeNull()
+    expect(parseAreaLine(pre + '#Someone: Generating level 1 area "G1_1" with seed 1')).toBeNull()
+    expect(parseAreaLine(pre + '#Someone: [DEBUG Client 1] Generating level 1 area "G1_1" with seed 1')).toBeNull()
     expect(p('政務官．德雷文: 終於……團聚了……')).toEqual({ k: 'line', text: '終於……團聚了……' })
   })
 })
@@ -109,6 +113,29 @@ describe('PoE1 自動打勾', () => {
     expect(r.names.some(n => n.includes('終結饑荒'))).toBe(true)
     expect(r.names.some(n => n.includes('戰爭之父'))).toBe(true)
   })
+  it('沙瀑女王交付兩次:只有最後一次是永久獎勵', () => {
+    const q = s.items.filter(x => s.steps[x.idx].step.q?.id === 'a9q5')
+    expect(q.map(x => x.k ?? null)).toEqual([null, 'perm'])
+    const ids = s.items.filter(x => x.quest).map(x => x.quest)
+    expect(new Set(ids).size).toBe(ids.length)
+  })
+  it('離記錄位置很遠(換另一隻角色玩):獎勵不配到前面的;小卡跳過去之後才接著算', () => {
+    const f = createTodoFolder(g1, s.steps, s.items, {})
+    for (const e of areas('1_1_1 1_1_town 1_1_2 1_2_1 2_7_town 2_7_4')) f.apply(e)
+    f.apply({ k: 'points', set: false, pos: 0, at: at() })
+    expect([...f.state.done].filter(k => s.items.find(x => x.key === k)!.quest)).toEqual([])
+    f.moveTo(s.steps.findIndex(x => x.step.area === '2_7_4'))
+    f.apply({ k: 'points', set: false, pos: 0, at: at() })
+    expect([...f.state.done].filter(k => s.items.find(x => x.key === k)!.quest)).toHaveLength(1)
+  })
+  it('回讀時套用玩家跳過的位置', () => {
+    const ptr = s.steps.findIndex(x => x.step.area === '2_7_4')
+    const ev = areas('1_1_1 1_1_town 1_1_2')
+    const jump = { at: ev.at(-1)!.at, ptr }
+    const f = createTodoFolder(g1, s.steps, s.items, { jump })
+    for (const e of [...ev, ...areas('2_7_4 2_7_5_1')]) f.apply(e)
+    expect(f.state.ptr).toBeGreaterThan(ptr)
+  })
   it('給天賦點的任務:23 個都有訊號', () => {
     expect(s.items.filter(x => x.quest).length).toBeGreaterThanOrEqual(23)
     expect(s.items.filter(x => x.quest).every(x => x.d.includes('points') && x.k === 'perm')).toBe(true)
@@ -133,14 +160,17 @@ describe('存檔', () => {
     expect(mergeTodo(v, fold(null, []), 'r2')).toMatchObject({ auto: [], manual: {} })
   })
   it('設定檔往返與壞值', () => {
-    const v = { rev: 'r', run: '2026/12/12 03:11:11', after: null, auto: ['1:0:0'], manual: { '1:3:0': true } }
+    const v = { rev: 'r', run: '2026/12/12 03:11:11', after: null, auto: ['1:0:0'], manual: { '1:3:0': true }, jump: { at: '2026/12/12 04:00:00', act: 5, i: 3 } }
     expect(normTodo(JSON.parse(JSON.stringify(v)))).toEqual(v)
     expect(normTodo({ auto: ['x', 3], manual: { a: true, '1:1:1': 'x' }, run: 5 })).toEqual(emptyTodo())
     expect(normTodo(null)).toEqual(emptyTodo())
   })
-  it('資料版本:待辦文字變了就不同', () => {
+  it('資料版本:只看結構,改錯字 / 簡中換字不清掉玩家勾的;待辦增減才算改版', () => {
     const g = structuredClone(g2)
-    g.acts[0].steps.find(x => x.todo)!.todo![0].en += '!'
+    const s = g.acts[0].steps.find(x => x.todo)!
+    s.todo![0].en += '!'
+    expect(todoRev(g)).toBe(todoRev(g2))
+    s.todo!.push({ en: 'x', zh: 'x' })
     expect(todoRev(g)).not.toBe(todoRev(g2))
   })
 })

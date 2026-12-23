@@ -1602,7 +1602,9 @@ if (!skipStartup) app.whenReady().then(() => {
       console.log(`[guide] 升級:${e.name}(${e.cls})等級 ${e.level}`)
       send('game-level', e)
     },
-    onGuide: (e) => { if (hostCfg?.campaignGuide === true) send('guide-log', e) },
+    guideOn: () => hostCfg?.campaignGuide === true,
+    onGuide: (e) => { send('guide-log', e) },
+    onTruncate: () => { if (hostCfg?.campaignGuide === true) send('guide-log-ready') },
     isGuideLine: (t) => guideLines.has(t),
     log: (m) => { console.log(m) }
   })

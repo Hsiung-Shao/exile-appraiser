@@ -272,6 +272,9 @@ export function guideLevel (e: { name: string, cls: string, level: number }): vo
   }
 }
 
+/** 玩家自己跳進度(熱鍵 / 選單)的次數 → guide-todo.ts 對齊自動打勾的位置 */
+export const guideUserMoves = shallowRef(0)
+
 export function guideAction (a: 'prev' | 'next' | 'toggle'): void {
   if (!guideActive()) return
   if (a === 'toggle') {
@@ -283,6 +286,7 @@ export function guideAction (a: 'prev' | 'next' | 'toggle'): void {
   if (!steps.length) return
   guideOffRoute.value = null
   setPointer(a === 'next' ? nextBlock(steps, guidePointer.value) : prevBlock(steps, guidePointer.value))
+  guideUserMoves.value++
 }
 
 /** 跳到某一章的開頭(小卡章節選單) */
@@ -292,6 +296,7 @@ export function guideJumpAct (act: number): void {
   if (i === -1) return
   guideOffRoute.value = null
   setPointer(i)
+  guideUserMoves.value++
 }
 
 /** 跳到路線上第 i 步所在的區域塊(設定頁「跳到」選單) */
@@ -300,6 +305,7 @@ export function guideJumpStep (i: number): void {
   if (!steps[i]) return
   guideOffRoute.value = null
   setPointer(blockStart(steps, i))
+  guideUserMoves.value++
 }
 
 // (放在檔尾:watch 一建立就會讀 guidePointer 等上面定義的 computed)

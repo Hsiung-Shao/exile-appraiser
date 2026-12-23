@@ -40,6 +40,13 @@ describe('readGuideLog', () => {
       expect(kinds((await readGuideLog(f, { start: 'G1_1', isLine })).events), String(cut)).toEqual(['G1_1'])
     }
   })
+  it('聊天裡貼的「進入起點」不算;別人升級的名字不送出', async () => {
+    const lv = (n: string, l: number) => `${T} 3ef2 [INFO Client 1] : ${n} (女巫) 目前等級： ${l}\r\n`
+    const f = new MemLog(gen('G1_1') + lv('Me', 2) + lv('Other', 54) + lv('Me', 3) + say('#Someone', 'Generating level 1 area "G1_1" with seed 1') + points)
+    const r = await readGuideLog(f, { start: 'G1_1', isLine })
+    expect(kinds(r.events)).toEqual(['G1_1', 'level', 'level', 'points'])
+    expect(JSON.stringify(r)).not.toContain('Other')
+  })
   it('中文跨塊不壞;超過上限 / 沒有起點 = 沒有事件,位置照給', async () => {
     const f = new MemLog(gen('G1_1') + say('路人', '測試文字').repeat(9000) + points)
     expect(kinds((await readGuideLog(f, { start: 'G1_1', isLine })).events)).toEqual(['G1_1', 'points'])
@@ -65,9 +72,30 @@ describe('readGuideLog', () => {
   })
 })
 
+it('檔案被清空:通知重讀;章節助手關著不解析', async () => {
+  const f = new MemLog(gen('G1_1').repeat(5))
+  let change = () => {}
+  let truncated = 0
+  let on = false
+  const live: GuideLogEvent[] = []
+  const w = new GameLogWatcher({ open: async () => f, watch: (_p, _i, cb) => { change = cb; return () => {} }, onArea: () => {}, onGuide: e => live.push(e), guideOn: () => on, onTruncate: () => { truncated++ } })
+  await w.setTarget('x')
+  f.data = Buffer.from(points)
+  change()
+  await new Promise(resolve => setTimeout(resolve, 20))
+  expect([truncated, live.length]).toEqual([1, 0])
+  on = true
+  f.append(points)
+  change()
+  await new Promise(resolve => setTimeout(resolve, 20))
+  expect([truncated, live.length]).toEqual([1, 1])
+  await w.dispose()
+})
+
 it('接線:預覽端不能回讀;章節助手關著不送事件', () => {
   const src = fs.readFileSync(path.join(import.meta.dirname, '../src/main.ts'), 'utf8')
   expect(src).toMatch(/'guide-log-read': \{\s*kind: 'invoke',\s*preview: false/)
-  expect(src).toContain("onGuide: (e) => { if (hostCfg?.campaignGuide === true) send('guide-log', e) }")
+  expect(src).toContain('guideOn: () => hostCfg?.campaignGuide === true')
+  expect(src).toContain("onTruncate: () => { if (hostCfg?.campaignGuide === true) send('guide-log-ready') }")
   expect(fs.readFileSync(path.join(import.meta.dirname, '../src/preview-server.ts'), 'utf8')).not.toContain('guide-log')
 })
