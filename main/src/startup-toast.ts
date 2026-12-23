@@ -167,6 +167,13 @@ export function stashArmMissToastMessage (lang: ToastLang): ToastMessage {
     : { lang, kind: 'scan', title: '倉庫價格:沒有偵測到倉庫', hint: '' }
 }
 
+/** 2026-12-23 開啟程式時安裝上次下載好的新版 */
+export function startupInstallToastMessage (lang: ToastLang, version: string): ToastMessage {
+  return lang === 'en'
+    ? { lang, title: `Updating to v${version}, please don't shut down`, hint: 'The app closes for about a minute and reopens by itself' }
+    : { lang, title: `正在更新至 v${version},請先不要關機`, hint: '程式會關閉約一分鐘,完成後自動開啟' }
+}
+
 export function toastLang (uiLanguage: string | undefined): ToastLang {
   return uiLanguage === 'en' ? 'en' : 'cmn-Hant'
 }

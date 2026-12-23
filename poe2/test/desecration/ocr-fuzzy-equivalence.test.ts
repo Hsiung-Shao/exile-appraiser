@@ -367,7 +367,14 @@ describe("符文塑形 lookup 與舊實作相同(含相似度、候選順序、�
     for (const name of names.filter((n) => !/[咼局畐彖冢家虚頀聓粢]|[刁戈乂飞一丿丁]{1,2}$/.test(n)))
       for (const map of maps) {
         const want = oldLookup(map, name);
-        sameLookup(lookupRuneName(map, name), want);
+        const got = lookupRuneName(map, name);
+        // 2026-12-23 起 5–6 個字錯一個字、只有唯一候選也認(match.test.ts);舊實作一律 null,只放行這一種差異
+        if (!want && got && [5, 6].includes([...name].length)) {
+          expect([0.8, 0.833], name).toContain(got.similarity);
+          expect(got.entries.length, name).toBeGreaterThan(0);
+          continue;
+        }
+        sameLookup(got, want);
         sameLookup(lookupRuneName(map, name), want); // 第二次走快取
         if (want?.match === "fuzzy") fuzzy++;
       }

@@ -1,4 +1,4 @@
-// 設定 `autoUpdate`(自動下載、結束程式時套用;Config.ts 五處:介面、預設、serialize、applyLoaded、host-config)
+// 設定 `autoUpdate`(自動下載、下次開啟程式時套用;Config.ts 五處:介面、預設、serialize、applyLoaded、host-config)
 import { describe, expect, it } from 'vitest'
 import { _roundTripForTest } from '../src/web/Config'
 

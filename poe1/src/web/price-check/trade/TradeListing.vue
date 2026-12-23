@@ -25,6 +25,7 @@
     <div class="listing-body">
       <listing-time-hint v-if="emptyTimeLimit" :limit="emptyTimeLimit" @clear="clearTimeLimit" />
       <listing-time-hint v-else-if="emptyInstantOnly" @clear="includeOnline" />
+      <listing-mods-hint v-if="modCount" :count="modCount" :ignored="ignoreMods" @toggle="toggleMods" />
       <div v-if="layout === 'grid'" class="listing-grid" data-listing-layout="grid">
         <template v-for="(result, idx) in groupedResults">
           <div v-if="!result" :key="idx" class="listing-tile is-placeholder"></div>
@@ -77,7 +78,7 @@
     <p v-if="error.includes('JSON')">{{ t('app.leagues_failed_help') }}</p>
     <trade-error-text v-else :error="error" />
     <template #actions>
-      <button class="btn" @click="execSearch">{{ t('Retry') }}</button>
+      <button class="btn" @click="retrySearch">{{ t('Retry') }}</button>
       <button class="btn" @click="openTradeLink">{{ t('Browser') }}</button>
       <report-inline mode="trade" :detail="error" />
     </template>
@@ -109,6 +110,9 @@ import ListingLayoutToggle from '@/web/price-panel/ListingLayoutToggle.vue'
 import TradeItem from './TradeItem.vue'
 // exile-appraiser: 2026-12-13 查到 0 筆而且有上架時間限制 → 提示 + 一鍵改查任何時間(GitHub issue #111;改條件後 CheckedItem 會重新查詢)
 import ListingTimeHint from '@/web/price-panel/ListingTimeHint.vue'
+// exile-appraiser: 2026-12-23 價格帶了幾條詞綴條件 + 一鍵不看詞綴再查(GitHub issue #181;查詢組法不動,只換傳進去的條件)
+import ListingModsHint from '@/web/price-panel/ListingModsHint.vue'
+import { activeModCount, filtersWithoutMods } from '@/web/price-panel/mods-condition'
 import { listedLimit, rememberPoe1 } from '@/web/price-panel/online-filter-memory'
 import { useListingLayout } from '@/web/price-panel/useListingLayout'
 import ListingCurrencyPair from '@/web/price-panel/ListingCurrencyPair.vue'
@@ -248,7 +252,7 @@ function useTradeApi (keeps: (currency: string) => boolean) {
 }
 
 export default defineComponent({
-  components: { OnlineFilter, TradeLinks, UiErrorBox, ReportInline, TradeErrorText, ListingLayoutToggle, TradeItem, ListingTimeHint, ListingCurrencyPair },
+  components: { OnlineFilter, TradeLinks, UiErrorBox, ReportInline, TradeErrorText, ListingLayoutToggle, TradeItem, ListingTimeHint, ListingModsHint, ListingCurrencyPair },
   emits: ['reset'],
   props: {
     filters: {
@@ -277,10 +281,15 @@ export default defineComponent({
 
     const showBrowser = inject<(url: string) => void>('builtin-browser')!
 
+    const ignoreMods = shallowRef(false)
+    const queryArgs = (): [ItemFilters, FilterOrGroup[]] => ignoreMods.value
+      ? [filtersWithoutMods(props.filters), []]
+      : [props.filters, props.stats]
+
     function makeTradeLink () {
       return (searchResult.value)
         ? `https://${getTradeEndpoint()}/trade/search/${props.filters.trade.league}/${searchResult.value.id}`
-        : `https://${getTradeEndpoint()}/trade/search/${props.filters.trade.league}?q=${encodeURIComponent(JSON.stringify(createTradeRequest(props.filters, props.stats)))}`
+        : `https://${getTradeEndpoint()}/trade/search/${props.filters.trade.league}?q=${encodeURIComponent(JSON.stringify(createTradeRequest(...queryArgs())))}`
     }
 
     const { t } = useI18nNs('trade_result')
@@ -321,7 +330,18 @@ export default defineComponent({
           ]
         }
       }),
-      execSearch: () => { search(props.filters, props.stats) },
+      execSearch: () => {
+        ignoreMods.value = false
+        search(...queryArgs())
+      },
+      // 重試維持「不看詞綴」的選擇(execSearch 是 CheckedItem 重新查詢,回到有詞綴)
+      retrySearch: () => { search(...queryArgs()) },
+      ignoreMods,
+      modCount: computed(() => activeModCount(props.stats)),
+      toggleMods () {
+        ignoreMods.value = !ignoreMods.value
+        search(...queryArgs())
+      },
       error,
       showSeller: computed(() => widget.value.showSeller),
       makeTradeLink,

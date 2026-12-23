@@ -2,10 +2,15 @@
 
 自動更新由 `main/src/AppUpdater.ts`(electron-updater,GitHub provider;狀態機在 `updater-core.ts`)負責:
 啟動後檢查一次、之後每 2 小時(第 34 步,原本 16 小時;已下載 / 下載中 / `--no-updates` / 開發模式不重新檢查,失敗只記 log),讀 `https://github.com/Hsiung-Shao/exile-appraiser/releases/latest` 的 `latest.yml`。
-- **設定 `autoUpdate`(預設開,設定 › 啟動與更新)+ 安裝版**:檢查到新版就在背景下載 → 啟動與更新頁顯示「已下載 vX,結束程式時自動套用」
-  → 使用者**正常結束**程式(托盤「結束」、設定「結束程式」、`--quit`)時靜默執行安裝程式,下次啟動即新版;
+- **設定 `autoUpdate`(預設開,設定 › 啟動與更新)+ 安裝版**:檢查到新版就在背景下載 → 啟動與更新頁顯示「已下載 vX,下次開啟程式時自動更新」
+  → **下次開啟程式**時顯示「正在更新至 vX,請先不要關機」→ 靜默安裝 → 自動重新開啟;結束程式時**不安裝**
+  (2026-12-23 起;見下方「為什麼不在結束時安裝」);
   「立即重啟並更新」= `quitAndInstall(true, true)`(靜默安裝後自動啟動)。前提與取捨見 AppUpdater.ts 檔頭(2026-09-30 使用者裁定)。
 - **`autoUpdate` 關**:原本的手動流程(有新版 → 按下載 → 按「重新啟動並安裝」,顯示安裝程式畫面)。
+- **為什麼不在結束時安裝**(2026-12-23,使用者回報「捷徑指向的項目已變更或移至別處」):NSIS 先移走舊版再複製新版,結束程式後馬上關機
+  會停在中間,兩版都不在(依安裝流程推論,沒有取得該使用者的記錄)。記錄在 `userData/pending_update.json`(版號、已試次數,安裝前先寫):
+  同一版最多自動試 2 次、啟動後 30 秒內取回才裝、換遊戲的自我重新啟動(`--relaunched`)與 `--preview` 不裝。規則在 `main/src/startup-update.ts`。
+  ⚠ **從 v0.8.5 以前更新到第一個含此修正的版本,仍是舊程式在結束時安裝**。exe 不見時重裝安裝檔即可,設定在 `%APPDATA%\exile-appraiser` 不受影響。
 - portable 只顯示 Releases 連結(`not-supported`)。`--no-updates` 關閉檢查。
 
 > ⚠ 發版與 `git push` 都是對外動作:**使用者明確說「發」才做**。版號、changelog、打包可以先備好。
@@ -35,7 +40,7 @@
    ```
    - 不要用 `--prerelease` / `--draft`:electron-updater 的 GitHub provider 預設只看正式 Release。
    - 四個檔缺一不可:少了 `latest.yml` 客戶端永遠看不到新版;少了 `.blockmap` 只是退回完整下載。
-6. 發完用舊版安裝檔驗一次:關於頁顯示「已下載 vX,結束程式時自動套用」→ 托盤「結束」→ 再啟動應為新版
+6. 發完用舊版安裝檔驗一次:啟動與更新頁顯示「已下載 vX,下次開啟程式時自動更新」→ 托盤「結束」→ 再啟動會提示正在更新、關閉約一分鐘後自動開啟新版(從 v0.8.5 以前更新則是結束時就安裝)
    (右下角啟動提示第一行為「已更新至 vX,在背景執行中」)。
    ⚠ Release 建立後約 1 分鐘內,GitHub 的 `releases/latest` 可能仍回舊版(客戶端看到「沒有新版」),稍等再檢查。
 
@@ -192,7 +197,7 @@ Start-Process "$env:LOCALAPPDATA\Programs\ExileAppraiser\ExileAppraiser.exe" -Ar
 - **2026-10-15 重測(v0.2.5 分支合併 main 後,A 0.0.90 / B 0.0.91)**:步驟 2–5 全過(下載檔 SHA256 = B、`--quit` → Auto install update on quit → 0.0.91、B 啟動 not-available);步驟 6 `--install-update` → quitAndInstall(silent, run after)→ 版本變 0.0.91,自動化 shell 下同樣沒有重新開啟(與上次相同);步驟 7 裝回 0.2.5、app-update.yml 指回 GitHub、config.json SHA256 不變。⚠ worktree 沒有自己的 node_modules → 腳本要在主 checkout 執行(electron-builder 路徑寫死 `<ROOT>/node_modules`)。
 
 ### 單一實例控制參數(第二個行程轉交主行程,自己立刻結束;沒有主行程時什麼都不做)
-- `--quit`:主行程走與托盤「結束」相同的正常結束(exit code 0,會觸發結束時自動套用更新)。
+- `--quit`:主行程走與托盤「結束」相同的正常結束(exit code 0;2026-12-23 起不安裝更新,下次啟動才裝)。
 - `--install-update`:等同關於頁「立即重啟並更新」(只在 `downloaded` 時有作用)。
 
 ## 相關文件

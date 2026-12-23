@@ -145,7 +145,7 @@ export interface Config {
   hotkeyStashToggle: string
   /** 2026-10-14:框選倉庫 OCR 區域的熱鍵(預設空 = 不註冊;overlay 模式 + PoE1 才註冊)。 */
   hotkeyStashRegion: string
-  /** 自動更新(預設 true):安裝版背景下載、結束程式時靜默套用;false = 手動下載 / 安裝(main/src/updater-core.ts)。 */
+  /** 自動更新(預設 true):安裝版背景下載、下次開啟程式時靜默套用;false = 手動下載 / 安裝(main/src/updater-core.ts)。 */
   autoUpdate: boolean
   /** 啟動時短暫顯示「已在背景執行」提示(預設 true;main/src/startup-toast.ts)。 */
   startupToast: boolean

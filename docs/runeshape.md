@@ -47,7 +47,7 @@ PoE2 **符文塑形面板**(Runes of Aldur 機制)開著時,自動辨識每一�
    沒有前綴的列只找 ITEM(寶石名不會被當成物品)。
 2. 名稱 → `refName`:**只用目前語系 `items.ndjson` 的 `name`**(GGPK 來源),不自行翻譯。帶等級的物品用含等級的全名比對
    (`奇術熔劑(等級18)` = items.ndjson `奇術熔劑（等級18）` 正規化後)。
-3. 精確(正規化後相同)→ 模糊:Levenshtein 相似度 ≥ `FUZZY_MIN_SIM`(0.85)且長度差 ≤ `FUZZY_MAX_LEN_DIFF`(2),與揭露面板同門檻;
+3. 精確(正規化後相同)→ 模糊(5–6 個字的繁中名稱另有一條:同長度只錯一個字、而且只有一種物品符合才認,`oneCharLookup`;否則錯一字相似度只有 0.8 / 0.833 必定是「?」,2026-12-23「遠古部族符文」;高階 / 低階都符合時不猜):Levenshtein 相似度 ≥ `FUZZY_MIN_SIM`(0.85)且長度差 ≤ `FUZZY_MAX_LEN_DIFF`(2),與揭露面板同門檻;
    **數字必須完全相同**(`(等級18)` 不會模糊到 `(等級19)`)。短名稱錯一字(6 字錯 1 = 0.83)不猜。UI 在價格前標「≈」。
    (效能修正第 8 步:`lookupRuneName` 依長度剪枝、分桶保原順序、預算 `digitsOf`、結果 LRU,結果與全掃逐位元相同;見 `docs/reveal-ocr.md`「模糊比對」)
 4. 重名:ITEM 依類別優先序取最高那層(`ITEM_CATEGORY_PRIORITY`:Currency > SoulCore(符文 / 靈魂核心)> UncutSkillGem > Omen > MapFragment > …;
@@ -193,6 +193,10 @@ poe.ninja 沒有價格的列(技能 / 輔助寶石、ninja 沒收錄的等級、
   國際服用 poe.ninja 匯率換成崇高石(≥ 1 神聖石改神聖石;換不了的幣別不計);**台服沒有匯率 → 取筆數最多的幣別原幣顯示**。
 - **徽章文字**(`runeshape-view.ts` `runeTradeBadge`,冷色左框 + 「市」字,與 ninja 參考價區分):
   排隊中 `市 … · L20` → 查詢中 `市 查詢中 · L20` → `市 80 崇高 · L20`(筆數少:`市 5 崇高 少 · L20`;沒有掛單:`市 無掛單`;失敗:`市 查詢失敗`)。
+- **台服大宗掛單標警示(2026-12-22,使用者裁定「保留但標警示」)**:台服交易站的符文 / 通貨掛單只有零星幾筆、幾乎都標 1 神聖
+  (實測巧匠石、保護符文各 1 筆;改查可直接購買 0 筆;崇高換神聖只有 15 與 400 兩筆,推不出匯率),官方通貨交易所匿名資料也沒有台服聯盟
+  → realm = tw 且 mode = bulk(`isAskOnly`)改畫「掛單 1 神聖（1 筆）」、警示色 + 虛線左框、不標「少」;筆數 = 交易站總筆數。國際服與寶石 search 不變。
+  已知限制:混幣別時仍只取筆數最多的幣別(心靈符文 4 筆 1 神聖 + 1 筆 5 崇高 → 顯示 1 神聖)。
 - **價格分段(第 20 步,2026-10-02;使用者回報「市 1 神聖」沒依門檻上色)**:summary 已換算成崇高石(`s.converted`,國際服 + 有 poe.ninja 匯率)時,
   `formatRuneTrade` 多帶 `headlineEx`(主價的崇高石等值;主價 = 中位數,< 3 筆 = 最低價,與徽章顯示同一個),`runeTradeTier(display, quantity, th)`
   = `priceTier(headlineEx × max(1, quantity), th)` —— **與 ninja 徽章同口徑**(ninja 用 `p.exalted * qty` 總價;市集主價是**單件**掛單價,所以乘列的數量),門檻同一組 `runeshapeThresholds`。

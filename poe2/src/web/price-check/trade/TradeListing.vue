@@ -43,6 +43,12 @@
         @clear="clearTimeLimit"
       />
       <listing-time-hint v-else-if="emptyInstantOnly" @clear="includeOnline" />
+      <listing-mods-hint
+        v-if="modCount"
+        :count="modCount"
+        :ignored="ignoreMods"
+        @toggle="toggleMods"
+      />
       <div
         v-if="layout === 'grid'"
         class="listing-grid"
@@ -170,7 +176,7 @@
       {{ errorFix }}
     </div>
     <template #actions>
-      <button class="btn" @click="execSearch">{{ t("Retry") }}</button>
+      <button class="btn" @click="retrySearch">{{ t("Retry") }}</button>
       <button class="btn" @click="openTradeLink">{{ t("Browser") }}</button>
       <report-inline mode="trade" :detail="error" />
     </template>
@@ -218,6 +224,12 @@ import ListingCurrencyPair from "@/web/price-panel/ListingCurrencyPair.vue";
 import { useListingCurrencyPair } from "@/web/price-panel/useListingCurrencyPair";
 // exile-appraiser: 2026-12-13 查到 0 筆而且有上架時間限制 → 提示 + 一鍵改查任何時間(GitHub issue #111;改條件後 CheckedItem 會重新查詢)
 import ListingTimeHint from "@/web/price-panel/ListingTimeHint.vue";
+// exile-appraiser: 2026-12-23 價格帶了幾條詞綴條件 + 一鍵不看詞綴再查(GitHub issue #181;查詢組法不動,只換傳進去的條件)
+import ListingModsHint from "@/web/price-panel/ListingModsHint.vue";
+import {
+  activeModCount,
+  filtersWithoutMods,
+} from "@/web/price-panel/mods-condition";
 import { listedLimit, rememberPoe2 } from "@/web/price-panel/online-filter-memory";
 
 const slowdown = artificialSlowdown(900);
@@ -238,6 +250,7 @@ export default defineComponent({
     UiPopover,
     ListingLayoutToggle,
     ListingTimeHint,
+    ListingModsHint,
     ListingCurrencyPair,
   },
   props: {
@@ -275,12 +288,18 @@ export default defineComponent({
 
     const { t } = useI18nNs("trade_result");
 
+    const ignoreMods = ref(false);
+    const queryArgs = (): [ItemFilters, StatFilter[], ParsedItem] =>
+      ignoreMods.value
+        ? [filtersWithoutMods(props.filters), [], props.item]
+        : [props.filters, props.stats, props.item];
+
     function makeTradeLink() {
       // exile-appraiser: 網址改由 core 組
       return makeTradeUrl(
         "search",
         props.filters.trade.league,
-        createTradeRequest(props.filters, props.stats, props.item),
+        createTradeRequest(...queryArgs()),
         searchResult.value?.id,
       );
     }
@@ -358,7 +377,18 @@ export default defineComponent({
         }
       }),
       execSearch: () => {
-        search(props.filters, props.stats, props.item);
+        ignoreMods.value = false;
+        search(...queryArgs());
+      },
+      // 重試維持「不看詞綴」的選擇(execSearch 是 CheckedItem 重新查詢,回到有詞綴)
+      retrySearch: () => {
+        search(...queryArgs());
+      },
+      ignoreMods,
+      modCount: computed(() => activeModCount(props.stats)),
+      toggleMods() {
+        ignoreMods.value = !ignoreMods.value;
+        search(...queryArgs());
       },
       execFilterExaltDivine: () => {
         props.filters.trade.currency = "exalted_divine";

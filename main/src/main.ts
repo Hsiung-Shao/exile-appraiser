@@ -28,6 +28,7 @@ import { WidgetAreaTracker } from './windowing/WidgetAreaTracker'
 import { OverlayIdleHider, sanitizeOverlayContent } from './windowing/overlay-idle'
 import { hardwareAccelerationFromConfig, isConfigContents, shouldDisableHardwareAcceleration } from './hw-accel'
 import { AppUpdater } from './AppUpdater'
+import { STARTUP_INSTALL_NOTICE_MS, withRelaunchedFlag } from './startup-update'
 import { trayStrings, type TrayLang } from './tray-strings'
 import { Broadcaster, previewHandlers, registerIpc, type HandlerCtx, type HandlerTable } from './host-handlers'
 import { startPreviewServer, type PreviewServer } from './preview-server'
@@ -71,7 +72,7 @@ import os from 'node:os'
 import { PerfMonitor, RendererPerfAccumulator, bgActiveFromConfigText, formatPerfSummary, isPerfFile, perfFileName, perfSummarySections, scanSnapshotOf, stashSnapshotOf, type ScenarioInput } from './perf/perf-monitor'
 import {
   TOAST_FADE_MS, TOAST_VISIBLE_MS, isFirstRunAfterUpdate, parseLastRun, priceCheckHotkeyLabel, scanToastMessage, serializeLastRun,
-  shouldShowGameAttachToast, shouldShowStartupToast, stashArmMissToastMessage, toastBounds, toastHtml, toastLang, toastMessage, toastWorkArea, type ScanToastKind, type ToastMessage
+  shouldShowGameAttachToast, shouldShowStartupToast, startupInstallToastMessage, stashArmMissToastMessage, toastBounds, toastHtml, toastLang, toastMessage, toastWorkArea, type ScanToastKind, type ToastMessage
 } from './startup-toast'
 
 // WP-S:`--ocr-selftest <png>`:無視窗跑 OCR(capture 以外的整條)後結束;不拿單一實例鎖、不建視窗/托盤/熱鍵。
@@ -333,7 +334,7 @@ function writeGameToConfig (game: GameId) {
  */
 function relaunchSelf (reason: string) {
   // 正則分享碼參數(--regex-share / --regex-share-file)只在這次啟動用一次:不帶進新行程,否則重新啟動後又跳一次確認
-  const args = stripRegexShareArgs(process.argv.slice(1))
+  const args = withRelaunchedFlag(stripRegexShareArgs(process.argv.slice(1)))
   console.log(`[main] 重新啟動(${reason}),relaunch args=${JSON.stringify(args)}`)
   quitting = true
   uiohookGate.shutdown()
@@ -1207,6 +1208,11 @@ if (!skipStartup) app.whenReady().then(() => {
   const updater = new AppUpdater((info) => {
     send('updater-state', info)
     updateReminder?.setInfo(info)
+  }, (version, go) => {
+    // 上次下載好的新版:先提示再安裝(安裝時程式會關閉約一分鐘,完成後自動開啟);提醒視窗不再彈
+    updateReminder?.stop()
+    presentToast(startupInstallToastMessage(toastLang(hostCfg?.uiLanguage), version), gameToastArea())
+    setTimeout(go, STARTUP_INSTALL_NOTICE_MS)
   })
   /** 先把視窗叫到前景,再請 renderer 開設定到該分頁。 */
   const openSettings = (tab: SettingsTabId) => {
@@ -1313,7 +1319,7 @@ if (!skipStartup) app.whenReady().then(() => {
     openInBrowser: () => { openPreviewInBrowser().catch((e) => { console.error('[preview] 開啟失敗', e) }) },
     checkUpdate: () => { void updater.check() }
   })
-  // 第二個行程帶 `--quit` → 走與托盤「結束」相同的正常結束(exit code 0,會觸發結束時自動套用更新);
+  // 第二個行程帶 `--quit` → 走與托盤「結束」相同的正常結束(exit code 0,不安裝更新);
   // `--install-update` → 等同關於頁「立即重啟並更新」(只在 downloaded 時有作用);其餘 = 叫出視窗
   app.on('second-instance', (_e, argv, workingDirectory) => {
     if (argv.includes('--quit')) {
