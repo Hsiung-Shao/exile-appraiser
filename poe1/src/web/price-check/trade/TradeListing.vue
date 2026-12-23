@@ -112,7 +112,7 @@ import TradeItem from './TradeItem.vue'
 import ListingTimeHint from '@/web/price-panel/ListingTimeHint.vue'
 // exile-appraiser: 2026-12-23 價格帶了幾條詞綴條件 + 一鍵不看詞綴再查(GitHub issue #181;查詢組法不動,只換傳進去的條件)
 import ListingModsHint from '@/web/price-panel/ListingModsHint.vue'
-import { activeModCount, filtersWithoutMods } from '@/web/price-panel/mods-condition'
+import { activeModCount, carryIgnoreMods, filtersWithoutMods, takeIgnoreMods } from '@/web/price-panel/mods-condition'
 import { listedLimit, rememberPoe1 } from '@/web/price-panel/online-filter-memory'
 import { useListingLayout } from '@/web/price-panel/useListingLayout'
 import ListingCurrencyPair from '@/web/price-panel/ListingCurrencyPair.vue'
@@ -130,7 +130,7 @@ const MIN_GROUPED = 10
 function useTradeApi (keeps: (currency: string) => boolean) {
   let searchId = 0
   let more: (() => Promise<void>) | null = null
-  let fetching = false
+  let fetching = 0
   let collapseMerchant = false
   const error = shallowRef<string | null>(null)
   const searchResult = shallowRef<SearchResult | null>(null)
@@ -170,15 +170,16 @@ function useTradeApi (keeps: (currency: string) => boolean) {
   })
 
   async function search (filters: ItemFilters, stats: FilterOrGroup[]) {
+    // exile-appraiser: 移到 try 外,舊的一次失敗時 catch 才比得出來
+    searchId += 1
+    const _searchId = searchId
     try {
-      searchId += 1
       more = null
       error.value = null
       searchResult.value = null
       const _fetchResults: PricingResult[] = shallowReactive([])
       fetchResults.value = _fetchResults
 
-      const _searchId = searchId
       const request = createTradeRequest(filters, stats)
       const _searchResult = await requestTradeResultList(activeTradeContext(), request, filters.trade.league)
       if (_searchId !== searchId) {
@@ -219,8 +220,10 @@ function useTradeApi (keeps: (currency: string) => boolean) {
         }
       }
       more = fetchMore
-      return runMore()
+      await runMore() // 要 await:只 return 的話,補抓失敗不會進下面的 catch,畫面上沒有任何提示
     } catch (err) {
+      // exile-appraiser: 已經開始另一次查詢(「不看詞綴再查」)→ 舊的失敗不能蓋掉新結果
+      if (_searchId !== searchId) return
       error.value = (err as Error).message
       // exile-appraiser: GitHub issue #97 —— 錯誤框只有訊息;堆疊進記錄,回報才查得到是哪一行
       console.error(`[trade] 查價失敗:${(err as Error)?.stack ?? String(err)}`)
@@ -229,9 +232,10 @@ function useTradeApi (keeps: (currency: string) => boolean) {
 
   /** 同一次搜尋只跑一個補抓迴圈(迴圈每輪都重看條件,切換過濾時正在跑的那個會接手) */
   async function runMore () {
-    if (!more || fetching) return
-    fetching = true
-    try { await more() } finally { fetching = false }
+    const id = searchId
+    if (!more || fetching === id) return
+    fetching = id // 上一次搜尋的迴圈還沒結束也不擋這一次
+    try { await more() } finally { if (fetching === id) fetching = 0 }
   }
 
   return {
@@ -243,7 +247,9 @@ function useTradeApi (keeps: (currency: string) => boolean) {
     scanned: computed(() => fetchResults.value.length),
     kept: computed(() => fetchResults.value.filter(r => r != null && keeps(r.priceCurrency)).length),
     refill () {
+      const id = searchId
       runMore().catch((err) => {
+        if (id !== searchId) return
         error.value = (err as Error).message
         console.error(`[trade] 查價失敗:${(err as Error)?.stack ?? String(err)}`)
       })
@@ -312,9 +318,11 @@ export default defineComponent({
       // exile-appraiser: GitHub issue #120 — 0 筆而且只查僅限商人(有時間限制時先提示時間)
       emptyInstantOnly: computed(() => searchResult.value?.total === 0 && !props.filters.trade.offline && props.filters.trade.merchantOnly),
       includeOnline () {
+        carryIgnoreMods(props.item, ignoreMods.value)
         props.filters.trade.merchantOnly = false
       },
       clearTimeLimit () {
+        carryIgnoreMods(props.item, ignoreMods.value)
         props.filters.trade.listed = null
         rememberPoe1(widget.value, { listed: null })
       },
@@ -331,7 +339,7 @@ export default defineComponent({
         }
       }),
       execSearch: () => {
-        ignoreMods.value = false
+        ignoreMods.value = takeIgnoreMods(props.item)
         search(...queryArgs())
       },
       // 重試維持「不看詞綴」的選擇(execSearch 是 CheckedItem 重新查詢,回到有詞綴)

@@ -20,7 +20,7 @@ const MIN_GROUPED = 10;
 export function useTradeApi(keeps: (currency: string) => boolean = () => true) {
   let searchId = 0;
   let more: (() => Promise<void>) | null = null;
-  let fetching = false;
+  let fetching = 0;
   const error = shallowRef<string | null>(null);
   const searchResult = shallowRef<SearchResult | null>(null);
   const fetchResults = shallowRef<PricingResult[]>([]);
@@ -60,15 +60,16 @@ export function useTradeApi(keeps: (currency: string) => boolean = () => true) {
     item: ParsedItem,
   ) {
     let request: ReturnType<typeof createTradeRequest> | undefined;
+    // exile-appraiser: 移到 try 外,舊的一次失敗時 catch 才比得出來
+    searchId += 1;
+    const _searchId = searchId;
     try {
-      searchId += 1;
       more = null;
       error.value = null;
       searchResult.value = null;
       const _fetchResults: PricingResult[] = shallowReactive([]);
       fetchResults.value = _fetchResults;
 
-      const _searchId = searchId;
       request = createTradeRequest(filters, stats, item);
       const _searchResult = await requestTradeResultList(
         activeTradeContext(),
@@ -134,6 +135,8 @@ export function useTradeApi(keeps: (currency: string) => boolean = () => true) {
       more = fetchMore;
       await runMore();
     } catch (err) {
+      // exile-appraiser: 已經開始另一次查詢(「不看詞綴再查」)→ 舊的失敗不能蓋掉新結果
+      if (_searchId !== searchId) return;
       error.value = (err as Error).message;
       // exile-appraiser: GitHub issue #97 —— 物件在記錄裡只剩 [object Object],堆疊另印一行
       console.error(`[trade] 查價失敗:${(err as Error)?.stack ?? String(err)}`);
@@ -154,12 +157,13 @@ export function useTradeApi(keeps: (currency: string) => boolean = () => true) {
 
   /** 同一次搜尋只跑一個補抓迴圈(迴圈每輪都重看條件,切換過濾時正在跑的那個會接手) */
   async function runMore() {
-    if (!more || fetching) return;
-    fetching = true;
+    const id = searchId;
+    if (!more || fetching === id) return;
+    fetching = id; // 上一次搜尋的迴圈還沒結束也不擋這一次
     try {
       await more();
     } finally {
-      fetching = false;
+      if (fetching === id) fetching = 0;
     }
   }
 
@@ -176,7 +180,9 @@ export function useTradeApi(keeps: (currency: string) => boolean = () => true) {
           .length,
     ),
     refill() {
+      const id = searchId;
       runMore().catch((err) => {
+        if (id !== searchId) return;
         error.value = (err as Error).message;
         console.error(`[trade] 查價失敗:${(err as Error)?.stack ?? String(err)}`);
       });

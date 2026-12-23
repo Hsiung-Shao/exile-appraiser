@@ -33,7 +33,11 @@ function i18nPlugin (game: 'poe1' | 'poe2') {
   return createI18n({ legacy: false, locale: 'cmn-Hant', fallbackLocale: 'en', missingWarn: false, fallbackWarn: false, messages: { en: load('en'), 'cmn-Hant': load('cmn-Hant') } })
 }
 
-const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } })
+const json = (body: unknown) => new Response(JSON.stringify(body), {
+  status: 200,
+  // 競態測試放寬限流:中途不能呼叫 resetTradeSessions(還有人排隊時銷毀限流器,等待者會無限重試)
+  headers: { 'content-type': 'application/json', ...(race && { 'x-rate-limit-rules': 'Ip', 'x-rate-limit-ip': '1000:5:10', 'x-rate-limit-ip-state': '1:5:0' }) }
+})
 const account = (i: number) => ({ name: `seller${i}`, lastCharacterName: `Seller${i}`, online: i % 2 ? {} : null })
 /** 送出的搜尋裡的上架時間(undefined = 沒帶);有帶 → 回 0 筆,沒帶 → 1 筆 */
 const sent: Array<string | undefined> = []
@@ -41,6 +45,11 @@ const sent: Array<string | undefined> = []
 const sentStatus: string[] = []
 const queries: any[] = []
 let emptyStatus: string[] = []
+
+/** 競態測試:有詞綴 → 'MODS'、沒詞綴 → 'BASE',各 30 筆;MODS 第三批卡住,由 `failHeld` 讓它失敗 */
+let race = false
+let failHeld: (() => void) | null = null
+const fetched: string[] = []
 
 let realFetch: typeof fetch
 beforeAll(async () => {
@@ -60,9 +69,19 @@ beforeAll(async () => {
       sentStatus.push(query.status.option)
       sent.push(listed)
       queries.push(query)
+      if (race) {
+        const id = activeStats(query) ? 'MODS' : 'BASE'
+        return json({ id, result: Array.from({ length: 30 }, (_, i) => `${id}-${i}`), total: 30 })
+      }
       return json(listed || emptyStatus.includes(query.status.option) ? { id: 'EMPTY', result: [], total: 0 } : { id: 'ANY', result: ['r-0'], total: 1 })
     }
     if (/\/api\/trade2?\/fetch\//.test(url)) {
+      if (race) {
+        const ids = /\/fetch\/([^?]+)/.exec(url)![1].split(',')
+        fetched.push(...ids)
+        if (ids[0] === 'MODS-20') await new Promise((_resolve, reject) => { failHeld = () => { reject(new Error('Request timed out')) } })
+        return json({ result: ids.map(id => ({ id, item: { ilvl: 80 }, listing: { indexed: new Date().toISOString(), price: { amount: 1, currency: 'chaos', type: '~price' }, account: account(0) } })) })
+      }
       return json({ result: [{ id: 'r-0', item: { ilvl: 80 }, listing: { indexed: new Date().toISOString(), price: { amount: 1, currency: 'chaos', type: '~price' }, account: account(0) } }] })
     }
     return realFetch(input, init)
@@ -84,6 +103,9 @@ beforeEach(() => {
   sentStatus.length = 0
   queries.length = 0
   emptyStatus = []
+  race = false
+  failHeld = null
+  fetched.length = 0
 })
 afterEach(() => {
   poe1Reset()
@@ -167,6 +189,43 @@ describe.each(GAMES)('$game 不看詞綴再查', ({ game, comp, item }) => {
     await settle(1200)
     expect(queries[2]).toEqual(queries[0])
     expect(part(r.container, 'data-listing-mods-hint', 'applied').length).toBe(1)
+    r.app.unmount()
+  })
+
+  it('有詞綴的那次還在補抓時切換:新查詢照樣補滿,舊的失敗不蓋掉新結果', async () => {
+    race = true
+    const r = render(game, comp, { item: item(), advancedCheck: false })
+    await settle()
+    r.inst.value!.doSearch = true
+    await settle(1200)
+    expect(failHeld).not.toBeNull()
+    click(findAll(r.container, byAttr('data-action', 'listing-toggle-mods'))[0])
+    await settle(1200)
+    expect(fetched).toContain('BASE-0')
+    expect(fetched, '不能停在前 20 筆').toContain('BASE-20')
+    failHeld!()
+    await settle()
+    expect(text(r.container)).not.toContain('Request timed out')
+    expect(part(r.container, 'data-listing-mods-hint', 'ignored').length).toBe(1)
+    r.app.unmount()
+  })
+
+  it('不看詞綴仍 0 筆 → 「也查線上賣家」維持不看詞綴', async () => {
+    emptyStatus = ['securable']
+    const r = render(game, comp, { item: item(), advancedCheck: false })
+    await settle()
+    r.inst.value!.doSearch = true
+    await settle(1200)
+    poe1Reset(); poe2Reset()
+    click(findAll(r.container, byAttr('data-action', 'listing-toggle-mods'))[0])
+    await settle(1200)
+    expect(activeStats(queries.at(-1))).toBe(0)
+    poe1Reset(); poe2Reset()
+    click(findAll(r.container, byAttr('data-action', 'listing-include-online'))[0])
+    await settle(1200)
+    expect(queries.length).toBe(3)
+    expect(queries[2].status.option).not.toBe('securable')
+    expect(activeStats(queries[2])).toBe(0)
     r.app.unmount()
   })
 })

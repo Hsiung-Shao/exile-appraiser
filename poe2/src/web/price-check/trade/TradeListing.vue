@@ -228,7 +228,9 @@ import ListingTimeHint from "@/web/price-panel/ListingTimeHint.vue";
 import ListingModsHint from "@/web/price-panel/ListingModsHint.vue";
 import {
   activeModCount,
+  carryIgnoreMods,
   filtersWithoutMods,
+  takeIgnoreMods,
 } from "@/web/price-panel/mods-condition";
 import { listedLimit, rememberPoe2 } from "@/web/price-panel/online-filter-memory";
 
@@ -358,9 +360,11 @@ export default defineComponent({
           props.filters.trade.listingType === "securable",
       ),
       includeOnline() {
+        carryIgnoreMods(props.item, ignoreMods.value);
         props.filters.trade.listingType = "available";
       },
       clearTimeLimit() {
+        carryIgnoreMods(props.item, ignoreMods.value);
         props.filters.trade.listed = undefined;
         rememberPoe2(widget.value, "trade", { listed: undefined });
       },
@@ -377,7 +381,7 @@ export default defineComponent({
         }
       }),
       execSearch: () => {
-        ignoreMods.value = false;
+        ignoreMods.value = takeIgnoreMods(props.item);
         search(...queryArgs());
       },
       // 重試維持「不看詞綴」的選擇(execSearch 是 CheckedItem 重新查詢,回到有詞綴)

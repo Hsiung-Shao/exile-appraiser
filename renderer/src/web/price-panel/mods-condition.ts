@@ -16,3 +16,15 @@ export function activeModCount (stats: readonly unknown[]): number {
 export function filtersWithoutMods<T extends { searchRelaxed?: { disabled: boolean } }> (filters: T): T {
   return filters.searchRelaxed ? { ...filters, searchRelaxed: { ...filters.searchRelaxed, disabled: true } } : filters
 }
+
+/**
+ * 「不看詞綴」時按「也查線上賣家」/「改查任何時間」:改的是交易條件,CheckedItem 會重新掛載 TradeListing,
+ * 選擇要跟著過去,否則悄悄變回有詞綴的查詢(又是 0 筆)。只帶一次、只給同一件物品。
+ */
+let carried: unknown = null
+export function carryIgnoreMods (item: unknown, on: boolean): void { carried = on ? item : null }
+export function takeIgnoreMods (item: unknown): boolean {
+  const on = carried === item && item != null
+  carried = null
+  return on
+}
