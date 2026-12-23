@@ -2,7 +2,7 @@
  * exile-appraiser(WP-S):靈魂之井「三選一揭露面板」的 OCR 行 → 褻瀆詞綴候選 + Tier。純函式,可在 renderer 與 vitest 跑。
  *
  * 管線(詳見 docs/reveal-ocr.md):
- * 1. `normalizeOcrText`:刪所有空白(WinRT 在 CJK 字間插空白)、全形 ASCII → 半形、數字旁的 O/o → 0、l/I/| → 1。
+ * 1. `normalizeOcrText`:刪所有空白(WinRT 在 CJK 字間插空白)、全形 ASCII → 半形、數字旁的 O/o → 0、l/I/| → 1、兩個數字之間的中點 → `.`。
  * 2. skeleton:數值(`STAT_VALUE_RE`,與 parser 同一支 regex;前面的 `+`/`-` 一起吃掉)→ `#`。
  *    模板(`tiers.json` 的 `parts[].text.zh`)做同樣處理,並記住每個 `#` 是動態(原本就是 `#`)還是固定數字(`每100點最大生命`)。
  *    395 個模板 → 394 個 skeleton(去掉空字串模板;`diagnostics.numeric_skeleton_collisions` = 0,不同模板不會撞)。
