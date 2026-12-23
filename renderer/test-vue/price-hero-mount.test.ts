@@ -44,7 +44,7 @@ describe('PriceHero 通貨模式', () => {
     itemName: '神聖石',
     rate: { min: 301, max: 301, currency: 'exalted' },
     fraction: true,
-    change: { forecast: 'down', text: '19 %', graph: { points: [0, -2, -5, -9, -12, -15, -19], drawMin: -25, drawMax: 5 } },
+    change: { forecast: 'down', text: '19.0%', graph: { points: [0, -2, -5, -9, -12, -15, -19], drawMin: -25, drawMax: 5 } },
     volumeValue: { amount: '332', unit: 'exalted' },
     volumeItems: { amount: '1.1' },
     highest: 'exalted'
@@ -56,7 +56,7 @@ describe('PriceHero 通貨模式', () => {
     expect(imgs(one(container, 'data-hero-rate'))).toEqual(['/images/poe2/exa.png'])
     const change = one(container, 'data-price-change')
     expect(change.attrs['data-tone']).toBe('down')
-    expect(text(change)).toContain('▼ 19 %')
+    expect(text(change)).toContain('▼ 19.0%')
     expect(findAll(change, byAttr('data-sparkline'))).toHaveLength(1)
     expect(text(one(container, 'data-volume-value'))).toContain('332')
     expect(imgs(one(container, 'data-volume-value'))).toEqual(['/images/poe2/exa.png'])

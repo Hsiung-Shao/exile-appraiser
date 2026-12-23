@@ -4,12 +4,15 @@ import { describe, expect, it } from 'vitest'
 import fs from 'node:fs'
 import path from 'node:path'
 import {
-  autoCurrencyFor, createNinjaClient, lookupPrice, ninjaDetailsUrl, toSnapshot, type NinjaQuery, type NinjaSnapshot
+  autoCurrencyFor, createNinjaClient, lookupPrice, ninjaDetailsUrl, toSnapshot, type NinjaQuery, type NinjaSnapshot, type NinjaSnapshotEntry
 } from '@exile-appraiser/core/ninja'
 import type { HttpFetch, HttpResponse } from '@exile-appraiser/core/http'
 import {
   coreCurrencyIcon, priceHitFields, sparklineGeometry, toPoe2Entry, volumeParts
 } from '../src/web/background/price-trend'
+import { trackTrendIn } from '../src/web/overlay/price-track'
+import { marketRateOf } from '../src/web/overlay/market-rate'
+import { marketChangeOf } from '../src/web/price-panel/price-hero'
 import { createPoe2PriceSource, type Poe2NinjaLike } from '../src/web/background/poe2-price-source'
 import { CURRENCY_VOLUME_OPTIONS, hasCurrencyVolume } from '../src/web/settings/tabs/price-check-options'
 import { defaultPriceCheck } from '../src/web/Config'
@@ -44,18 +47,18 @@ function hitOf (snap: NinjaSnapshot, q: NinjaQuery) {
   if (!hit) return null
   return {
     chaos: hit.entry.c, url: ninjaDetailsUrl(snap.game, snap.league, hit, q), count: hit.entry.n,
-    lowConfidence: hit.entry.lc, detailsId: hit.entry.id ?? '', ...priceHitFields(hit.key, hit.entry)
+    lowConfidence: hit.entry.lc, detailsId: hit.entry.id ?? '', ...priceHitFields(snap, hit)
   }
 }
 
 describe('priceHitFields(快照命中 → 走勢 / 成交量欄位)', () => {
-  it('PoE1 Divine Orb:exchange、7 點走勢、每小時成交量(chaos)、成交量最大 = chaos', async () => {
+  it('PoE1 Divine Orb:exchange、7 點走勢(以混沌石計 = 原值)、每小時成交量(chaos)、成交量最大 = chaos', async () => {
     const snap = await snapshotOf('poe1')
     const hit = hitOf(snap, { ns: 'ITEM', name: 'Divine Orb' })!
     expect(hit).toMatchObject({
-      chaos: 371.7, exchange: true, volumeChaos: 1450816, maxVolumeCurrency: 'chaos', graphChange: 1.02,
-      graph: [0.22, -0.15, -0.83, 0.05, 0.9, 3.98, 1.02]
+      chaos: 371.7, exchange: true, volumeChaos: 1450816, maxVolumeCurrency: 'chaos'
     })
+    expect(hit.trendIn('chaos')).toMatchObject({ change: 1.02, points: [0.22, -0.15, -0.83, 0.05, 0.9, 3.98, 1.02] })
     // 命運卡也是 exchange 類
     expect(hitOf(snap, { ns: 'DIVINATION_CARD', name: 'Arrogance of the Vaal' })).toMatchObject({ exchange: true, volumeChaos: 2.83 })
   })
@@ -64,11 +67,35 @@ describe('priceHitFields(快照命中 → 走勢 / 成交量欄位)', () => {
     const hit = hitOf(snap, { ns: 'UNIQUE', name: 'Sundance', baseType: 'Clasped Boots' })!
     expect(hit.exchange).toBe(false)
     expect(hit.volumeChaos).toBeUndefined()
-    expect(hit.graph).toEqual([0, -27, -26, -35, 0, 0, 0])
   })
-  it('快照沒有走勢 → graph []', () => {
-    expect(priceHitFields('currency|X', { c: 1, n: 0, lc: false, t: 'Currency' })).toEqual({ graph: [], exchange: true })
-    expect(priceHitFields('unique|X|Y', { c: 1, n: 0, lc: false, t: 'UniqueArmour', v: -1 })).toEqual({ graph: [], exchange: false })
+  it('快照沒有走勢 → trendIn 沒有點、市價卡不畫漲跌', () => {
+    const fields = (key: string, entry: NinjaSnapshotEntry) => priceHitFields({ game: 'poe1', prices: { [key]: entry } }, { key, entry })
+    const cur = fields('currency|X', { c: 1, n: 0, lc: false, t: 'Currency' })
+    expect(cur).toEqual({ exchange: true, trendIn: expect.any(Function) })
+    expect(cur.trendIn('chaos').points).toEqual([])
+    expect(marketChangeOf(cur.trendIn('chaos'))).toBeUndefined()
+    expect(fields('unique|X|Y', { c: 1, n: 0, lc: false, t: 'UniqueArmour', v: -1 })).toEqual({ exchange: false, trendIn: expect.any(Function) })
+  })
+})
+
+describe('市價卡走勢與價格同單位(2026-12-23:面板神聖石 ▼23%、懸浮選單 +57.7%)', () => {
+  it('PoE2 神聖石對混沌石跌、對崇高石漲 → 市價卡(崇高石計價)是漲,數字 = 市況列', () => {
+    // 實際看到的方向:原始那列(對混沌石)跌,崇高石跌得更多
+    const e = (c: number, s: number[]): NinjaSnapshotEntry => ({ c, n: 0, lc: false, t: 'Currency', s, sc: s[s.length - 1] })
+    const snap: NinjaSnapshot = {
+      schema: 4, game: 'poe2', league: 'L', fetchedAt: 1, divineRate: 9, exaltedRate: 9 / 306,
+      prices: { 'currency|Divine Orb': e(9, [0, -5, -12, -20]), 'currency|Exalted Orb': e(9 / 306, [0, -10, -25, -36.6]) }
+    }
+    const change = marketChangeOf(hitOf(snap, { ns: 'ITEM', name: 'Divine Orb' })!.trendIn('exalted'))!
+    const rate = marketRateOf(snap, { game: 'poe2', league: 'L' })!
+    expect(change).toMatchObject({ forecast: 'up', text: '57.7%' })
+    expect(change.forecast).toBe(rate.tone)
+    expect(change.graph.points).toEqual(rate.points)
+  })
+  it('方向看首尾漲跌(同懸浮選單),不看多數日子在 0 以上;持平是 const', () => {
+    const t = (s: number[]) => marketChangeOf(trackTrendIn('poe1', { 'currency|X': { c: 1, n: 0, lc: false, t: 'Currency', s, sc: s[s.length - 1] } }, 'currency|X', 'chaos'))!
+    expect(t([1, 2, 3, 2, 1, -1, -4])).toMatchObject({ forecast: 'down', text: '4.0%' })
+    expect(t([1, 2, 0])).toMatchObject({ forecast: 'const', text: '0.0%' })
   })
 })
 
@@ -79,8 +106,9 @@ describe('toPoe2Entry / createPoe2PriceSource(PoE2 查價元件的價格源)', (
     const e = toPoe2Entry(hit, snap.divineRate!)!
     expect(e.primaryValue).toBeCloseTo(385.3, 9)
     expect(e.volumePrimaryValue).toBeCloseTo(13228, 3)
-    expect(e).toMatchObject({ maxVolumeCurrency: 'divine', cx: true, detailsId: 'aldurs-legacy', sparkline: { totalChange: 15.12 } })
-    expect(e.sparkline.data).toHaveLength(7)
+    expect(e).toMatchObject({ maxVolumeCurrency: 'divine', cx: true, detailsId: 'aldurs-legacy' })
+    expect(e.trendIn('div')).toMatchObject({ change: 15.12, tone: 'up' })
+    expect(e.trendIn('div').points).toHaveLength(7)
     const noVol = toPoe2Entry({ ...hit, volumeChaos: undefined }, snap.divineRate!)!
     expect('volumePrimaryValue' in noVol).toBe(false)
     expect(toPoe2Entry(hit, undefined)).toBeNull()

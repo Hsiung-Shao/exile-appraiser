@@ -171,6 +171,7 @@ export type TrackCurrency = Exclude<TrackUnit, 'auto'>
 
 const DIVINE_KEY = 'currency|Divine Orb'
 const EXALTED_KEY = 'currency|Exalted Orb'
+const CHAOS_KEY = 'currency|Chaos Orb'
 /** 走勢序列(漲跌 %);`zero` = 計價基準自己(恆為 0) */
 type Series = { s: ReadonlyArray<number | null>, sc?: number } | 'zero'
 
@@ -183,11 +184,12 @@ function invert (p: number): number {
 }
 
 /**
- * poe.ninja 每列走勢的計價基準:PoE1 混沌石、PoE2 神聖石(PoE2 的神聖石那列例外,是對混沌石,見 market-rate.ts)。
- * 這一列「以基準計」的走勢;PoE2 神聖石 = 基準自己。
+ * poe.ninja 每列走勢的計價基準:PoE1 混沌石、PoE2 神聖石。基準自己那列例外,是對另一種通貨
+ * (PoE2 神聖石對混沌石,見 market-rate.ts;PoE1 混沌石對神聖石,錄製檔 −1.01% = 神聖石 +1.02% 反算)。
+ * 這一列「以基準計」的走勢;基準自己 = 'zero'。
  */
 function rowSeries (game: NinjaGame, prices: Prices, key: string): Series | null {
-  if (game === 'poe2' && key === DIVINE_KEY) return 'zero'
+  if (key === (game === 'poe2' ? DIVINE_KEY : CHAOS_KEY)) return 'zero'
   return seriesOf(prices[key])
 }
 /** 顯示單位「以基準計」的走勢(換算分母) */
@@ -235,7 +237,7 @@ function trendOfRatio (a: Series | null, u: Series | null): TrackTrend {
 
 /** 2026-12-19 匯率列:A 以 B 計的走勢(兩個都是快照鍵;主要通貨的走勢來源同 `unitSeries`)。少了其中一個 → 沒有走勢 */
 export function trendBetween (game: NinjaGame, prices: Prices, a: string, b: string): TrackTrend {
-  const main: Record<string, TrackCurrency> = { [DIVINE_KEY]: 'div', [EXALTED_KEY]: 'exalted', 'currency|Chaos Orb': 'chaos' }
+  const main: Record<string, TrackCurrency> = { [DIVINE_KEY]: 'div', [EXALTED_KEY]: 'exalted', [CHAOS_KEY]: 'chaos' }
   const of = (key: string) => (main[key] && unitSeries(game, prices, main[key])) || rowSeries(game, prices, key)
   return trendOfRatio(of(a), of(b))
 }

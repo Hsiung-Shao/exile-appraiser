@@ -4,6 +4,7 @@
  * - 通貨:poe.ninja 兌換價(兩代 `trends/PriceTrend.vue` 算好)→ `rateSides`(1 X → N Y;可堆疊且不到 1 單位時反寫)。
  * - 一般物品的「建議售價」摘要使用者看過實機後移除(2026-10-14)。
  */
+import type { TrackTrend } from '../overlay/price-track'
 import { currencyIcon, type CurrencyIconKey } from './currency-icon'
 
 export type Game = 'poe1' | 'poe2'
@@ -81,7 +82,7 @@ export interface MarketView {
     forecast: 'up' | 'down' | 'const'
     text: string
     graph: { points: number[], drawMin: number, drawMax: number }
-  } | null
+  }
   /** 每小時成交額(已格式化的數字 + 單位) */
   volumeValue?: { amount: string, unit: string }
   /** 每小時成交件數 */
@@ -90,6 +91,19 @@ export interface MarketView {
   highest?: string
   /** 有價值的底材(上游 `isValuableBasetype`):市價卡標示「底材」(原本 ItemQuickPrice `#item` 插槽的 `:base_item`) */
   baseItem?: boolean
+}
+
+/**
+ * 走勢(已換成價格的單位)→ 市價卡的漲跌:方向與 % 都是 7 天首尾漲跌,與懸浮選單市況 / 物價追蹤相同
+ * (% 不帶正負號,方向由箭頭表示)。沒有走勢 → undefined(不畫)。
+ */
+export function marketChangeOf (tr: TrackTrend): MarketView['change'] {
+  if (tr.change == null || !tr.points.length) return undefined
+  return {
+    forecast: tr.tone,
+    text: `${Math.abs(tr.change).toFixed(1)}%`,
+    graph: { points: tr.points, drawMin: tr.drawMin, drawMax: tr.drawMax }
+  }
 }
 
 /** 「你的這一疊」:數量 × 單價 */

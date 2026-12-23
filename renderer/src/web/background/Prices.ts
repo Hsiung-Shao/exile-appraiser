@@ -12,7 +12,7 @@
  * - WP-R2:PoE2 也抓(目標本來就依 `game`;PoE2 的觸發者是符文塑形自動查價 `RuneshapePrices.vue` 收到掃描結果時的
  *   `queuePricesFetch`),`priceOf(refName, level?)` 給 PoE2 通貨類(符文 / 靈魂核心 / 未切割寶石…)查價,
  *   `exaltedRate`(1 ex = 幾 c,快照 schema 2)給崇高石計價。台服回 `{ status: 'no-source' }`。
- * - 第 24 步(查價面板「通貨價格區」):`findPriceByQuery` 另回 7 天走勢(`graph` = APT 欄位名)、每小時成交量
+ * - 第 24 步(查價面板「通貨價格區」):`findPriceByQuery` 另回 7 天走勢(`trendIn(單位)`,2026-12-23 起跟著顯示的單位換算)、每小時成交量
  *   (`volumeChaos`)、成交量最大的對手通貨(`maxVolumeCurrency`)與 `exchange`(來自 exchange 類 = 通貨區只顯示這種);
  *   `autoCurrency` 依遊戲換單位(PoE1 照 APT chaos / div;PoE2 崇高石 / 神聖石,規則在 core `ninja/units.ts`);
  *   PoE2 剪貼簿查價也算「有人在查價」(`queuePricesFetch`,節流與 20 分鐘閘門不變);
@@ -57,7 +57,7 @@ export interface NinjaPriceHit extends PriceTrendFields {
   /** 0 < count < 5 */
   lowConfidence: boolean
   detailsId: string
-  // 第 24 步:graph / graphChange / exchange / volumeChaos / maxVolumeCurrency 見 price-trend.ts `PriceTrendFields`
+  // 第 24 步:trendIn / exchange / volumeChaos / maxVolumeCurrency 見 price-trend.ts `PriceTrendFields`
 }
 
 export const usePoeninja = createGlobalState(() => {
@@ -203,7 +203,7 @@ export const usePoeninja = createGlobalState(() => {
       count: hit.entry.n,
       lowConfidence: hit.entry.lc,
       detailsId: hit.entry.id ?? denseInfoToDetailsId(query),
-      ...priceHitFields(hit.key, hit.entry)
+      ...priceHitFields(snap, hit)
     }
   }
 

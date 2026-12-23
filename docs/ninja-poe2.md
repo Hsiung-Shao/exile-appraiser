@@ -86,7 +86,7 @@ items.ndjson 的 refName 同樣是 `Uncut Skill Gem (Level 20)`(繁中 `未切�
 
 ## 查價面板「通貨價格區」怎麼用這些欄位(第 24 步)
 
-- renderer `Prices.ts` `findPriceByQuery` 多回 `graph`(= `s`,APT 欄位名)、`graphChange`、`volumeChaos`、`maxVolumeCurrency`、`exchange`(鍵 `currency|` / `card|`)。
+- renderer `Prices.ts` `findPriceByQuery` 多回 `trendIn(單位)`(2026-12-23 起;`s` / `sc` 換成以該單位計價,原始走勢的基準逐列不同、不直接給元件)、`volumeChaos`、`maxVolumeCurrency`、`exchange`(鍵 `currency|` / `card|`)。
   通貨價格區(`PriceTrend.vue`)與 `StackValue.vue` **只對 `exchange` 為 true 的命中顯示**(傳奇 / 寶石等 item overview 不顯示)。
 - PoE2 查價元件(EE2 移植)以 divine 計價:`renderer/src/web/background/poe2-price-source.ts` 把 chaos 換回 divine(`primaryValue = c / divineRate`、
   `volumePrimaryValue = v / divineRate`),經 `poe2/src/web/background/Prices.ts` `setPriceSource` 注入。

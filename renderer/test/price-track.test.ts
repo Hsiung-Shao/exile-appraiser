@@ -239,6 +239,12 @@ describe('走勢依顯示單位換算(2026-11-30 使用者回報神聖石走勢�
     expect(trackTrendIn('poe1', p1, 'currency|Divine Orb', 'div').tone).toBe('const')
     expect(trackTrendIn('poe1', p1, 'currency|X', 'div').change).toBeCloseTo((1.12 / 1.2346 - 1) * 100, 9)
   })
+  it('PoE1 混沌石(計價基準,原始走勢是對神聖石):以混沌石顯示 = 持平;以神聖石顯示 = 神聖石走勢反算', () => {
+    // 錄製的 PoE1 exchange_Currency:神聖石 +1.02、混沌石 −1.01(互為倒數)
+    const p1 = { 'currency|Divine Orb': { ...DIV, c: 371.7, s: [0.22, 1.02], sc: 1.02 }, 'currency|Chaos Orb': { c: 1, n: 0, lc: false, t: 'Currency', s: [-0.22, -1.01], sc: -1.01 } }
+    expect(trackTrendIn('poe1', p1, 'currency|Chaos Orb', 'chaos')).toMatchObject({ change: 0, tone: 'const' })
+    expect(trackTrendIn('poe1', p1, 'currency|Chaos Orb', 'div').change).toBeCloseTo(-1.01, 2)
+  })
   it('換算需要的那一列沒有走勢 → 沒有走勢(不拿原值充數)', () => {
     const noEx = { 'currency|Divine Orb': DIV, 'currency|Rune': RUNE }
     expect(trackTrendIn('poe2', noEx, 'currency|Rune', 'exalted').points).toEqual([])
