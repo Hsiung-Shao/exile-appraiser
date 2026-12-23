@@ -51,6 +51,16 @@ export const DivCurrency: CoreCurrency = {
   icon: "/images/poe2/divine.png",
 };
 
+/** 7 天走勢(renderer `overlay/price-track.ts` `TrackTrend`);沒有 → points [] */
+export interface PriceTrend {
+  points: number[];
+  /** 7 天首尾漲跌 % */
+  change: number | null;
+  tone: "up" | "down" | "const";
+  drawMin: number;
+  drawMax: number;
+}
+
 /** 上游 `findPriceByQuery` 回傳的欄位(上游的 NinjaDenseExchangeInfo / NinjaDenseStashInfo 子集 + url / cx)。 */
 export interface PriceSourceEntry {
   /** 價格(divine) */
@@ -59,8 +69,8 @@ export interface PriceSourceEntry {
   volumePrimaryValue?: number;
   /** 成交量最大的對手通貨 id(`divine` / `exalted` / `chaos`…);只有 exchange 類 */
   maxVolumeCurrency?: string;
-  /** 7 天走勢(每天相對 7 天前的漲跌 %);沒有 → data [] */
-  sparkline: { totalChange: number; data: Array<number | null> };
+  /** exile-appraiser: 取代上游 `sparkline` —— 7 天走勢以 `cur` 計價(原始走勢的計價基準逐列不同,不能直接畫) */
+  trendIn(cur: CurrencyValue["currency"]): PriceTrend;
   detailsId: string;
   /** poe.ninja 詳細頁 */
   url: string;

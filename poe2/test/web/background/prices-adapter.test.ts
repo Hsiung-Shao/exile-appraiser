@@ -56,7 +56,7 @@ function sourceOf(s: NinjaSnapshot, revision = "poe2|Forbidden Rites|1"): PriceS
         primaryValue: hit.entry.c / s.divineRate!,
         ...(hit.entry.v !== undefined ? { volumePrimaryValue: hit.entry.v / s.divineRate! } : {}),
         maxVolumeCurrency: hit.entry.mv,
-        sparkline: { totalChange: hit.entry.sc ?? 0, data: [...(hit.entry.s ?? [])] },
+        trendIn: () => ({ points: [], change: null, tone: "const", drawMin: 0, drawMax: 0 }),
         detailsId: hit.entry.id ?? "",
         url: "https://poe.ninja/poe2/economy/x/" + (hit.entry.id ?? ""),
         cx: hit.key.startsWith("currency|"),
@@ -108,12 +108,12 @@ describe("有價格源(錄製快照)", () => {
     expect(n.availableCoreCurrencies.value.map((c) => c.id)).toEqual(["exalted"]);
   });
 
-  it("findPriceByQuery:divine 計價 + 走勢 / 成交量 / cx(上游 PriceTrend 的欄位)", () => {
+  it("findPriceByQuery:divine 計價 + 成交量 / cx(上游 PriceTrend 的欄位)", () => {
     setPriceSource(sourceOf(snap));
     const e = usePoeninja().findPriceByQuery({ ns: "ITEM", name: "Aldur's Legacy" })!;
     expect(e.primaryValue).toBeCloseTo(385.3, 9);
     expect(e.volumePrimaryValue).toBeCloseTo(13228, 3);
-    expect(e).toMatchObject({ maxVolumeCurrency: "divine", cx: true, sparkline: { totalChange: 15.12 } });
+    expect(e).toMatchObject({ maxVolumeCurrency: "divine", cx: true });
   });
 
   it("autoCurrency:< 1 div 崇高石、≥ 1 div 神聖石;coreOnly(查 Divine Orb 本身)維持崇高石", () => {

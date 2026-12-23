@@ -95,7 +95,8 @@ export interface Poe2PriceSourceEntry {
   /** 每小時成交量(divine);只有 exchange 類 */
   volumePrimaryValue?: number
   maxVolumeCurrency?: string
-  sparkline: { totalChange: number, data: Array<number | null> }
+  /** 7 天走勢,以 `cur` 計價 */
+  trendIn: (cur: 'chaos' | 'exalted' | 'div') => { points: number[], change: number | null, tone: 'up' | 'down' | 'const', drawMin: number, drawMax: number }
   detailsId: string
   url: string
   /** 來自 poe.ninja exchange 類 */

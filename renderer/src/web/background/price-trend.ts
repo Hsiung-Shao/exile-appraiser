@@ -1,6 +1,6 @@
 /**
  * 第 24 步:查價面板「通貨價格區」(PoE1 `poe1/…/trends/PriceTrend.vue`、PoE2 `poe2/…/trends/PriceTrend.vue`)的純函式。
- * 只 import 型別(renderer vitest 沒有別名;`renderer/test/price-trend.test.ts` 測)。
+ * 只用相對路徑 import(renderer vitest 沒有別名;`renderer/test/price-trend.test.ts` 測)。
  *
  * - `priceHitFields`:快照命中 → 走勢 / 成交量欄位(`Prices.ts` `findPriceByQuery` 用);
  * - `toPoe2Entry`:chaos 計價命中 → 上游 EE2 `findPriceByQuery` 形狀(divine 計價;`poe2-price-source.ts` 用);
@@ -8,13 +8,15 @@
  * - `coreCurrencyIcon`:通貨 id → 圖示(與 EE2 `CoreCurrencyImg.vue` 同一張對照);
  * - `sparklineGeometry`:走勢圖(手繪 SVG,不用 apexcharts)的折線 / 面積路徑。
  */
-import type { NinjaSnapshotEntry } from '@exile-appraiser/core/ninja'
+import type { NinjaLookupHit, NinjaSnapshot } from '@exile-appraiser/core/ninja'
+import { trackTrendIn, type TrackCurrency, type TrackTrend } from '../overlay/price-track'
 
 export interface PriceTrendFields {
-  /** 7 天走勢(每天相對 7 天前的漲跌 %;APT 欄位名 `graph`);快照沒有 → [] */
-  graph: Array<number | null>
-  /** 走勢 totalChange(%) */
-  graphChange?: number
+  /**
+   * 7 天走勢,換成以 `cur` 計價(與懸浮選單 / 物價追蹤同一支 `trackTrendIn`);沒有走勢 → points []。
+   * 不提供 poe.ninja 原始走勢:它的計價基準逐列不同(PoE2 神聖石對混沌石、其他對神聖石),直接畫會與顯示的價格反向。
+   */
+  trendIn: (cur: TrackCurrency) => TrackTrend
   /** 來自 poe.ninja exchange 類(鍵 `currency|` / `card|`) */
   exchange: boolean
   /** 每小時成交量(chaos 單位;只有 exchange 類) */
@@ -23,12 +25,11 @@ export interface PriceTrendFields {
   maxVolumeCurrency?: string
 }
 
-export function priceHitFields (key: string, entry: NinjaSnapshotEntry): PriceTrendFields {
+export function priceHitFields (snap: Pick<NinjaSnapshot, 'game' | 'prices'>, { key, entry }: NinjaLookupHit): PriceTrendFields {
   const out: PriceTrendFields = {
-    graph: Array.isArray(entry.s) ? [...entry.s] : [],
+    trendIn: (cur) => trackTrendIn(snap.game, snap.prices, key, cur),
     exchange: key.startsWith('currency|') || key.startsWith('card|')
   }
-  if (typeof entry.sc === 'number' && Number.isFinite(entry.sc)) out.graphChange = entry.sc
   if (typeof entry.v === 'number' && Number.isFinite(entry.v) && entry.v >= 0) out.volumeChaos = entry.v
   if (typeof entry.mv === 'string' && entry.mv) out.maxVolumeCurrency = entry.mv
   return out
@@ -39,7 +40,7 @@ export interface Poe2PriceEntry {
   primaryValue: number
   volumePrimaryValue?: number
   maxVolumeCurrency?: string
-  sparkline: { totalChange: number, data: Array<number | null> }
+  trendIn: (cur: TrackCurrency) => TrackTrend
   detailsId: string
   url: string
   cx: boolean
@@ -53,7 +54,7 @@ export function toPoe2Entry (
   if (!divineRate || !(divineRate > 0) || !(hit.chaos > 0)) return null
   const e: Poe2PriceEntry = {
     primaryValue: hit.chaos / divineRate,
-    sparkline: { totalChange: hit.graphChange ?? 0, data: hit.graph },
+    trendIn: hit.trendIn,
     detailsId: hit.detailsId,
     url: hit.url,
     cx: hit.exchange

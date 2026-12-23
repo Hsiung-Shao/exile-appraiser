@@ -5,6 +5,8 @@
   只顯示 poe.ninja exchange 類(通貨價格區)、沒有價格整塊不顯示、上游缺的字串改 ppz.*、外開走 Host.openExternal。
   2026-10-14 B 改版:本檔呈現層已重寫 —— 模板改為 renderer `price-panel/PriceHero.vue`(mode="currency",設計稿 PricePanelBCurrency
   「市價」卡;圖示走 currencyIcon('poe2', …) = /images/poe2/);本檔只組資料(`market`),價格 / 走勢 / 成交量的計算與只顯示 cx 類的條件不變。
+  2026-12-23:走勢與漲跌 % 跟著卡片上的價格單位(`trendIn(price.currency)` + `marketChangeOf`,與懸浮選單 / 物價追蹤同一套);
+  上游的 deltaFromGraph(原始走勢、標準差 × 2 的波動幅度)移除。
 -->
 <template>
   <price-hero v-if="priceData && market" game="poe2" mode="currency" :market="market" @open="openNinja" />
@@ -27,7 +29,7 @@ import { AppConfig } from "@/web/Config";
 import { PriceCheckWidget } from "@/web/overlay/interfaces";
 // 2026-10-14 B 改版:呈現改 PriceHero(走勢圖仍是手繪 SVG PriceSparkline,在 PriceHero 內)
 import PriceHero from "@/web/price-panel/PriceHero.vue";
-import type { MarketView } from "@/web/price-panel/price-hero";
+import { marketChangeOf, type MarketView } from "@/web/price-panel/price-hero";
 // exile-appraiser: 「通貨每小時成交量」四選一的判斷與外開走 Host
 import { volumeParts as volumePartsOf } from "@/web/background/price-trend";
 import { Host } from "@/web/background/IPC";
@@ -77,11 +79,7 @@ export default defineComponent({
 
       const data: {
         price: CurrencyValue;
-        change?: {
-          graph: { points: number[]; drawMin: number; drawMax: number };
-          forecast: "up" | "down" | "const";
-          text: string;
-        } | null;
+        change?: MarketView["change"];
         url: string;
         volume?: {
           currency: string;
@@ -91,9 +89,7 @@ export default defineComponent({
         };
       } = {
         price,
-        change: entry.sparkline.data
-          ? deltaFromGraph(entry.sparkline.data)
-          : undefined,
+        change: marketChangeOf(entry.trendIn(price.currency)),
         url: entry.url,
       };
 
@@ -158,40 +154,4 @@ export default defineComponent({
     };
   },
 });
-
-function deltaFromGraph(graphPoints: Array<number | null>) {
-  const points = graphPoints.filter((p) => p != null) as number[];
-  if (points.length < 2) return null;
-
-  let forecast: "up" | "down" | "const" = "const";
-  if (points.length === 7) {
-    if (
-      points.filter((p) => p > 0).length >= 4 ||
-      points.slice(4).every((p) => p > 0)
-    ) {
-      forecast = "up";
-    } else if (
-      points.filter((p) => p < 0).length >= 4 ||
-      points.slice(4).every((p) => p < 0)
-    ) {
-      forecast = "down";
-    }
-  }
-
-  const mean = points.reduce((a, b) => a + b) / points.length;
-  const changeVal = Math.sqrt(
-    points.map((x) => Math.pow(x - mean, 2)).reduce((a, b) => a + b) /
-      (points.length - 1),
-  );
-
-  return {
-    graph: {
-      points,
-      drawMin: Math.min(...points) - (changeVal || 1),
-      drawMax: Math.max(...points) + (changeVal || 1),
-    },
-    forecast,
-    text: `${Math.round(changeVal * 2)} %`,
-  };
-}
 </script>

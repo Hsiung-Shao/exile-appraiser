@@ -149,7 +149,10 @@
 ## 通貨價格區(2026-10-02 第 24 步,使用者要求 PoE1 / PoE2 都要有)
 - 元件:PoE2 `web/price-check/trends/PriceTrend.vue`、`stack-value/StackValue.vue`、`web/ui/CoreCurrencyImg.vue`(EE2 移植,檔頭 MIT 出處);PoE1 同名兩檔在 `poe1/src/web/price-check/{trends,expected-value}/`(APT 移植 + EE2 的成交量區塊)。兩代 `CheckedItem.vue` 把它們掛回原位(filter-name 之後 / 搜尋鈕與結果之後)。
 - 改動(`exile-appraiser:` 註解):走勢圖 `vue3-apexcharts` → 手繪 SVG `renderer/src/web/ui/PriceSparkline.vue`(y 軸 drawMin / drawMax、面積填到底,漲 `--ok` 跌 `--bad` 持平 `--ink-3`;不加依賴);**只對 poe.ninja exchange 類顯示**(`cx` / `exchange`;傳奇等 item overview 不顯示);沒有價格整塊不顯示(上游的「? ×」後援刪掉);`trade_result.highest_volume` 只有 en → `ppz.highest_volume`、`/hr` → `ppz.per_hour`;外開 `window.open` → `Host.openExternal`;成交量顯示依設定 `priceCheck.currencyVolume`(`price-trend.ts` `volumeParts`)。
-- 「漲跌 %」照上游:7 點走勢的標準差 × 2(不是 totalChange),箭頭依 7 點中正負個數 / 最後三點判斷。
+- **走勢與「漲跌 %」跟著卡片上的價格單位(2026-12-23)**:poe.ninja 原始走勢的計價基準逐列不同(PoE1 對混沌石、PoE2 對神聖石;基準自己那列例外:PoE2 神聖石對混沌石、PoE1 混沌石對神聖石),
+  直接畫會與價格反向(實例:PoE2 神聖石寫 306 崇高石,面板 ▼23%、懸浮選單 +57.7%)。`findPriceByQuery` 因此不再給原始走勢(`graph` / `sparkline`),改給 `trendIn(單位)` = 懸浮選單 / 物價追蹤同一支 `overlay/price-track.ts` `trackTrendIn`,
+  兩代 PriceTrend 以 `trendIn(price.currency)` → `price-hero.ts` `marketChangeOf` 組卡片;換算要用的那列沒有走勢 → 不畫。
+  漲跌 % 與箭頭改成 **7 天首尾漲跌**(與懸浮選單相同,一位小數),不再用上游的標準差 × 2(波動幅度)與「多數日子在 0 以上」的箭頭判斷。掛載測試 `renderer/test-vue/price-trend-mount.test.ts`。
 - 價格源 / 單位見上表第 12 項與 `docs/ninja-poe2.md`「查價面板『通貨價格區』」。PoE2 剪貼簿查價也呼叫 `queuePricesFetch`(節流不變);台服 / 私人聯盟沒有價格表 → 整塊與 StackValue 都不顯示、不發 poe.ninja 請求。
 - 設定 › 查價「通貨每小時成交量」四選一(不顯示 / 通貨 / 物品 / 兩者,預設兩者;兩代都顯示)。
 - **連帶影響(價格源接上後 PoE2 開始有值,行為 = EE2)**:結果列「(X ex)」換算價(`pathofexile-trade.ts` `requestResults` 的 `normalizedPrice`;掛單幣別不是 ex / div 才顯示)、`ExtractionValue`(第一筆掛單低於「符文合計 − 萃取石」時紅框)、`ItemSumPrice`(物品編輯器 / 結果列的符文合計)、`FilterModifierAnointment`、`QualityEditor` 的觸媒總價。符文塑形 `priceOf` 不經這條路,行為不變。上游已知小毛病照舊:`normalizedPrice` 是 `displayRounding` 字串(小數點兩側有 hair space),`ExtractionValue` 以 `parseFloat` 讀回時小數會被截掉。
