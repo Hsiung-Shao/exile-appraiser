@@ -2,9 +2,9 @@
 # 給 scripts/sync-campaign-guide-poe2.mjs 用(2026-12-11 章節助手地名懸停小視窗;同日 1.0 起另帶區域的章節 / 區域等級 /
 # 頭目(monstervarieties 列號,名稱由同步腳本查 out/poe2/tables/monstervarieties.json)):
 #   python -X utf8 scripts/poe2-campaign/dump_mappins.py <tools/ggpk2_zh 目錄>
-# scripts/sync-campaign-maps-poe2.mjs 也用(`conn` = 這一區連到哪些區,章節路線示意圖的連線)。
+# scripts/sync-campaign-maps-poe2.mjs 也用(`conn` = 這一區連到哪些區 → 地圖連線;`obj` = 場景裡的節點物件名 → 第 5、6 章節點座標)。
 # 讀 <目錄>/cache/data/balance/{,traditional chinese/}{mappins,worldareas}.datc64,版面取 <目錄>/schema/poe2_schema.json
-# (解析器 = 同目錄的 poe2_dat.py)。PoE2 的 mappins 沒有座標(世界地圖是 3D 場景),這裡只取名稱 / 說明 / 頭目。
+# (解析器 = 同目錄的 poe2_dat.py)。PoE2 的 mappins 沒有座標(世界地圖是 3D 場景,座標在場景檔裡,見 world_map.py)。
 import json
 import struct
 import sys
@@ -61,6 +61,7 @@ areas = {area_ids[r]: {'wp': cell(wa, wal, r, 'HasWaypoint'), 'town': cell(wa, w
                       'bosses': cell(wa, wal, r, 'Bosses_MonsterVarietiesKeys'),
                       'conn': [area_ids[i] for i in cell(wa, wal, r, 'Connections') if i < len(area_ids)]} for r in range(wa.rows)}
 
+OBJ = 140  # schema 沒命名的欄位:場景物件路徑(Metadata/Terrain/WorldMaps/ActN/Objects/MapPinXxx),1.0.0.5 實測
 mp, mpl = reader('mappins', 'mappins')
 mz, mzl = reader('mappins', 'mappins', zh=True)
 assert mp.rows == mz.rows, 'mappins 繁中表列數不同'
@@ -74,6 +75,7 @@ for r in range(mp.rows):
         'parent': cell(mp, mpl, r, 'ParentMapPin'),
         'kind': cell(mp, mpl, r, '_10'),
         'done': cell(mp, mpl, r, '_19'),
+        'obj': mp.read_string(r, OBJ).split('/')[-1].removeprefix('MapPin'),
         'name': {'en': norm(cell(mp, mpl, r, 'Name')), 'zh': norm(cell(mz, mzl, r, 'Name'))},
         'flavour': {'en': norm(cell(mp, mpl, r, 'FlavourText')), 'zh': norm(cell(mz, mzl, r, 'FlavourText'))},
     })

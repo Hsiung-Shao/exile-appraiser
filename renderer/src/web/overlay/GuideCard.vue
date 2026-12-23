@@ -96,9 +96,9 @@
       <div v-if="planView.removed.length" class="gd-removed" data-guide="plan-removed">{{ t('ppz.guide.plan.remove') }}:{{ planView.removed.join(t('ppz.guide.sep')) }}</div>
       <div v-for="(nt, n) in planView.notes" :key="'n' + n" class="gd-note" :class="{ warn: nt.warn }" data-guide="plan-note">{{ nt.warn ? '⚠ ' : '' }}{{ nt.text }}</div>
     </div>
-    <!-- 迷你地圖(2026-12-09;PoE2 2026-12-23 起 = 路線示意圖):目前區域與下一站放大顯示 -->
+    <!-- 迷你地圖(2026-12-09;PoE2 2026-12-23 起):目前區域與下一站放大顯示 -->
     <div v-if="mini" class="gd-mini" data-guide="mini-map">
-      <act-map :map="mini.map" :panel="mini.panel" :cell="mini.cell" :view="mini.view" :lang="lang" :order="mini.order" :current="mini.cur" :next="mini.next" labels="marked" />
+      <act-map :map="mini.map" :panel="mini.panel" :marks="mini.marks" :view="mini.view" :lang="lang" :order="mini.order" :current="mini.cur" :next="mini.next" labels="marked" />
     </div>
     <div v-if="nextChange" class="gd-next-change" data-guide="plan-next">{{ t('ppz.guide.plan.next_change', { where: nextChange }) }}</div>
     <div v-if="nextName" class="gd-next" data-guide="next-stop">{{ nextLine[0] }}<span class="gd-place" data-guide="next-place" :data-area="guideNextStop?.area"
@@ -214,8 +214,8 @@ const mini = computed(() => {
   return {
     map,
     panel: m.panel,
-    cell: m.cell,
-    view: fitView(pts, m.panel, { aspect: m.cell ? 2.8 : 2, ...zoomOpt(m, 'mini') }),
+    marks: isPoe2Guide(),
+    view: fitView(pts, m.panel, { aspect: 2, ...zoomOpt(m, 'mini') }),
     order: pinOrder(map, guideSteps.value, a),
     cur: cur.id,
     next: next && next !== cur ? next.id : null

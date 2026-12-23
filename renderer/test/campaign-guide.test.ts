@@ -253,11 +253,11 @@ describe('劇情指南與迷你地圖(2026-12-09)', () => {
     expect(card).toContain('filterReward(')
     // 地圖只讀本機資料檔,不上網
     expect(read('renderer/src/web/overlay/guide-state.ts')).toContain('`./data/${game}/campaign/maps/pins.json`')
-    // PoE2(2026-12-23 路線示意圖):劇情指南也是第一個子分頁
+    // PoE2(2026-12-23):劇情指南也是第一個子分頁
     expect(tab).toMatch(/\['map', 'card', 'plan'\]/)
   })
-  it('G4 地圖跟著目前路線的遊戲;PoE2 示意圖的名稱取自畫面用的路線資料(簡中換字後也跟著換)', async () => {
-    const { campaignMaps, loadCampaignMaps } = await import('../src/web/overlay/guide-state')
+  it('G4 地圖跟著目前路線的遊戲;底圖各讀各的資料夾;PoE2 的名稱取自畫面用的路線資料(簡中換字後也跟著換)', async () => {
+    const { campaignMaps, loadCampaignMaps, mapImageUrl } = await import('../src/web/overlay/guide-state')
     const realFetch = globalThis.fetch
     const c = AppConfig(); const before = { game: c.game, data: guideData.value }
     const load = (g: string) => JSON.parse(read(`data/${g}/campaign/guide.json`)) as GuideData
@@ -267,12 +267,13 @@ describe('劇情指南與迷你地圖(2026-12-09)', () => {
       c.game = 'poe2'; guideData.value = g2
       expect(await loadCampaignMaps()).toBe(true)
       const name = () => campaignMaps.value!.acts[1].pins.find(p => p.id === 'G1_2')!.name.zh
-      expect([campaignMaps.value!.cell != null, name()]).toEqual([true, '皆伐'])
+      const url = () => mapImageUrl(campaignMaps.value!.acts[1].img)
+      expect([url(), name()]).toEqual(['./data/poe2/campaign/maps/act1.webp', '皆伐'])
       guideData.value = localizeGuide(g2, { 皆伐: '换字' })
       expect(name()).toBe('换字')
       c.game = 'poe1'; guideData.value = load('poe1')
       await loadCampaignMaps()
-      expect([campaignMaps.value!.cell, campaignMaps.value!.acts[1].img]).toEqual([undefined, 'act1.webp'])
+      expect(url()).toBe('./data/poe1/campaign/maps/act1.webp')
     } finally { globalThis.fetch = realFetch; c.game = before.game; guideData.value = before.data }
   })
   it('G3 兩語 ppz.guide.map / reward_kind 鍵相同', () => {

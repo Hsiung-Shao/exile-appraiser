@@ -1,7 +1,7 @@
 <!--
   設定 › 章節助手 › 劇情指南(2026-12-09,使用者提供的參考畫面:選章節 / 區域,左邊整章地圖與節點,右邊這一區要做的事與獎勵,
   滑過節點放大顯示那一區的地圖)。PoE1:底圖與節點 = GGPK 世界面板,data/poe1/campaign/maps/。
-  PoE2(2026-12-23):路線示意圖(沒有底圖,data/poe2/campaign/maps/);右側多一行區域等級 / 傳送點 / 頭目,步驟帶警告與補充;沒有滑過放大與獎勵類型。
+  PoE2(2026-12-23):底圖 = 遊戲世界地圖(data/poe2/campaign/maps/);節點標傳送點 / 頭目,右側多一行區域等級 / 傳送點 / 頭目,步驟帶警告與補充;沒有獎勵類型。
   - 節點數字 = 路線第一次到達的順序;金色 = 目前進度、橘框 = 下一站。點節點 / 選單 = 看那一區;「設為目前進度」= 把進度跳到那一塊。
   - 下方偏好設定:小卡迷你地圖、要顯示的獎勵類型(小卡與這頁共用 `campaignGuide.rewardKinds`)。
 -->
@@ -19,19 +19,19 @@
         <i class="fas fa-location-crosshairs" aria-hidden="true"></i> {{ t('ppz.guide.map.goto_current') }}</button>
     </div>
 
-    <div class="gm-body">
+    <div class="gm-body" :class="{ stack: poe2 }">
       <div class="gm-map">
-        <act-map v-if="actMap && maps" :map="actMap" :panel="maps.panel" :cell="maps.cell" :view="fullMapView" :lang="lang" :order="order" :current="curPin" :next="nextPin" :selected="selPin"
-          labels="route" interactive :broken-text="t('ppz.guide.map.broken')" @select="onPin" @hover="hoverPin = $event" />
+        <act-map v-if="actMap && maps" :map="actMap" :panel="maps.panel" :marks="poe2" :view="fullMapView" :lang="lang" :order="order" :current="curPin" :next="nextPin" :selected="selPin"
+          :labels="poe2 ? 'all' : 'route'" interactive :broken-text="t('ppz.guide.map.broken')" @select="onPin" @hover="hoverPin = $event" />
         <div v-else class="gm-empty">{{ mapsFailed ? t('ppz.guide.map.broken') : t('ppz.guide.map.loading') }}</div>
         <div class="gm-legend">
           <span><i class="lg cur" aria-hidden="true" />{{ t('ppz.guide.map.you_are_here') }}</span>
           <span><i class="lg nxt" aria-hidden="true" />{{ t('ppz.guide.map.next') }}</span>
-          <template v-if="schematic">
+          <template v-if="poe2">
             <span><i class="fas fa-skull lg-boss" aria-hidden="true" />{{ t('ppz.guide.peek.boss') }}</span>
             <span><i class="lg-wp" aria-hidden="true">◆</i>{{ t('ppz.guide.peek.waypoint') }}</span>
           </template>
-          <span class="note">{{ schematic ? t('ppz.guide.map.hint_schematic') : t('ppz.guide.map.hint') }}</span>
+          <span class="note">{{ poe2 ? t('ppz.guide.map.hint_poe2') : t('ppz.guide.map.hint') }}</span>
         </div>
       </div>
 
@@ -69,7 +69,7 @@
         <div v-if="nextName" class="gm-next">{{ t('ppz.guide.next_stop', { area: nextName }) }}</div>
         <!-- 滑過節點:放大顯示那一區附近的地圖(參考畫面的做法) -->
         <div v-if="zoom && actMap && maps" class="gm-zoom" data-guide="map-zoom">
-          <act-map :map="actMap" :panel="maps.panel" :view="zoom.view" :lang="lang" :order="order" :current="curPin" :next="nextPin" :selected="zoom.pin" labels="all" />
+          <act-map :map="actMap" :panel="maps.panel" :marks="poe2" :view="zoom.view" :lang="lang" :order="order" :current="curPin" :next="nextPin" :selected="zoom.pin" labels="all" />
         </div>
       </div>
     </div>
@@ -81,7 +81,7 @@
       <div class="gm-pk"><span class="label">{{ t('ppz.guide.map.mini_map') }}</span><span class="note">{{ t('ppz.guide.map.mini_map_note') }}</span></div>
       <label class="scan-switch"><input v-model="g.miniMap" type="checkbox" role="switch" :aria-checked="g.miniMap" :aria-label="t('ppz.guide.map.mini_map')" data-setting="guide-mini-map"><span class="scan-switch-track" aria-hidden="true"><span class="scan-switch-knob" /></span></label>
     </div>
-    <div v-if="!schematic" class="gm-pref">
+    <div v-if="!poe2" class="gm-pref">
       <div class="gm-pk"><span class="label">{{ t('ppz.guide.map.reward_kinds') }}</span><span class="note">{{ t('ppz.guide.map.reward_kinds_note') }}</span></div>
       <div class="gm-chips" data-setting="guide-reward-kinds">
         <button v-for="k in kinds" :key="k" type="button" :class="{ on: g.rewardKinds.includes(k) }" :aria-pressed="g.rewardKinds.includes(k)" :data-value="k" @click="toggleKind(k)">
@@ -96,9 +96,9 @@ import { computed, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { AppConfig } from '@/web/Config'
 import ActMap from '@/web/overlay/ActMap.vue'
-import { campaignMaps, guideBlock, guideData, guideJumpStep, guideLang, guideNextStop, guidePointer, guideSteps, loadCampaignMaps } from '@/web/overlay/guide-state'
+import { campaignMaps, guideBlock, guideData, guideJumpStep, guideLang, guideNextStop, guidePointer, guideSteps, isPoe2Guide, loadCampaignMaps } from '@/web/overlay/guide-state'
 import { actName, areaInfoOf, areaLabel, areaLevel, filterReward, pickText, questReward, REWARD_KINDS, stepParts, type RewardKind } from '../../../../core/src/campaign/guide'
-import { actAreaOrder, areaBlocks, fitView, fullView, pinOfArea, pinOrder, schematicView, zoomOpt } from '../../../../core/src/campaign/map'
+import { actAreaOrder, areaBlocks, fitView, fullView, pinOfArea, pinOrder, zoomOpt } from '../../../../core/src/campaign/map'
 
 const { t } = useI18n()
 const config = AppConfig()
@@ -107,8 +107,7 @@ const lang = computed(() => guideLang())
 const maps = computed(() => campaignMaps.value)
 const mapsFailed = shallowRef(false)
 watch(() => config.game, () => { void loadCampaignMaps().then(ok => { mapsFailed.value = !ok }) }, { immediate: true })
-/** 示意圖(PoE2,沒有底圖) */
-const schematic = computed(() => maps.value?.cell != null)
+const poe2 = computed(() => isPoe2Guide())
 
 const actText = (n: number) => actName(guideData.value, n, lang.value) ?? t('ppz.guide.act', { n })
 const acts = computed(() => guideData.value?.acts.map(a => a.act) ?? [])
@@ -139,8 +138,8 @@ const entries = computed(() => {
       out.push({ key: `area:${a}`, areas: [a], name: areaLabel(d, a, lang.value), n: 0, pin: null })
     }
   }
-  // 示意圖:城鎮與路線外的支線區域也點得到(看等級 / 頭目;沒有步驟)
-  if (m && schematic.value) for (const p of m.pins) if (!out.some(x => x.pin === p.id)) out.push({ key: `pin:${p.id}`, areas: [p.id], name: pickText(p.name, lang.value), n: 0, pin: p.id })
+  // PoE2:城鎮與路線外的支線區域也點得到(看等級 / 頭目;沒有步驟)
+  if (m && poe2.value) for (const p of m.pins) if (!out.some(x => x.pin === p.id)) out.push({ key: `pin:${p.id}`, areas: [p.id], name: pickText(p.name, lang.value), n: 0, pin: p.id })
   return out
 })
 const keyOfArea = (area: string | null) => entries.value.find(x => area != null && x.areas.includes(area))?.key ?? null
@@ -183,7 +182,6 @@ const nextName = computed(() => {
 const fullMapView = computed(() => {
   const m = maps.value
   if (!m) return { x: 0, y: 0, w: 902, h: 570 }
-  if (m.cell && actMap.value) return schematicView(actMap.value.pins, m.cell)
   const aspect = m.panel.w / m.panel.h
   return actMap.value ? fitView(actMap.value.pins, m.panel, { aspect, ...zoomOpt(m, 'full') }) : fullView(m.panel, aspect)
 })
@@ -191,7 +189,6 @@ const fullMapView = computed(() => {
 const hoverPin = shallowRef<string | null>(null)
 watch(act, () => { hoverPin.value = null })
 const zoom = computed(() => {
-  if (schematic.value) return null
   const p = hoverPin.value ? actMap.value?.pins.find(x => x.id === hoverPin.value) : null
   if (!p || !maps.value) return null
   return { pin: p.id, view: fitView([p], maps.value.panel, { aspect: 1.6, ...zoomOpt(maps.value, 'zoom') }) }
@@ -207,7 +204,7 @@ function toggleKind (k: RewardKind) {
 const info = computed(() => {
   const d = guideData.value
   const a = selEntry.value?.areas[0]
-  if (!schematic.value || !d || !a) return null
+  if (!poe2.value || !d || !a) return null
   const x = areaInfoOf(d, a)
   const l = areaLevel(d, a)
   const lv = l ? [t('ppz.guide.area_level', { n: l.lv }), l.rec != null ? t('ppz.guide.rec_level', { n: l.rec }) : ''].filter(Boolean).join(' · ') : ''
@@ -234,7 +231,7 @@ const blocks = computed(() => {
         hasItems,
         warn: s.step.warn === true,
         // PoE1 的提示(方向等)由小卡顯示,這裡維持原樣
-        subs: schematic.value ? (s.step.sub ?? []).map(h => pickText(h, lang.value)) : [],
+        subs: poe2.value ? (s.step.sub ?? []).map(h => pickText(h, lang.value)) : [],
         reward: c.rewards && s.step.q ? filterReward(questReward(d, s.step.q, c.cls, lang.value), c.rewardKinds, hasItems) : null
       }
     })
@@ -249,6 +246,10 @@ const blocks = computed(() => {
 .gm-top { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4em; margin-bottom: 0.55em; }
 .gm-area { min-width: 0; max-width: 18em; }
 .gm-body { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 0.7em; align-items: stretch; }
+/* PoE2 的底圖較扁、節點較密:地圖佔滿寬度,這一區的說明放下面 */
+.gm-body.stack { grid-template-columns: minmax(0, 1fr); }
+.gm-body.stack .gm-side { min-height: 12.5em; }
+.gm-body.stack .gm-zoom { left: auto; width: 18em; }
 @container settings-window (max-width: 639px) { .gm-body { grid-template-columns: minmax(0, 1fr); } }
 .gm-map { display: flex; flex-direction: column; gap: 0.35em; min-width: 0; font-size: var(--fs-sm); }
 .gm-empty { aspect-ratio: 902 / 570; display: flex; align-items: center; justify-content: center; border-radius: 0.4em; background: var(--surface-2); color: var(--ink-3); }

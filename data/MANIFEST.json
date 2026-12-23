@@ -79,10 +79,10 @@
       "generatedAt": "2026-12-23T03:42:12.290Z"
     },
     "data/poe2/campaign/maps": {
-      "repo": "scripts/poe2-campaign/map-layout.txt(手排的示意位置,sha256 ead830c1855ddda1f47f023a5514355cf818f2bf54c5e66d0367d47cf9a8b3bc)+ PoE2 GGPK worldareas.Connections 1.0.0.5(cache datc64 sha256 12d917cf08ea41c2d30abc960c025a4d3805188c0e8755b494d57e57af3eeae2);scripts/sync-campaign-maps-poe2.mjs 產生",
-      "path": "tools-local/ggpk-engine/tools/ggpk2_zh/cache/data/balance/worldareas.datc64(維護者本機 GGPK 抽取,不進 git)",
+      "repo": "PoE2 GGPK 1.0.0.5:底圖 = exileconworldmapact1–4.dds、第 5 / 6 章世界地圖場景(oriath_island_01 / act6_01);連線 = worldareas.Connections(cache datc64 sha256 12d917cf08ea41c2d30abc960c025a4d3805188c0e8755b494d57e57af3eeae2);第 1–4 章節點 = scripts/poe2-campaign/map-pins.txt(sha256 cb2e50fdae04799dfc4d4d277c2b4ba076a4f405a8e375643914bef561bc188b);scripts/sync-campaign-maps-poe2.mjs 產生",
+      "path": "PoE2 Content.ggpk + tools-local/ggpk-engine/tools/ggpk2_zh/cache(維護者本機,不進 git)",
       "fetchedAt": "2026-12-17T03:47:07+00:00",
-      "generatedAt": "2026-12-23T05:44:03.346Z"
+      "generatedAt": "2026-12-23T06:52:05.189Z"
     },
     "data/poe2/desecration": {
       "repo": "PoB2 868135ae4(0.25.0 之後)src/Data/*.lua + stats.ndjson",
@@ -362,9 +362,33 @@
       "sha256": "bdad3f14518947397ff5ec4b4fb3971ee151f25e2b6b4cb3040e7c55ba470c2e",
       "bytes": 178650
     },
+    "data/poe2/campaign/maps/act1.webp": {
+      "sha256": "af4c99819962fc3577fa285b929713464c3f2070f41e7f338566c4984a46a96d",
+      "bytes": 608862
+    },
+    "data/poe2/campaign/maps/act2.webp": {
+      "sha256": "ccdd628409f51404b700183296764a9b81990a0090fe45c123dd3aefc3ed9d2a",
+      "bytes": 500404
+    },
+    "data/poe2/campaign/maps/act3.webp": {
+      "sha256": "e4d3e503cd35eae0f46f8a31ce210e9047109a29dd5ce031dd98eaa781c8eb41",
+      "bytes": 598918
+    },
+    "data/poe2/campaign/maps/act4.webp": {
+      "sha256": "bc3105f4f4fafa6b8a59808272f180b1b78e88809a564a7c72002a1cd1b8b5f2",
+      "bytes": 432452
+    },
+    "data/poe2/campaign/maps/act5.webp": {
+      "sha256": "90df62989488530a9c20c24d5f3497b5ae2210ba5a1cd9477bb48c4c84460a4f",
+      "bytes": 323844
+    },
+    "data/poe2/campaign/maps/act6.webp": {
+      "sha256": "db2c1cea5f1da4beee86c457e2d77d1e2fdd7fb70d4988a044738e93605db1a5",
+      "bytes": 197020
+    },
     "data/poe2/campaign/maps/pins.json": {
-      "sha256": "a6386e8f1915ed0e69831171b858d5cc9e5cfeda9777c66e10fffa95657ad878",
-      "bytes": 7128
+      "sha256": "5262c5cc2fd4859f1e50f085fffaa2363846258d5de4d429922c5b5b9d672b0c",
+      "bytes": 7316
     },
     "data/poe2/cmn-Hant/app_i18n.json": {
       "sha256": "1b6af5a96358d4676c05055506ac1b4ce2db738069a102b21ea144cc6cf7aa69",

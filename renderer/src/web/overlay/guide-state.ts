@@ -19,7 +19,7 @@ import {
 } from '../../../../core/src/campaign/guide'
 import type { CampaignGuideConfig } from './guide-config'
 import { allPlanGems, currentStage, nextStage, type LevelingPlan } from '../../../../core/src/campaign/plan'
-import { schematicMaps, type CampaignMaps, type SchematicData } from '../../../../core/src/campaign/map'
+import { poe2Maps, type CampaignMaps, type Poe2MapData } from '../../../../core/src/campaign/map'
 
 export const guideData = shallowRef<GuideData | null>(null)
 type GuideGame = 'poe1' | 'poe2'
@@ -105,13 +105,13 @@ export function loadGuideData (): Promise<GuideData | null> {
   return p
 }
 
-/** 章節地圖:PoE1(2026-12-09)= 世界面板底圖 + 節點;PoE2(2026-12-23)= 路線示意圖,沒有底圖。各自 data/<遊戲>/campaign/maps/pins.json */
-const rawMaps = { poe1: shallowRef<CampaignMaps | null>(null), poe2: shallowRef<SchematicData | null>(null) }
+/** 章節地圖:PoE1(2026-12-09)= 世界面板底圖 + 節點;PoE2(2026-12-23)= 遊戲世界地圖 + 節點。各自 data/<遊戲>/campaign/maps/pins.json */
+const rawMaps = { poe1: shallowRef<CampaignMaps | null>(null), poe2: shallowRef<Poe2MapData | null>(null) }
 /** 目前路線那個遊戲的地圖(PoE2 的名稱 / 頭目取自路線資料 → 換介面語言會跟著換) */
 export const campaignMaps = computed<CampaignMaps | null>(() => {
   const g = guideData.value
   if (dataGame(g) !== 'poe2') return rawMaps.poe1.value
-  return g && rawMaps.poe2.value ? schematicMaps(rawMaps.poe2.value, g) : null
+  return g && rawMaps.poe2.value ? poe2Maps(rawMaps.poe2.value, g) : null
 })
 const mapsLoading: Record<GuideGame, Promise<boolean> | null> = { poe1: null, poe2: null }
 /** 載入目前遊戲的地圖;成功(或已載入)= true */
@@ -131,7 +131,7 @@ export function loadCampaignMaps (): Promise<boolean> {
   })()
 }
 export function mapImageUrl (img: string): string {
-  return `./data/poe1/campaign/maps/${img}`
+  return `./data/${dataGame(guideData.value) === 'poe2' ? 'poe2' : 'poe1'}/campaign/maps/${img}`
 }
 
 /** 目前遊戲的進度(PoE1 `step`、PoE2 `poe2Step`) */
