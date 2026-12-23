@@ -51,14 +51,23 @@ export function hasLangText(s: string, lang: OcrTextLang = "zh"): boolean {
   return lang === "en" ? LATIN_WORD.test(s) : CJK.test(s);
 }
 
+/**
+ * 夾在兩個數字之間的中點 = 小數點的誤讀(2026-12-23):zh-Hant-TW 語言包把「9.24%」讀成 `9 · 24 %`(實測 U+00B7,×1 / ×3 都是)。
+ * 其他碼點是同形字(`・` U+30FB、`･` U+FF65、`•` U+2022、`‧` U+2027、`∙` U+2219、`⋅` U+22C5)。
+ * 只給繁中用:en-US 語言包讀小數點沒有這個問題,`normalizeOcrTextEn` 不處理。
+ */
+const DECIMAL_DOT_RE = /(?<=\d)[\u00b7\u30fb\uff65\u2022\u2027\u2219\u22c5](?=\d)/g;
+
 export function normalizeOcrText(s: string): string {
   const t = s
     .replace(/[\s　]+/g, "")
     .replace(/[！-～]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
   const numeric = (c: string | undefined) => c != null && /[0-9%.]/.test(c);
-  return t.replace(/[OoIl|]/g, (c, i: number, str: string) =>
-    numeric(str[i - 1]) || numeric(str[i + 1]) ? (c === "O" || c === "o" ? "0" : "1") : c,
-  );
+  return t
+    .replace(/[OoIl|]/g, (c, i: number, str: string) =>
+      numeric(str[i - 1]) || numeric(str[i + 1]) ? (c === "O" || c === "o" ? "0" : "1") : c,
+    )
+    .replace(DECIMAL_DOT_RE, ".");
 }
 
 const isLetter = (c: string | undefined) => c != null && /[A-Za-z]/.test(c);
