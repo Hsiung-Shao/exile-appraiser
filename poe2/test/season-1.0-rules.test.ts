@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { planItemNames, planNewItems, forgedBases, exchangeOnlyItems, siblingIcon, applyItemPlan, renameItemDropIds, applyAllocates, planAllocates, planSameHashIds, stripGgpkMarkup, planGeneric, pyDumps, planPrefixedTexts, planNewTradeStats, applyNewTradeStats, applyZhStatFixes, ggpkForSharedRules, planUntranslated, planTwTexts, withNameRange, planTradeStatic, planParseOnly, applyAffinities, promoteTranslated, applyHomonyms, planRadiusForms, applyMissingNegate, applyPassiveOptions } from '../../scripts/poe2-season/lib.mjs'
+import { planItemNames, planNewItems, forgedBases, exchangeOnlyItems, siblingIcon, applyItemPlan, renameItemDropIds, applyAllocates, planAllocates, planSameHashIds, stripGgpkMarkup, planGeneric, pyDumps, planPrefixedTexts, planNewTradeStats, applyNewTradeStats, applyZhStatFixes, ggpkForSharedRules, planUntranslated, planTwTexts, withNameRange, planTradeStatic, planParseOnly, applyAffinities, promoteTranslated, applyHomonyms, planRadiusForms, applyMissingNegate, applyPassiveOptions, applyMonsterMods } from '../../scripts/poe2-season/lib.mjs'
 import { toMatcherText, cmpKey, betterOf, planNewStats } from '../../scripts/poe1-season/lib.mjs'
 
 /** 2026-12-11 PoE2 1.0.0.1 開季加的賽季規則(P6 / P7 / P8、同雜湊補 id、GGPK 標記、相關物品改名),合成輸入。 */
@@ -543,5 +543,34 @@ describe('applyPassiveOptions(規則 P28:選項名是天賦名,交易站有、�
     expect(applyPassiveOptions(plain, 'en', { intl, passives }).added).toBe(0)
     const odd = [{ id: 'explicit.stat_7|9', text: 'Emergency Aid' }]
     expect(applyPassiveOptions(row('en', []), 'en', { intl: odd, passives }).added).toBe(0)
+  })
+})
+
+describe('applyMonsterMods(規則 P29:獵首附魔的怪物詞綴名,GitHub issue #179)', () => {
+  const row = (ref: string, matchers: any[]) => pyDumps({ ref, better: 1, matchers, trade: { ids: { enchant: ['enchant.stat_1'] } } }) + '\n'
+  const ref = 'When stealing #, instead gain a random Runic Modifier for 20 seconds'
+  const monsterMods = [
+    { value: 1, en: 'Hasted', zh: '急速' }, { value: 52, en: 'Shroud Walker', zh: '迷霧之體' }, { value: 69, en: 'Shroud Walker', zh: '迷霧之體' },
+    { value: 55, en: 'Lightning Mirage When Hit', zh: '被擊中時閃電幻影' }, { value: 71, en: 'Lightning Mirages When Hit', zh: '被擊中時閃電幻影' }, { value: 9, en: 'New One', zh: null }
+  ]
+  const zhRow = row(ref, [{ string: '偷取#時，改為獲得一條隨機符文詞綴，持續20秒' }])
+  it('每個名稱一個寫法、value = 編號、better 改 0;同語言同名的兩個編號不帶 value;沒譯名的不補;重跑不變', () => {
+    const z = applyMonsterMods(zhRow, 'cmn-Hant', { monsterMods })
+    const stat = JSON.parse(z.text)
+    expect(stat.better).toBe(0)
+    expect(stat.matchers).toEqual([
+      { string: '偷取#時，改為獲得一條隨機符文詞綴，持續20秒' },
+      { string: '偷取急速時，改為獲得一條隨機符文詞綴，持續20秒', value: 1 },
+      { string: '偷取迷霧之體時，改為獲得一條隨機符文詞綴，持續20秒' },
+      { string: '偷取被擊中時閃電幻影時，改為獲得一條隨機符文詞綴，持續20秒' }
+    ])
+    expect(applyMonsterMods(z.text, 'cmn-Hant', { monsterMods })).toEqual({ text: z.text, added: 0 })
+    const e = JSON.parse(applyMonsterMods(row(ref, [{ string: ref }]), 'en', { monsterMods }).text)
+    expect(e.matchers.map((m: any) => m.value)).toEqual([undefined, 1, undefined, 55, 71, 9])
+  })
+  it('沒有 GGPK 名稱表、或不是「When stealing #」的列 → 逐字不變', () => {
+    expect(applyMonsterMods(zhRow, 'cmn-Hant', {}).text).toBe(zhRow)
+    const other = row('Leeches #% of maximum Life', [{ string: '偷取#%最大生命' }])
+    expect(applyMonsterMods(other, 'cmn-Hant', { monsterMods }).text).toBe(other)
   })
 })

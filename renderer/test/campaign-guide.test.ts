@@ -286,12 +286,21 @@ describe('PoE2 路線(真資料 data/poe2/campaign/guide.json)', () => {
     for (const a of d2.acts) {
       for (const s of a.steps) {
         expect(d2.areas[s.area]?.zh, s.area).toBeTruthy()
-        // 1.0 新章節(第 5、6 章)還沒有攻略:只列區域,每區一步空白步驟(使用者 2026-12-11 裁定)
-        if (a.act >= 5) expect(stepText(d2, s, 'cmn-Hant')).toBe('')
-        else expect(stepText(d2, s, 'cmn-Hant').length).toBeGreaterThan(1)
+        // 第 5、6 章 2026-12-23 補上攻略(原本留空)
+        expect(stepText(d2, s, 'cmn-Hant').length, s.area).toBeGreaterThan(1)
         expect(stepText(d2, s, 'en')).toBe(stepText(d2, s, 'cmn-Hant'))
       }
     }
+    // 第 5、6 章的永久獎勵都在支線上,漏了要回頭拿 → 一定要列出來
+    const late = d2.acts.filter(a => a.act >= 5).flatMap(a => a.steps.map(s => stepText(d2, s, 'cmn-Hant')))
+    expect(late.filter(t => /2 點武器套裝天賦點/.test(t))).toHaveLength(4)
+    expect(late.some(t => t.includes('精魂 +40')) && late.some(t => t.includes('最大生命 +5%'))).toBe(true)
+    // 城鎮不放進路線:中途回城時小卡會跳回那一塊
+    expect(d2.acts.flatMap(a => a.steps).some(s => d2.towns!.includes(s.area))).toBe(false)
+    expect(d2.classes).toMatchObject({ Duelist: { zh: '決鬥者' }, Shadow: { zh: '暗影刺客' } })
+    // PoE1 3.30 新寶石:任務獎勵裡有,寶石計畫也要選得到
+    expect(d1.gems!['Gems/SkillGemArcaneLink']).toMatchObject({ zh: '連結：秘能', lv: 34, attr: 'int' })
+    expect(d1.quests.a4q2.vendor!.a4q2['Gems/SkillGemArcaneLink'].cls).toEqual(['Marauder', 'Duelist', 'Templar'])
     expect(d2.areas.G2_1.zh).toBe('瓦斯提里郊區')
     expect(d2.areas.G4_3_2.zh).toBe('吟謠洞窟')
     expect(d2.startArea).toBe('G1_1')
@@ -415,7 +424,7 @@ describe('PoE2 路線(真資料 data/poe2/campaign/guide.json)', () => {
     expect(d2.gems['Gems/SkillGemIceNova']).toMatchObject({ en: 'Ice Nova', zh: '冰霜新星', attr: 'int' })
     expect(gems.filter(([, g]) => g.support).length).toBeGreaterThan(400)
     expect(gems.some(([k]) => /PlayerDefault/.test(k))).toBe(false)
-    expect(Object.keys(d2.classes)).toEqual(['Warrior', 'Ranger', 'Huntress', 'Mercenary', 'Sorceress', 'Witch', 'Monk', 'Druid'])
+    expect(Object.keys(d2.classes)).toEqual(['Warrior', 'Ranger', 'Huntress', 'Mercenary', 'Sorceress', 'Witch', 'Monk', 'Druid', 'Duelist', 'Shadow'])
     // 寶石選單:搜得到中文名
     const pk = pickerGems(d2)
     expect(filterGems(pk.gems, { q: '冰霜新星', kind: 'skill', attr: 'all', taken: [] }, 'cmn-Hant').rows[0].key).toBe('Gems/SkillGemIceNova')

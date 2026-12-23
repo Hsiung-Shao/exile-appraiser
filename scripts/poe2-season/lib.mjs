@@ -40,7 +40,7 @@ export function planLeadingNumber ({ zhStats }) {
 }
 
 /**
- * 同一條詞綴的另一種繁中寫法,逐條列出依據。`current: true` = 新句是現行寫法、`old` 那句標 superseded。
+ * 同一條詞綴的另一種繁中寫法,逐條列出依據。`current: true` = 新句是現行寫法、`old` 那句標 superseded;`negate: true` = 「減少」寫法,數值取負。
  * - 賦予技能: 舉盾(GitHub issue #3 史瓦林):同一技能帶等級的寫法資料裡已是「賦予技能: 等級 # 舉盾」,不帶等級的還是舊譯名「展開護盾」
  */
 export const EXTRA_ZH_MATCHERS = [
@@ -52,7 +52,13 @@ export const EXTRA_ZH_MATCHERS = [
   // 1.0.0.5 碑牌:遊戲印的寫法在 GGPK 描述檔(含 tablet_stat_descriptions)都找不到(資料是「增加#%地圖內的怪物群大小」等)
   { ref: '#% increased Pack Size in Map', zh: '增加 #% 地圖內的怪物群大小', evidence: 'GitHub issue #151 實機剪貼簿(探險碑牌,數字兩側有空白)' },
   { ref: 'Map contains #% increased number of Runic Monster Markers', zh: '增加 #% 地圖中含有的符文怪物印記的數量', evidence: 'GitHub issue #151 實機剪貼簿(探險碑牌)' },
-  { ref: 'Map has # additional random Modifier', zh: '地圖有#個額外隨機詞綴', evidence: 'GitHub issue #158 實機剪貼簿(輻照碑牌;資料是「地圖有#個額外詞綴」「…額外變動詞綴」)' }
+  { ref: 'Map has # additional random Modifier', zh: '地圖有#個額外隨機詞綴', evidence: 'GitHub issue #158 實機剪貼簿(輻照碑牌;資料是「地圖有#個額外詞綴」「…額外變動詞綴」)' },
+  // 2026-12-23:以下三條在 1.0.0.5.3 客戶端的 GGPK 描述檔與台服交易站都沒有這種寫法,只有實機剪貼簿;「減少 / 增加」的另一句是推論
+  { ref: '#% increased Quantity of Waystones found in Map', zh: '增加 #% 地圖中找到的換界石數量', evidence: 'GitHub issue #178 實機剪貼簿(探險碑牌,數字兩側有空白)' },
+  { ref: '#% reduced Magnitude of Ignite on you', zh: '減少#%你身上的點燃幅度', negate: true, evidence: 'GitHub issue #180 實機剪貼簿(銅鬚;資料是「減少#%你身上的點燃效果」)' },
+  { ref: '#% reduced Magnitude of Ignite on you', zh: '增加#%你身上的點燃幅度', evidence: '由 #180 同一條詞綴推論' },
+  { ref: '#% increased Damage with Hits against Rare and Unique Enemies', zh: '擊中對稀有和傳奇敵人增加#%傷害', evidence: 'GitHub issue #182 實機剪貼簿(普洛斯彼羅之幣;資料是「擊中對稀有和傳奇增加#%傷害」)' },
+  { ref: '#% increased Damage with Hits against Rare and Unique Enemies', zh: '擊中對稀有和傳奇敵人減少#%傷害', negate: true, evidence: '由 #182 同一條詞綴推論' }
 ]
 
 /** 規則 P2:`EXTRA_ZH_MATCHERS` → 繁中多一個 matcher @returns {{ adds: any[] }} */
@@ -61,9 +67,10 @@ export function planExtraZh ({ zhStats }) {
   for (const x of EXTRA_ZH_MATCHERS) {
     const have = zhStats.filter(s => s.ref === x.ref)
     if (!have.length || have.every(s => s.matchers.some(m => m.string === x.zh))) continue
+    const matcher = { string: x.zh, ...(x.negate ? { negate: true } : {}) }
     adds.push(x.current
-      ? { lang: 'cmn-Hant', ref: x.ref, matcher: { string: x.zh }, supersedes: x.old }
-      : { lang: 'cmn-Hant', ref: x.ref, matcher: { string: x.zh, superseded: true } })
+      ? { lang: 'cmn-Hant', ref: x.ref, matcher, supersedes: x.old }
+      : { lang: 'cmn-Hant', ref: x.ref, matcher: { ...matcher, superseded: true } })
   }
   return { adds }
 }
@@ -1620,4 +1627,43 @@ export function applyInverted (enText, zhText, site) {
     return { text: changed ? out : text, changed }
   }
   return { en: run(enText), 'cmn-Hant': run(zhText) }
+}
+
+/** 怪物詞綴編號的詞綴(獵首附魔,GGPK handler `headhunter_indexable_monster_mod_name`):交易站文字只有「#」 */
+const MONSTER_MOD_REF = /^When stealing #, instead /
+
+/**
+ * 規則 P29(2026-12-23,GitHub issue #179 獵首):獵首附魔「When stealing #, instead …」五條,交易站的 # 是怪物詞綴編號(1–73),
+ * 物品上印的是名稱(「偷取迷霧之體時…」)→ 以現行的帶 # 句型代入 GGPK 怪物詞綴名,每個名稱一個寫法、`value` = 編號。
+ * - `better` 改 0(不能比大小):查詢送 min = max = 編號(實測 2026-12-23:id 51 筆、52–52 1 筆、≥ 74 0 筆)。
+ * - 同一個語言裡名稱對到兩個編號(迷霧之體 52 / 69 等)→ 不帶 `value`,只送 id。
+ * 帶 # 的原句保留(交易站全句覆蓋測試、篩選列文字)。只加不刪。
+ * @param {string} fileText @param {string} lang
+ * @param {{ monsterMods?: Array<{ value: number, en: string, zh: string | null }> }} o
+ */
+export function applyMonsterMods (fileText, lang, { monsterMods = [] }) {
+  /** @type {Map<string, number[]>} */ const byName = new Map()
+  for (const k of monsterMods) {
+    const name = (lang === 'en' ? k.en : k.zh)?.trim()
+    if (name) byName.set(name, [...(byName.get(name) ?? []), k.value])
+  }
+  const eol = fileText.includes('\r\n') ? '\r\n' : '\n'
+  let added = 0
+  const text = fileText.split(eol).map(line => {
+    if (!byName.size || !line.includes('"When stealing #')) return line
+    const stat = JSON.parse(line)
+    if (!MONSTER_MOD_REF.test(stat.ref)) return line
+    const template = stat.matchers.find((/** @type {any} */ m) => !m.superseded && m.value == null && m.string.includes('#'))
+    if (!template) return line
+    const before = JSON.stringify(stat)
+    stat.better = 0
+    for (const [name, values] of byName) {
+      const string = template.string.replace('#', () => name)
+      if (stat.matchers.some((/** @type {any} */ m) => m.string === string)) continue
+      stat.matchers.push(values.length === 1 ? { string, value: values[0] } : { string })
+      added++
+    }
+    return JSON.stringify(stat) === before ? line : pyDumps(stat)
+  }).join(eol)
+  return { text, added }
 }

@@ -28,7 +28,7 @@
       "repo": "HeartofPhos/exile-leveling common/data/routes(MIT,步驟順序)+ PoE1 GGPK 3.30.0.6 row 資料庫(名稱與獎勵,sha256 96c1a86f938475c3b1df3ff4f62cf261a28dade9a18458ea241934f19fd7ba8b);scripts/sync-campaign-guide.mjs 產生",
       "path": "https://github.com/HeartofPhos/exile-leveling/tree/d6951db0ca9463e42074e1e05e9ffde3d42d1604/common/data/routes",
       "commit": "d6951db0ca9463e42074e1e05e9ffde3d42d1604",
-      "generatedAt": "2026-12-06T14:42:37.313Z"
+      "generatedAt": "2026-12-23T03:14:39.029Z"
     },
     "data/poe1/campaign/maps": {
       "repo": "PoE1 GGPK 3.30.0.6 世界面板:mappins / worldareas / acts(row 資料庫 sha256 96c1a86f938475c3b1df3ff4f62cf261a28dade9a18458ea241934f19fd7ba8b)+ Content.ggpk Art/UIImages1.txt 的 WorldPanelMapActN 底圖(4K 版,第 10 章只有一般版);scripts/sync-campaign-maps.mjs 產生。底圖著作權屬 Grinding Gear Games",
@@ -69,14 +69,14 @@
     "data/poe2": {
       "repo": "ExileAppraiser 自己維護(底 = ee2-patched fc7de73;scripts/poe2-season/update.mjs 依實機樣本更新)",
       "path": "data/poe2",
-      "generatedAt": "2026-12-20T21:34:37.792Z",
-      "fetchedAt": "2026-12-20T21:34:37.724Z"
+      "generatedAt": "2026-12-23T03:04:08.806Z",
+      "fetchedAt": "2026-12-23T03:04:08.586Z"
     },
     "data/poe2/campaign": {
-      "repo": "scripts/poe2-campaign/route.txt(第 1–4 章使用者提供的繁中攻略、第 5–6 章只列區域,sha256 a8d6e3fac9d5e5ed6893fe2d703a0e17a9b40a8bc57d2da974e8e96e762ee64f)+ area-levels.tsv(使用者提供的建議等級,sha256 9f343bacd3a75f8d0bd45a4b33ae5989b0b0121eca3a8b950fc2688400d950ad)+ PoE2 GGPK worldareas / baseitemtypes / characters 1.0.0.1(worldareas sha256 44456844980b463478c9a30f877aa0d90cde283c861c8443dbb293420336bb6a)+ GGPK mappins / worldareas(cache datc64,mappins 英 / 繁 + worldareas sha256 806cb5304dfb6934b3940e13451bcee281fe5daf383da42c8e83bfc30ea00d13)+ PoB2 Data/Gems.lua(sha256 9c748de5622b2e52d90f15b13277d7d5440a69b673dd57042ead49c23072765a);scripts/sync-campaign-guide-poe2.mjs 產生",
+      "repo": "scripts/poe2-campaign/route.txt(第 1–4 章使用者提供的繁中攻略、第 5–6 章由攻略站整理,sha256 bfe8ba74a3cb95f6df89d2064b1b4e81ed4f1e6ed119d4532e7a5d18a112b836)+ area-levels.tsv(使用者提供的建議等級,sha256 9f343bacd3a75f8d0bd45a4b33ae5989b0b0121eca3a8b950fc2688400d950ad)+ PoE2 GGPK worldareas / baseitemtypes / characters 1.0.0.5(worldareas sha256 0ad0d887fbd4617a20c842f1cfd8fc118922aad323be609b45a2cae7631fae70)+ GGPK mappins / worldareas(cache datc64,mappins 英 / 繁 + worldareas sha256 cd80a8f3112b76e9fdbd30f0ac834db8aecf1e452b36effe7c6ad58ae123a806)+ PoB2 Data/Gems.lua(sha256 9c748de5622b2e52d90f15b13277d7d5440a69b673dd57042ead49c23072765a);scripts/sync-campaign-guide-poe2.mjs 產生",
       "path": "tools-local/ggpk-engine/tools/ggpk2_zh/out/poe2/tables/worldareas.json(維護者本機 GGPK 抽取,不進 git)",
-      "fetchedAt": "2026-12-11T09:46:50+00:00",
-      "generatedAt": "2026-12-11T11:09:34.674Z"
+      "fetchedAt": "2026-12-17T03:47:07+00:00",
+      "generatedAt": "2026-12-23T03:15:03.937Z"
     },
     "data/poe2/desecration": {
       "repo": "PoB2 868135ae4(0.25.0 之後)src/Data/*.lua + stats.ndjson",
@@ -217,8 +217,8 @@
       "bytes": 972
     },
     "data/poe1/campaign/guide.json": {
-      "sha256": "e60816ec29e3f14313c4e2dfe14ee83620f65317f60dbb4f913956f2e31e22f1",
-      "bytes": 367730
+      "sha256": "5f749f7e19d33771504b25b6e61da0a60844310653249e1402fa9e25b5ae3c88",
+      "bytes": 367961
     },
     "data/poe1/campaign/maps/act1.webp": {
       "sha256": "c6ec89f5eafcddd591983e1d60964897b84fb1717d3ac45ed3269a3ef99051dc",
@@ -353,8 +353,8 @@
       "bytes": 2720097
     },
     "data/poe2/campaign/guide.json": {
-      "sha256": "050b77db52cddff59945e6c96454ba477d916472294b39e9efe3130f51b2cc6f",
-      "bytes": 148005
+      "sha256": "d5f1765c22e8ff6e301aa16e064c035456738a032b96dad078806e7dcdefedc1",
+      "bytes": 155598
     },
     "data/poe2/cmn-Hant/app_i18n.json": {
       "sha256": "1b6af5a96358d4676c05055506ac1b4ce2db738069a102b21ea144cc6cf7aa69",
@@ -377,16 +377,16 @@
       "bytes": 1765310
     },
     "data/poe2/cmn-Hant/stats-matcher.index.bin": {
-      "sha256": "61766be8617c9ebfbd315b78456933dafbcf338a244fa8f47e205c0c1d130438",
-      "bytes": 52168
+      "sha256": "37eac9fac4d12ce9d704bafed15596285c40f7ab74c288caaf81f7a6e0533c92",
+      "bytes": 55024
     },
     "data/poe2/cmn-Hant/stats-ref.index.bin": {
-      "sha256": "cc7acd2028d7b015d0ad197bb6d7e16817217e20782eddc1a9cbfd46883dfed5",
+      "sha256": "056a8c63c78b05632bd097fd67a803b86041a8f740be2ba1ca65a14a76ec7cb1",
       "bytes": 25400
     },
     "data/poe2/cmn-Hant/stats.ndjson": {
-      "sha256": "916a67bdc637265109321c8acd960e4ecd1514343c24457d8c51d2b19891a6cb",
-      "bytes": 1088890
+      "sha256": "2da6af02490621270835f6a585613f59513d29e76fa61eabb63d6a8f3ea87b5a",
+      "bytes": 1128936
     },
     "data/poe2/desecration/base_profiles.json": {
       "sha256": "809248d2250f5d8bc430361a592037e247db0b83d21b5d72f16d7ec2222714c2",
@@ -417,16 +417,16 @@
       "bytes": 1785430
     },
     "data/poe2/en/stats-matcher.index.bin": {
-      "sha256": "ccbd5fa96b5f20756599e903f2c1d250c279287ff246b9d276732a263acc662a",
-      "bytes": 50360
+      "sha256": "30bb7dc16628e6ac299da8c327dae25e9606c4a927930c1ab6b29576b167ce0f",
+      "bytes": 53200
     },
     "data/poe2/en/stats-ref.index.bin": {
-      "sha256": "6fdbe00c17026d8f1d86548c6d0b959ef686248e5da8dd75b135987ea5fdd3af",
+      "sha256": "d67a5d1c8ecf1c8407f45b094592f75bd1ae8a7a46fe7f9efa6384710317cdc0",
       "bytes": 25424
     },
     "data/poe2/en/stats.ndjson": {
-      "sha256": "8cb4ef8dfd69718657d4c62a362bf94c318336c97093628dc96c5bb494b648da",
-      "bytes": 1117645
+      "sha256": "26b0e71fda472700341f6c9ec3a108674a42883c8f64b93e2b64372d1799fb60",
+      "bytes": 1159735
     },
     "data/poe2/exchange-ids.json": {
       "sha256": "c99e3c4bd8a843189ae7e352e92b04512e54b653686e871f9900f857f896fb93",

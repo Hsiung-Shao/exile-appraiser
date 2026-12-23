@@ -151,6 +151,21 @@ def active_skills():
         "and version_id in (select id from version where complete = 1) order by version_id, row").fetchall()
 
 
+def monster_mods():
+    """獵首附魔的怪物詞綴編號 → 名稱(規則 P29):indexablemonstermods 編號@0(i32)、mods 外鍵@4;archnemesismods 的 mods 外鍵@0、Name@16。
+    2026-12-23:編號 1–73 與 mods 裡五條附魔的數值範圍相同,每個編號恰好一個名稱;52 = 迷霧之體(#179 實機)。"""
+    ix, en = (poe2_dat.Table(bal / f"{t}.datc64") for t in ("indexablemonstermods", "archnemesismods"))
+    zh = poe2_dat.Table(bal / "traditional chinese" / "archnemesismods.datc64")
+    assert ix.row_size == 20 and en.row_size == 63 and zh.rows == en.rows, "怪物詞綴表的列寬變了:先重驗版面"
+    names = {struct.unpack_from("<Q", en.data, en.cell_offset(r, 0))[0]: (en.read_string(r, 16), zh.read_string(r, 16)) for r in range(en.rows)}
+    res = []
+    for r in range(ix.rows):
+        value, k = struct.unpack_from("<iQ", ix.data, ix.cell_offset(r, 0))
+        if names.get(k, ("",))[0]:
+            res.append({"value": value, "en": names[k][0], "zh": names[k][1]})
+    return sorted(res, key=lambda x: x["value"])
+
+
 out.write_text(json.dumps({
     "old": {"id": old[0], "gameVersion": old[1]}, "new": {"id": new[0], "gameVersion": new[1]},
     "bases": {"old": bases(old[0]), "new": bases(new[0])},
@@ -163,4 +178,5 @@ out.write_text(json.dumps({
     "supportTexts": support_texts(new[0]),
     "uniqueStatSkills": unique_stat_skills(),
     "activeSkills": active_skills(),
+    "monsterMods": monster_mods(),
 }, ensure_ascii=False), encoding="utf-8")

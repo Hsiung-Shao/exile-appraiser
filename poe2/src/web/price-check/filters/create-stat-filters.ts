@@ -465,6 +465,12 @@ export function calculatedStatToFilter(
     filter.text = sources[0].stat.translation.string;
     filter.negatedFlag = true;
   }
+  // exile-appraiser: 2026-12-23 名稱寫死的寫法沒有對應編號(獵首「偷取迷霧之體時…」同名兩個編號,GitHub issue #179):
+  // translateStatWithRoll 會挑到帶 # 的那句 → 照物品上的寫法顯示
+  if (!roll && !filter.option && filter.text.includes("#") && sources.length > 0 &&
+    !sources[0].stat.translation.string.includes("#")) {
+    filter.text = sources[0].stat.translation.string;
+  }
 
   if (type === ModifierType.Implicit) {
     if (sources.some((s) => s.modifier.info.generation === "eldritch")) {

@@ -60,6 +60,15 @@ describe('planExtraZh(逐條列出的另一種繁中寫法,依實機樣本)', ()
     expect(out[0].matchers).toEqual([{ string: '賦予技能: 展開護盾', superseded: true }, { string: '賦予技能: 舉盾' }])
     expect(planExtraZh({ zhStats: out }).adds).toEqual([])
   })
+
+  it('「減少」寫法帶 negate、標 superseded;資料沒有那一列就不補(GitHub issue #180)', () => {
+    const ref = '#% reduced Magnitude of Ignite on you'
+    expect(planExtraZh({ zhStats: [stat(ref, [{ string: '減少#%你身上的點燃效果', negate: true }])] }).adds.map((a: any) => a.matcher)).toEqual([
+      { string: '減少#%你身上的點燃幅度', negate: true, superseded: true },
+      { string: '增加#%你身上的點燃幅度', superseded: true }
+    ])
+    expect(planExtraZh({ zhStats: [stat('Other', [{ string: '別的' }])] }).adds).toEqual([])
+  })
 })
 
 // 2026-11-27 同類掃描:同名同底材的傳奇有兩種拼法(Brynabas / Byrnabas),名稱查詢收齊後取到交易站沒有的那個
