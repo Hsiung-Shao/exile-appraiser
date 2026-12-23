@@ -43,8 +43,10 @@ export interface ItemFilters {
     value: boolean;
     exact?: boolean;
   };
+  // exile-appraiser: 2026-12-23 使用者要求:像汙染一樣選物品是否破裂、不指定哪條詞綴;null = 不限,`selectable` = 名稱列畫按鈕
   fractured?: {
-    value: boolean;
+    value: boolean | null;
+    selectable?: boolean;
   };
   mirrored?: {
     disabled: boolean;

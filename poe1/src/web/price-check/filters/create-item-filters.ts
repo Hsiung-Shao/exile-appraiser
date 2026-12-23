@@ -396,10 +396,16 @@ function createFiltersInner (
     filters.split = { disabled: true, hidden: true }
   }
 
+  // exile-appraiser: 2026-12-23 使用者可改(FilterName 按鈕);預設值照上游:沒破裂的只比沒破裂的,其餘不限
+  const canFracture = item.info.craftable &&
+    (item.rarity === ItemRarity.Magic || item.rarity === ItemRarity.Rare) &&
+    !CONSUMABLE_CRAFTABLE_ITEM.has(item.category!) && !MAGIC_ONLY_OR_UNIQUE_ITEM.has(item.category!)
   if (!item.isFractured &&
     (item.info.craftable && !item.isCorrupted && !item.isMirrored)
   ) {
-    filters.fractured = { value: false }
+    filters.fractured = { value: false, selectable: canFracture }
+  } else if (canFracture) {
+    filters.fractured = { value: null, selectable: true }
   }
 
   if (item.isFoil) {

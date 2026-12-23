@@ -14,6 +14,7 @@ import { Cache } from './Cache'
 // exile-appraiser(2026-10-15):查價結果懸停浮窗(PoE1 版,移植 EE2 MIT;只加 displayItem,不動查詢組法)
 import { parseFetchItem, type DisplayItem, type FetchItem } from './display-item'
 import { displayZhFor } from './display-zh'
+import { fracturedItemOption } from '../filters/fractured-toggle' // exile-appraiser: 2026-12-23 整件物品是否破裂
 import { mechanismNotIds } from '../filters/mechanism-toggle' // exile-appraiser: 2026-10-16 機制選擇「一般」排除
 
 export const CATEGORY_TO_TRADE_ID = new Map([
@@ -357,8 +358,9 @@ export function createTradeRequest (filters: ItemFilters, stats: FilterOrGroup[]
   if (filters.corrupted) {
     propSet(query.filters, 'misc_filters.filters.corrupted.option', String(filters.corrupted.value))
   }
-  if (filters.fractured?.value === false) {
-    propSet(query.filters, 'misc_filters.filters.fractured_item.option', String(false))
+  const fracturedItem = fracturedItemOption(filters.fractured?.value, stats.filter((s): s is StatFilter => !s.group))
+  if (fracturedItem != null) {
+    propSet(query.filters, 'misc_filters.filters.fractured_item.option', String(fracturedItem))
   }
   if (filters.imbuedGem?.disabled) {
     propSet(query.filters, 'misc_filters.filters.gem_imbued.option', String(false))

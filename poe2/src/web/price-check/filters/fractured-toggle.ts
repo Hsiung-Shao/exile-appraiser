@@ -176,3 +176,21 @@ export function selectFracturedMode(
   if (fracturedMode(filter) === mode) return;
   applyFracturedToggle(filters, filter, mode === "fractured");
 }
+
+/** 名稱列「破裂」按鈕(整件物品,不指定詞綴):不限 → 破裂 → 未破裂 → 不限 */
+export function nextFracturedItem (value: boolean | null): boolean | null {
+  return value == null ? true : value ? false : null;
+}
+
+/**
+ * 查詢的 `fractured_item`;null = 不送。
+ * 有勾選的詞綴指定查破裂(fractured id)時不送 false:兩個條件互斥,一定 0 筆。
+ */
+export function fracturedItemOption (
+  value: boolean | null | undefined,
+  stats: readonly StatFilter[],
+): boolean | null {
+  if (value == null) return null;
+  const wantsFractured = stats.some(s => !s.disabled && s.tradeId.length > 0 && s.tradeId.every(id => id.startsWith("fractured.")));
+  return value === false && wantsFractured ? null : value;
+}

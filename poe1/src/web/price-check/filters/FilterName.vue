@@ -10,10 +10,17 @@
     <button v-else class="px-2 rounded-sm border overflow-hidden text-ellipsis"
       :class="{ 'border-gray-500': showAsActive, 'border-gray-900': !showAsActive }"
       @click="toggleAccuracy">{{ label }}</button>
-    <button v-if="filters.corrupted" class="px-2" @click="corrupted = !corrupted">
-      <span v-if="corrupted" class="text-red-500">{{ t('item.corrupted') }}</span>
-      <span v-else class="text-gray-600">{{ t('item.not_corrupted') }}</span>
-    </button>
+    <div class="filter-name-flags">
+      <!-- exile-appraiser(2026-12-23,使用者要求):整件物品是否破裂,不指定是哪條詞綴;點一下輪流換 -->
+      <button v-if="filters.fractured?.selectable" class="px-2" data-action="fractured-item" :title="t('ppz.fractured_item.title')" @click="cycleFractured">
+        <span v-if="filters.fractured.value" class="filter-name-fractured">{{ t('ppz.fractured_item.yes') }}</span>
+        <span v-else class="text-gray-600">{{ t(filters.fractured.value == null ? 'ppz.fractured_item.any' : 'ppz.fractured_item.no') }}</span>
+      </button>
+      <button v-if="filters.corrupted" class="px-2" @click="corrupted = !corrupted">
+        <span v-if="corrupted" class="text-red-500">{{ t('item.corrupted') }}</span>
+        <span v-else class="text-gray-600">{{ t('item.not_corrupted') }}</span>
+      </button>
+    </div>
   </div>
 </template>
 
@@ -22,6 +29,7 @@ import { defineComponent, PropType, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ParsedItem } from '@/parser'
 import type { ItemFilters } from './interfaces'
+import { nextFracturedItem } from './fractured-toggle'
 import { CATEGORY_TO_TRADE_ID } from '../trade/pathofexile-trade'
 
 export default defineComponent({
@@ -106,7 +114,11 @@ export default defineComponent({
       pick,
       showAsActive,
       toggleAccuracy,
-      corrupted
+      corrupted,
+      cycleFractured () {
+        const f = props.filters.fractured!
+        f.value = nextFracturedItem(f.value)
+      }
     }
   }
 })
@@ -130,6 +142,13 @@ export default defineComponent({
 .filter-name-seg > button {
   min-width: 0;
   flex: 0 1 auto;
+}
+.filter-name-flags {
+  display: flex;
+  flex: none;
+}
+.filter-name-fractured {
+  color: #a29162; /* 遊戲的破裂詞綴色 */
 }
 .filter-name-idle {
   color: var(--ink-2);

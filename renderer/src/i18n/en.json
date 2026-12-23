@@ -150,6 +150,12 @@
       "title_normal": "Regular (only items where this mod is not crafted / fractured / desecrated; adds an exclusion)",
       "title_any": "Any (matches this mod whether or not it is crafted / fractured / desecrated; no exclusion)"
     },
+    "fractured_item": {
+      "yes": "Fractured",
+      "no": "Not Fractured",
+      "any": "Fractured: Any",
+      "title": "Whether the item is fractured, whichever modifier it is (click to switch: any → fractured → not fractured)"
+    },
     "fractured_toggle": {
       "label": "Fractured",
       "title_off": "Search this as a fractured mod (only items where this mod is fractured)",
@@ -1816,7 +1822,11 @@
       "mode_full": "Detailed",
       "mode_simple_note": "Only the to-do list and suggested level for this zone.",
       "mode_full_note": "Every step with notes and the next zone, for a first playthrough.",
-      "todo_help": "To-dos are ticked from the game log (Client.txt): entering the next zone, a boss's death line, gaining passive points. Things the game does not log (some bosses, PoE2 Spirit and resistance rewards) need ticking by hand: open the floating menu and click the box on the card. You can also undo a wrong tick. Entering the first zone starts over; several characters played side by side cannot be told apart.",
+      "char": "Character",
+      "char_new": "New character",
+      "char_unknown": "Unknown character",
+      "char_help": "Progress and ticks are kept per character. When you enter from character select, the app first guesses who it is from the town or hideout you were last in; a level-up or death confirms it, and a wrong guess moves that session to the right character. You can also pick the character here or on the card.",
+      "todo_help": "To-dos are ticked from the game log (Client.txt): entering the next zone, a boss's death line, gaining passive points. Things the game does not log (some bosses, PoE2 Spirit and resistance rewards) need ticking by hand: open the floating menu and click the box on the card. You can also undo a wrong tick. Each character is tracked separately.",
       "todo_perm": "Permanent reward",
       "todo_opt": "(optional)",
       "todo_none": "Nothing to do in this zone.",

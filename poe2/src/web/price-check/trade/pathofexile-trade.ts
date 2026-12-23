@@ -34,6 +34,7 @@ import {
 } from "@/web/background/Prices";
 import { getCurrencyDetailsId } from "../trends/getDetailsId";
 import { areaLevelByAscendancyPoints } from "../filters/create-item-filters";
+import { fracturedItemOption } from "../filters/fractured-toggle"; // exile-appraiser: 2026-12-23 整件物品是否破裂
 import { mechanismNotIds } from "../filters/mechanism-toggle"; // exile-appraiser: 2026-10-16 機制選擇「一般」排除
 
 export const CATEGORY_TO_TRADE_ID = new Map([
@@ -836,11 +837,12 @@ export function createTradeRequest(
     );
   }
 
-  if (filters.fractured?.value === false) {
+  const fracturedItem = fracturedItemOption(filters.fractured?.value, stats);
+  if (fracturedItem != null) {
     propSet(
       query.filters,
       "misc_filters.filters.fractured_item.option",
-      String(false),
+      String(fracturedItem),
     );
   }
 

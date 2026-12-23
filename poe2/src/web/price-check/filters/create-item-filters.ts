@@ -8,6 +8,7 @@ import { ARMOUR, GEM, WEAPON } from "@/parser/meta";
 // exile-appraiser: 2026-10-15 魔法 / 稀有底材預設查 type
 import { ACCESSORY } from "@/parser/meta";
 import { maxUsefulItemLevel } from "./common";
+import { itemAllowsMechanism } from "./mechanism-toggle";
 
 export const SPECIAL_SUPPORT_GEM = [
   "Empower Support",
@@ -21,6 +22,13 @@ const CATEGORIES_WITH_USEFUL_QUALITY = new Set([
   ItemCategory.Tincture,
   ...WEAPON,
   ...ARMOUR,
+]);
+
+/** 只有魔法 / 傳奇的種類不會有破裂(破裂石要稀有物品) */
+const NEVER_FRACTURED = new Set<ItemCategory | undefined>([
+  ItemCategory.Flask,
+  ItemCategory.Charm,
+  ItemCategory.Relic,
 ]);
 
 interface CreateOptions {
@@ -365,8 +373,15 @@ export function createFilters(
     filters.sanctified = { disabled: false };
   }
 
+  // exile-appraiser: 2026-12-23 使用者可改(FilterName 按鈕);預設值照上游:只有基底查詢排除破裂,其餘不限
+  const canFracture =
+    itemAllowsMechanism(item) &&
+    item.info.craftable != null &&
+    !NEVER_FRACTURED.has(item.category);
   if (!item.isFractured && opts.exact) {
-    filters.fractured = { value: false };
+    filters.fractured = { value: false, selectable: canFracture };
+  } else if (canFracture) {
+    filters.fractured = { value: null, selectable: true };
   }
 
   if (item.isFoil) {
