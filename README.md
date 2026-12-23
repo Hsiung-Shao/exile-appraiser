@@ -8,6 +8,12 @@
 
 Path of Exile 1 / 2 查價工具:在遊戲裡把滑鼠移到物品上按熱鍵,官方交易站的查價結果直接在游標旁彈出。支援國際服與台服、繁體中文與英文客戶端;另有懸浮選單、正則書籤、倉庫價格與畫面辨識等遊戲內小工具。
 
+## 介紹影片
+
+[![流亡鑑價 功能介紹與安裝教學(YouTube)](https://img.youtube.com/vi/42FKUZcgf34/maxresdefault.jpg)](https://www.youtube.com/watch?v=42FKUZcgf34)
+
+[在 YouTube 觀看](https://www.youtube.com/watch?v=42FKUZcgf34)(3 分 14 秒,中英雙語):下載與安裝、藍色視窗與防毒擋下怎麼處理、`Ctrl + D` 與 `Ctrl + Alt + D` 的差別,以及各項功能示範。
+
 ## 下載
 
 僅支援 **Windows**。到 **[Releases 最新版](https://github.com/Hsiung-Shao/exile-appraiser/releases/latest)** 下載:

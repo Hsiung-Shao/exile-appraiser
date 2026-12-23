@@ -10,6 +10,12 @@ A price checker for Path of Exile 1 and 2: hover an item in game, press a hotkey
 
 > Formerly named `poe-price-zh`; settings from the old version are migrated automatically on first launch.
 
+## Video guide
+
+[![ExileAppraiser overview and setup guide (YouTube)](https://img.youtube.com/vi/42FKUZcgf34/maxresdefault.jpg)](https://www.youtube.com/watch?v=42FKUZcgf34)
+
+[Watch on YouTube](https://www.youtube.com/watch?v=42FKUZcgf34) (3:14, on-screen text in Chinese and English): downloading and installing, what to do when Windows or antivirus blocks it, `Ctrl + D` vs `Ctrl + Alt + D`, and a tour of the features.
+
 ## Download
 
 **Windows only.** Get the files from the **[latest release](https://github.com/Hsiung-Shao/exile-appraiser/releases/latest)**:
