@@ -159,6 +159,9 @@ function geoOf (b: number): Geo {
   }
 }
 
+/** 上一次 `slotAt`:內側夠暗(算進對比)的邊數 / 看得到的邊數(沒有看得到的邊 = 1)。熱迴圈不配置物件,所以用模組變數帶出 */
+let slotEdges = 1
+
 function slotAt (c: Ctx, g: Geo, x: number, y: number): number {
   const { b, a, t, o0, o1 } = g
   let d = Infinity
@@ -181,13 +184,14 @@ function slotAt (c: Ctx, g: Geo, x: number, y: number): number {
   o = mean(c, x - o1, y + g.yl0, x - o0, y + g.yl1)
   if (masked(c, x - o1, y + g.yl0, x + t, y + g.yl1)) m++
   else if (i === i && o === o) { seen++; if (i <= SLOT_INNER_MAX) { n++; d = Math.min(d, o - i) } }
+  slotEdges = seen ? n / seen : 1
   if (n >= (m ? 1 : 2)) return d
   // 只有每條邊都被遮或在影像外才算「看不到」;看得到但內側太亮 = 沒對上(第 3 輪審查:原本也當成看不到,
   // 換頁 / 關倉庫後只剩碰巧又暗的幾格計分,錯的畫面也驗證得過,舊徽章卡在畫面上)
   return m && seen === 0 ? NaN : 0
 }
 
-interface Rel { rel: Array<[number, number]>, nb: Array<[number, number]>, box: number, names: string[], geo: Geo }
+interface Rel { rel: Array<[number, number]>, nb: Array<[number, number]>, box: number, names: string[], geo: Geo, edgeW: boolean }
 
 /**
  * 某個縮放的版面:各格相對第一格的位移,與「鄰位」(每格上下左右隔一格的位置,不與任何格重疊)。
@@ -207,11 +211,17 @@ function relLayout (file: StashLayoutFile, subtab: StashSubtab, H: number): Rel 
       if (!clash(x + dx, y + dy)) nb.push([x + dx, y + dy])
     }
   }
-  return { rel, nb, box, names: r.map(c => c.refName), geo: geoOf(box) }
+  return { rel, nb, box, names: r.map(c => c.refName), geo: geoOf(box), edgeW: subtab === 'threads' }
 }
 
-/** 對比夾在 [0, 3 × 門檻] 的總和與過門檻數 */
-function sumAt (c: Ctx, pts: ReadonlyArray<[number, number]>, g: Geo, x: number, y: number, idx?: readonly number[]): { pass: number, sum: number, n: number } {
+/**
+ * 對比夾在 [0, 3 × 門檻] 的總和與過門檻數。`edgeW`(綢帶):總和(只拿來排名,不影響過門檻數)每格另乘「內側夠暗的邊 / 看得到的邊」的平方:
+ * 整片錯開半格時,預測框的邊常落在圖示上(內側太亮 → 那邊不算,外側是亮圖示 → 剩下的邊對比反而更大),
+ * 綢帶頁只有 10 格、等距兩列,錯開 35 px 的總和會贏過正確位置(2026-12-23 使用者實機:第一格 190 而不是 225,
+ * 數字被裁掉右半 → 6 格「?」、63 讀成 6)。真的格位三邊內側都是深藍底,不受影響。
+ * 一般頁不乘:52 格的排列不等距,原本就對得準;乘了對上的格數會變少(量到分數 0.67 → 0.63)。
+ */
+function sumAt (c: Ctx, pts: ReadonlyArray<[number, number]>, g: Geo, edgeW: boolean, x: number, y: number, idx?: readonly number[]): { pass: number, sum: number, n: number } {
   let pass = 0
   let sum = 0
   const n = idx ? idx.length : pts.length
@@ -223,15 +233,15 @@ function sumAt (c: Ctx, pts: ReadonlyArray<[number, number]>, g: Geo, x: number,
     // (搜尋時排除會讓「格子剛好落在徽章上」的錯位置分母變小、分數虛高,實測整片偏 32 px)
     if (d !== d) { if (c.skipUnseen) cnt--; continue }
     if (d >= SLOT_CONTRAST) pass++
-    sum += d <= 0 ? 0 : d >= SLOT_CONTRAST * 3 ? SLOT_CONTRAST * 3 : d
+    if (d > 0) sum += Math.min(d, SLOT_CONTRAST * 3) * (edgeW ? slotEdges * slotEdges : 1)
   }
   return { pass, sum, n: cnt }
 }
 
 /** 目標值 = 格位平均對比 − 鄰位平均對比;score = 格位過門檻比例 − 鄰位過門檻比例 */
 function evalAt (c: Ctx, L: Rel, x: number, y: number, idx?: readonly number[], nbIdx?: readonly number[]): { score: number, v: number } {
-  const a = sumAt(c, L.rel, L.geo, x, y, idx)
-  const n = sumAt(c, L.nb, L.geo, x, y, nbIdx)
+  const a = sumAt(c, L.rel, L.geo, L.edgeW, x, y, idx)
+  const n = sumAt(c, L.nb, L.geo, L.edgeW, x, y, nbIdx)
   const nn = Math.max(1, n.n)
   const an = Math.max(1, a.n)
   return { score: a.pass / an - n.pass / nn, v: a.sum / an - n.sum / nn }
