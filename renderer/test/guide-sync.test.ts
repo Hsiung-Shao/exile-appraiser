@@ -17,6 +17,7 @@ const load = (g: string) => JSON.parse(fs.readFileSync(path.join(root, `data/${g
 const g1 = load('poe1'); const g2 = load('poe2')
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
 const SAVED = 420 // 存檔去抖 300 ms
+vi.setConfig({ testTimeout: 20_000 }) // 要等好幾輪存檔去抖,電腦忙時 5 秒不夠
 
 class MemLog {
   data = Buffer.alloc(0)

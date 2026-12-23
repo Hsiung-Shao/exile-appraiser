@@ -136,10 +136,10 @@ export function createExactStatFilters(
     // skip these
     if (
       // Should select only fractured explicit
-      (ctx.item.isFractured && filter.tag === FilterTag.Explicit) ||
-      // Dont show implicit for tablets
-      (item.category === ItemCategory.Tablet &&
-        filter.tag === FilterTag.Implicit)
+      // exile-appraiser: 2026-12-23 上游另略過碑牌的固定詞綴;使用者要求預設勾選(1.0 神廟碑牌不在「# uses remaining」對照裡,
+      // 固定詞綴自己一列;交易站上它的數值 = 剩餘次數,實測與 pseudo 等效)
+      ctx.item.isFractured &&
+      filter.tag === FilterTag.Explicit
     ) {
       continue;
     }
