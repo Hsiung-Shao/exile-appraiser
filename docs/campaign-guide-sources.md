@@ -289,9 +289,12 @@ G1_2、G1_11、G1_12、G1_15、G2_4_1、G2_9_2、G3_1(歐洛克營火)、G3_3、
 - PoE1 區域等級 = GGPK `worldareas.AreaLevel`,與記錄檔印出的 136 區一致;PoE1 沒有建議等級的來源,不顯示。
 - 重產:`node scripts/poe1-campaign/todo-signals.mjs --ggpk <ggpk_rows_<版本>.sqlite>`、`node scripts/sync-campaign-guide-poe2.mjs --from <ggpk-engine> --pob <PoB2 Data>`。
 
-## 輔助寶石的等級(2026-12-23)
+## 寶石的等級(2026-12-23)
 
-- 換算:GGPK 1.0.0.5 `baseitemtypes` 的「Uncut Support Gem (Level 1–5)」掉落等級 = 1 / 16 / 33 / 45 / 55,物品等級達到就是那一級。原攻略寫了等級的三處(瓦斯提里郊區營地 2 等、乳齒象惡地雕像 2 等、劇毒墓穴寶箱 3 等)都對得上。
+- 輔助寶石換算:GGPK 1.0.0.5 `baseitemtypes` 的「Uncut Support Gem (Level 1–5)」掉落等級 = 1 / 16 / 33 / 45 / 55,物品等級達到就是那一級。原攻略寫了等級的三處(瓦斯提里郊區營地 2 等、乳齒象惡地雕像 2 等、劇毒墓穴寶箱 3 等)都對得上。
 - 第一章(區域等級 1–14)因此都是 1 等:吞噬者(任務 `MudBurrower`,物品等級 4)、女巫小屋、樹靈祭祀、吊刑台屍體。
 - 佐證:<https://poe2db.tw/us/Act_1>(吞噬者任務、女巫小屋 1 等)、<https://poe2wiki.net/wiki/The_Manor_Ramparts>(吊刑台 1 等;同頁另有一行寫 2 等,2 等要物品等級 16,採 1 等)。
 - 查法:`questrewards` 的 Reward @36、RewardLevel @52(物品等級);`baseitemtypes` DropLevel @48。
+- 技能寶石(各有明寫等級的頁面):補給點 1 等、處刑官 5 等(<https://poe2db.tw/us/Act_1>;處刑官另有 GGPK 任務獎勵物品等級 15)、鐵鏽之王 3 等(<https://www.poe2wiki.net/wiki/The_Red_Vale>)、魯賈 6 等(<https://poe2wiki.net/wiki/Mawdun_Mine>)、艾爾維尼 14 等(<https://poe2db.tw/us/The_Blighted>)。
+- ⚠ 技能寶石**不要**只用掉落等級換算:任務獎勵物品等級 58 換算是 13 等(14 等從 59 起),poe2db 三頁都寫 14 等。
+- 第二章 `G2_4_2` 墓棺的精魂寶石:查不到寫明等級的來源,沒有寫。

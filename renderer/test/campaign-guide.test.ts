@@ -388,6 +388,7 @@ describe('PoE2 路線(真資料 data/poe2/campaign/guide.json)', () => {
       if (x.r && dict[x.zh!]) expect(parts({ ...x, zh: dict[x.zh!], en: dict[x.zh!] })[1].text.length, x.zh!).toBeGreaterThan(0)
     }
     // 輔助寶石都寫等級(2026-12-23 使用者要求),等級 = GGPK 1.0.0.5「Uncut Support Gem (Level N)」掉落等級對該區等級
+    for (const x of todos) expect(x.zh).not.toMatch(/(?<!\d 等)(技能|輔助)寶石/)
     const supportLevel = (lv: number) => [1, 16, 33, 45, 55].filter(n => lv >= n).length
     let seen = 0
     for (const s of steps) {
@@ -399,10 +400,19 @@ describe('PoE2 路線(真資料 data/poe2/campaign/guide.json)', () => {
       }
     }
     expect(seen).toBe(14)
+    // 簡中:步驟句的鍵是「…{0}…」樣板 + 參數各一條,寫整句對不到
+    for (const { step } of steps) {
+      for (const line of [step, ...(step.list ?? [])]) {
+        if (!line.p.some(x => x.k === 'gem')) continue
+        for (const key of [line.t, ...line.p.map(x => x.zh!)]) expect(dict[key], key).toBeTruthy()
+      }
+      for (const x of step.todo ?? []) if (x.r === 'gem') expect(dict[x.zh!], x.zh!).toBeTruthy()
+    }
     const kindOf = (zh: string) => parts(todos.find(x => x.zh === zh)!)[1]
     expect(kindOf('鴉鈴：2 點天賦點')).toEqual({ text: '2 點天賦點', k: 'passive' })
     expect(kindOf('迷霧之王：精魂 +30')).toEqual({ text: '精魂 +30', k: 'spirit' })
     expect(kindOf('豺狼首領：5 等技能寶石')).toEqual({ text: '5 等技能寶石', k: 'gem' })
+    expect(kindOf('處刑官，回家領獎：5 等技能寶石')).toEqual({ text: '5 等技能寶石', k: 'gem' })
     expect(kindOf('寒冰女巫：冰冷抗性 +10%')).toEqual({ text: '冰冷抗性 +10%', k: 'item' })
   })
 

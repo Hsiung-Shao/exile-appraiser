@@ -139,7 +139,7 @@ fs.readFileSync(ROUTE, 'utf8').split(/\r?\n/).forEach((raw, n) => {
     const marks = markStep(m[2].slice(colon + 1)).p
     if (colon >= 0) td.r = marks[0]?.k ?? 'item'
     else if (marks.length || td.k === 'perm') errors.push(`${at} 有獎勵的待辦要寫成「做什麼：獎勵」(簡易版只有冒號後面會上色)`)
-    if (/(?<!\d 等)輔助寶石/.test(m[2])) errors.push(`${at} 輔助寶石要寫等級(「1 等輔助寶石」;等級對照見 route.txt 檔頭)`)
+    if (/(?<!\d 等)(?:技能|輔助)寶石/.test(m[2])) errors.push(`${at} 寶石要寫等級(「1 等輔助寶石」;等級對照見 route.txt 檔頭)`)
     /** @type {string[]} */
     const d = []
     for (const sig of (m[3] ?? '').split(/\s+/).filter(Boolean)) {
