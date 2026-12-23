@@ -246,10 +246,12 @@ const blocks = computed(() => {
 .gm-top { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4em; margin-bottom: 0.55em; }
 .gm-area { min-width: 0; max-width: 18em; }
 .gm-body { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 0.7em; align-items: stretch; }
-/* PoE2 的底圖較扁、節點較密:地圖佔滿寬度,這一區的說明放下面 */
-.gm-body.stack { grid-template-columns: minmax(0, 1fr); }
+/* PoE2 的底圖較扁、節點較密:視窗窄時地圖一整列、說明放下面;夠寬就跟 PoE1 一樣左右並排。
+   地圖最寬 52em(跟字級走,不跟視窗一直變大;2026-12-23 使用者回報「地圖畫面太大」:視窗 1388 寬時原本是 1156 × 618) */
+.gm-body.stack { grid-template-columns: minmax(0, 52em); }
 .gm-body.stack .gm-side { min-height: 12.5em; }
 .gm-body.stack .gm-zoom { left: auto; width: 18em; }
+@container settings-window (min-width: 78em) { .gm-body.stack { grid-template-columns: minmax(0, 52em) minmax(20em, 1fr); } }
 @container settings-window (max-width: 639px) { .gm-body { grid-template-columns: minmax(0, 1fr); } }
 .gm-map { display: flex; flex-direction: column; gap: 0.35em; min-width: 0; font-size: var(--fs-sm); }
 .gm-empty { aspect-ratio: 902 / 570; display: flex; align-items: center; justify-content: center; border-radius: 0.4em; background: var(--surface-2); color: var(--ink-3); }
