@@ -281,7 +281,7 @@ describe('PoE2 GitHub issue #176–#182', () => {
   })
 })
 
-describe('PoE2 GitHub issue #184–#198(1.0.1.1)', () => {
+describe('PoE2 GitHub issue #184–#199(1.0.1.1)', () => {
   // 失敗代表:轉換元素的符文嵌入後,遊戲印的是另一句「由阿德爾的熱情所鍛造」(GGPK clientstrings2 EnhancementTextOverride)
   it('#184 蒼涼十字弓:「由阿德爾的 X 所鍛造」四種都認成那顆符文的詞綴', () => {
     const line = '由阿德爾的熱情所鍛造'
@@ -299,7 +299,7 @@ describe('PoE2 GitHub issue #184–#198(1.0.1.1)', () => {
   // 失敗代表:1.0.1.1 換句 / 換譯名後的實機寫法認不得
   it.each([
     [186, 'explicit.stat_'], [187, 'implicit.stat_'], [188, 'explicit.stat_'], [189, 'explicit.stat_'],
-    [190, 'explicit.stat_'], [191, 'explicit.stat_159726667'], [192, 'explicit.stat_'], [196, 'explicit.stat_159726667']
+    [190, 'explicit.stat_'], [191, 'explicit.stat_159726667'], [192, 'explicit.stat_'], [196, 'explicit.stat_159726667'], [199, 'explicit.stat_159726667']
   ])('#%i:沒有未解析詞綴、勾起來送得出去', (n, id) => {
     const item = read(n)
     expect(unknownOf(item)).toEqual([])
