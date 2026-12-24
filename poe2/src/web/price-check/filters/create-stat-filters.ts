@@ -569,7 +569,8 @@ export function calculatedStatToFilter(
     const dp =
       calc.stat.dp ||
       calc.sources.some(
-        (s) => s.stat.stat.ref === calc.stat.ref && s.stat.roll!.dp,
+        // exile-appraiser: 不是每個來源都有數值(同 parser/modifiers.ts translateStatWithRoll)
+        (s) => s.stat.stat.ref === calc.stat.ref && s.stat.roll?.dp,
       );
 
     const filterBounds = {

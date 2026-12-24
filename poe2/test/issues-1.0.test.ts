@@ -281,7 +281,7 @@ describe('PoE2 GitHub issue #176–#182', () => {
   })
 })
 
-describe('PoE2 GitHub issue #184–#197(1.0.1.1)', () => {
+describe('PoE2 GitHub issue #184–#198(1.0.1.1)', () => {
   // 失敗代表:轉換元素的符文嵌入後,遊戲印的是另一句「由阿德爾的熱情所鍛造」(GGPK clientstrings2 EnhancementTextOverride)
   it('#184 蒼涼十字弓:「由阿德爾的 X 所鍛造」四種都認成那顆符文的詞綴', () => {
     const line = '由阿德爾的熱情所鍛造'
@@ -304,6 +304,15 @@ describe('PoE2 GitHub issue #184–#197(1.0.1.1)', () => {
     const item = read(n)
     expect(unknownOf(item)).toEqual([])
     expect(Object.keys(valuesSent(item)).filter(k => k.startsWith(id))).not.toEqual([])
+  })
+
+  it('#198 穩健印記:汙染附魔「全部技能等級」認得、送得出去,條件列照物品上的現行寫法顯示', () => {
+    const item = read(198)
+    expect(unknownOf(item)).toEqual([])
+    expect(valuesSent(item)).toMatchObject({ 'enchant.stat_4283407333': { min: 1 } })
+    const { presets, active } = createPresets(item, opts)
+    const row = (presets.find(p => p.id === active)! as any).stats.find((s: any) => s.tradeId?.includes('enchant.stat_4283407333'))
+    expect(row.text).toBe('全部技能等級#')
   })
 
   it('#186 蒼白君主的號令:三條親和各送自己的等階與名稱', () => {

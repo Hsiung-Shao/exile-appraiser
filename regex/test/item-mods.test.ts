@@ -332,6 +332,16 @@ describe('PoE1 常用 10 條', () => {
   })
 })
 
+describe('PoE2 實機寫法(GitHub issue #198 審查:新舊標記反了,正則對不到遊戲文字)', () => {
+  it.each([
+    '+3全部法術技能等級', '+5全部投射物技能等級', '+2全部召喚物技能等級', '+1全部物理法術技能等級', '全部技能等級+1',
+    '10%的承受傷害會穿透能量護盾', '效果期間內29%的承受傷害會補償為生命'
+  ])('%s:剛好一條詞綴的正則命中', line => {
+    const hits = DATA.poe2.entries.filter(e => new RegExp(itemModFragment(e.anchors.zh, { min: 1 })!).test(line))
+    expect(hits).toHaveLength(1)
+  })
+})
+
 describe('③ 分類 / 篩選 / 頁', () => {
   it('itemModCategory', () => {
     expect(itemModCategory('#% increased Movement Speed')).toBe('move')

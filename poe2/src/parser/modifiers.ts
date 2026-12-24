@@ -133,7 +133,11 @@ export function translateStatWithRoll(
   calc: StatCalculated,
   roll: StatRoll | undefined,
 ) {
-  const { matchers } = calc.stat;
+  // exile-appraiser: 顯示照物品上印的那句,其次現行寫法,最後才是標 superseded 的(GitHub issue #198)。
+  // 不能只靠 superseded:賽季規則把「別的數值才印的句子」(「…#次」對「…一次」)也標成它
+  const all = calc.stat.matchers;
+  const own = calc.sources.filter((s) => s.stat.stat.ref === calc.stat.ref).map((s) => s.stat.translation);
+  const matchers = [...own, ...all.filter((m) => !m.superseded), ...all.filter((m) => m.superseded)];
   let translation: StatMatcher | undefined;
   if (!roll) {
     translation = matchers.find((m) => m.value == null) ?? matchers[0];
@@ -162,7 +166,8 @@ export function translateStatWithRoll(
   const dp = roll
     ? calc.stat.dp ||
       calc.sources.some(
-        (s) => s.stat.stat.ref === calc.stat.ref && s.stat.roll!.dp,
+        // exile-appraiser: 整體有 roll 不代表每個來源都有(「暴擊時穿刺」沒有數值、「暴擊時穿刺2次」有)→ `?.`,同 PoE1
+        (s) => s.stat.stat.ref === calc.stat.ref && s.stat.roll?.dp,
       )
     : undefined;
 

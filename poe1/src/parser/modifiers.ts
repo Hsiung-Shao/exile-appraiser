@@ -89,12 +89,14 @@ export function translateStatWithRoll (
   calc: StatCalculated,
   roll: StatRoll | undefined
 ) {
-  // exile-appraiser: 顯示用現行寫法 —— 被取代的舊寫法排到後面(只有舊寫法時照舊用它)
+  // exile-appraiser: 顯示照物品上印的那句,其次現行寫法,最後才是標 superseded 的(同 PoE2,GitHub issue #198)。
+  // 不能只靠 superseded:賽季規則把「別的數值才印的句子」(增加 / 減少、100% 時的「必定」)也標成它
   const all = calc.stat.matchers
   // exile-appraiser: 解析時改寫過的寫法(stat-translations PERCENT_VALUE_REFS:另一個數字寫回字串)照它顯示
-  const own = calc.sources.find(s => s.stat.stat.ref === calc.stat.ref)?.stat.translation
+  const printed = calc.sources.filter(s => s.stat.stat.ref === calc.stat.ref).map(s => s.stat.translation)
+  const own = printed[0]
   if (own && !all.includes(own)) return { string: own.string, negate: own.negate || false, dp: calc.stat.dp }
-  const matchers = [...all.filter(m => !m.superseded), ...all.filter(m => m.superseded)]
+  const matchers = [...printed, ...all.filter(m => !m.superseded), ...all.filter(m => m.superseded)]
   let translation: StatMatcher | undefined
   if (!roll) {
     translation = matchers.find(m => m.value == null) ?? matchers[0]

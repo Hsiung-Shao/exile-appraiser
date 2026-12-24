@@ -404,7 +404,9 @@ interface Template {
 
 function parseTemplate(tpl: string): Template {
   const parts = normalizeText(tpl).split("#");
-  const signs = parts.slice(0, -1).map((p) => {
+  const signs = parts.slice(0, -1).map((p, k) => {
+    // 範圍的連字號(「#%-#%」)不是負號
+    if (k > 0 && /^%?-$/.test(p)) return undefined;
     const last = p.slice(-1);
     return last === "+" || last === "-" ? last : undefined;
   });
@@ -489,6 +491,9 @@ function candidatesForPair(
       );
       zhValues = values.length ? values : [String(enM.value)];
     }
+    // 有填得進去的現行寫法就不拿 superseded 當候選;填不進去的不算(「…#次」標 superseded、現行句是「…一次」)
+    const current = zhMatchers.filter((m) => !m.superseded && fillTemplate(templateOf(m), zhValues) != null);
+    if (current.length) zhMatchers = current;
     if (zhMatchers.length) valueSets.push(zhValues);
     for (const zhM of zhMatchers) {
       const filled = fillTemplate(templateOf(zhM), zhValues);

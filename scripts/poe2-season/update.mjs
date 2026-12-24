@@ -15,7 +15,7 @@ import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { planCondForms, planZhForms, planStatText, planTradeText, toMatcherText, planNewStats, cmpKey, betterOf } from '../poe1-season/lib.mjs'
-import { applyAppI18nFixes, applyGenericReplace, applyItemPlan, applyStatPlan, applyTradeIdPlan, dropStaleUniqueSpellings, planExtraZh, renameItemDropIds, planGeneric, planItemNames, planLeadingNumber, planNewItems, forgedBases, exchangeOnlyItems, siblingIcon, planTradeIds, planAllocates, applyAllocates, planPrefixedTexts, staleUniqueKeys, applyZhStatFixes, planNewTradeStats, applyNewTradeStats, planTrapGrants, ggpkForSharedRules, withNameRange, planUntranslated, planTwTexts, planTradeStatic, planParseOnly, applyAffinities, applyRandomKeystones, applyPassiveOptions, applyUniqueStatSkills, grantedSkills, grantedSkillsText, planGrantedSkillZh, EXTRA_ITEM_ZH, promoteTranslated, applyHomonyms, planRadiusForms, applyMissingNegate, applyInverted, applySignFixes, applyMonsterMods, planRuneOverrides, uniqueNamesText, applyMartialAugments, applyZhAugments, applyMissingZhStats } from './lib.mjs'
+import { applyAppI18nFixes, applyGenericReplace, applyItemPlan, applyStatPlan, applyTradeIdPlan, dropStaleUniqueSpellings, planExtraZh, renameItemDropIds, planGeneric, planItemNames, planLeadingNumber, planNewItems, forgedBases, exchangeOnlyItems, siblingIcon, planTradeIds, planAllocates, applyAllocates, planPrefixedTexts, staleUniqueKeys, applyZhStatFixes, planNewTradeStats, applyNewTradeStats, planTrapGrants, ggpkForSharedRules, withNameRange, planUntranslated, planTwTexts, planTradeStatic, planParseOnly, applyAffinities, applyRandomKeystones, applyPassiveOptions, applyUniqueStatSkills, grantedSkills, grantedSkillsText, planGrantedSkillZh, EXTRA_ITEM_ZH, promoteTranslated, applyHomonyms, planRadiusForms, applyMissingNegate, applyInverted, applySignFixes, applyMonsterMods, planRuneOverrides, uniqueNamesText, applyMartialAugments, applyZhAugments, applyMissingZhStats, applyCurrentMarks, applyFixedValues } from './lib.mjs'
 import { setGameVersion } from '../season/lib.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
@@ -207,6 +207,20 @@ for (const lang of LANGS) final[lang] = inverted[lang].text
 console.log(`交易站正負號(規則 P27):en ${inverted.en.changed} / 繁中 ${inverted['cmn-Hant'].changed};逐條修正 en ${signs.en.changed} / 繁中 ${signs['cmn-Hant'].changed}`)
 const promoted = promoteTranslated(final['cmn-Hant'])
 final['cmn-Hant'] = promoted.text
+// 規則 P35 / P36:新舊寫法標反的、固定數值漏標 value 的(P35 要 --from:以 GGPK 新版佐證;英文對國際服、繁中對台服交易站文字)
+if (ggpk) {
+  // 只認物品非進階畫面會印的描述檔(進階複製、技能說明、怪物…的句子不算佐證)
+  const display = ggpk.stats.new.filter((/** @type {any} */ r) => /\|((endgame_)?map_|tablet_)?stat_descriptions\.csd\|/.test(r.key))
+  const skillTexts = { en: (granted ?? []).map(s => `Grants Skill: Level # ${s.en}`), 'cmn-Hant': (granted ?? []).flatMap(s => s.zh.map(z => `賦予技能: 等級 # ${z}`)) }
+  for (const lang of LANGS) {
+    const r = applyCurrentMarks(final[lang], { ggpkTexts: [...display.map((/** @type {any} */ x) => (lang === 'en' ? x.en : x.zh) ?? ''), ...skillTexts[/** @type {'en' | 'cmn-Hant'} */ (lang)]], trade: lang === 'en' ? intlTradeStats : twTradeStats })
+    final[lang] = r.text
+    console.log(`新舊寫法標反(規則 P35)${lang}:對調 ${r.changed.length} 條${r.changed.length ? `:${r.changed.join(';')}` : ''}`)
+  }
+}
+const fixedValues = applyFixedValues(final['cmn-Hant'], rows(final.en))
+final['cmn-Hant'] = fixedValues.text
+console.log(`固定數值漏標(規則 P36):繁中 ${fixedValues.changed.length} 條${fixedValues.changed.length ? `:${fixedValues.changed.join(';')}` : ''}`)
 console.log(`親和選項(規則 P19):en +${affinities.en.added} / 繁中 +${affinities['cmn-Hant'].added};譯文排到英文前面 ${promoted.changed} 條`)
 for (const a of twTexts.adds) console.log('台服交易站寫法(規則 P18) +', a.ref, '=>', a.matcher.string)
 if (args.includes('--verbose')) { for (const a of loose.zhAdds) console.log('P14 +', a.ref, '=>', JSON.stringify(a.matcher)); console.log('P14 fill', JSON.stringify(loose.fill)); for (const a of zhForms.adds) console.log('P13 +', a.ref, '=>', JSON.stringify(a.matcher)); for (const a of cond.adds) console.log('P12 +', a.lang, a.ref, '=>', JSON.stringify(a.matcher)); for (const r of cond.rejects) console.log('P12 x', r.reason, r.lang, r.ref, '=>', r.to) }

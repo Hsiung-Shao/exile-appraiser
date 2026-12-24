@@ -2,7 +2,7 @@ import * as fs from 'node:fs'
 import * as path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { DATA_DIR } from './vitest.setup'
-import { planItemNames, planNewItems, forgedBases, exchangeOnlyItems, siblingIcon, applyItemPlan, renameItemDropIds, applyAllocates, planAllocates, planSameHashIds, stripGgpkMarkup, planGeneric, pyDumps, planPrefixedTexts, planNewTradeStats, applyNewTradeStats, applyZhStatFixes, ggpkForSharedRules, planUntranslated, planTwTexts, withNameRange, planTradeStatic, planParseOnly, applyAffinities, promoteTranslated, applyHomonyms, planRadiusForms, applyMissingNegate, applyPassiveOptions, applyMonsterMods, planRuneOverrides, uniqueNamesText, applyMartialAugments, applyZhAugments, applyMissingZhStats } from '../../scripts/poe2-season/lib.mjs'
+import { planItemNames, planNewItems, forgedBases, exchangeOnlyItems, siblingIcon, applyItemPlan, renameItemDropIds, applyAllocates, planAllocates, planSameHashIds, stripGgpkMarkup, planGeneric, pyDumps, planPrefixedTexts, planNewTradeStats, applyNewTradeStats, applyZhStatFixes, ggpkForSharedRules, planUntranslated, planTwTexts, withNameRange, planTradeStatic, planParseOnly, applyAffinities, promoteTranslated, applyHomonyms, planRadiusForms, applyMissingNegate, applyPassiveOptions, applyMonsterMods, planRuneOverrides, uniqueNamesText, applyMartialAugments, applyZhAugments, applyMissingZhStats, applyCurrentMarks, applyFixedValues, applyRandomKeystones } from '../../scripts/poe2-season/lib.mjs'
 import { toMatcherText, cmpKey, betterOf, planNewStats } from '../../scripts/poe1-season/lib.mjs'
 
 /** 2026-12-11 PoE2 1.0.0.1 開季加的賽季規則(P6 / P7 / P8、同雜湊補 id、GGPK 標記、相關物品改名),合成輸入。 */
@@ -705,4 +705,63 @@ it('兩語資料的符文效果對得上:同一顆符文、同一個部位都有
   }
   expect(seen).toBeGreaterThan(400)
   expect(missing).toEqual([])
+})
+
+describe('規則 P35 / P36(GitHub issue #198 審查:新舊寫法的標記)', () => {
+  const lines = (...r: any[]) => r.map(x => pyDumps(x)).join('\n') + '\n'
+  const back = (t: string) => t.split('\n').filter(Boolean).map(l => JSON.parse(l))
+  const row = (current: string, old: string, extra: any = {}) => ({ ref: 'R', matchers: [{ string: current }, { string: old, superseded: true }], trade: { ids: { explicit: ['explicit.stat_1'] } }, ...extra })
+  const run = (r: any, ggpkTexts: string[], text: string, id = 'explicit.stat_1') => applyCurrentMarks(lines(r), { ggpkTexts, trade: [{ id, text }] })
+
+  it('P35:沒標的句子 GGPK 沒有、標了的在 GGPK 且等於交易站文字 → 對調(順序不動);重跑不變', () => {
+    const r = run(row('全部法術技能等級#', '#全部法術技能等級'), ['{0:+d}全部[Spell|法術]技能等級'], '#全部法術技能等級')
+    expect(back(r.text)[0].matchers).toEqual([{ string: '全部法術技能等級#', superseded: true }, { string: '#全部法術技能等級' }])
+    expect(r.changed).toEqual(['R => #全部法術技能等級'])
+    expect(run(back(r.text)[0], ['{0:+d}全部[Spell|法術]技能等級'], '#全部法術技能等級').changed).toEqual([])
+  })
+
+  it('P35:組合句(命定 / 範圍內天賦)以後半句對 GGPK', () => {
+    expect(run(row('命定: 舊#', '命定: #新'), ['{0}新'], '命定: #新').changed).toHaveLength(1)
+    expect(run(row('範圍內核心天賦也會賦予 #% Surpassing', '範圍內核心天賦也會賦予 有#%滿溢'), ['有{0}%滿溢'], '範圍內核心天賦也會賦予 有#%滿溢').changed).toHaveLength(1)
+  })
+
+  it.each([
+    ['現行句在 GGPK 新版', ['現#', '舊#'], '舊#'],
+    ['舊句不在 GGPK(交易站自己還是舊字)', ['別的'], '舊#'],
+    ['交易站文字就是現行句', ['舊#'], '現#'],
+    ['交易站沒有這個 id 的文字', ['舊#'], null]
+  ])('P35:%s → 不動', (_n, texts, text) => {
+    expect(run(row('現#', '舊#'), texts, text ?? 'x', text === null ? 'explicit.stat_9' : undefined).changed).toEqual([])
+  })
+
+  it('P35:正負與數值分開看;選項型用「id|選項」對交易站', () => {
+    const neg = row('增加#', '減少#'); (neg.matchers[1] as any).negate = true
+    expect(run(neg, ['減少{0}'], '減少#').changed).toEqual([])
+    const option = { ref: 'R', matchers: [{ string: 'Name', value: 3 }, { string: '名字', value: 3, superseded: true }], trade: { ids: { explicit: ['explicit.stat_1'] }, option: true } }
+    expect(run(option, ['名字'], '名字', 'explicit.stat_1|3').changed).toHaveLength(1)
+    expect(run(option, ['名字'], '名字', 'explicit.stat_1|4').changed).toEqual([])
+  })
+
+  it('P36:固定數值的現行句照英文補 value;英文有好幾個值、沒有帶 # 的現行句、已標 superseded 的不補', () => {
+    const en = [{ ref: 'R', matchers: [{ string: '# additional' }, { string: 'an additional', value: 1 }] }]
+    const r = applyFixedValues(lines({ ref: 'R', matchers: [{ string: '額外1次' }, { string: '額外#次' }] }), en)
+    expect(back(r.text)[0].matchers).toEqual([{ string: '額外1次', value: 1 }, { string: '額外#次' }])
+    expect(applyFixedValues(r.text, en).changed).toEqual([])
+    const off = (matchers: any[], enM = en[0].matchers) => applyFixedValues(lines({ ref: 'R', matchers }), [{ ref: 'R', matchers: enM }]).changed
+    expect(off([{ string: '額外1次' }])).toEqual([])
+    expect(off([{ string: '舊1次', superseded: true }, { string: '額外#次' }])).toEqual([])
+    expect(off([{ string: '偷取X' }, { string: '偷取#' }], [{ string: '#' }, { string: 'A', value: 1 }, { string: 'B', value: 2 }] as any)).toEqual([])
+  })
+
+  it('P21:天賦表沒譯名但資料已有中文 → 用中文那句,不補英文、不重複', () => {
+    const ref = "#(Ancestral Bond-Zealot's Oath)"
+    const stat = { ref, matchers: [{ string: 'Tech', advanced: "Tech(Ancestral Bond-Zealot's Oath)", value: 37 }, { string: '叛軍之技', value: 37, superseded: true }], trade: { ids: { explicit: ['explicit.stat_3831171903'] }, option: true } }
+    const o = { intl: [{ id: 'explicit.stat_3831171903|37', text: 'Tech' }], passives: {} }
+    const r = applyRandomKeystones(lines(stat), 'cmn-Hant', o)
+    expect(back(r.text)[0].matchers).toEqual([{ string: 'Tech', advanced: "Tech(Ancestral Bond-Zealot's Oath)", value: 37, superseded: true }, { string: '叛軍之技', value: 37, advanced: '叛軍之技(...)' }])
+    expect(applyRandomKeystones(r.text, 'cmn-Hant', o).added).toBe(0)
+    // 已有現行中文:舊譯名排在前面也不改回舊的
+    const both = { ...stat, matchers: [{ string: '舊譯名', value: 37, superseded: true }, { string: '現譯名', advanced: '現譯名(...)', value: 37 }] }
+    expect(applyRandomKeystones(lines(both), 'cmn-Hant', o).added).toBe(0)
+  })
 })

@@ -4,7 +4,7 @@
 // 規則只依實機樣本(GitHub issue 的剪貼簿)與資料本身的佐證;matcher 只加不刪,判不準的不改。
 // 另有與 PoE1 共用的 planGeneric(2026-11-25),本機有兩個 PoE2 GGPK 版本時才生效。
 
-import { cmpKey, planFillIds } from '../poe1-season/lib.mjs'
+import { cmpKey, planFillIds, toMatcherText } from '../poe1-season/lib.mjs'
 
 /**
  * PoE2 資料檔的序列化格式 = Python `json.dumps(obj, ensure_ascii=False)`(ee2-patched 的產生器):
@@ -21,7 +21,7 @@ export function pyDumps (v) {
 /**
  * 規則 P1:數字移到前面。PoE2 的「全部X技能等級」實機已是「+3全部法術技能等級」(GitHub issue #24 #25:法術、冰冷法術),
  * 資料是「全部法術技能等級#」→ 同一族(句型「全部…技能等級#」)補「#全部…技能等級」。
- * 本機 PoE2 GGPK 只有 0.5.5e(還是舊寫法),其餘同族是推論同樣改了;新句標 superseded(篩選列與正則頁不變,舊寫法照常解析)。
+ * 補的時候本機 PoE2 GGPK 只有 0.5.5e(還是舊寫法),新句先標 superseded;1.0 的 GGPK 與實機都是數字在前,由規則 P35 對調成現行寫法。
  * 「命定: 全部…技能等級#」沒有樣本、前綴放哪看不出來,不動。
  * @returns {{ adds: any[] }}
  */
@@ -1214,12 +1214,15 @@ export function applyRandomKeystones (fileText, lang, { intl, passives = {} }) {
     if (stat.ref !== RANDOM_KEYSTONE.ref) return line
     const before = JSON.stringify(stat.matchers)
     for (const { value, en } of options.sort((a, b) => a.value - b.value)) {
-      const zh = lang === 'en' ? null : passives[en]?.trim()
+      // 天賦表沒譯名、資料已有中文寫法(詞綴描述檔有譯名,特拉特斯叛軍之技)→ 用它,不改回英文
+      const known = stat.matchers.filter((/** @type {any} */ m) => m.value === value && /\p{Script=Han}/u.test(m.string))
+      const zh = lang === 'en' ? null : passives[en]?.trim() || (known.find((/** @type {any} */ m) => !m.superseded) ?? known[0])?.string
       const name = zh || en
       const advanced = zh ? `${zh}(...)` : `${en}(Ancestral Bond-Zealot's Oath)`
       if (stat.matchers.some((/** @type {any} */ m) => m.value === value && m.string === name && !m.superseded)) continue
+      const same = stat.matchers.find((/** @type {any} */ m) => m.value === value && m.string === name)
       for (const m of stat.matchers) if (m.value === value && !m.superseded) m.superseded = true
-      stat.matchers.push({ string: name, advanced, value })
+      if (same) { delete same.superseded; same.advanced = advanced } else stat.matchers.push({ string: name, advanced, value })
       added++
     }
     return JSON.stringify(stat.matchers) === before ? line : pyDumps(stat)
@@ -1651,6 +1654,80 @@ export function planRadiusForms ({ enStats, zhStats }) {
     }
   }
   return adds
+}
+
+/** 組合句的前綴:GGPK 只有後面那句(命定、範圍內天賦) */
+const COMPOSED = /^(命定:|Bonded:|範圍內(核心|小型)天賦也會賦予|(Notable|Small) Passive Skills in Radius also grant)\s*/
+const bareText = (/** @type {string} */ t) => toMatcherText(t).replace(/[\s+]/g, '')
+/**
+ * 規則 P35(2026-12-24,GitHub issue #198 審查):`superseded` 標反了的校正。早期規則沒有新版 GGPK 可比,把新寫法補在後面並標 superseded
+ * (「#全部法術技能等級」:1.0 實機與 GGPK 都是數字在前),現行句反而是舊的 → 正則物品詞綴數值頁拿舊句當模板、浮窗顯示舊句。
+ * 同一個方向 / 數值的寫法裡,沒標的在 GGPK 新版都找不到,而標了的其中一句在 GGPK、且等於交易站同一個 id 的文字 → 對調。
+ * `ggpkTexts` 只給物品描述檔的句子與「賦予技能: 等級 # <技能現行名>」(技能名在 activeskills,不在描述檔)(永恆珠寶名稱後的「（首位-末位）」只在進階複製的檔出現)。順序不動,找不到佐證的不改。
+ * @param {string} fileText
+ * @param {{ ggpkTexts: string[], trade: Array<{ id: string, text: string }> }} o
+ * @returns {{ text: string, changed: string[] }}
+ */
+export function applyCurrentMarks (fileText, { ggpkTexts, trade }) {
+  const known = new Set(ggpkTexts.map(bareText))
+  const inGame = (/** @type {string} */ t) => known.has(bareText(t)) || known.has(bareText(t.replace(COMPOSED, '')))
+  const tradeText = new Map(trade.map(e => [e.id, bareText(e.text)]))
+  const eol = fileText.includes('\r\n') ? '\r\n' : '\n'
+  /** @type {string[]} */ const changed = []
+  const text = fileText.split(eol).map(line => {
+    if (!line.includes('"superseded"')) return line
+    const stat = JSON.parse(line)
+    /** @type {Map<string, any[]>} */ const groups = new Map()
+    for (const m of stat.matchers) {
+      const key = `${Boolean(m.negate)}|${m.value ?? ''}`
+      ;(groups.get(key) ?? groups.set(key, []).get(key))?.push(m)
+    }
+    let hit = false
+    for (const list of groups.values()) {
+      const current = list.filter(m => !m.superseded)
+      if (!current.length || current.length === list.length || current.some(m => inGame(m.string))) continue
+      const suffix = stat.trade?.option ? `|${list[0].value}` : ''
+      const official = new Set(Object.values(stat.trade?.ids ?? {}).flat().map(id => tradeText.get(id + suffix)))
+      if (current.some(m => official.has(bareText(m.string)))) continue
+      const next = list.find(m => m.superseded && official.has(bareText(m.string)) && inGame(m.string))
+      if (!next) continue
+      for (const m of current) m.superseded = true
+      delete next.superseded
+      changed.push(`${stat.ref} => ${next.string}`)
+      hit = true
+    }
+    return hit ? pyDumps(stat) : line
+  }).join(eol)
+  return { text, changed }
+}
+
+/**
+ * 規則 P36(同上):繁中現行句把數字寫死、卻沒標 `value`(「戰吼賦能額外1次攻擊」對「…額外#次攻擊」)→ 解析不到數值、
+ * 別的數值也會顯示成這句。英文同一列同方向的固定值寫法只有一個 value 時照它補。
+ * @param {string} zhText @param {any[]} enStats @returns {{ text: string, changed: string[] }}
+ */
+export function applyFixedValues (zhText, enStats) {
+  const byRef = new Map(enStats.map(s => [s.ref, s]))
+  const eol = zhText.includes('\r\n') ? '\r\n' : '\n'
+  /** @type {string[]} */ const changed = []
+  const text = zhText.split(eol).map(line => {
+    if (!line.trim()) return line
+    const stat = JSON.parse(line)
+    if (stat.trade?.option) return line
+    let hit = false
+    for (const m of stat.matchers ?? []) {
+      if (m.superseded || m.value !== undefined || m.string.includes('#')) continue
+      const same = (/** @type {any} */ x) => Boolean(x.negate) === Boolean(m.negate)
+      if (!stat.matchers.some((/** @type {any} */ x) => same(x) && !x.superseded && x.value === undefined && x.string.includes('#'))) continue
+      const values = new Set((byRef.get(stat.ref)?.matchers ?? []).filter((/** @type {any} */ x) => same(x) && !x.string.includes('#') && x.value !== undefined).map((/** @type {any} */ x) => x.value))
+      if (values.size !== 1) continue
+      m.value = [...values][0]
+      changed.push(`${stat.ref} => ${m.string}(${m.value})`)
+      hit = true
+    }
+    return hit ? pyDumps(stat) : line
+  }).join(eol)
+  return { text, changed }
 }
 
 /**
