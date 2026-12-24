@@ -2,7 +2,7 @@ import * as fs from 'node:fs'
 import * as path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { DATA_DIR } from './vitest.setup'
-import { planItemNames, planNewItems, forgedBases, exchangeOnlyItems, siblingIcon, applyItemPlan, renameItemDropIds, applyAllocates, planAllocates, planSameHashIds, stripGgpkMarkup, planGeneric, pyDumps, planPrefixedTexts, planNewTradeStats, applyNewTradeStats, applyZhStatFixes, ggpkForSharedRules, planUntranslated, planTwTexts, withNameRange, planTradeStatic, planParseOnly, applyAffinities, promoteTranslated, applyHomonyms, planRadiusForms, applyMissingNegate, applyPassiveOptions, applyMonsterMods, planRuneOverrides, uniqueNamesText, applyMartialAugments, applyZhAugments, applyMissingZhStats, applyCurrentMarks, applyFixedValues, applyRandomKeystones } from '../../scripts/poe2-season/lib.mjs'
+import { planItemNames, planNewItems, forgedBases, exchangeOnlyItems, siblingIcon, applyItemPlan, renameItemDropIds, applyAllocates, planAllocates, planSameHashIds, stripGgpkMarkup, planGeneric, pyDumps, planPrefixedTexts, planNewTradeStats, applyNewTradeStats, applyZhStatFixes, ggpkForSharedRules, planUntranslated, planTwTexts, withNameRange, planTradeStatic, planParseOnly, applyAffinities, promoteTranslated, applyHomonyms, planRadiusForms, applyMissingNegate, applyPassiveOptions, applyMonsterMods, planRuneOverrides, uniqueNamesText, applyAugments, applyMissingZhStats, applyCurrentMarks, applyFixedValues, applyRandomKeystones } from '../../scripts/poe2-season/lib.mjs'
 import { toMatcherText, cmpKey, betterOf, planNewStats } from '../../scripts/poe1-season/lib.mjs'
 
 /** 2026-12-11 PoE2 1.0.0.1 開季加的賽季規則(P6 / P7 / P8、同雜湊補 id、GGPK 標記、相關物品改名),合成輸入。 */
@@ -635,47 +635,55 @@ describe('規則 P30–P34(GitHub issue #184 #193 與同類掃描)', () => {
     expect(JSON.parse(t)).toEqual({ schema: 1, names: [{ en: 'Anew' }, { en: 'Same' }, { en: 'Zed', zh: '澤德' }] })
   })
 
-  it('P32:只換「施法武器」那一條效果,同一顆的其他效果與不在表裡的符文不動;重跑不變', () => {
-    const caster = ['Wand', 'Staff', 'Sceptre']
-    const a = item('A', { augment: [{ categories: caster, string: 'x' }, { categories: ['Boots'], string: 'y' }] })
-    const b = item('B', { augment: [{ categories: caster, string: 'x' }] })
-    const r = applyMartialAugments(lines(a, b), { A: caster })
-    const [x, y] = back(r.text)
-    expect(r.changed).toBe(1)
-    expect(x.augment[0].categories).toEqual(expect.arrayContaining(['Crossbow', 'Warstaff', ...caster]))
-    expect(x.augment[0].categories).toHaveLength(17)
-    expect(x.augment[1]).toEqual(a.augment[1])
-    expect(y).toEqual(b)
-    expect(applyMartialAugments(r.text, { A: caster })).toEqual({ text: r.text, changed: 0 })
-    expect(applyMartialAugments(lines(a, b)).changed).toBe(0) // 沒有 --from
-  })
-
-  const eff = (string: string, id: string | null, categories = ['Boots'], values = [1]) => ({ categories, string, values, ...(id && { tradeId: [id] }) })
   const stat = (ref: string, id: string, matchers: any[]) => ({ ref, matchers, trade: { ids: { rune: [id] } } })
 
-  it('P33:沒有的條目新增(取現行寫法)、有文字沒 id 的填 id 而不重複新增;重跑不變', () => {
-    const enItems = [item('A', { augment: [eff('Speed #', 'r1'), eff('Life #', 'r2', ['Helmet'], [5])] })]
-    const enStats = [stat('Speed #', 'r1', [{ string: 'Speed #' }]), stat('Life #', 'r2', [{ string: 'Life #' }])]
-    const zhStats = [stat('Speed #', 'r1', [{ string: '舊速度#', superseded: true }, { string: '速度#' }]), stat('Life #', 'r2', [{ string: '生命#' }])]
-    const r = applyZhAugments(lines(zh(item('A', { augment: [eff('原本的生命#', null, ['Helmet'], [5])] }), '甲')), { enItems, enStats, zhStats })
-    expect(r).toMatchObject({ added: 1, filled: 1, rejects: [] })
-    expect(back(r.text)[0]).toMatchObject({ name: '甲', augment: [eff('原本的生命#', 'r2', ['Helmet'], [5]), eff('速度#', 'r1')] })
-    expect(applyZhAugments(r.text, { enItems, enStats, zhStats })).toMatchObject({ text: r.text, added: 0, filled: 0 })
-    const crlf = lines(item('A'), item('B')).replaceAll('\n', '\r\n')
-    expect(applyZhAugments(crlf, { enItems, enStats, zhStats }).text).toMatch(/^[^\r\n]+\r\n[^\r\n]+\r\n$/)
-  })
+  describe('P37:符文效果整張由 GGPK 重建', () => {
+    const effect = (en: string, zhText: string, enValues: number[], zhValues = enValues) => ({ en, zh: zhText, enValues, zhValues })
+    const stats = {
+      en: [stat('#% increased Slow', 'r1', [{ string: '#% increased Slow' }, { string: '#% reduced Slow', negate: true }]), stat('+# to Life', 'r2', [{ string: '# to Life' }]),
+        stat('Causes Bleeding', 'r3', [{ string: 'Causes Bleeding' }]), stat('#% chance to Sap', 'r4', [{ string: '#% chance to Sap' }, { string: 'Always Sap', value: 100 }]),
+        stat('+# per Ward', 'r5', [{ string: '+# per Ward' }]), stat('Twin #', 'r6', [{ string: 'Twin #' }]), stat('Twin # (Local)', 'r7', [{ string: 'Twin #' }]), stat('Adds # to #', 'r8', [{ string: 'Adds # to #' }])],
+      'cmn-Hant': [stat('#% increased Slow', 'r1', [{ string: '增加#%緩速' }, { string: '減少#%緩速', negate: true }]), stat('+# to Life', 'r2', [{ string: '舊生命#', superseded: true }, { string: '#生命' }]),
+        stat('Causes Bleeding', 'r3', [{ string: '造成流血' }]), stat('#% chance to Sap', 'r4', [{ string: '有#%機率精疲力盡' }, { string: '必定精疲力盡', value: 100 }]),
+        stat('+# per Ward', 'r5', [{ string: '每保護+#' }]), stat('Adds # to #', 'r8', [{ string: '附加#至#' }])]
+    }
+    const soul = (refName: string, extra: any = {}) => item(refName, { craftable: { category: 'SoulCore' }, ...extra })
+    const run = (items: any[], augments: any[]) => applyAugments({ en: lines(...items), 'cmn-Hant': lines(...items) }, { augments, stats })
+    const aug = (name: string, effects: any[], group: any = 8, classes = ['Boots']) => ({ name, group, classes, effects })
 
-  it('P33:同一部位兩條都沒 id、文字又對不上 → 拒收不猜;正負不同的寫法不拿來用', () => {
-    const enStats = [stat('Speed #', 'r1', [{ string: 'Speed #' }, { string: 'Slow #', negate: true }]), stat('Life #', 'r2', [{ string: 'Life #' }])]
-    const zhStats = [stat('Speed #', 'r1', [{ string: '速度#' }]), stat('Life #', 'r2', [{ string: '生命#' }])]
-    const two = lines(item('A', { augment: [eff('甲#', null), eff('乙#', null)] }))
-    const r = applyZhAugments(two, { enItems: [item('A', { augment: [eff('Speed #', 'r1'), eff('Life #', 'r2')] })], enStats, zhStats })
-    expect(r).toMatchObject({ text: two, added: 0, filled: 0 })
-    expect(r.rejects).toHaveLength(2)
-    const none = lines(item('A'))
-    const n = applyZhAugments(none, { enItems: [item('A', { augment: [eff('Slow #', 'r1')] })], enStats, zhStats })
-    expect(n.text).toBe(none)
-    expect(n.rejects).toHaveLength(1)
+    it('負值存成正向句 + 負數、固定值句換成帶 # 的句子、沒有 # 的句子佔一格;同部位共用一份數值;重跑不變', () => {
+      const augments = [aug('A', [effect('#% reduced Slow', '減少#%緩速', [15]), effect('Causes Bleeding', '造成流血', []), effect('Adds # to #', '附加#至#', [4, 8]), effect('Always Sap', '必定精疲力盡', []), effect('# per Ward', '每保護#', [3])])]
+      const old = soul('A', { augment: [{ categories: ['Boots'], string: '舊', values: [9], tradeId: null, socketBound: true }] })
+      const r = run([old, item('B')], augments)
+      expect(r).toMatchObject({ changed: 2, rejects: [] })
+      const [en] = back(r.text.en); const [tc, other] = back(r.text['cmn-Hant'])
+      expect(en.augment.map((e: any) => [e.string, e.tradeId[0]])).toEqual([['#% increased Slow', 'r1'], ['Causes Bleeding', 'r3'], ['Adds # to #', 'r8'], ['#% chance to Sap', 'r4'], ['+# per Ward', 'r5']])
+      expect(tc.augment.map((e: any) => e.string)).toEqual(['增加#%緩速', '造成流血', '附加#至#', '有#%機率精疲力盡', '每保護+#'])
+      for (const e of [...en.augment, ...tc.augment]) expect(e).toMatchObject({ values: [-15, 1, 4, 8, 100, 3], socketBound: true, categories: ['Boots'] })
+      expect(other).toEqual(item('B'))
+      expect(applyAugments(r.text, { augments, stats })).toMatchObject({ text: r.text, changed: 0 })
+    })
+
+    it('對不到交易站詞綴、同句屬於兩條詞綴、繁中對不上的效果不收並列出;整顆都沒有就拿掉舊的;不是符文的同名物品不動', () => {
+      const r = run([soul('A', { augment: [{ categories: ['Boots'], string: '舊', values: [9], tradeId: ['r9'], socketBound: false }] }), item('C')], [
+        aug('A', [effect('No such line', '沒有', []), effect('Twin #', '雙#', [1]), effect('# to Life', '別的生命#', [5])]), aug('C', [effect('# to Life', '#生命', [5])])])
+      expect(r.rejects).toEqual(['A:No such line', 'A:Twin #', 'A:# to Life / 別的生命#'])
+      expect(back(r.text.en)).toEqual([soul('A'), item('C')])
+    })
+
+    it('部位:武術武器 / 護甲 / 全部;盾三種併成 Shield;小圓盾那一格不算進 Shield;保留檔案行尾', () => {
+      const cats = (group: any, classes: string[]) => back(run([soul('A')], [aug('A', [effect('# to Life', '#生命', [5])], group, classes)]).text.en)[0].augment[0].categories
+      expect(cats(0, ['Wand'])).toHaveLength(15)
+      expect(cats(0, [])).toEqual(expect.arrayContaining(['Crossbow', 'Warstaff', 'Talisman']))
+      expect(cats(5, [])).toEqual(['Helmet', 'Body Armour', 'Boots', 'Gloves', 'Buckler', 'Focus', 'Shield'])
+      expect(cats('All', [])).toEqual(expect.arrayContaining(['Bow', 'Staff', 'Sceptre', 'Trap', 'Shield']))
+      expect(cats(8, ['TowerShield', 'Targe', 'CrestShield', 'Buckler'])).toEqual(['Shield', 'Buckler'])
+      expect(cats(8, ['Buckler', 'Targe'])).toEqual(['Buckler'])
+      expect(cats(8, ['TrapTool'])).toEqual(['Trap'])
+      const crlf = lines(soul('A'), soul('B')).replaceAll('\n', '\r\n')
+      const r = applyAugments({ en: crlf, 'cmn-Hant': crlf }, { augments: [aug('A', [effect('# to Life', '#生命', [5])])], stats })
+      expect(r.text.en).toMatch(/^[^\r\n]+\r\n[^\r\n]+\r\n$/)
+    })
   })
 
   it('P34:繁中整列沒有 + 台服有譯文 → 補列;id 已在別列、譯文撞句、# 個數不同、沒有中文的不補', () => {

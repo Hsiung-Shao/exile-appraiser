@@ -1084,66 +1084,74 @@ export function planRuneOverrides ({ enStats, zhStats, overrides = {} }) {
   return { adds, rejects }
 }
 
-/** 武術武器的物品種類(與 items.ndjson 既有「Martial Weapon」符文的清單、順序相同) */
+/** 武術武器 / 護甲的物品種類(與 items.ndjson 既有符文的清單、順序相同) */
 const MARTIAL = ['Bow', 'Claw', 'Crossbow', 'Dagger', 'Flail', 'One Hand Axe', 'One Hand Mace', 'One Hand Sword', 'Spear', 'Talisman', 'Two Hand Axe', 'Two Hand Mace', 'Two Hand Sword', 'Warstaff']
-/**
- * 規則 P32(2026-12-24,GitHub issue #184 同類掃描):GGPK 部位「Martial Or Caster Weapon」的種類陣列只列施法武器,武術武器是另一個欄位的旗標,
- * ee2-patched 帶來的資料只收了陣列 → 十字弓上的阿德爾的熱情被當成空插槽,符文選單也選不到(18 顆)。只換那幾種種類的效果,其他效果不動。
- * @param {string} text items.ndjson @param {Record<string, string[]>} martial dump_items.py `martialAugments`
- */
-export function applyMartialAugments (text, martial = {}) {
-  let changed = 0
-  const out = text.split('\n').map(line => {
-    if (!line.includes('"augment"')) return line
-    const item = JSON.parse(line)
-    const caster = martial[item.refName]
-    if (!caster) return line
-    const list = (/** @type {string[]} */ a) => `"categories": [${a.map(c => JSON.stringify(c)).join(', ')}]`
-    const from = item.augment.filter((/** @type {any} */ a) => a.categories.length === caster.length && caster.every(c => a.categories.includes(c)))
-    if (!from.length) return line
-    changed++
-    return line.replaceAll(list(from[0].categories), list([...MARTIAL, ...from[0].categories]))
-  })
-  return { text: out.join('\n'), changed }
+const ARMOUR = ['Helmet', 'Body Armour', 'Boots', 'Gloves', 'Buckler', 'Focus', 'Shield']
+/** GGPK 物品種類 → 解析器的種類。圓盾只跟著小圓盾的部位(Buckler or Targe)不列:解析器分不出圓盾與其他盾,列了會套到塔盾上 */
+const augmentCategories = (/** @type {{ group: number | 'All', classes: string[] }} */ { group, classes }) => {
+  if (group === 'All') return [...MARTIAL, 'Staff', 'Wand', ...ARMOUR, 'Sceptre', 'Trap']
+  const own = classes.filter(c => c !== 'Targe' || classes.includes('TowerShield')).map(c => /Shield$|^Targe$/.test(c) ? 'Shield' : c === 'TrapTool' ? 'Trap' : c)
+  return [...new Set([...(group === 0 ? MARTIAL : group === 5 ? ARMOUR : []), ...own])]
 }
 
 /**
- * 規則 P33(2026-12-24,GitHub issue #184 同類掃描):繁中物品資料缺了英文有的符文效果(吉卡尼 / 阿茲里靈魂核心等)→ 繁中客戶端把那個插槽當成空的、
- * 符文選單也沒有。效果文字 = 同一個交易站 rune id 的繁中詞綴現行寫法(2026-12-24 以既有條目驗證:450 條逐字相同)。
- * 同一組種類已有條目、只是沒帶 id(程式只認帶 id 的)→ 填 id、文字不動;整條都沒有才新增。
- * 沒帶 id 的條目對不出是哪一條(文字不是那個詞綴的寫法、又不只一條)、id 對到不只一列、沒有同正負的現行寫法 → 拒收。
- * @param {string} zhText 繁中 items.ndjson @param {{ enItems: any[], enStats: any[], zhStats: any[] }} o
+ * 規則 P37(2026-12-24):符文 / 靈魂核心 / 魔偶的效果整張由 GGPK 重建(兩語;取代同一天的 P32 武術武器、P33 繁中缺漏)。
+ * ee2-patched 帶來的停在 1.0 以前:數值(低階沙漠符文放法杖 6% → 12%)、效果、部位、句子、單位(每分鐘 24% 當成每秒)都有舊的,
+ * 選單顯示錯、插槽裡的符文認不出來、空插槽套用符文查成錯的數值。
+ * 句子對到交易站有 rune id 的那一列詞綴;存法照舊:`string` 用帶 # 的正向寫法、數值帶正負,同一個部位的效果共用一份 `values`
+ * (依效果順序接起來,沒有 # 的句子佔一格)。對不到的效果不收、列在 rejects;整顆都對不到就沒有 `augment`。
+ * @param {Record<'en' | 'cmn-Hant', string>} texts 兩語 items.ndjson
+ * @param {{ augments: any[], stats: Record<'en' | 'cmn-Hant', any[]> }} o dump_items.py `augments`、兩語詞綴
  */
-export function applyZhAugments (zhText, { enItems, enStats, zhStats }) {
-  const en = new Map(enItems.filter(i => i.augment).map(i => [i.refName, i.augment]))
-  const byId = new Map()
-  for (const s of zhStats) for (const id of s.trade?.ids?.rune ?? []) byId.set(id, [...(byId.get(id) ?? []), s])
-  const enByRef = new Map(enStats.map(s => [s.ref, s]))
-  const where = (/** @type {any} */ a) => String([...a.categories].sort())
-  let added = 0; let filled = 0; const rejects = []
-  const eol = zhText.includes('\r\n') ? '\r\n' : '\n'
-  const out = zhText.split(eol).map(line => {
-    const item = line && JSON.parse(line)
-    if (!item || !en.has(item.refName)) return line
-    const list = [...(item.augment ?? [])]
-    const has = (/** @type {any} */ a) => list.some(b => b.tradeId?.[0] === a.tradeId[0] && where(b) === where(a))
-    const missing = en.get(item.refName).filter((/** @type {any} */ a) => a.tradeId?.length && !has(a))
-    const before = filled + added
-    for (const a of missing) {
-      const stats = byId.get(a.tradeId[0]) ?? []
-      const bare = list.filter(b => !b.tradeId?.length && where(b) === where(a) && String(b.values) === String(a.values))
-      const named = bare.filter(b => stats.some(s => s.matchers.some((/** @type {any} */ x) => x.string === b.string)))
-      const own = named.length === 1 ? named[0] : !named.length && bare.length === 1 && missing.filter((/** @type {any} */ x) => where(x) === where(a)).length === 1 ? bare[0] : undefined
-      if (own) { list[list.indexOf(own)] = { ...a, string: own.string }; filled++; continue }
-      if (bare.length) { rejects.push(`${item.refName}:${a.string}(${bare.length} 條沒帶 id,對不出是哪一條)`); continue }
-      const negate = Boolean(enByRef.get(stats[0]?.ref)?.matchers.find((/** @type {any} */ m) => m.string === a.string)?.negate)
-      const m = stats.length === 1 && stats[0].matchers.find((/** @type {any} */ x) => !x.superseded && x.value === undefined && Boolean(x.negate) === negate)
-      if (!m) { rejects.push(`${item.refName}:${a.string}(${a.tradeId[0]} 對到 ${stats.length} 列)`); continue }
-      list.push({ ...a, string: m.string }); added++
+export function applyAugments (texts, { augments, stats }) {
+  const runeIds = (/** @type {any} */ s) => s.trade?.ids?.rune ?? []
+  const holes = (/** @type {string} */ s) => s.split('#').length - 1
+  const bare = (/** @type {string} */ s) => s.replaceAll('+#', '#') // 少數詞綴的寫法留著「+#」
+  /** @type {Map<string, any[]>} */ const enRows = new Map()
+  for (const s of stats.en) if (runeIds(s).length) for (const string of new Set(s.matchers.map((/** @type {any} */ m) => bare(m.string)))) enRows.set(string, [...(enRows.get(string) ?? []), s])
+  /** @type {Map<string, any[]>} */ const zhRows = new Map()
+  for (const s of stats['cmn-Hant']) for (const id of runeIds(s)) zhRows.set(id, [...(zhRows.get(id) ?? []), s])
+  /** 遊戲印的句子 → 帶 # 的正向寫法 + 帶正負的數值 */
+  const canonical = (/** @type {any} */ row, /** @type {string} */ text, /** @type {number[]} */ values) => {
+    const own = row.matchers.find((/** @type {any} */ m) => bare(m.string) === text)
+    if (!own) return null
+    const plain = row.matchers.find((/** @type {any} */ m) => !m.negate && !m.superseded && m.value === undefined && holes(m.string) === 1)
+    if (own.negate && values.length === 1 && plain) return { string: plain.string, values: [-values[0]] }
+    if (!holes(text)) return own.value !== undefined && plain ? { string: plain.string, values: [own.value] } : { string: own.string, values: [own.value ?? 1] }
+    return { string: own.string, values }
+  }
+  /** @type {Map<string, Record<'en' | 'cmn-Hant', any[]>>} */ const built = new Map(); const rejects = []
+  for (const a of augments) {
+    const out = built.get(a.name) ?? { en: [], 'cmn-Hant': [] }
+    built.set(a.name, out)
+    const found = []
+    for (const e of a.effects) {
+      const rows = enRows.get(e.en) ?? []
+      const en = rows.length === 1 && canonical(rows[0], e.en, e.enValues)
+      const zhRow = en && (zhRows.get(runeIds(rows[0])[0]) ?? [])
+      const zh = en && zhRow.length === 1 && canonical(zhRow[0], e.zh ?? '', e.zhValues)
+      if (en && zh) found.push({ en, 'cmn-Hant': zh, tradeId: runeIds(rows[0]) })
+      else rejects.push(`${a.name}:${e.en}${en ? ` / ${e.zh}` : ''}`)
     }
-    return filled + added === before ? line : pyDumps({ ...item, augment: list })
-  })
-  return { text: out.join(eol), added, filled, rejects }
+    const categories = augmentCategories(a)
+    for (const lang of /** @type {const} */ (['en', 'cmn-Hant'])) {
+      const values = found.flatMap(f => f[lang].values)
+      out[lang].push(...found.map(f => ({ categories, string: f[lang].string, values, tradeId: f.tradeId })))
+    }
+  }
+  let changed = 0
+  const text = /** @type {typeof texts} */ (Object.fromEntries(Object.entries(texts).map(([lang, file]) => [lang, file.split('\n').map(line => {
+    const item = line.trim() && JSON.parse(line)
+    const effects = item && item.craftable?.category === 'SoulCore' && built.get(item.refName)
+    if (!effects) return line
+    const { augment: old, ...rest } = item
+    const socketBound = Boolean(old?.[0]?.socketBound)
+    const augment = effects[/** @type {'en' | 'cmn-Hant'} */ (lang)].map((/** @type {any} */ e) => ({ ...e, socketBound }))
+    if (pyDumps(augment) === pyDumps(old ?? [])) return line
+    changed++
+    return pyDumps(augment.length ? { ...item, augment } : rest) + (line.endsWith('\r') ? '\r' : '')
+  }).join('\n')])))
+  return { text, changed, rejects }
 }
 
 /**

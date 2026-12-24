@@ -8,6 +8,7 @@ import {
   ITEM_BY_TRANSLATED,
   TRADE_ITEM_BY_REF,
   UNLISTED_UNIQUES,
+  AUGMENT_DATA_BY_AUGMENT,
   AUGMENT_DATA_BY_TRADE_ID,
   CATALYST_TYPES,
   CATALYST_TO_TAG,
@@ -44,7 +45,11 @@ import {
 import { calcPropPercentile, QUALITY_STATS } from "./calc-q20";
 // exile-appraiser: AppConfig().language → hostOptions().language(見 ./host-options.ts)
 import { hostOptions } from "./host-options";
-import { buildEditorItems, getSavedAugments } from "./augment-builder";
+import {
+  augmentEffectValues,
+  buildEditorItems,
+  getSavedAugments,
+} from "./augment-builder";
 import { useAugment } from "@/web/price-check/item-editor/augment";
 // exile-appraiser(WP-R):一般複製的褻瀆詞綴推定 Tier(見 @/desecration、docs/desecration-tiers.md)
 import { inferDesecratedTiers } from "@/desecration";
@@ -1490,7 +1495,11 @@ function applyAugmentSockets(item: ParsedItem) {
       .toSorted((a, b) => b.length - a.length);
     const augs: BaseType[][] = [];
     for (let i = 0; i < statCombinations.length; ) {
-      const foundAugs = determineAugments(augmentMods[0], statCombinations[i]);
+      const foundAugs = determineAugments(
+        augmentMods[0],
+        statCombinations[i],
+        item.category,
+      );
       if (foundAugs.length) {
         augs.push(foundAugs);
         for (const combStat of statCombinations[i]) {
@@ -2294,15 +2303,24 @@ function modifiedBfs(
   if (combo.length >= 7 || available.length > 8) return [];
 
   let best: number[] | null = null;
-  for (const augValue of available) {
+  // exile-appraiser: 空陣列 = 到上限放棄,不是「最短的組合」(原本 75 = [75] 會輸給它而認不出來);
+  // 只往後挑(不重複試排列)、差值修掉浮點誤差(0.45 × 3)
+  let gaveUp: number[] | null = null;
+  for (const [i, augValue] of available.entries()) {
     if (augValue > remaining) {
       // overflow
       continue;
     }
     combo.push(augValue);
-    const result = modifiedBfs(remaining - augValue, combo, available);
+    const result = modifiedBfs(
+      Number((remaining - augValue).toFixed(4)),
+      combo,
+      available.slice(i),
+    );
     combo.pop();
-    if (result) {
+    if (result && !result.length) {
+      gaveUp = result;
+    } else if (result) {
       if (!best || result.length < best.length) {
         best = result;
       } else if (result.length === best.length) {
@@ -2325,12 +2343,13 @@ function modifiedBfs(
       }
     }
   }
-  return best?.toSorted((a, b) => b - a) ?? null;
+  return best?.toSorted((a, b) => b - a) ?? gaveUp;
 }
 
 function determineAugments(
   mod: ParsedModifier,
   statCalcs: StatCalculated[],
+  category?: ItemCategory,
 ): BaseType[] {
   if (mod.info.type !== ModifierType.Augment) return [];
   const augmentAppliedValue = statCalcs
@@ -2357,9 +2376,28 @@ function determineAugments(
   }, augmentRefSets[0]);
 
   // intersect all possible augments
+  // exile-appraiser: 2026-12-24 只看這個部位的效果,而且這顆符文的效果要剛好就是這幾條 —— 原本混進別的部位的數值
+  // (候選太多而放棄)、或拿有八條效果的符文來對一條
   const possibleAugments = allPossibleAugments
     .map((augGroup) =>
-      augGroup.filter((aug) => morePossibleAugments.has(aug.refName)),
+      augGroup
+        .filter((aug) => morePossibleAugments.has(aug.refName))
+        .filter((aug) => !category || aug.categories.includes(category))
+        .map((aug) => {
+          const effects = category
+            ? AUGMENT_DATA_BY_AUGMENT[aug.refName]!.filter((e) =>
+                e.categories.includes(category),
+              )
+            : [aug];
+          const values = augmentEffectValues(
+            effects.map((e) => ({ string: e.baseStat, values: e.values })),
+          );
+          return {
+            refName: aug.refName,
+            effects: new Map(effects.map((e, i) => [e.id, avg(values[i])])),
+          };
+        })
+        .filter((aug) => !category || aug.effects.size === statCalcs.length),
     )
     .find((f) => f.length);
 
@@ -2371,43 +2409,50 @@ function determineAugments(
     return [ITEM_BY_REF("ITEM", singleAugment.refName)![0]];
   }
 
-  if (augmentAppliedValue.length > 1) {
-    const likelyAugment = possibleAugments.find(
-      (aug) =>
-        new Set(aug.values).intersection(new Set(augmentAppliedValue)).size ===
-        augmentAppliedValue.length,
-    );
-    if (!likelyAugment) return [];
-    return [ITEM_BY_REF("ITEM", likelyAugment.refName)![0]];
+  const base = (refName: string) => ITEM_BY_REF("ITEM", refName)![0];
+
+  if (statCalcs.length > 1) {
+    // exile-appraiser: 逐條比對(兩條數值相同的符文也認得);同一顆放好幾個 = 每一條都是整數倍
+    const applied = statCalcs.map((c) => ({
+      id: c.stat.trade.ids[ModifierType.Augment]?.[0],
+      value: c.sources[0].contributes?.value,
+    }));
+    for (let count = 1; count <= 7; count++) {
+      const likelyAugment = possibleAugments.find((aug) =>
+        applied.every(
+          ({ id, value }) =>
+            value === undefined ||
+            Math.abs((aug.effects.get(id!) ?? NaN) * count - value) < 1e-4,
+        ),
+      );
+      if (likelyAugment) {
+        return Array<BaseType>(count).fill(base(likelyAugment.refName));
+      }
+    }
+    return [];
   }
 
   // // Calculate how many of this augment are in the item
-  const availableAugmentValues = possibleAugments
-    .map((augment) => {
-      if (augment.values.length === 1) return augment.values[0];
-
-      // stats like "# to # added Lightning Damage"
-      if ((augment.baseStat.match(/#/g) || []).length > 1) {
-        const sum = augment.values.reduce((a, b) => a + b, 0);
-        return sum / augment.values.length || 0;
-      }
-
-      // everything else
-      return augment.values[0];
-    })
+  // exile-appraiser: 「減少…」是負值 → 用絕對值湊
+  const id = allTradeIds[0];
+  const [appliedValue] = augmentAppliedValue;
+  const sign = Math.sign(appliedValue);
+  const availableAugmentValues = [
+    ...new Set(possibleAugments.map((aug) => aug.effects.get(id)! * sign)),
+  ]
+    .filter((v) => v > 0)
     .toSorted((a, b) => b - a);
 
   // BFS to find all combinations with minimum count
   const likelyValues =
-    modifiedBfs(augmentAppliedValue[0], [], availableAugmentValues) ?? [];
+    modifiedBfs(appliedValue * sign, [], availableAugmentValues) ?? [];
 
-  return likelyValues.map((v) => {
-    const augment = possibleAugments.find(
-      (aug) =>
-        aug.values.some((augVal) => augVal === v) || avg(aug.values) === v,
-    )!;
-    return ITEM_BY_REF("ITEM", augment.refName)![0];
-  });
+  return likelyValues.map((v) =>
+    base(
+      possibleAugments.find((aug) => aug.effects.get(id)! * sign === v)!
+        .refName,
+    ),
+  );
 }
 
 export function replaceHashWithValues(template: string, values: number[]) {

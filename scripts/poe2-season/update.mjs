@@ -15,7 +15,7 @@ import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { planCondForms, planZhForms, planStatText, planTradeText, toMatcherText, planNewStats, cmpKey, betterOf } from '../poe1-season/lib.mjs'
-import { applyAppI18nFixes, applyGenericReplace, applyItemPlan, applyStatPlan, applyTradeIdPlan, dropStaleUniqueSpellings, planExtraZh, renameItemDropIds, planGeneric, planItemNames, planLeadingNumber, planNewItems, forgedBases, exchangeOnlyItems, siblingIcon, planTradeIds, planAllocates, applyAllocates, planPrefixedTexts, staleUniqueKeys, applyZhStatFixes, planNewTradeStats, applyNewTradeStats, planTrapGrants, ggpkForSharedRules, withNameRange, planUntranslated, planTwTexts, planTradeStatic, planParseOnly, applyAffinities, applyRandomKeystones, applyPassiveOptions, applyUniqueStatSkills, grantedSkills, grantedSkillsText, planGrantedSkillZh, EXTRA_ITEM_ZH, promoteTranslated, applyHomonyms, planRadiusForms, applyMissingNegate, applyInverted, applySignFixes, applyMonsterMods, planRuneOverrides, uniqueNamesText, applyMartialAugments, applyZhAugments, applyMissingZhStats, applyCurrentMarks, applyFixedValues } from './lib.mjs'
+import { applyAppI18nFixes, applyGenericReplace, applyItemPlan, applyStatPlan, applyTradeIdPlan, dropStaleUniqueSpellings, planExtraZh, renameItemDropIds, planGeneric, planItemNames, planLeadingNumber, planNewItems, forgedBases, exchangeOnlyItems, siblingIcon, planTradeIds, planAllocates, applyAllocates, planPrefixedTexts, staleUniqueKeys, applyZhStatFixes, planNewTradeStats, applyNewTradeStats, planTrapGrants, ggpkForSharedRules, withNameRange, planUntranslated, planTwTexts, planTradeStatic, planParseOnly, applyAffinities, applyRandomKeystones, applyPassiveOptions, applyUniqueStatSkills, grantedSkills, grantedSkillsText, planGrantedSkillZh, EXTRA_ITEM_ZH, promoteTranslated, applyHomonyms, planRadiusForms, applyMissingNegate, applyInverted, applySignFixes, applyMonsterMods, planRuneOverrides, uniqueNamesText, applyAugments, applyMissingZhStats, applyCurrentMarks, applyFixedValues } from './lib.mjs'
 import { setGameVersion } from '../season/lib.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
@@ -278,14 +278,12 @@ if (itemsGgpk) {
   console.log(`繁中同名物品(規則 P20):填分辨條件 ${h.changed} 列、分不出來 ${h.open.length}${h.open.length ? `:${h.open.join(';')}` : ''}`)
 }
 
-// 規則 P32:同時能放武術武器的符文(要 --from)
-const martial = Object.fromEntries(LANGS.map(lang => [lang, applyMartialAugments(finalItems[lang], itemsGgpk?.martialAugments)]))
-for (const lang of LANGS) finalItems[lang] = martial[lang].text
-console.log(`符文適用武術武器(規則 P32):en ${martial.en.changed} / 繁中 ${martial['cmn-Hant'].changed}`)
-// 規則 P33:繁中缺的符文效果
-const zhAugments = applyZhAugments(finalItems['cmn-Hant'], { enItems: rows(finalItems.en), enStats: rows(final.en), zhStats: rows(final['cmn-Hant']) })
-finalItems['cmn-Hant'] = zhAugments.text
-console.log(`繁中符文效果(規則 P33):新增 ${zhAugments.added} 條、填 id ${zhAugments.filled} 條、拒收 ${zhAugments.rejects.length}`, zhAugments.rejects.join(';'))
+// 規則 P37:符文 / 靈魂核心 / 魔偶的效果整張由 GGPK 重建(要 --from)
+if (itemsGgpk) {
+  const r = applyAugments({ en: finalItems.en, 'cmn-Hant': finalItems['cmn-Hant'] }, { augments: itemsGgpk.augments, stats: { en: rows(final.en), 'cmn-Hant': rows(final['cmn-Hant']) } })
+  Object.assign(finalItems, r.text)
+  console.log(`符文效果(規則 P37):${r.changed} 列有變、對不到交易站詞綴 ${r.rejects.length} 條${r.rejects.length ? `:${r.rejects.join(';').replace(/\n/g, ' ')}` : ''}`)
+}
 // 規則 P31:交易站還沒列出的傳奇名稱表(要 --from)
 const uniqueFile = path.join(ROOT, 'data/poe2/unique-names.json')
 const uniqueText = itemsGgpk && uniqueNamesText(itemsGgpk.uniqueNames, new Set(rows(finalItems.en).filter((/** @type {any} */ r) => r.unique && r.refName).map((/** @type {any} */ r) => r.refName)))

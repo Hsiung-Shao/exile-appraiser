@@ -4,7 +4,7 @@
   "augmentSockets": {
     "augments": [
       {
-        "displayString": "增加20%護甲、閃避、和能量護盾",
+        "displayString": "增加20%護甲值、閃避和能量護盾",
         "existing": true,
         "name": "完美鍛鐵符文",
         "refName": "Perfect Iron Rune"

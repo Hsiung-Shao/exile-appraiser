@@ -1223,6 +1223,15 @@ describe('planCondForms(規則 21:同一條詞綴依數值的其他寫法)', () 
     ])
   })
 
+  it('只有符文 id 的詞綴也補(PoE2 符文「加速 / 減慢」);沒有物品詞綴 id 的(聖所)不補', () => {
+    const enStats = [stat('Poisons deal Damage #% faster', [{ string: 'Poisons deal Damage #% faster' }], { rune: ['rune.stat_1'] }), stat('#% increased Relic', [{ string: '#% increased Relic' }], { sanctum: ['sanctum.stat_2'] })]
+    const ggpkNew = [
+      row(g('faster_poison_%', '1|#'), 'Poisons deal Damage {0}% faster', '甲'), row(g('faster_poison_%', '#|-1'), 'Poisons deal Damage {0}% slower', '乙', NEG),
+      row(g('relic_%', '1|#'), '{0}% increased Relic', '丙'), row(g('relic_%', '#|-1'), '{0}% reduced Relic', '丁', NEG)
+    ]
+    expect(planCondForms({ enStats, zhStats: [], ggpkNew }).adds).toEqual([{ lang: 'en', ref: 'Poisons deal Damage #% faster', matcher: { string: 'Poisons deal Damage #% slower', negate: true, superseded: true } }])
+  })
+
   it('基準句也寫死數字、兩句只差數字 → 補帶 value 的寫法;用數值選不同對象(字不同)的不收', () => {
     const ids = { implicit: ['implicit.stat_1'] }
     const enStats = [stat('Trigger Level 20 Spiders on Kill', [{ string: 'Trigger Level 20 Spiders on Kill' }], ids), stat('Area contains Alva', [{ string: 'Area contains Alva' }], ids)]

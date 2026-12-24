@@ -1,5 +1,15 @@
-import { AugmentLineData, BaseType, ITEM_BY_REF } from "@/assets/data";
+import {
+  AugmentLineData,
+  BaseType,
+  ITEM_BY_REF,
+  STAT_BY_MATCH_STR,
+} from "@/assets/data";
 import { ARMOUR, ItemCategory, MARTIAL_WEAPON } from "./meta";
+import {
+  ModifierType,
+  StatCalculated,
+  translateStatWithRoll,
+} from "./modifiers";
 import { replaceHashWithValues } from "./Parser";
 import { EditorItem, ParsedItem } from "./ParsedItem";
 // exile-appraiser: AppConfig("price-check").savedAugments → hostOptions().savedAugments(見 ./host-options.ts)
@@ -31,32 +41,46 @@ export function buildEditorItems(
     .filter((augment) => augment !== undefined);
 }
 
-function zipHashAndValues(strings?: string[], values?: number[][]): string {
-  if (!strings || !values) return "ns(shouldn't see this)";
+/**
+ * exile-appraiser: 2026-12-24。同一個部位的效果共用一份數值,依效果順序取用;沒有 # 的句子也佔一格
+ * (「擊中時會造成流血」1、「附加4至8物理傷害」4 8)。
+ */
+export function augmentEffectValues(
+  effects: Array<{ string: string; values: number[] }>,
+): number[][] {
+  let values: number[] = [];
+  return effects.map((e, i) => {
+    // 用完了 = 另一組效果剛好數值相同
+    if (!values.length || String(e.values) !== String(effects[i - 1]?.values))
+      values = [...e.values];
+    return values.splice(0, e.string.split("#").length - 1 || 1);
+  });
+}
 
-  // if each value array is not the same, return empty
-  if (
-    !values.every(
-      (v) =>
-        v.length === values[0].length && v.every((v, i) => v === values[0][i]),
-    )
-  )
-    return "ve(shouldn't see this)";
-
-  const valueGenerator = values[0].values();
-
-  const outString = strings
-    .map((str) => {
-      const replaceCount = str.match(/#/g)?.length ?? 0;
-      const valuesToAdd = [];
-      for (let i = 0; i < replaceCount; i++) {
-        valuesToAdd.push(valueGenerator.next().value ?? 0);
-      }
-      return replaceHashWithValues(str, valuesToAdd);
+/**
+ * exile-appraiser: 2026-12-24 取代上游 zipHashAndValues(句子沒有 # 時數值會錯位、不同組數值輸出除錯字串)。
+ * 句子照物品上印的那種寫法(負值 =「減少…」),放進插槽後解析得回來。
+ */
+export function augmentText(stats: AugmentLineData[]): string {
+  const values = augmentEffectValues(stats);
+  return stats
+    .map((s, i) => {
+      const own = values[i];
+      const found = STAT_BY_MATCH_STR(s.string);
+      if (!found || own.length !== 1 || !s.string.includes("#"))
+        return replaceHashWithValues(s.string, own);
+      const [value] = own;
+      const { string, negate } = translateStatWithRoll(
+        {
+          stat: found.stat,
+          type: ModifierType.Augment,
+          sources: [{ stat: { stat: found.stat, translation: found.matcher } }],
+        } as unknown as StatCalculated,
+        { value, min: value, max: value },
+      );
+      return replaceHashWithValues(string, [negate ? -value : value]);
     })
     .join("\n");
-
-  return outString;
 }
 
 function buildEditorItem(
@@ -69,10 +93,7 @@ function buildEditorItem(
     name: augment.name,
     refName: augment.refName,
     icon: augment.icon,
-    displayString: zipHashAndValues(
-      stats?.map((s) => s.string),
-      stats?.map((s) => s.values),
-    ),
+    displayString: augmentText(stats),
     stats,
     baseItem: augment,
   };

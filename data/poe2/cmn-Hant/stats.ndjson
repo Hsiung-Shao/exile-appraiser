@@ -2527,7 +2527,7 @@
 {"ref": "# to Level of all Herald Skill Gems", "better": 1, "matchers": [{"string": "#全部捷光環技能寶石等級"}], "trade": {"ids": {"rune": ["rune.stat_776287420"]}}}
 {"ref": "Freezes targets with Opening Blows", "better": 0, "matchers": [{"string": "起手打擊目標時造成冰凍"}], "trade": {"ids": {"explicit": ["explicit.stat_4029077262"]}}}
 {"ref": "# to Level of all Plant Skill Gems", "better": 1, "matchers": [{"string": "#全部植物技能寶石等級"}], "trade": {"ids": {"rune": ["rune.stat_2296009672"]}}}
-{"ref": "#% increased Spirit for each Corrupted Item Equipped", "better": 1, "matchers": [{"string": "每裝備一件已汙染物品，即增加#%精魂"}], "trade": {"ids": {"rune": ["rune.stat_2247017114"]}}}
+{"ref": "#% increased Spirit for each Corrupted Item Equipped", "better": 1, "matchers": [{"string": "每裝備一件已汙染物品，即增加#%精魂"}, {"string": "每裝備一件已汙染物品，即減少#%精魂", "negate": true, "superseded": true}], "trade": {"ids": {"rune": ["rune.stat_2247017114"]}}}
 {"ref": "# to Level of all Storm Skill Gems", "better": 1, "matchers": [{"string": "#全部風暴技能寶石等級"}], "trade": {"ids": {"rune": ["rune.stat_1062190843"]}}}
 {"ref": "# to Stun and Ailment Threshold", "better": 1, "matchers": [{"string": "#暈眩和異常狀態門檻"}], "trade": {"ids": {"rune": ["rune.stat_183811881"], "explicit": ["explicit.stat_183811881"]}}}
 {"ref": "# to Level of all Warcry Skill Gems", "better": 1, "matchers": [{"string": "#全部戰吼技能寶石等級"}], "trade": {"ids": {"rune": ["rune.stat_2148999925"], "explicit": ["explicit.stat_2148999925"], "fractured": ["fractured.stat_2148999925"]}}}
@@ -2539,7 +2539,7 @@
 {"ref": "# to maximum number of Summoned Totems which cast Spells", "better": 1, "matchers": [{"string": "#個已召喚施放法術的圖騰上限"}], "trade": {"ids": {"explicit": ["explicit.stat_2534271310"], "desecrated": ["desecrated.stat_2534271310"]}}}
 {"ref": "Inflict Corrupted Blood equal to #% of your maximum Life when you Block", "better": 1, "matchers": [{"string": "格擋時施加等同於你#%最大生命的腐化之血"}], "trade": {"ids": {"explicit": ["explicit.stat_964605491"]}}}
 {"ref": "#% increased Damage over Time", "better": 1, "matchers": [{"string": "增加#%持續傷害"}, {"string": "減少#%持續傷害", "negate": true, "superseded": true}], "trade": {"ids": {"explicit": ["explicit.stat_967627487"], "desecrated": ["desecrated.stat_967627487"]}}}
-{"ref": "Poisons you inflict deal Damage #% faster", "better": 1, "matchers": [{"string": "你造成的中毒傷害加速#%"}], "trade": {"ids": {"rune": ["rune.stat_2907156609"]}}}
+{"ref": "Poisons you inflict deal Damage #% faster", "better": 1, "matchers": [{"string": "你造成的中毒傷害加速#%"}, {"string": "你造成的中毒傷害減慢#%", "negate": true, "superseded": true}], "trade": {"ids": {"rune": ["rune.stat_2907156609"]}}}
 {"ref": "Critical Hits Impale", "better": 0, "matchers": [{"string": "暴擊時穿刺"}, {"string": "暴擊時穿刺#次", "superseded": true}], "trade": {"ids": {"explicit": ["explicit.stat_3571024603"]}}}
 {"ref": "Heavy Stuns targets with Opening Blows", "better": 0, "matchers": [{"string": "起手打擊會沉重暈眩目標"}], "trade": {"ids": {"explicit": ["explicit.stat_2239359438"]}}}
 {"ref": "Ambushing Hits with this weapon Break # Armour", "better": 1, "matchers": [{"string": "以此武器造成的伏擊擊中會破壞#護甲"}], "trade": {"ids": {"implicit": ["implicit.stat_1964837119"]}}}

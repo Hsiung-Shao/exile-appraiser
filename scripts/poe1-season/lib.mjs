@@ -1253,7 +1253,7 @@ export function planCondForms ({ enStats, zhStats, ggpkNew }) {
     const idOf = statsByRef(enStats)
     for (const stat of eachStat(stats)) {
       const en = (idOf.get(stat.ref) ?? [])[0]
-      if (!en || !allIds(en).some(id => TYPE_ID_GROUPS.includes(typeOf(id)) || id.startsWith('enchant.'))) continue
+      if (!en || !allIds(en).some(id => TYPE_ID_GROUPS.includes(typeOf(id)) || /^(enchant|rune)\./.test(id))) continue
       for (const m of liveOf(stat)) {
         if ((refs.get(cmpKey(m.string))?.size ?? 0) > 1) continue // 同一句是好幾條詞綴的寫法,不知道新句該掛哪一條
         // 物品描述檔找不到才退回輿圖描述檔(輿圖天賦的「in your Maps」),目標仍是物品描述檔同一個 stat 的句子(輿圖聖物上印「in Area」)

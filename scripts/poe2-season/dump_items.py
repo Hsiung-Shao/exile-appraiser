@@ -11,9 +11,11 @@
   (2026-12-13 與資料既有的 856 個逐一相同;版面:recipes 結果@8、材料陣列@24,results 天賦@24)。
 - 主動技能名(activeskills.DisplayedName,版本庫全部完整版本,舊 → 新):規則 P25 的技能名稱表。
 - 傳奇名稱(words 的 Wordlist@0 = 6):規則 P31;元素轉換符文嵌入後改印的句子(clientstrings2):規則 P30。
+- 符文各部位的效果(soulcorestats + 版本庫的詞綴描述):規則 P37。
 - 新版 passiveskills 的英文 → 繁中名(規則 P8「Allocates X」新天賦用;同一個英文有兩種繁中 = null,判不準)。
 """
 import json
+import re
 import sqlite3
 import struct
 import sys
@@ -161,22 +163,74 @@ def unique_names():
         if en and struct.unpack_from("<i", t.data, t.cell_offset(row, 0))[0] == 6]
 
 
-def martial_augments():
-    """「武術武器 + 施法武器」部位的符文(規則 P32):英文名 → 施法那幾種的物品種類。
-    soulcorestats 符文@0、部位@16;soulcorestatcategories 名稱@0、種類陣列@8、種類群組@32(0 = 武術武器、5 = 護甲、8 = 只看陣列)。
-    2026-12-24:只有「Martial Or Caster Weapon」「Martial Weapon Wand or Staff」兩種同時有群組 0 與陣列。"""
-    sc, ss, ct, ic = (poe2_dat.Table(bal / f"{t}.datc64") for t in ("soulcores", "soulcorestats", "soulcorestatcategories", "itemclasses"))
+# 顯示前的換算(其餘名稱一律當成認不得,那個效果不輸出);negate 另外處理
+UNITS = {"milliseconds_to_seconds": 1000, "per_minute_to_per_second": 60, "divide_by_one_hundred": 100, "divide_by_ten": 10}
+
+
+def augments():
+    """符文 / 靈魂核心 / 魔偶在各部位的效果(規則 P37):[{name, group, classes, effects: [{en, zh, enValues, zhValues}]}]。
+    句子是遊戲印的那句(去標記、數值換成 #、「+#」寫成「#」),數值是印出來的數字(已換算單位與正負,依那個語言的出現順序)。
+    soulcorestats 符文@0、部位@16、詞綴陣列@32、數值陣列@48(@64 起是命定詞綴,不用);
+    soulcorestatcategories 名稱@0、種類陣列@8、種類群組@32(0 = 武術武器、5 = 護甲、8 = 只看陣列;「All」= 全部)。
+    2026-12-24 驗證:與既有資料相同的 357 句逐字相同;#139 實機「+110暈眩和異常狀態門檻」= 高階岩石符文。"""
+    sc, ss, ct, ic, st = (poe2_dat.Table(bal / f"{t}.datc64") for t in ("soulcores", "soulcorestats", "soulcorestatcategories", "itemclasses", "stats"))
     assert (sc.row_size, ss.row_size, ct.row_size) == (98, 96, 36), "符文表的列寬變了:先重驗版面"
     u64 = lambda t, r, o: struct.unpack_from("<Q", t.data, t.cell_offset(r, o))[0]  # noqa: E731
+    keys = lambda t, off, n, of: [of.read_string(struct.unpack_from("<Q", t.var, off + 16 * i)[0], 0) for i in range(n)]  # noqa: E731
     names = dict(con.execute("select row, en from cell where version_id = ? and tbl = 'baseitemtypes' and col = 'Name'", (new[0],)))
-    res = {}
+    descs = {}
+    for ids, *variant in con.execute("select stat_ids, cond, en, zh_tw, handlers from stat where version_id = ? and src_file = 'stat_descriptions.csd' "
+                                     "order by src_line, dup_ix", (new[0],)):
+        descs.setdefault(ids, []).append(variant)
+    by_stat = {i: ids for ids in descs for i in ids.split(" ")}  # 同一個 stat 有好幾段描述時取檔案後面那段
+
+    def fits(cond, value):
+        if cond.startswith("!"):
+            return value != int(cond[1:])
+        lo, _, hi = cond.partition("|")
+        if not _:
+            return lo == "#" or value == int(lo)
+        return (lo == "#" or value >= int(lo)) and (hi == "#" or value <= int(hi))
+
+    def shown(value, slot, handlers):
+        for name, at in handlers:
+            if at != slot + 1:
+                continue
+            if name == "negate":
+                value = -value
+                continue
+            unit = next((u for k, u in UNITS.items() if name == k or re.fullmatch(k + r"_\ddp(_if_required)?", name)), None)
+            if not unit:
+                return None
+            value = round(value / unit, 0 if "_0dp" in name else 1 if "_1dp" in name else 2)
+        return int(value) if value == int(value) else value
+
+    def line(text, values):
+        text = re.sub(r"\[(?:[^\]|]*\|)?([^\]]*)\]", r"\1", text).replace("\\n", "\n")
+        slots = [int(s or 0) for s in re.findall(r"\{(\d*)(?::\+d)?\}", text)]
+        return re.sub(r"\{\d*(?::\+d)?\}", "#", text).replace("+#", "#"), [values[s] for s in slots]
+
+    res = []
     for r in range(ss.rows):
-        core, k = u64(ss, r, 0), u64(ss, r, 16)
-        cnt, off = u64(ct, k, 8), u64(ct, k, 16)
+        k = u64(ss, r, 16)
+        ids = keys(ss, u64(ss, r, 40), u64(ss, r, 32), st)
+        raw = dict(zip(ids, struct.unpack_from(f"<{u64(ss, r, 48)}i", ss.var, u64(ss, r, 56))))
+        effects = []
+        for block in dict.fromkeys(by_stat[i] for i in ids if i in by_stat):
+            values = [raw.get(i, 0) for i in block.split(" ")]
+            hit = next((v for v in descs[block] if all(map(fits, v[0].split(" "), values))), None)
+            if not hit or not hit[1]:
+                continue
+            nums = [shown(x, i, json.loads(hit[3] or "[]")) for i, x in enumerate(values)]
+            en, en_values = line(hit[1], nums)
+            zh, zh_values = line(hit[2] or "", nums)
+            if None not in en_values:
+                effects.append({"en": en, "zh": zh or None, "enValues": en_values, "zhValues": zh_values})
+        if not effects:  # 只有命定詞綴的列
+            continue
         (group,) = struct.unpack_from("<I", ct.data, ct.cell_offset(k, 32))
-        name = names.get(u64(sc, core, 0))
-        if name and group == 0 and cnt:
-            res[name] = [ic.read_string(struct.unpack_from("<Q", ct.var, off + 16 * i)[0], 0) for i in range(cnt)]
+        res.append({"name": names.get(u64(sc, u64(ss, r, 0), 0)), "group": "All" if ct.read_string(k, 0) == "All" else group,
+                    "classes": keys(ct, u64(ct, k, 16), u64(ct, k, 8), ic), "effects": effects})
     return res
 
 
@@ -218,5 +272,5 @@ out.write_text(json.dumps({
     "monsterMods": monster_mods(),
     "uniqueNames": unique_names(),
     "runeOverrides": rune_overrides(),
-    "martialAugments": martial_augments(),
+    "augments": augments(),
 }, ensure_ascii=False), encoding="utf-8")

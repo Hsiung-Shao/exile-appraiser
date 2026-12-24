@@ -2,7 +2,7 @@
   "augmentSockets": {
     "augments": [
       {
-        "displayString": "全部法術技能等級1",
+        "displayString": "1全部法術技能等級",
         "existing": true,
         "name": "流浪女巫艾珊德菈的智慧符文",
         "refName": "Hedgewitch Assandra's Rune of Wisdom"
