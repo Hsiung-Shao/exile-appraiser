@@ -101,6 +101,9 @@ export interface GrantedSkill {
   alias?: string[];
 }
 export let GRANTED_SKILLS_BY_NAME = new Map<string, GrantedSkill[]>();
+// exile-appraiser(2026-12-24,賽季規則 P31):交易站還沒列出、物品資料沒有的傳奇名(`data/poe2/unique-names.json`;語言無關,init() 載一次)。
+// 鍵 = 英文或繁中名;值 = 英文名,同一個譯名對到兩個英文名 = null(判不準,不認)。
+export let UNLISTED_UNIQUES = new Map<string, string | null>();
 
 export let STAT_BY_MATCH_STR: (
   name: string,
@@ -315,6 +318,7 @@ export async function init(lang: string) {
   await loadDesecration(); // exile-appraiser(WP-R)
   await loadRuneshapeRecipes(); // exile-appraiser(WP-R2)
   await loadGrantedSkills(); // exile-appraiser(規則 P25)
+  await loadUnlistedUniques(); // exile-appraiser(規則 P31)
 
   let failed = false;
   const missing = [];
@@ -388,6 +392,22 @@ async function loadGrantedSkills() {
     console.error("[skills] 技能名稱表載入失敗,交易站還沒列出的賦予技能會變成未解析:", e);
   }
   GRANTED_SKILLS_BY_NAME = byName;
+}
+
+/** exile-appraiser(規則 P31):缺檔不擋啟動(只剩物品資料裡的傳奇認得),但要記錄。 */
+async function loadUnlistedUniques() {
+  const byName = new Map<string, string | null>();
+  try {
+    const file = JSON.parse(await source().text("unique-names.json")) as { schema: number; names: Array<{ en: string; zh?: string }> };
+    if (file.schema !== 1 || !Array.isArray(file.names)) throw new Error(`不支援的 schema:${String(file.schema)}`);
+    for (const { en, zh } of file.names) {
+      byName.set(en, en);
+      if (zh) byName.set(zh, byName.has(zh) ? null : en);
+    }
+  } catch (e) {
+    console.error("[uniques] 傳奇名稱表載入失敗,交易站還沒列出的傳奇會無法解析:", e);
+  }
+  UNLISTED_UNIQUES = byName;
 }
 
 export async function loadForLang(lang: string) {

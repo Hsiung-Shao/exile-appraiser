@@ -1,5 +1,8 @@
+import * as fs from 'node:fs'
+import * as path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { planItemNames, planNewItems, forgedBases, exchangeOnlyItems, siblingIcon, applyItemPlan, renameItemDropIds, applyAllocates, planAllocates, planSameHashIds, stripGgpkMarkup, planGeneric, pyDumps, planPrefixedTexts, planNewTradeStats, applyNewTradeStats, applyZhStatFixes, ggpkForSharedRules, planUntranslated, planTwTexts, withNameRange, planTradeStatic, planParseOnly, applyAffinities, promoteTranslated, applyHomonyms, planRadiusForms, applyMissingNegate, applyPassiveOptions, applyMonsterMods } from '../../scripts/poe2-season/lib.mjs'
+import { DATA_DIR } from './vitest.setup'
+import { planItemNames, planNewItems, forgedBases, exchangeOnlyItems, siblingIcon, applyItemPlan, renameItemDropIds, applyAllocates, planAllocates, planSameHashIds, stripGgpkMarkup, planGeneric, pyDumps, planPrefixedTexts, planNewTradeStats, applyNewTradeStats, applyZhStatFixes, ggpkForSharedRules, planUntranslated, planTwTexts, withNameRange, planTradeStatic, planParseOnly, applyAffinities, promoteTranslated, applyHomonyms, planRadiusForms, applyMissingNegate, applyPassiveOptions, applyMonsterMods, planRuneOverrides, uniqueNamesText, applyMartialAugments, applyZhAugments, applyMissingZhStats } from '../../scripts/poe2-season/lib.mjs'
 import { toMatcherText, cmpKey, betterOf, planNewStats } from '../../scripts/poe1-season/lib.mjs'
 
 /** 2026-12-11 PoE2 1.0.0.1 開季加的賽季規則(P6 / P7 / P8、同雜湊補 id、GGPK 標記、相關物品改名),合成輸入。 */
@@ -596,4 +599,110 @@ describe('applyMonsterMods(規則 P29:獵首附魔的怪物詞綴名,GitHub issu
     const other = row('Leeches #% of maximum Life', [{ string: '偷取#%最大生命' }])
     expect(applyMonsterMods(other, 'cmn-Hant', { monsterMods }).text).toBe(other)
   })
+})
+
+// 失敗代表:規則改過的行少了 \r → 下一條規則逐行切檔時把兩筆黏成一筆
+it.each(['en', 'cmn-Hant'])('%s 資料檔行尾一致(全部 CRLF 或全部 LF)', lang => {
+  for (const file of ['items.ndjson', 'stats.ndjson']) {
+    const text = fs.readFileSync(path.join(DATA_DIR, lang, file), 'utf8')
+    const crlf = text.split('\r\n').length; const all = text.split('\n').length
+    expect([1, all], file).toContain(crlf)
+  }
+})
+
+describe('規則 P30–P34(GitHub issue #184 #193 與同類掃描)', () => {
+  const lines = (...r: any[]) => r.map(x => pyDumps(x)).join('\n') + '\n'
+  const back = (t: string) => t.split('\n').filter(Boolean).map(l => JSON.parse(l))
+
+  it('P30:嵌入後改印的句子掛到同一個 stat、標 superseded;已有的不重複;沒譯文 / 找不到那一列 → 拒收', () => {
+    const id = 'dummy_display_stat_rune_fire_convert'
+    const enStats = [{ id, ref: 'To Fire', matchers: [{ string: 'To Fire' }] }]
+    const zhStats = [{ id, ref: 'To Fire', matchers: [{ string: '轉為火焰' }] }]
+    const overrides = { fire: { en: 'Forged by Passion', zh: '由熱情所鍛造' } }
+    const r = planRuneOverrides({ enStats, zhStats, overrides })
+    expect(r).toEqual({ rejects: [], adds: [
+      { lang: 'en', ref: 'To Fire', matcher: { string: 'Forged by Passion', superseded: true } },
+      { lang: 'cmn-Hant', ref: 'To Fire', matcher: { string: '由熱情所鍛造', superseded: true } }] })
+    enStats[0].matchers.push(r.adds[0].matcher as any); zhStats[0].matchers.push(r.adds[1].matcher as any)
+    expect(planRuneOverrides({ enStats, zhStats, overrides }).adds).toEqual([])
+    const off = planRuneOverrides({ enStats, zhStats, overrides: { fire: { en: 'Forged by Passion', zh: null }, void: { en: 'X', zh: 'Y' } } })
+    expect(off.adds).toEqual([])
+    expect(off.rejects).toHaveLength(3)
+  })
+
+  it('P31:只留物品資料還沒有的名字;沒譯名只寫英文;開發用的不收;順序固定', () => {
+    const t = uniqueNamesText([['Zed', '澤德'], ['Known', '已有'], ['Anew', null], ['[DNT] Test', '測試'], ['Same', 'Same']], new Set(['Known']))
+    expect(JSON.parse(t)).toEqual({ schema: 1, names: [{ en: 'Anew' }, { en: 'Same' }, { en: 'Zed', zh: '澤德' }] })
+  })
+
+  it('P32:只換「施法武器」那一條效果,同一顆的其他效果與不在表裡的符文不動;重跑不變', () => {
+    const caster = ['Wand', 'Staff', 'Sceptre']
+    const a = item('A', { augment: [{ categories: caster, string: 'x' }, { categories: ['Boots'], string: 'y' }] })
+    const b = item('B', { augment: [{ categories: caster, string: 'x' }] })
+    const r = applyMartialAugments(lines(a, b), { A: caster })
+    const [x, y] = back(r.text)
+    expect(r.changed).toBe(1)
+    expect(x.augment[0].categories).toEqual(expect.arrayContaining(['Crossbow', 'Warstaff', ...caster]))
+    expect(x.augment[0].categories).toHaveLength(17)
+    expect(x.augment[1]).toEqual(a.augment[1])
+    expect(y).toEqual(b)
+    expect(applyMartialAugments(r.text, { A: caster })).toEqual({ text: r.text, changed: 0 })
+    expect(applyMartialAugments(lines(a, b)).changed).toBe(0) // 沒有 --from
+  })
+
+  const eff = (string: string, id: string | null, categories = ['Boots'], values = [1]) => ({ categories, string, values, ...(id && { tradeId: [id] }) })
+  const stat = (ref: string, id: string, matchers: any[]) => ({ ref, matchers, trade: { ids: { rune: [id] } } })
+
+  it('P33:沒有的條目新增(取現行寫法)、有文字沒 id 的填 id 而不重複新增;重跑不變', () => {
+    const enItems = [item('A', { augment: [eff('Speed #', 'r1'), eff('Life #', 'r2', ['Helmet'], [5])] })]
+    const enStats = [stat('Speed #', 'r1', [{ string: 'Speed #' }]), stat('Life #', 'r2', [{ string: 'Life #' }])]
+    const zhStats = [stat('Speed #', 'r1', [{ string: '舊速度#', superseded: true }, { string: '速度#' }]), stat('Life #', 'r2', [{ string: '生命#' }])]
+    const r = applyZhAugments(lines(zh(item('A', { augment: [eff('原本的生命#', null, ['Helmet'], [5])] }), '甲')), { enItems, enStats, zhStats })
+    expect(r).toMatchObject({ added: 1, filled: 1, rejects: [] })
+    expect(back(r.text)[0]).toMatchObject({ name: '甲', augment: [eff('原本的生命#', 'r2', ['Helmet'], [5]), eff('速度#', 'r1')] })
+    expect(applyZhAugments(r.text, { enItems, enStats, zhStats })).toMatchObject({ text: r.text, added: 0, filled: 0 })
+    const crlf = lines(item('A'), item('B')).replaceAll('\n', '\r\n')
+    expect(applyZhAugments(crlf, { enItems, enStats, zhStats }).text).toMatch(/^[^\r\n]+\r\n[^\r\n]+\r\n$/)
+  })
+
+  it('P33:同一部位兩條都沒 id、文字又對不上 → 拒收不猜;正負不同的寫法不拿來用', () => {
+    const enStats = [stat('Speed #', 'r1', [{ string: 'Speed #' }, { string: 'Slow #', negate: true }]), stat('Life #', 'r2', [{ string: 'Life #' }])]
+    const zhStats = [stat('Speed #', 'r1', [{ string: '速度#' }]), stat('Life #', 'r2', [{ string: '生命#' }])]
+    const two = lines(item('A', { augment: [eff('甲#', null), eff('乙#', null)] }))
+    const r = applyZhAugments(two, { enItems: [item('A', { augment: [eff('Speed #', 'r1'), eff('Life #', 'r2')] })], enStats, zhStats })
+    expect(r).toMatchObject({ text: two, added: 0, filled: 0 })
+    expect(r.rejects).toHaveLength(2)
+    const none = lines(item('A'))
+    const n = applyZhAugments(none, { enItems: [item('A', { augment: [eff('Slow #', 'r1')] })], enStats, zhStats })
+    expect(n.text).toBe(none)
+    expect(n.rejects).toHaveLength(1)
+  })
+
+  it('P34:繁中整列沒有 + 台服有譯文 → 補列;id 已在別列、譯文撞句、# 個數不同、沒有中文的不補', () => {
+    const zhText = lines(stat('Old wording #', 'r2', [{ string: '改過句的#' }]), stat('Other', 'r9', [{ string: '撞句' }]))
+    const enStats = [stat('Always changes', 'r1', [{ string: 'Always changes' }]), stat('New wording #', 'r2', [{ string: 'New wording #' }]),
+      stat('Clash', 'r3', [{ string: 'Clash' }]), stat('Count #', 'r4', [{ string: 'Count #' }]), stat('English', 'r5', [{ string: 'English' }])]
+    const twStats = [['r1', '總會改變'], ['r2', '改過句的#'], ['r3', '撞句'], ['r4', '沒有數字'], ['r5', 'English']].map(([id, text]) => ({ id, text }))
+    const ggpkZh = new Set(twStats.map(e => e.text))
+    const r = applyMissingZhStats(zhText, { enStats, twStats, ggpkZh })
+    expect(r.added).toBe(1)
+    expect(applyMissingZhStats(zhText, { enStats, twStats, ggpkZh: new Set(['別句']) }).text).toBe(zhText) // GGPK 沒有同一句 = 沒有佐證
+    expect(back(r.text).at(-1)).toEqual(stat('Always changes', 'r1', [{ string: '總會改變' }]))
+    expect(applyMissingZhStats(r.text, { enStats, twStats, ggpkZh })).toEqual({ text: r.text, added: 0 })
+    expect(applyMissingZhStats(zhText.replaceAll('\n', '\r\n'), { enStats, twStats, ggpkZh }).text).toBe(r.text.replaceAll('\n', '\r\n'))
+  })
+})
+
+// 失敗代表:嵌了那顆符文的插槽在繁中客戶端被當成空的、符文選單也選不到
+it('兩語資料的符文效果對得上:同一顆符文、同一個部位都有同一個交易站 id', () => {
+  const load = (lang: string) => new Map(fs.readFileSync(path.join(DATA_DIR, lang, 'items.ndjson'), 'utf8').split('\n').filter(Boolean)
+    .map(l => JSON.parse(l)).filter(i => i.augment || lang !== 'en').map(i => [i.refName, i.augment ?? []]))
+  const key = (a: any) => `${a.tradeId[0]}|${[...a.categories].sort()}`
+  const zhItems = load('cmn-Hant'); const missing: string[] = []; let seen = 0
+  for (const [name, list] of load('en')) {
+    const have = new Set(zhItems.get(name)!.filter((a: any) => a.tradeId?.length).map(key))
+    for (const a of list) if (a.tradeId?.length) { seen++; if (!have.has(key(a))) missing.push(`${name}|${a.string}`) }
+  }
+  expect(seen).toBeGreaterThan(400)
+  expect(missing).toEqual([])
 })

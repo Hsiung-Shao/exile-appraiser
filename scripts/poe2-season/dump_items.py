@@ -10,6 +10,7 @@
 - 塗油配方(blightcraftingrecipes → results → passiveskills):天賦圖 id → 情緒編號「a,b,c」
   (2026-12-13 與資料既有的 856 個逐一相同;版面:recipes 結果@8、材料陣列@24,results 天賦@24)。
 - 主動技能名(activeskills.DisplayedName,版本庫全部完整版本,舊 → 新):規則 P25 的技能名稱表。
+- 傳奇名稱(words 的 Wordlist@0 = 6):規則 P31;元素轉換符文嵌入後改印的句子(clientstrings2):規則 P30。
 - 新版 passiveskills 的英文 → 繁中名(規則 P8「Allocates X」新天賦用;同一個英文有兩種繁中 = null,判不準)。
 """
 import json
@@ -151,6 +152,42 @@ def active_skills():
         "and version_id in (select id from version where complete = 1) order by version_id, row").fetchall()
 
 
+def unique_names():
+    """傳奇名稱 [英文, 繁中](規則 P31):words 的 Wordlist@0 = 6(2026-12-24:交易站清單的 527 個傳奇名全在這一類;也含 PoE1 遺留的)。"""
+    t = poe2_dat.Table(bal / "words.datc64")
+    assert t.row_size == 64, "words 列寬變了:先重驗版面"
+    return [[en, zh] for row, en, zh in con.execute(
+        "select row, en, zh_tw from cell where version_id = ? and tbl = 'words' and col = 'Text2' order by row", (new[0],))
+        if en and struct.unpack_from("<i", t.data, t.cell_offset(row, 0))[0] == 6]
+
+
+def martial_augments():
+    """「武術武器 + 施法武器」部位的符文(規則 P32):英文名 → 施法那幾種的物品種類。
+    soulcorestats 符文@0、部位@16;soulcorestatcategories 名稱@0、種類陣列@8、種類群組@32(0 = 武術武器、5 = 護甲、8 = 只看陣列)。
+    2026-12-24:只有「Martial Or Caster Weapon」「Martial Weapon Wand or Staff」兩種同時有群組 0 與陣列。"""
+    sc, ss, ct, ic = (poe2_dat.Table(bal / f"{t}.datc64") for t in ("soulcores", "soulcorestats", "soulcorestatcategories", "itemclasses"))
+    assert (sc.row_size, ss.row_size, ct.row_size) == (98, 96, 36), "符文表的列寬變了:先重驗版面"
+    u64 = lambda t, r, o: struct.unpack_from("<Q", t.data, t.cell_offset(r, o))[0]  # noqa: E731
+    names = dict(con.execute("select row, en from cell where version_id = ? and tbl = 'baseitemtypes' and col = 'Name'", (new[0],)))
+    res = {}
+    for r in range(ss.rows):
+        core, k = u64(ss, r, 0), u64(ss, r, 16)
+        cnt, off = u64(ct, k, 8), u64(ct, k, 16)
+        (group,) = struct.unpack_from("<I", ct.data, ct.cell_offset(k, 32))
+        name = names.get(u64(sc, core, 0))
+        if name and group == 0 and cnt:
+            res[name] = [ic.read_string(struct.unpack_from("<Q", ct.var, off + 16 * i)[0], 0) for i in range(cnt)]
+    return res
+
+
+def rune_overrides():
+    """符文嵌入物品後改印的句子(規則 P30):clientstrings2 `ItemDescriptionRuneConvert<元素>EnhancementTextOverride`。"""
+    head, tail = "ItemDescriptionRuneConvert", "EnhancementTextOverride"
+    return {i[len(head):-len(tail)].lower(): {"en": en, "zh": zh} for i, en, zh in con.execute(
+        "select ident, en, zh_tw from cell where version_id = ? and tbl = 'clientstrings2' and col = 'Text' and ident like ?",
+        (new[0], f"{head}%{tail}"))}
+
+
 def monster_mods():
     """獵首附魔的怪物詞綴編號 → 名稱(規則 P29):indexablemonstermods 編號@0(i32)、mods 外鍵@4;archnemesismods 的 mods 外鍵@0、Name@16。
     2026-12-23:編號 1–73 與 mods 裡五條附魔的數值範圍相同,每個編號恰好一個名稱;52 = 迷霧之體(#179 實機)。"""
@@ -179,4 +216,7 @@ out.write_text(json.dumps({
     "uniqueStatSkills": unique_stat_skills(),
     "activeSkills": active_skills(),
     "monsterMods": monster_mods(),
+    "uniqueNames": unique_names(),
+    "runeOverrides": rune_overrides(),
+    "martialAugments": martial_augments(),
 }, ensure_ascii=False), encoding="utf-8")

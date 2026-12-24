@@ -58,12 +58,8 @@ const KNOWN_STAT_GAPS: Record<string, string> = {
   "Allies in your Presence Regenerate #% of your Maximum Life per second":
     "繁中「處於你的存在範圍中的友方每秒回復#%最大生命」與既有 matcher 逐字相同",
 
-  // 三邊都查不到繁中譯文的那一條。⚠ 這裡的判準是「客戶端印什麼」,不是「有沒有中文」:
-  //   國際服交易站寫英文、台服交易站寫「汙染的結果總會是改變」、GGPK 沒收錄,
-  //   而使用者跑的是國際服客戶端 —— 遊戲裡到底印哪一個沒有證人可查。
-  //   補錯的 matcher 比缺一條更糟(會永遠對不上),所以等一件實物文字。
-  "Corrupting will always result in change":
-    "國際服交易站寫英文、台服寫中文、GGPK 沒有;客戶端印哪個待實物佐證",
+  // 「Corrupting will always result in change」原本列在這裡(國際服寫英文、台服寫中文、GGPK 沒收錄,客戶端印哪個沒有證人);
+  // GGPK 1.0.1.1 起有「汙染的結果總會是改變」,規則 P34 補上(2026-12-24)。
 };
 
 describe("資料集不變式", () => {

@@ -7,6 +7,7 @@ import {
   BaseType,
   ITEM_BY_TRANSLATED,
   TRADE_ITEM_BY_REF,
+  UNLISTED_UNIQUES,
   AUGMENT_DATA_BY_TRADE_ID,
   CATALYST_TYPES,
   CATALYST_TO_TAG,
@@ -353,6 +354,29 @@ function normalizeName(item: ParserState) {
   }
 }
 
+/**
+ * exile-appraiser(賽季規則 P31,GitHub issue #193–#195 #197):新傳奇要有人掛,交易站才會列出、物品資料才有這一列;
+ * 在那之前用 GGPK 的傳奇名稱表 + 物品文字的底材組出來(底材同名的有幾個就組幾筆,由 pickCorrectVariant 挑)。
+ */
+function unlistedUnique(item: ParserState): BaseType[] | undefined {
+  if (item.rarity !== ItemRarity.Unique || item.isUnidentified || !item.baseType) return;
+  const refName = UNLISTED_UNIQUES.get(item.name);
+  if (!refName) return;
+  let bases = ITEM_BY_TRANSLATED("ITEM", item.baseType);
+  if (!bases?.length) bases = ITEM_BY_REF("ITEM", item.baseType);
+  return bases?.map(({ refName: base, tags, w, h, disc }) => ({
+    name: item.name,
+    refName,
+    namespace: "UNIQUE",
+    unique: { base },
+    icon: "%NOT_FOUND%",
+    tags,
+    w,
+    h,
+    ...(disc && { disc }),
+  }));
+}
+
 function findInDatabase(item: ParserState) {
   performance.mark("findInDatabase");
   let info: BaseType[] | undefined;
@@ -390,6 +414,8 @@ function findInDatabase(item: ParserState) {
       info = ITEM_BY_TRANSLATED("ITEM", item.baseType ?? item.name);
     }
   }
+  // exile-appraiser(規則 P31)
+  if (!info?.length) info = unlistedUnique(item);
   if (!info?.length) {
     // First attempt to find item in trade items data
     info = TRADE_ITEM_BY_REF({

@@ -1067,6 +1067,122 @@ export function grantedSkills (rows) {
 export const grantedSkillsText = skills => `{"schema":1,"skills":[\n${skills.map(s => JSON.stringify(s)).join(',\n')}\n]}\n`
 
 /**
+ * 規則 P30(2026-12-24,GitHub issue #184):元素轉換符文(阿德爾的熱情 / 吐息 / 聖怒 / 背叛)嵌入後,物品上印的不是符文效果那句,
+ * 而是 clientstrings2 的「由阿德爾的熱情所鍛造」→ 掛到同一個 stat(資料列 id `dummy_display_stat_rune_<元素>_convert`),標 superseded。
+ * @param {{ enStats: any[], zhStats: any[], overrides?: Record<string, { en: string, zh: string | null }> }} o
+ */
+export function planRuneOverrides ({ enStats, zhStats, overrides = {} }) {
+  const adds = []; const rejects = []
+  for (const [element, text] of Object.entries(overrides)) {
+    const id = `dummy_display_stat_rune_${element}_convert`
+    for (const [lang, stats, string] of /** @type {const} */ ([['en', enStats, text.en], ['cmn-Hant', zhStats, text.zh]])) {
+      const own = stats.filter(s => s.id === id)
+      if (!string || own.length !== 1) { rejects.push(`${lang} ${id}:${string ? `資料有 ${own.length} 列` : '沒有譯文'}`); continue }
+      if (!own[0].matchers.some((/** @type {any} */ m) => m.string === string)) adds.push({ lang, ref: own[0].ref, matcher: { string, superseded: true } })
+    }
+  }
+  return { adds, rejects }
+}
+
+/** 武術武器的物品種類(與 items.ndjson 既有「Martial Weapon」符文的清單、順序相同) */
+const MARTIAL = ['Bow', 'Claw', 'Crossbow', 'Dagger', 'Flail', 'One Hand Axe', 'One Hand Mace', 'One Hand Sword', 'Spear', 'Talisman', 'Two Hand Axe', 'Two Hand Mace', 'Two Hand Sword', 'Warstaff']
+/**
+ * 規則 P32(2026-12-24,GitHub issue #184 同類掃描):GGPK 部位「Martial Or Caster Weapon」的種類陣列只列施法武器,武術武器是另一個欄位的旗標,
+ * ee2-patched 帶來的資料只收了陣列 → 十字弓上的阿德爾的熱情被當成空插槽,符文選單也選不到(18 顆)。只換那幾種種類的效果,其他效果不動。
+ * @param {string} text items.ndjson @param {Record<string, string[]>} martial dump_items.py `martialAugments`
+ */
+export function applyMartialAugments (text, martial = {}) {
+  let changed = 0
+  const out = text.split('\n').map(line => {
+    if (!line.includes('"augment"')) return line
+    const item = JSON.parse(line)
+    const caster = martial[item.refName]
+    if (!caster) return line
+    const list = (/** @type {string[]} */ a) => `"categories": [${a.map(c => JSON.stringify(c)).join(', ')}]`
+    const from = item.augment.filter((/** @type {any} */ a) => a.categories.length === caster.length && caster.every(c => a.categories.includes(c)))
+    if (!from.length) return line
+    changed++
+    return line.replaceAll(list(from[0].categories), list([...MARTIAL, ...from[0].categories]))
+  })
+  return { text: out.join('\n'), changed }
+}
+
+/**
+ * 規則 P33(2026-12-24,GitHub issue #184 同類掃描):繁中物品資料缺了英文有的符文效果(吉卡尼 / 阿茲里靈魂核心等)→ 繁中客戶端把那個插槽當成空的、
+ * 符文選單也沒有。效果文字 = 同一個交易站 rune id 的繁中詞綴現行寫法(2026-12-24 以既有條目驗證:450 條逐字相同)。
+ * 同一組種類已有條目、只是沒帶 id(程式只認帶 id 的)→ 填 id、文字不動;整條都沒有才新增。
+ * 沒帶 id 的條目對不出是哪一條(文字不是那個詞綴的寫法、又不只一條)、id 對到不只一列、沒有同正負的現行寫法 → 拒收。
+ * @param {string} zhText 繁中 items.ndjson @param {{ enItems: any[], enStats: any[], zhStats: any[] }} o
+ */
+export function applyZhAugments (zhText, { enItems, enStats, zhStats }) {
+  const en = new Map(enItems.filter(i => i.augment).map(i => [i.refName, i.augment]))
+  const byId = new Map()
+  for (const s of zhStats) for (const id of s.trade?.ids?.rune ?? []) byId.set(id, [...(byId.get(id) ?? []), s])
+  const enByRef = new Map(enStats.map(s => [s.ref, s]))
+  const where = (/** @type {any} */ a) => String([...a.categories].sort())
+  let added = 0; let filled = 0; const rejects = []
+  const eol = zhText.includes('\r\n') ? '\r\n' : '\n'
+  const out = zhText.split(eol).map(line => {
+    const item = line && JSON.parse(line)
+    if (!item || !en.has(item.refName)) return line
+    const list = [...(item.augment ?? [])]
+    const has = (/** @type {any} */ a) => list.some(b => b.tradeId?.[0] === a.tradeId[0] && where(b) === where(a))
+    const missing = en.get(item.refName).filter((/** @type {any} */ a) => a.tradeId?.length && !has(a))
+    const before = filled + added
+    for (const a of missing) {
+      const stats = byId.get(a.tradeId[0]) ?? []
+      const bare = list.filter(b => !b.tradeId?.length && where(b) === where(a) && String(b.values) === String(a.values))
+      const named = bare.filter(b => stats.some(s => s.matchers.some((/** @type {any} */ x) => x.string === b.string)))
+      const own = named.length === 1 ? named[0] : !named.length && bare.length === 1 && missing.filter((/** @type {any} */ x) => where(x) === where(a)).length === 1 ? bare[0] : undefined
+      if (own) { list[list.indexOf(own)] = { ...a, string: own.string }; filled++; continue }
+      if (bare.length) { rejects.push(`${item.refName}:${a.string}(${bare.length} 條沒帶 id,對不出是哪一條)`); continue }
+      const negate = Boolean(enByRef.get(stats[0]?.ref)?.matchers.find((/** @type {any} */ m) => m.string === a.string)?.negate)
+      const m = stats.length === 1 && stats[0].matchers.find((/** @type {any} */ x) => !x.superseded && x.value === undefined && Boolean(x.negate) === negate)
+      if (!m) { rejects.push(`${item.refName}:${a.string}(${a.tradeId[0]} 對到 ${stats.length} 列)`); continue }
+      list.push({ ...a, string: m.string }); added++
+    }
+    return filled + added === before ? line : pyDumps({ ...item, augment: list })
+  })
+  return { text: out.join(eol), added, filled, rejects }
+}
+
+/**
+ * 規則 P34(2026-12-24,GitHub issue #184 同類掃描):英文資料有、繁中整列沒有的詞綴(阿茲里靈魂核心「汙染的結果總會是改變」),
+ * 台服交易站有同一個 id 的譯文、GGPK 新版也有逐字相同的句子(= 客戶端真的印這句;沒有佐證寧可留缺口)→ 補列。id 已掛在別的繁中列(遊戲改句後兩語 ref 不同)、譯文已是別列的寫法、# 個數不同的不補。
+ * @param {string} zhText 繁中 stats.ndjson @param {{ enStats: any[], twStats: Array<{ id: string, text: string }>, ggpkZh?: Set<string> }} o
+ */
+export function applyMissingZhStats (zhText, { enStats, twStats, ggpkZh = new Set() }) {
+  const eol = zhText.includes('\r\n') ? '\r\n' : '\n'
+  const zh = zhText.split(eol).filter(Boolean).map(l => JSON.parse(l))
+  const refs = new Set(zh.map(s => s.ref)); const ids = new Set(zh.flatMap(s => Object.values(s.trade?.ids ?? {}).flat()))
+  const taken = new Set(zh.flatMap(s => s.matchers.map((/** @type {any} */ m) => m.string)))
+  const tw = new Map(twStats.map(e => [e.id, e.text.replace(/\+#/g, '#').trim()]))
+  const count = (/** @type {string} */ s) => s.split('#').length
+  const added = []
+  for (const s of enStats) {
+    const own = /** @type {string[]} */ (Object.values(s.trade?.ids ?? {}).flat())
+    if (refs.has(s.ref) || !own.length || own.some(id => ids.has(id))) continue
+    const string = own.map(id => tw.get(id)).find(t => t && ggpkZh.has(t) && /[\u4e00-\u9fff]/.test(t))
+    if (!string || taken.has(string) || count(string) !== count(s.ref)) continue
+    added.push(pyDumps({ ...s, matchers: [{ string }] }))
+  }
+  return { text: added.length ? [zhText.trimEnd(), ...added, ''].join(eol) : zhText, added: added.length }
+}
+
+/**
+ * 規則 P31(2026-12-24,GitHub issue #193–#195 #197 破門者):交易站要有人掛才會列出新傳奇,規則 P7 在那之前補不了,整件變「無法解析」。
+ * GGPK 傳奇名稱表裡、物品資料還沒有的名字 → `data/poe2/unique-names.json`,解析器(Parser.ts `unlistedUnique`)配上物品文字的底材就認得。
+ * 名稱表含 PoE1 遺留的名字(不會出現在 PoE2 物品上,留著無害);`[DNT` 等開發用的不收。
+ * @param {Array<[string, string | null]>} names dump_items.py `uniqueNames` @param {Set<string>} have 物品資料已有的傳奇英文名
+ */
+export function uniqueNamesText (names, have) {
+  const ok = (/** @type {string | null} */ s) => !!s && !/\[DNT|\[UNUSED|^WIP$|[{}]/.test(s)
+  const byEn = new Map(names.filter(([en]) => ok(en) && !have.has(en.trim())).map(([en, zh]) => [en.trim(), ok(zh) ? String(zh).trim() : '']))
+  const rows = [...byEn].sort((a, b) => a[0] < b[0] ? -1 : 1).map(([en, zh]) => JSON.stringify(zh && zh !== en ? { en, zh } : { en }))
+  return `{"schema":1,"names":[\n${rows.join(',\n')}\n]}\n`
+}
+
+/**
  * 規則 P25:stats.ndjson 既有的「賦予技能: 等級 # X」列,繁中還沒有 GGPK 現行譯名 → 補上、原句標 superseded。
  * (P10 新增列時寶石列還沒譯名就先放英文,之後沒有規則回頭換:影蔽防護)
  * @param {{ zhStats: any[], skills: ReturnType<typeof grantedSkills> }} o

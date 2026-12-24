@@ -139,17 +139,10 @@ export function ninjaCategorySlug (type: string): string {
   return CATEGORY_SLUG[type] ?? type.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()
 }
 
-/** APT `selectedLeagueToUrl`:Standard → standard、Hardcore → hardcore、`Hardcore X` → `xhc`、其餘小寫。 */
+/** poe.ninja index-state 的 `url`:小寫、去掉空白;專家模式(PoE1 `Hardcore X`、PoE2 `HC X`)→ `xhc`(2026-12-24 兩代逐一核對)。 */
 export function ninjaLeagueSlug (league: string): string {
-  switch (league) {
-    case 'Standard': return 'standard'
-    case 'Hardcore': return 'hardcore'
-    default: {
-      let slug = league.replace('Hardcore ', '').toLowerCase()
-      if (league.startsWith('Hardcore ')) slug += 'hc'
-      return slug
-    }
-  }
+  const base = league.replace(/^(?:Hardcore|HC) /, '')
+  return base.toLowerCase().replace(/ /g, '') + (base === league ? '' : 'hc')
 }
 
 /** APT `denseInfoToDetailsId`(快照沒有 detailsId 時的後援)。 */

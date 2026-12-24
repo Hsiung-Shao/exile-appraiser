@@ -4,21 +4,26 @@
   "augmentSockets": {
     "augments": [
       {
-        "displayString": "渡鴉所觸",
-        "existing": true,
-        "name": "渡鴉碎片",
-        "refName": "Raven-Touched Shard"
-      },
-      {
         "displayString": "增加20%護甲、閃避、和能量護盾",
         "existing": true,
         "name": "完美鍛鐵符文",
         "refName": "Perfect Iron Rune"
       },
-      null
+      {
+        "displayString": "裝備的頭盔每有3物品護甲即1最大魔力",
+        "existing": true,
+        "name": "吉卡尼的假說",
+        "refName": "Jiquani's Thesis"
+      },
+      {
+        "displayString": "渡鴉所觸",
+        "existing": true,
+        "name": "渡鴉碎片",
+        "refName": "Raven-Touched Shard"
+      }
     ],
     "current": 3,
-    "empty": 1,
+    "empty": 0,
     "normal": 1
   },
   "basePercentile": 0,

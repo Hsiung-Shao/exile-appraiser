@@ -300,6 +300,11 @@ describe('快取與 TTL', () => {
     expect(ninjaLeagueSlug('Hardcore Allflame')).toBe('allflamehc')
     expect(ninjaLeagueSlug('Standard')).toBe('standard')
     expect(ninjaLeagueSlug('Hardcore')).toBe('hardcore')
+    // 失敗代表:多個字的聯盟名網址帶 %20 → poe.ninja「That page did not exist」(GitHub issue #185);對照取自 poe.ninja index-state 2026-12-24
+    for (const [name, url] of [
+      ['Conquerors of Wraeclast', 'conquerorsofwraeclast'], ['HC Conquerors of Wraeclast', 'conquerorsofwraeclasthc'],
+      ['Early Access', 'earlyaccess'], ['HC Early Access', 'earlyaccesshc'], ['HC Runes of Aldur', 'runesofaldurhc'], ['Hardcore Covens', 'covenshc']
+    ] as const) expect(ninjaLeagueSlug(name), name).toBe(url)
   })
 })
 

@@ -16,6 +16,12 @@ const read = (n: number): ParsedItem => {
   if (r.isErr()) throw new Error(`#${n} 解析失敗:${r.error}`)
   return r.value
 }
+const file = (n: number) => fs.readFileSync(path.join(HERE, 'docs', `issue-${n}.cmn-Hant.txt`), 'utf8')
+const parse = (text: string): ParsedItem => {
+  const r = parseClipboard(text)
+  if (r.isErr()) throw new Error(String(r.error))
+  return r.value
+}
 const unknownOf = (item: ParsedItem): string[] => item.unknownModifiers.map(u => u.text)
 const valuesOf = (item: ParsedItem, ref: string): number[] =>
   item.statsByType.filter(s => s.stat.ref === ref).flatMap(s => s.sources.map(x => x.contributes?.value ?? (x.stat.roll?.value as number)))
@@ -183,13 +189,6 @@ describe('PoE2 GitHub issue #172', () => {
 
 describe('PoE2 GitHub issue #176–#182', () => {
   type Range = { min?: number, max?: number }
-  const file = (n: number) => fs.readFileSync(path.join(HERE, 'docs', `issue-${n}.cmn-Hant.txt`), 'utf8')
-  const parse = (text: string): ParsedItem => {
-    const r = parseClipboard(text)
-    if (r.isErr()) throw new Error(String(r.error))
-    return r.value
-  }
-
   // 失敗代表:#172 的修正(規則 P28 + 空括號)退化;這件是國際服、沒有說明文字尾段的版本
   it('#176 從無到有(國際服):送選項 33255', () => {
     const item = read(176)
@@ -279,5 +278,53 @@ describe('PoE2 GitHub issue #176–#182', () => {
       '{ 前綴 "測試" }', '範圍內小型天賦也會賦予 擊中對稀有和傳奇敵人增加5%傷害'].join('\r\n'))
     expect(unknownOf(jewel)).toEqual([])
     expect(valuesSent(jewel)).toHaveProperty('explicit.stat_147764878')
+  })
+})
+
+describe('PoE2 GitHub issue #184–#197(1.0.1.1)', () => {
+  // 失敗代表:轉換元素的符文嵌入後,遊戲印的是另一句「由阿德爾的熱情所鍛造」(GGPK clientstrings2 EnhancementTextOverride)
+  it('#184 蒼涼十字弓:「由阿德爾的 X 所鍛造」四種都認成那顆符文的詞綴', () => {
+    const line = '由阿德爾的熱情所鍛造'
+    for (const [text, id, rune] of [
+      [line, 'rune.stat_602344904', 'Passion of Aldur'], ['由阿德爾的吐息所鍛造', 'rune.stat_2390027291', 'Breath of Aldur'],
+      ['由阿德爾的聖怒所鍛造', 'rune.stat_1433896639', 'Ire of Aldur'], ['由阿德爾的背叛所鍛造', 'rune.stat_1624833382', 'Betrayal of Aldur']
+    ] as const) {
+      const item = parse(file(184).replace(line, text))
+      expect(unknownOf(item), text).toEqual([])
+      expect(valuesSent(item), text).toHaveProperty([id])
+      expect(item.augmentSockets?.augments.map(a => a?.refName), text).toContain(rune)
+    }
+  })
+
+  // 失敗代表:1.0.1.1 換句 / 換譯名後的實機寫法認不得
+  it.each([
+    [186, 'explicit.stat_'], [187, 'implicit.stat_'], [188, 'explicit.stat_'], [189, 'explicit.stat_'],
+    [190, 'explicit.stat_'], [191, 'explicit.stat_159726667'], [192, 'explicit.stat_'], [196, 'explicit.stat_159726667']
+  ])('#%i:沒有未解析詞綴、勾起來送得出去', (n, id) => {
+    const item = read(n)
+    expect(unknownOf(item)).toEqual([])
+    expect(Object.keys(valuesSent(item)).filter(k => k.startsWith(id))).not.toEqual([])
+  })
+
+  it('#186 蒼白君主的號令:三條親和各送自己的等階與名稱', () => {
+    const sent = (n: number) => Object.keys(valuesSent(read(n))).filter(k => k.includes('|')).length
+    expect([sent(186), sent(190), sent(192)]).toEqual([3, 3, 2])
+  })
+
+  it.each([193, 194, 195, 197])('#%i 破門者:認得出傳奇與底材', n => {
+    const item = read(n)
+    expect(unknownOf(item)).toEqual([])
+    expect(requestOf(item).query).toMatchObject({ name: 'Gatecrasher', type: 'Sturdy Crossbow' })
+  })
+
+  // 失敗代表:交易站要有人掛才會列出新傳奇,在那之前整件「無法解析」(規則 P31)
+  it('交易站還沒列出的傳奇:名稱在 GGPK 名稱表、底材認得 → 照樣查得出去;名稱或底材不明的照舊認不得', () => {
+    const as = (name: string, base = '堅固十字弓') => parseClipboard(file(193).replace('破門者', name).replace('堅固十字弓', base))
+    const item = as('疾襲之鋒')._unsafeUnwrap()
+    expect(item.info).toMatchObject({ name: '疾襲之鋒', refName: 'Broadstroke', namespace: 'UNIQUE', unique: { base: 'Sturdy Crossbow' } })
+    expect(item.category).toBe('Crossbow')
+    expect(requestOf(item).query).toMatchObject({ name: 'Broadstroke', type: 'Sturdy Crossbow' })
+    expect(as('不存在的傳奇')._unsafeUnwrapErr()).toBe('item.unknown')
+    expect(as('疾襲之鋒', '不存在的底材')._unsafeUnwrapErr()).toBe('item.unknown')
   })
 })
