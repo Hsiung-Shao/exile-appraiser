@@ -281,7 +281,7 @@ describe('PoE2 GitHub issue #176–#182', () => {
   })
 })
 
-describe('PoE2 GitHub issue #184–#199(1.0.1.1)', () => {
+describe('PoE2 GitHub issue #184–#201(1.0.1.1)', () => {
   // 失敗代表:轉換元素的符文嵌入後,遊戲印的是另一句「由阿德爾的熱情所鍛造」(GGPK clientstrings2 EnhancementTextOverride)
   it('#184 蒼涼十字弓:「由阿德爾的 X 所鍛造」四種都認成那顆符文的詞綴', () => {
     const line = '由阿德爾的熱情所鍛造'
@@ -299,11 +299,17 @@ describe('PoE2 GitHub issue #184–#199(1.0.1.1)', () => {
   // 失敗代表:1.0.1.1 換句 / 換譯名後的實機寫法認不得
   it.each([
     [186, 'explicit.stat_'], [187, 'implicit.stat_'], [188, 'explicit.stat_'], [189, 'explicit.stat_'],
-    [190, 'explicit.stat_'], [191, 'explicit.stat_159726667'], [192, 'explicit.stat_'], [196, 'explicit.stat_159726667'], [199, 'explicit.stat_159726667']
+    [190, 'explicit.stat_'], [191, 'explicit.stat_159726667'], [192, 'explicit.stat_'], [196, 'explicit.stat_159726667'], [199, 'explicit.stat_159726667'],
+    [200, 'explicit.stat_678416802'] // 回報的剪貼簿被截短:物品文字到固定技能為止是實機,那條詞綴取自回報標題
   ])('#%i:沒有未解析詞綴、勾起來送得出去', (n, id) => {
     const item = read(n)
     expect(unknownOf(item)).toEqual([])
     expect(Object.keys(valuesSent(item)).filter(k => k.startsWith(id))).not.toEqual([])
+  })
+
+  // 失敗代表:一顆符文兩條效果、其中一條是負值時,插槽被當成空的
+  it('#200 徵兆權杖:「盟友-20%全元素抗性 + 20%額外隨機元素傷害」認出是同一顆符文', () => {
+    expect(read(200).augmentSockets?.augments.map(a => a?.refName)).toEqual(['Idol of the Sycophant'])
   })
 
   it('#198 穩健印記:汙染附魔「全部技能等級」認得、送得出去,條件列照物品上的現行寫法顯示', () => {
@@ -320,7 +326,7 @@ describe('PoE2 GitHub issue #184–#199(1.0.1.1)', () => {
     expect([sent(186), sent(190), sent(192)]).toEqual([3, 3, 2])
   })
 
-  it.each([193, 194, 195, 197])('#%i 破門者:認得出傳奇與底材', n => {
+  it.each([193, 194, 195, 197, 201])('#%i 破門者:認得出傳奇與底材', n => {
     const item = read(n)
     expect(unknownOf(item)).toEqual([])
     expect(requestOf(item).query).toMatchObject({ name: 'Gatecrasher', type: 'Sturdy Crossbow' })
