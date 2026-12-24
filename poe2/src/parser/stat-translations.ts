@@ -30,6 +30,8 @@ export interface ParsedStat {
     max: number;
     option?: number;
   };
+  /** exile-appraiser: 符文詞綴「附加#至#」的下限(roll 只有平均;認插槽裡是哪顆符文時兩端都要對) */
+  augmentFrom?: number;
   fromAddedAugment?: BaseType;
 }
 
@@ -287,6 +289,10 @@ export function tryParseTranslation(
       stat: found.stat,
       translation: found.matcher,
       roll,
+      ...(modType === ModifierType.Augment &&
+        combination.values.length === 2 && {
+          augmentFrom: combination.values[0].roll,
+        }),
     };
   }
   // exile-appraiser: 1.0 進階複製在帶入的名稱後加不帶資訊的「(...)」(GitHub issue #124,同 PoE1 3.30)→ 逐字比不到時去掉再比一次

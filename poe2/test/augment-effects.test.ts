@@ -133,6 +133,24 @@ describe('釘住幾句(GGPK 1.0.1.1 / 實機樣本)', () => {
     setupTests({ language: 'cmn-Hant' })
   })
 
+  it.each([
+    ['湊不出來(詞綴放大了符文效果)', 2, '+52%冰冷抗性'], ['格數不夠', 1, '+28%火焰抗性']
+  ])('%s:不自動套用已儲存的符文,物品上的詞綴留著', (_n, count, line) => {
+    setupTests({ language: 'cmn-Hant' }); setHostOptions({ savedAugments: { all: ['Greater Iron Rune', 'Greater Iron Rune'] } })
+    const types = (text: string) => parseClipboard(text)._unsafeUnwrap().statsByType.filter(s => /rune/.test(s.type)).map(s => s.type)
+    expect(types(gloves(count, line).replace('稀有度: 傳奇', '稀有度: 稀有'))).toEqual(['rune'])
+    // 對照:真的是空插槽才套用
+    expect(types(gloves(count, line).replace('稀有度: 傳奇', '稀有度: 稀有').replace(/.*\(rune\)\r\n--------\r\n/, ''))).toEqual(['added-rune'])
+    setupTests({ language: 'cmn-Hant' })
+  })
+
+  // 失敗代表:只比平均值,27至45(平均 36)認成 32至40 的兩顆完美符文
+  it('「附加#至#」兩端都要對', () => {
+    const bow = (...lines: string[]) => ['物品種類: 弓', '稀有度: 稀有', 'X', '粗製弓', '--------', '插槽: S S S ', '--------', '物品等級: 82', '--------', ...lines.map(l => `${l} (rune)`)].join('\r\n')
+    expect(socketed(bow('附加27至45冰冷傷害'))).toEqual(Array(3).fill('Greater Glacial Rune'))
+    expect(socketed(bow('附加20至27火焰傷害')).filter(Boolean).toSorted()).toEqual(['Desert Rune', 'Greater Desert Rune'])
+  })
+
   it('對不起來的數值不硬湊', () => {
     expect(socketed(gloves(1, '+31最大魔力'))).toEqual([null])
   })

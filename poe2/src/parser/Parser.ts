@@ -1546,6 +1546,9 @@ function applyAugmentSockets(item: ParsedItem) {
 
   if (
     item.augmentSockets &&
+    // exile-appraiser: 物品本來就有符文詞綴(只是認不出是哪顆,例如「增加#%鑲嵌的物品效果」放大過)→ 不是空插槽,
+    // 套用會把真正的詞綴換掉
+    !item.statsByType.some((calc) => calc.type === ModifierType.Augment) &&
     (item.augmentSockets.empty === item.augmentSockets.normal ||
       (item.augmentSockets.empty === item.augmentSockets.current &&
         item.augmentSockets.current > item.augmentSockets.normal)) &&
@@ -2312,6 +2315,9 @@ function determineAugments(
     const rolls = calc.sources.flatMap((s) => s.contributes?.value ?? []);
     if (!rolls.length) noValue.add(id);
     wanted.set(id, rolls.length ? rolls.reduce((x, y) => x + y) : 1);
+    // 「附加#至#」的數值是平均,另外對下限(27至45 不是 32至40)
+    const from = calc.sources.flatMap((s) => s.stat?.augmentFrom ?? []);
+    if (from.length) wanted.set(`${id}|from`, from.reduce((x, y) => x + y));
   }
 
   const refNames = new Set(
@@ -2328,9 +2334,12 @@ function determineAugments(
         lines.map((e) => ({ string: e.baseStat, values: e.values })),
       );
       const effects = new Map<string, number>();
-      lines.forEach((e, i) =>
-        effects.set(e.id, (effects.get(e.id) ?? 0) + avg(values[i])),
-      );
+      const add = (id: string, value: number) =>
+        effects.set(id, (effects.get(id) ?? 0) + value);
+      lines.forEach((e, i) => {
+        add(e.id, avg(values[i]));
+        if (wanted.has(`${e.id}|from`)) add(`${e.id}|from`, values[i][0]);
+      });
       return { refName, effects };
     })
     .filter(({ effects }) => [...effects.keys()].every((id) => wanted.has(id)));
@@ -2345,6 +2354,12 @@ function determineAugments(
         ),
     ]),
   );
+
+  /** 一顆最多能讓那條詞綴差多少(兩個方向),剩下的格數補不滿或已經超過就不往下找 */
+  const reach = [...byStat].map(([id, list]) => {
+    const values = list.map((c) => c.effects.get(id)!);
+    return { id, min: Math.min(0, ...values), max: Math.max(0, ...values) };
+  });
 
   let best: Candidate[] = [];
   const isBetter = (picked: Candidate[]) => {
@@ -2368,7 +2383,15 @@ function determineAugments(
       if (!best.length || isBetter(picked)) best = picked;
       return;
     }
-    if (picked.length >= (best.length || sockets)) return;
+    const slots = (best.length || sockets) - picked.length;
+    if (
+      slots <= 0 ||
+      reach.some(({ id, min, max }) => {
+        const need = left.get(id)!;
+        return need > max * slots + 1e-3 || need < min * slots - 1e-3;
+      })
+    )
+      return;
     const options = byStat.get(stat)!;
     // 同一條詞綴只往後挑,不重複試排列
     for (let i = stat === lastStat ? from : 0; i < options.length; i++) {
