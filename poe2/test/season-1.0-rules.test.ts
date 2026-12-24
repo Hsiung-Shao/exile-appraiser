@@ -350,6 +350,29 @@ describe('applyAllocates(規則 P8:已有的天賦選項改名 / 補塗油配方
     expect(applyAllocates(r.text, 'cmn-Hant', { passiveIds }).text).toBe(r.text)
   })
 
+  // 失敗代表:1.0.1.1 圖 id 27417 改名、舊名換到新圖 id 9609 → 「配置普洛斯彼羅的協議」查成爆破專家
+  it('舊名換到資料還沒有的圖 id:同一輪拿掉舊名並補上新選項;已經標 superseded 的舊名也拿掉;跑第二輪不再變', () => {
+    const ids = { 27417: { en: 'Explosives Expert', zh: '爆破專家' }, 9609: { en: "Prospero's Pact", zh: '普洛斯彼羅的協議' }, 5: { en: 'New', zh: '新' } }
+    const o = { passiveIds: ids, anoints: { 27417: '9,4,4', 9609: '5,5,1' }, tradeValues: new Set([27417, 9609, 5]) }
+    const start = { en: [{ string: "Allocates Prospero's Pact", value: 27417, oils: '9,4,4' }, { string: 'Allocates Old', value: 5, superseded: true }], zh: [{ string: '配置普洛斯彼羅的協議', value: 27417, oils: '9,4,4' }] }
+    const stat = (matchers: any[]) => ({ ref: 'Allocates #', matchers, trade: { ids: { enchant: ['enchant.stat_1'] } } })
+    const plan = (en: any[], zh: any[]) => planAllocates({ enStats: [stat(en)], zhStats: [stat(zh)], tradeStats: [{ id: 'enchant.stat_1|9609', text: "Allocates Prospero's Pact" }], passives: { "Prospero's Pact": '普洛斯彼羅的協議' }, ...o })
+    expect(plan(start.en, start.zh).adds).toEqual([
+      { lang: 'en', ref: 'Allocates #', matcher: { string: "Allocates Prospero's Pact", value: 9609, oils: '5,5,1' } },
+      { lang: 'cmn-Hant', ref: 'Allocates #', matcher: { string: '配置普洛斯彼羅的協議', value: 9609, oils: '5,5,1' } }
+    ])
+    const en = read(applyAllocates(row(start.en), 'en', o).text)
+    const zh = read(applyAllocates(row(start.zh), 'cmn-Hant', o).text)
+    // 舊名(Old)沒有別的選項用 → 留著
+    expect(en).toEqual([{ string: 'Allocates Explosives Expert', value: 27417, oils: '9,4,4' }, { string: 'Allocates Old', value: 5, superseded: true, oils: undefined }].map(({ oils, ...m }) => oils ? { ...m, oils } : m))
+    expect(zh).toEqual([{ string: '配置爆破專家', value: 27417, oils: '9,4,4' }])
+    const stale = [...zh, { string: '配置普洛斯彼羅的協議', value: 27417, oils: '9,4,4', superseded: true }]
+    expect(read(applyAllocates(row(stale), 'cmn-Hant', o).text)).toEqual(zh)
+    const done = [...zh, { string: '配置普洛斯彼羅的協議', value: 9609, oils: '5,5,1' }]
+    expect(read(applyAllocates(row(done), 'cmn-Hant', o).text)).toEqual(done)
+    expect(plan([...en, { string: "Allocates Prospero's Pact", value: 9609 }], done).adds).toEqual([])
+  })
+
   it('反例:名字相同不動、GGPK 沒有的圖 id 不動、新名與別的選項同名不加第二個;名字尾端空白去掉', () => {
     const same = row([{ string: '配置細劍', value: 6229 }, { string: '配置不明', value: 99 }])
     expect(applyAllocates(same, 'cmn-Hant', { passiveIds }).text).toBe(same)

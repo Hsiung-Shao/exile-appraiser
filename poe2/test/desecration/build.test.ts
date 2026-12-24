@@ -60,8 +60,8 @@ describe("desecration tiers.json 產物", () => {
   it("版本鎖與統計(PoB2 1.0 資料:1722 條、三 pool 240/30/1452)", () => {
     // 第 22 步:schema 2 = parts 多了 `text.enVariants`(英文客戶端 OCR);其餘欄位與 schema 1 相同
     expect(tiers.schema).toBe(2);
-    expect(tiers.source.pob2Version).toBe("0.25.0");
-    expect(tiers.source.pob2Commit).toBe("868135ae474ee4014a32e3bd6a4a1d7a6e1ad4e9");
+    expect(tiers.source.pob2Version).toBe("0.27.0");
+    expect(tiers.source.pob2Commit).toBe("6574fa59306412899a6b834c8148539719638bf6");
     expect(Object.keys(tiers.source.files)).toContain("Data/ModVeiled.lua");
     expect(tiers.entries.length).toBe(1722);
     const pools: Record<string, number> = {};
@@ -126,7 +126,19 @@ describe("desecration tiers.json 產物", () => {
     expect(skippedProfiles).toBe(890); // 只有 poenavi 有的 profile(0.5 的底材 tag 組合)
   });
 
-  it("第 22 步:text.enVariants = 同一 en stats 列的其他英文寫法(negate 相對 text.en;293 個模板 / 308 個寫法)", () => {
+  // 失敗代表:PoB2 還沒匯出 1.0.1 的數值 → 新數值推成別的階級或「範圍外」
+  it("VALUE_FIXES:法術 / 元素 / 混沌傷害 22 條改用 GGPK 1.0.1.1 的範圍,各階首尾相接", () => {
+    const fixes = (tiers.source as unknown as { valueFixes: { gameVersion: string; mods: string[] } }).valueFixes;
+    expect(fixes.gameVersion).toBe("1.0.1.1");
+    expect(fixes.mods).toHaveLength(22);
+    const rangeOf = (id: string) => byId.get(id)!.parts.map((p) => p.ranges);
+    expect([1, 2, 3, 4, 5, 6].map((i) => rangeOf(`SpellDamage${i}`)[0]![0])).toEqual([[14, 18], [19, 23], [24, 28], [29, 34], [35, 41], [42, 48]]);
+    for (const el of ["Fire", "Cold", "Lightning", "Chaos"]) {
+      expect([1, 2, 3, 4].map((i) => rangeOf(`${el}DamagePercent${i}`)[0]![0]), el).toEqual([[12, 14], [15, 18], [19, 23], [24, 28]]);
+    }
+  });
+
+  it("第 22 步:text.enVariants = 同一 en stats 列的其他英文寫法(negate 相對 text.en;293 個模板 / 310 個寫法)", () => {
     const byTemplate = new Map<string, Array<{ text: string; negate?: true }>>();
     let parts = 0;
     for (const e of tiers.entries) {
@@ -145,8 +157,8 @@ describe("desecration tiers.json 產物", () => {
     const all = [...byTemplate.values()].flat();
     expect(parts).toBe(1042);
     expect(byTemplate.size).toBe(293);
-    expect(all.length).toBe(308);
-    expect(all.filter((v) => v.negate).length).toBe(267);
+    expect(all.length).toBe(310);
+    expect(all.filter((v) => v.negate).length).toBe(266);
     // 極性:`text.en` 是翻轉後的 `#% reduced Attack Speed` → `#% increased Attack Speed` 是反向寫法
     const e = tiers.entries.find((x) => x.mod_id === "AbyssModAllMacesKurgalPrefixIncreasedPhysicalDamageReducedAttackSpeed")!;
     expect(e.parts[0].text.en).toBe("#% reduced Attack Speed");

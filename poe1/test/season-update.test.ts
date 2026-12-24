@@ -83,6 +83,23 @@ describe('planStatText / applyStatPlan', () => {
     expect(zhOut[0].matchers).toEqual([{ string: '遺跡有 #% 機率有 1 個額外後綴', superseded: true }, { string: '遺物有#% 滿溢機率擁有 1 條額外後綴' }])
   })
 
+  // 失敗代表:舊繁中在新版已不存在卻留著當現行寫法 → 正則「物品詞綴數值」頁當成兩種寫法並存而排除(PoE2 1.0.1.1)
+  it('英文同句的另一個鍵(技能說明)繁中沒改:舊繁中在新版哪裡都沒有 → 仍標 superseded;新版別處還在、或資料沒有那句 → 不標', () => {
+    const R = '#% increased Bonus per Charge'
+    const en = () => [stat(R, [{ string: R }])]
+    const run = (zhRow: string, skillZh: string) => {
+      const zh = () => [stat(R, [{ string: zhRow }])]
+      const old = [{ key: 'item', en: '{0}% increased Bonus per Charge', zh: '增加{0}%每顆球使加成' }, { key: 'skill', en: '{0}% increased Bonus per Charge', zh: skillZh }]
+      const neu = [{ ...old[0], zh: '每顆球都會增加{0}%加成' }, old[1]]
+      const plan = planStatText({ enStats: en(), zhStats: zh(), ggpkOld: old, ggpkNew: neu })
+      return parseRows(applyStatPlan(toFile(zh()), 'cmn-Hant', { adds: plan.adds.filter((a: any) => a.lang === 'cmn-Hant') }))[0].matchers
+    }
+    const added = { string: '每顆球都會增加#%加成' }
+    expect(run('增加#%每顆球使加成', '每顆球增加{0}%加成')).toEqual([{ string: '增加#%每顆球使加成', superseded: true }, added])
+    expect(run('增加#%每顆球使加成', '增加{0}%每顆球使加成')).toEqual([{ string: '增加#%每顆球使加成' }, added])
+    expect(run('每顆球增加#%加成', '每顆球增加{0}%加成')).toEqual([{ string: '每顆球增加#%加成' }, added])
+  })
+
   it('舊版沒繁中、但英文另有一種現行寫法(其繁中是資料裡那句)→ 不標,避免把另一種寫法的譯句標掉(審查第 1 輪)', () => {
     const R = 'Two Forms'
     const en = () => [stat(R, [{ string: 'Form A #' }, { string: 'Form B #' }])]

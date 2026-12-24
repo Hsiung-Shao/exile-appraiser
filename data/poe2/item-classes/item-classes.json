@@ -7,12 +7,12 @@
     "strings": {
       "tables": "clientstrings(Text,白名單)+ alternatequalitytypes(Description);已剝顯示標記",
       "sha256": {
-        "clientstrings": "2e10b47ed6ae054aaf26595cea1caa25df856ae30d6c19251532f53c92b6a7c8",
+        "clientstrings": "87599acd66e201cd876a2f21e8a924ec89198fceaa4a504735fc9e2327bdb9b0",
         "alternatequalitytypes": "c03a988372e27ddde89ee95815694ed03d286e84d9c5bdd88ed080055573e91f"
       }
     },
-    "ggpkVersion": "1.0.0.5",
-    "extractedAt": "2026-12-17T03:47:07+00:00"
+    "ggpkVersion": "1.0.1.1",
+    "extractedAt": "2026-12-24T02:35:07+00:00"
   },
   "classes": [
     {

@@ -139,6 +139,11 @@ export function planAllocates ({ enStats, tradeStats, passives, zhStats = [], pa
   const rejects = []
   /** @type {Set<string>} */
   const seen = new Set()
+  // 圖 id 已改名的舊句不算「被用掉」(1.0.1.1:Prospero's Pact 從 27417 換到 9609,27417 改叫 Explosives Expert)
+  const taken = (/** @type {any[] | undefined} */ matchers, /** @type {string} */ string, /** @type {'en' | 'zh'} */ lang) => matchers?.some(x => {
+    const now = passiveIds[x.value]?.[lang]?.trim()
+    return x.string === string && (!now || string === (lang === 'en' ? `Allocates ${now}` : `配置${now}`))
+  })
   for (const e of tradeStats) {
     const bar = e.id.indexOf('|')
     const m = /^Allocates (.+)$/.exec(e.text)
@@ -155,10 +160,10 @@ export function planAllocates ({ enStats, tradeStats, passives, zhStats = [], pa
     if (!zh) { rejects.push(`${m[1]}(${value}):GGPK ${zh === null ? '同名有兩種繁中' : '找不到'}`); continue }
     const matcher = (/** @type {string} */ string) => ({ string, value, ...(anoints[value] ? { oils: anoints[value] } : {}) })
     // 同名天賦:英文同一句已指到另一個圖 id(分不出來,不加),只補繁中;繁中也有了就不動
-    if (!stat.matchers.some((/** @type {any} */ x) => x.string === `Allocates ${m[1]}`)) adds.push({ lang: 'en', ref: stat.ref, matcher: matcher(`Allocates ${m[1]}`) })
+    if (!taken(stat.matchers, `Allocates ${m[1]}`, 'en')) adds.push({ lang: 'en', ref: stat.ref, matcher: matcher(`Allocates ${m[1]}`) })
     else if (zhStats.find(s => s.ref === stat.ref)?.matchers.some((/** @type {any} */ x) => x.value === value)) continue
     // 繁中同一句已是別的選項(遊戲本身同名):加不進去,不列
-    if (!zhStats.find(s => s.ref === stat.ref)?.matchers.some((/** @type {any} */ x) => x.string === `配置${zh}`)) adds.push({ lang: 'cmn-Hant', ref: stat.ref, matcher: matcher(`配置${zh}`) })
+    if (!taken(zhStats.find(s => s.ref === stat.ref)?.matchers, `配置${zh}`, 'zh')) adds.push({ lang: 'cmn-Hant', ref: stat.ref, matcher: matcher(`配置${zh}`) })
   }
   return { adds, rejects }
 }
@@ -166,7 +171,8 @@ export function planAllocates ({ enStats, tradeStats, passives, zhStats = [], pa
 /**
  * 規則 P8 的另一半(2026-12-13,使用者回報):資料已有的天賦選項跟著 GGPK 新版改名。1.0 有 56 個圖 id 換了名字
  * (6229「乘勝追擊」→「細劍」,而「乘勝追擊」現在是 45013),只看「value 有沒有」會留著舊名 → 新名未解析、舊名查成別的天賦。
- * - 名字不同 → 新名放在舊名前面(配方照抄),舊名標 superseded;舊名現在是別的選項的名字 → 直接拿掉。
+ * - 名字不同 → 新名放在舊名前面(配方照抄),舊名標 superseded;舊名現在是別的選項的名字(資料已有,或 `tradeValues` / `anoints`
+ *   列了、這一輪才要補)→ 直接拿掉,已經標 superseded 的也拿掉(否則那一句會查成別的天賦)。
  * - 新名已經是別的選項的現行名(遊戲本身同名)→ 不加第二個。
  * - 缺塗油配方的補上。
  * - 沒有配方、交易站也沒列(`tradeValues`)的舊選項與還有效的選項同名 → 拿掉(63579「氣勢」舊圖 id,現在是 44765)。
@@ -184,6 +190,13 @@ export function applyAllocates (fileText, lang, { passiveIds = {}, anoints = {},
     const name = passiveIds[value]?.[lang === 'en' ? 'en' : 'zh']?.trim()
     return name ? (lang === 'en' ? `Allocates ${name}` : `配置${name}`) : null
   }
+  /** @type {Map<string, Set<number>>} 現在叫這個名字的圖 id(交易站或塗油配方列了的) */
+  const listed = new Map()
+  for (const v of new Set([...tradeValues, ...Object.keys(anoints).map(Number)])) {
+    const n = nameOf(v)
+    if (n) (listed.get(n) ?? listed.set(n, new Set()).get(n))?.add(v)
+  }
+  const movedAway = (/** @type {any} */ m) => { const now = nameOf(m.value); return Boolean(now && now !== m.string && listed.has(m.string) && !listed.get(m.string)?.has(m.value)) }
   const text = fileText.split(eol).map(line => {
     if (!line.includes('"ref": "Allocates #"')) return line
     const stat = JSON.parse(line)
@@ -197,10 +210,11 @@ export function applyAllocates (fileText, lang, { passiveIds = {}, anoints = {},
     const kept = new Set(current.filter(m => nameOf(m.value) === m.string).map(m => m.string))
     stat.matchers = stat.matchers.flatMap((/** @type {any} */ m) => {
       if (m.value != null && !m.oils && anoints[m.value]) { m = { ...m, oils: anoints[m.value] }; oils++ }
-      const want = m.superseded ? null : nameOf(m.value)
+      if (m.superseded) return movedAway(m) ? [] : [m]
+      const want = nameOf(m.value)
       if (!want || want === m.string) return [m]
       renamed.push(`${m.value}:${m.string} → ${want}`)
-      const old = owners.has(m.string) && owners.get(m.string) !== m.value ? [] : [{ ...m, superseded: true }]
+      const old = (owners.has(m.string) && owners.get(m.string) !== m.value) || movedAway(m) ? [] : [{ ...m, superseded: true }]
       if (kept.has(want)) return old
       kept.add(want)
       return [{ ...m, string: want }, ...old]

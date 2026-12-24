@@ -4,5 +4,5 @@
  */
 export const SUPPORTED_GAME_VERSIONS = {
   poe1: '3.30.0.9',
-  poe2: '1.0.0.5'
+  poe2: '1.0.1.1'
 } as const

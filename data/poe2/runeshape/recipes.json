@@ -5,9 +5,9 @@
     "column": "Description",
     "sha256": "d44d26ef79edda60ee036373f79db64c2e6cfd134d1210cd81c5f4671938e7b3",
     "itemTable": "baseitemtypes",
-    "itemSha256": "6f5f1e94600a58822676a41bd4a49b53392140f516a4c9e55f9a045dfaf181a8",
-    "ggpkVersion": "1.0.0.5",
-    "extractedAt": "2026-12-17T03:47:07+00:00"
+    "itemSha256": "3552f118e10ab7813ffa61b661058411e2fd07b5710922b7dc901199fe7da213",
+    "ggpkVersion": "1.0.1.1",
+    "extractedAt": "2026-12-24T02:35:07+00:00"
   },
   "recipes": [
     {

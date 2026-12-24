@@ -169,7 +169,10 @@ export function planStatText ({ enStats, zhStats, ggpkOld, ggpkNew }) {
         const others = [...((c.lang === 'en' ? enRefs : zhRefs).get(nk) ?? [])].filter(r => !allowed.has(r))
         if (others.length) { reject('collision'); continue }
         // 舊句在新版每個鍵都改掉了、而且新版沒有任何一列(含搬到新鍵的)還是這句,才算被取代;套用時標 superseded
-        const dead = olds.every(o => {
+        // 英文同句的別的鍵(技能說明檔)繁中另有寫法、這次沒改 → 不影響:資料裡確實有這句舊繁中、新版哪裡都沒有它就是被取代
+        // (2026-12-24 PoE2 1.0.1.1「增加#%每顆暴擊球使暴擊傷害加成」;要資料裡有,否則套用時的後援會標到別的句子)
+        const zhGone = c.lang === 'cmn-Hant' && Boolean(c.was) && have[c.lang].has(exactKey(c.was)) && !newZh.has(exactKey(c.was))
+        const dead = zhGone || olds.every(o => {
           const n = newByKey.get(o.key)
           return c.lang === 'en'
             ? exactKey(n.en) !== exactKey(o.en) && !newEn.has(exactKey(o.en))

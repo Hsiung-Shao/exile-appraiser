@@ -56,12 +56,18 @@ MANIFEST 前綴 `data/poe2/desecration`,`commit` 欄 = `--git` 產生時的 PoB2
    `#% reduced Physical Damage`(negate)與 `No Physical Damage`。與第 8 步共用同一個函式(`textVariants`)。
    加這個欄位時驗證過:去掉 `enVariants`、schema 改回 1 後與加之前的 tiers.json **逐位元組相同**(base_profiles.json 不變);MANIFEST `data/poe2/desecration` 依規則重寫。
 
-### 目前統計(1.0,PoB2 commit `868135ae`,2026-12-12;繁中句子 1.0.0.3,2026-12-14)
+### PoB2 還沒跟上的數值(`VALUE_FIXES`)
 
-- profiles 528;entries 1,722(normal 1,452 / desecration_exclusive 240 / desecration_exclusive_jewel 30);base_profiles 1,975(含 unique 223),裝備 refName 全部對得上
+遊戲小改版改了詞綴數值、PoB2 還沒重新匯出時,在 `build-desecration-tiers.mjs` 的 `VALUE_FIXES`(mod id → [PoB2 的範圍, 遊戲現行範圍])逐條列出,
+範圍取自 GGPK 新版 `mods` 表,產物記在 `source.valueFixes`。換 PoB2 commit 重產時:已跟上的會印「可以刪掉」;兩種範圍都不是 → 直接報錯(要重新比對)。
+目前 22 條(GGPK 1.0.1.1,2026-12-24):`SpellDamage1–6`、`{Fire,Cold,Lightning,Chaos}DamagePercent1–4`;其餘 3,513 條與 GGPK 1.0.1.1 相符。
+
+### 目前統計(1.0,PoB2 commit `6574fa59`;繁中句子 1.0.1.1,2026-12-24)
+
+- profiles 528;entries 1,722(normal 1,452 / desecration_exclusive 240 / desecration_exclusive_jewel 30);base_profiles 1,950;裝備 refName 全部對得上(符煉 / 符鍛變體底材 PoB2 還沒收,同名傳奇有多個底材時退回依類別推算)
 - 不能完整比對的 2 條(只靠文字、不驗範圍的那半):盾牌的格擋詞綴(上游把數值匯出成 `{0:+%}`)、陷阱冷卻(另一個 stat 上游是空字串)
 - 繁中模板 426 個(原本沒有譯文的 3 句——已祈求的法術、裝備近戰武器時的法術傷害、消耗生命的法術——1.0.0.3 起有繁中)
-- OCR 索引:繁中 787、英文 727 個 skeleton
+- OCR 索引:繁中 796、英文 727 個 skeleton
 - 與 0.5 的表(0.23.1)比:同一個 mod 的數值範圍改了 220 條(雙手冰冷傷害 T6 25–30 / 38–46 → 23–28 / 35–43),三神專屬新增匕首 / 劍 / 陷阱整組
 - 與 poenavi 抽樣(0.5 時期,35 條)逐欄比對:差 4 條,都是 1.0 改的,列在 `poe2/test/desecration/build.test.ts` `CHANGED_IN_1_0`
 

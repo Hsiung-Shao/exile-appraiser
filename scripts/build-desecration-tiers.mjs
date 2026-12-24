@@ -118,6 +118,27 @@ const MISSING_PROFILE_OVERRIDES = {
   AbyssModBootsUlamanSuffixReducedMovementPenaltyWhileSkilling: 'boots',
   AbyssModGlovesAmanamuSuffixPercentOfLifeLeechInstant: 'gloves'
 }
+/**
+ * PoB2 還沒跟上的遊戲數值:mod id → [PoB2 印的範圍, 遊戲現行範圍](GGPK `mods` 表,1.0.1.1;1.0.0.3 還是舊範圍)。
+ * 2026-12-24 拿 PoB2 19a71ab27 全部 3,513 條詞綴的範圍與 GGPK 1.0.1.1 比對,只有這 22 條不同(項鍊法術傷害、戒指四種屬性傷害)。
+ * PoB2 跟上後會印「已跟上」,把那幾列刪掉;兩種範圍都不是 = 數值又改了,停下來重看。
+ * @type {Record<string, [string, string]>}
+ */
+const VALUE_FIXES = {
+  SpellDamage1: ['(9-14)', '(14-18)'],
+  SpellDamage2: ['(15-20)', '(19-23)'],
+  SpellDamage3: ['(21-26)', '(24-28)'],
+  SpellDamage4: ['(27-32)', '(29-34)'],
+  SpellDamage5: ['(33-38)', '(35-41)'],
+  SpellDamage6: ['(39-45)', '(42-48)'],
+  ...Object.fromEntries(['Fire', 'Cold', 'Lightning', 'Chaos'].flatMap(el => [
+    [`${el}DamagePercent1`, ['(8-12)', '(12-14)']],
+    [`${el}DamagePercent2`, ['(13-17)', '(15-18)']],
+    [`${el}DamagePercent3`, ['(18-22)', '(19-23)']],
+    [`${el}DamagePercent4`, ['(23-28)', '(24-28)']]
+  ]))
+}
+const VALUE_FIXES_GAME_VERSION = '1.0.1.1'
 /** [英文來源字, 英文目標字, 繁中來源字, 繁中目標字, direction](poenavi 為日文 増加/減少) */
 const DIRECTION_RULES = /** @type {const} */ ([
   ['increased', 'reduced', '增加', '減少', 'decrease'],
@@ -126,6 +147,21 @@ const DIRECTION_RULES = /** @type {const} */ ([
 
 const readText = (/** @type {string} */ p) => fs.readFileSync(p, 'utf8').replace(/\r\n/g, '\n')
 const escapeRe = (/** @type {string} */ s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+/** 套用 VALUE_FIXES(改 `trade_hashes` 的顯示文字,`ranges` 由文字讀出);回傳真的有改的 mod id @param {any[]} rows */
+function applyValueFixes (rows) {
+  const done = []
+  const caughtUp = []
+  for (const [id, [from, to]] of Object.entries(VALUE_FIXES)) {
+    const row = rows.find(r => r.mod_id === id)
+    const texts = row?.trade_hashes.flatMap((/** @type {[string, string[]]} */ [, t]) => t) ?? []
+    if (texts.length === 1 && texts[0].includes(to)) { caughtUp.push(id); continue }
+    if (texts.length !== 1 || texts[0].split(from).length !== 2) throw new Error(`VALUE_FIXES ${id}:PoB2 的文字既不是 ${from} 也不是 ${to}:${JSON.stringify(texts)}`)
+    row.trade_hashes[0][1][0] = texts[0].replace(from, to)
+    done.push(id)
+  }
+  if (caughtUp.length) console.log(`VALUE_FIXES:PoB2 已跟上,可以刪掉:${caughtUp.join('、')}`)
+  return done
+}
 /** Python `str < str` / `list < list` 的字典序(ASCII 內與 JS 預設比較一致) */
 const cmpStr = (/** @type {string} */ a, /** @type {string} */ b) => a < b ? -1 : a > b ? 1 : 0
 function cmpList (/** @type {string[]} */ a, /** @type {string[]} */ b) {
@@ -520,6 +556,7 @@ const allRows = []
 for (const [file, source] of [['ModItem.lua', 'ModItem'], ['ModJewel.lua', 'ModJewel'], ['ModVeiled.lua', 'ModVeiled']]) {
   allRows.push(...parseModFile(path.join(DATA, file), source))
 }
+const valueFixed = applyValueFixes(allRows)
 const rows = mergeDuplicateRecords(classify(allRows, profiles))
 assignProfileTiers(rows)
 const stats = loadStats()
@@ -587,6 +624,8 @@ const source = {
     'cmn-Hant/stats.ndjson': sha256(STATS_ZH),
     'en/items.ndjson': sha256(ITEMS_EN)
   },
+  // PoB2 還沒跟上、改用遊戲現行範圍的詞綴(VALUE_FIXES)
+  valueFixes: { gameVersion: VALUE_FIXES_GAME_VERSION, mods: valueFixed },
   tierDerivation: 'required levels descending within pool/type/group/base-tag profile(poenavi build_poetore_poe2_desecration_tiers.py)'
 }
 // schema 2(第 22 步):parts 多了 `text.enVariants`(可省略);其餘欄位與 schema 1 相同,舊讀取端照讀
@@ -643,7 +682,7 @@ if (!args.includes('--no-manifest')) {
   execFileSync(process.execPath, [
     path.join(ROOT, 'scripts', 'verify-data-manifest.mjs'), '--write', '--prefix', 'data/poe2/desecration',
     '--commit', git ? git.commit : pob2Files['Data/ModVeiled.lua'],
-    '--source', git ? `PoB2 ${git.commit.slice(0, 9)}(${pob2Version} 之後)src/Data/*.lua + stats.ndjson` : `PoB2 ${pob2Version} Data/*.lua + stats.ndjson`,
+    '--source', git ? `PoB2 ${git.commit.slice(0, 9)}(${pob2Version} 之後)src/Data/*.lua${valueFixed.length ? `(${valueFixed.length} 條數值改用 GGPK ${VALUE_FIXES_GAME_VERSION})` : ''} + stats.ndjson` : `PoB2 ${pob2Version} Data/*.lua + stats.ndjson`,
     '--path', git
       ? 'scripts/build-desecration-tiers.mjs --git(commit 欄 = PoB2 上游 commit)'
       : 'scripts/build-desecration-tiers.mjs(PathOfBuildingCommunity-PoE2-Portable/Data;commit 欄 = manifest.xml 的 ModVeiled.lua sha1)'

@@ -11,6 +11,7 @@ import { setupTests } from './vitest.setup'
  * 反方向的全量檢查(2026-12-20,GitHub issue #171):拿**交易站自己的句子**(國際服英文、台服繁中)代入數值當成物品文字解析,
  * 查詢要送的就是那個 id、而且是同一個正數。stat-roundtrip 只驗「資料 → 自己」,漏掉了「資料和交易站的正負號不同」
  * (減少冰緩效果等 22 條送負數、0 筆)。
+ * 選項型(`id|N`)另驗認出的選項編號就是 N。
  * 剩下的(試煉獻祭選項、遊戲本身同字…)鎖在 docs/trade-text-gaps.json,**只能變少**;修好後 UPDATE_FIXTURES=1 重寫。
  */
 const HERE = path.dirname(fileURLToPath(import.meta.url))
@@ -35,6 +36,9 @@ async function sweep (lang: 'en' | 'cmn-Hant', realm: 'intl' | 'tw') {
     if (!got) { gaps[key] = 'unparsed'; continue }
     const ids = (got.stat.trade.ids?.[type as ModifierType] ?? []).map((id: string) => id.replace(/^\{[^}]*\}/, ''))
     if (!ids.includes(e.id.split('|')[0]) && !ids.includes(e.id)) { gaps[key] = `other: ${got.stat.ref}`; continue }
+    // 選項型 `id|N`:認成哪個選項也要對(2026-12-24:天賦 27417 改名、舊名換到 9609 → 護身符查成另一個天賦)
+    const option = e.id.split('|')[1]
+    if (option && got.translation.value != null && String(got.translation.value) !== option) { gaps[key] = `option: ${got.translation.value}`; continue }
     if (text.includes('#') && !!got.translation.negate !== !!got.stat.trade.inverted) gaps[key] = 'sign'
   }
   return { gaps, checked }
