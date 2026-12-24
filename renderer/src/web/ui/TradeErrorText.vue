@@ -1,6 +1,6 @@
 <!--
   查價錯誤框的說明(2026-12-19):限流 / Cloudflare / 交易站故障 / 網路不通 → 一般說明與怎麼辦;其他錯誤照舊顯示原文。
-  兩代 TradeListing / TradeBulk 以 `@/web/ui/TradeErrorText.vue` 使用;分類在 renderer/src/web/trade-error.ts。
+  兩代 TradeListing 以 `@/web/ui/TradeErrorText.vue` 使用;分類在 renderer/src/web/trade-error.ts。
 -->
 <template>
   <div v-if="info" :data-trade-error="info.kind">

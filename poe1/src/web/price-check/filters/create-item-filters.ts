@@ -56,7 +56,6 @@ function createFiltersInner (
     searchExact: {},
     trade: {
       offline: false,
-      onlineInLeague: false,
       merchantOnly: opts.merchantOnly &&
         // these are Divination Cards, and some items at start of league
         // that are on Currency Exchange but was not added to Bulk section of site yet

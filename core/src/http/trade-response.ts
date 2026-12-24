@@ -1,19 +1,15 @@
 /**
  * GitHub issue #97(2026-12-10,台服阿茲瓦特史記):查價失敗只留下「Cannot read properties of undefined (reading 'length')」。
- * 交易站的搜尋 / 明細 / 大宗回應沒有 `error` 也沒有 `result` 時,原本直接讀 `result.length` / `result.filter` /
- * `Object.values(result)` 拋出看不懂的錯誤。改成拋出說得出 HTTP 狀態的錯誤,並在記錄裡留下回應開頭,下次回報有東西可查。
+ * 交易站的搜尋 / 明細回應沒有 `error` 也沒有 `result` 時,原本直接讀 `result.length` / `result.filter`
+ * 拋出看不懂的錯誤。改成拋出說得出 HTTP 狀態的錯誤,並在記錄裡留下回應開頭,下次回報有東西可查。
  */
 
 /**
- * 交易站回應的 `result` 形狀不對時回傳要拋出的錯誤(對就回 null)。
- * search / fetch 的 `result` 是陣列;exchange(大宗)是「id → 掛單」的物件。
+ * 交易站回應的 `result` 不是陣列時回傳要拋出的錯誤(對就回 null)。
  */
-export function tradeListError (what: 'search' | 'fetch' | 'exchange', status: number, data: unknown): Error | null {
+export function tradeListError (what: 'search' | 'fetch', status: number, data: unknown): Error | null {
   const result = (data != null && typeof data === 'object') ? (data as { result?: unknown }).result : undefined
-  const ok = what === 'exchange'
-    ? (result != null && typeof result === 'object')
-    : Array.isArray(result)
-  if (ok) return null
+  if (Array.isArray(result)) return null
   let head: string
   try { head = JSON.stringify(data) ?? String(data) } catch { head = String(data) }
   head = head.length > 300 ? `${head.slice(0, 300)}…` : head

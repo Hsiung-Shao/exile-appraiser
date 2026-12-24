@@ -3,11 +3,10 @@
 //   (`createRateLimitRules` + `tradeSession`),延遲補償秒數由呼叫端傳入。
 // - `getTradeEndpoint` 不再從 @/web/Config re-export;host 由 core 的 realm 模型決定,
 //   Vue 元件經 `activeTradeContext()`(shell 注入)取得 http / realm / 設定。
-import type { ItemFilters, StatFilter } from "../filters/interfaces";
+// - 任何查價都不查「以物易物」(/exchange),一律查「搜尋道具」(2026-12-24,使用者裁定;docs/poe2-port-notes.md)。
 import { RateLimiter } from "./RateLimiter";
 import { Cache } from "./Cache";
-import { ParsedItem, ItemCategory } from "@/parser";
-import { CURRENCY_EXCHANGE_ITEMS } from "@/assets/data";
+import { ParsedItem } from "@/parser";
 import { REALMS, tradeWebUrl, type Realm } from "@exile-appraiser/core/realm";
 import type { TradeContext } from "@exile-appraiser/core/games/adapter";
 
@@ -21,12 +20,11 @@ export function getTradeEndpoint(): string {
 
 /** exile-appraiser: 交易站網頁網址(上游各元件自己組 `?q=`;國際服 1.0 起是 pathofexile2.com,不吃 `?q=`,見 core `tradeWebUrl`) */
 export function makeTradeUrl(
-  kind: "search" | "exchange",
   league: string,
   request: { query: unknown },
   searchId?: string,
 ): string {
-  return tradeWebUrl(activeTradeContext().realm, "poe2", kind, league, request, searchId);
+  return tradeWebUrl(activeTradeContext().realm, "poe2", league, request, searchId);
 }
 
 export interface Account {
@@ -46,52 +44,19 @@ export type TradeResponse<T> =
       };
     };
 
-export function apiToSatisfySearch(
-  item: ParsedItem,
-  stats: StatFilter[],
-  filters: ItemFilters,
-): "trade" | "bulk" {
-  if (stats.some((s) => !s.disabled)) {
-    return "trade";
-  }
-
-  if (filters.stackSize) {
-    if (
-      item.category === ItemCategory.DivinationCard ||
-      item.category === ItemCategory.Map
-    ) {
-      return filters.stackSize.disabled ? "trade" : "bulk";
-    }
-  }
-
-  return usesBarter(item) ? "bulk" : "trade";
-}
-
 export function tradeTag(item: ParsedItem): string | undefined {
   return item.info.tradeTag;
-}
-
-/**
- * 查「以物易物」(/exchange);否則查「搜尋道具」(預設即刻購買)。
- * exile-appraiser(2026-12-24,使用者裁定):上游只看有沒有兌換代碼;官方通貨交易所買不到的物品(胎贈等)改查「搜尋道具」——
- * 它們沒有成交均價可對照,而「以物易物」的標價幾乎都是 1 換 1、不是買得到的價格
- * (華麗之胎贈實測:以物易物 1 神聖石,即刻購買 1 混沌石)。
- */
-export function usesBarter(item: ParsedItem): boolean {
-  return tradeTag(item) != null && (CURRENCY_EXCHANGE_ITEMS?.has(item.info.refName) ?? true);
 }
 
 // exile-appraiser: 上游是模組層單例 `RATE_LIMIT_RULES`(shallowReactive);改成每個 realm 一組。
 export interface RateLimitRules {
   SEARCH: Set<RateLimiter>;
-  EXCHANGE: Set<RateLimiter>;
   FETCH: Set<RateLimiter>;
 }
 
 export function createRateLimitRules(): RateLimitRules {
   return {
     SEARCH: new Set([new RateLimiter(1, 5)]),
-    EXCHANGE: new Set([new RateLimiter(1, 5)]),
     FETCH: new Set([new RateLimiter(1, 5)]),
   };
 }
@@ -120,7 +85,7 @@ export function tradeSession(realm: Realm): TradeSession {
 /** exile-appraiser: 測試用:丟掉所有 realm 的限流與快取狀態。 */
 export function resetTradeSessions(): void {
   for (const s of sessions.values()) {
-    for (const set of [s.limits.SEARCH, s.limits.EXCHANGE, s.limits.FETCH]) {
+    for (const set of [s.limits.SEARCH, s.limits.FETCH]) {
       for (const rl of set) rl.destroy();
     }
   }

@@ -2,7 +2,7 @@ import * as fs from 'node:fs'
 import * as path from 'node:path'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { init, loadForLang } from '@/assets/data'
-import { createPresets, createTradeRequest, apiToSatisfySearch, webSearchUrl, searchUrl } from '../src/index'
+import { createPresets, createTradeRequest, webSearchUrl, searchUrl } from '../src/index'
 import { REALMS, isSupportedCombination } from '@exile-appraiser/core/realm'
 import { listFixtures, runFixture, FIXTURES_DIR, UPDATE_MODE, type Fixture } from './helpers/fixture-harness'
 
@@ -46,7 +46,7 @@ function build (fixture: Fixture, lang: 'en' | 'cmn-Hant') {
   const { presets, active } = createPresets(item, opts(lang))
   const preset = presets.find(p => p.id === active) ?? presets[0]
   const request = createTradeRequest(preset)
-  return { item, request, api: apiToSatisfySearch(item, preset) }
+  return { item, request }
 }
 
 function statIds (request: any): string[] {
@@ -116,14 +116,14 @@ describe('PoE1 英文客戶端(en 剪貼簿 → intl 查詢)', () => {
   })
 
   it.each(fs.readdirSync(EN_DIR).filter(f => f.endsWith('.txt')).map(f => f.replace(/\.txt$/, '')))('%s', (name) => {
-    const { item, request, api } = enBuilt.get(name)!
+    const { item, request } = enBuilt.get(name)!
     const url = webSearchUrl('intl', LEAGUE, request)
     expect(searchUrl({ realm: 'intl' }, LEAGUE)).toBe(`https://${REALMS.intl.host}/api/trade/search/${LEAGUE}`)
     expect(url).not.toMatch(/[{}"\s]/)
     expect(JSON.parse(decodeURIComponent(url.split('?q=')[1]))).toEqual(request)
 
     const snapPath = path.join(EN_DIR, `${name}.query.intl.json`)
-    const snapshot = JSON.stringify({ api, request }, null, 2) + '\n'
+    const snapshot = JSON.stringify({ request }, null, 2) + '\n'
     if (UPDATE_MODE || !fs.existsSync(snapPath)) fs.writeFileSync(snapPath, snapshot)
     else expect(snapshot, `快照不符:${path.basename(snapPath)}(確認後 UPDATE_FIXTURES=1 更新)`).toBe(fs.readFileSync(snapPath, 'utf8'))
 
@@ -140,7 +140,6 @@ describe('PoE1 英文客戶端(en 剪貼簿 → intl 查詢)', () => {
         expect(en, `缺英文 fixture ${name}`).toBeDefined()
         expect(zh, `缺繁中 fixture ${name}`).toBeDefined()
         expect(en!.request).toEqual(zh!.request)
-        expect(en!.api).toBe(zh!.api)
         expect(en!.item.info.refName).toBe(zh!.item.info.refName)
       })
 

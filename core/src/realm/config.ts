@@ -71,13 +71,13 @@ export function tradeApiBase (realm: Realm, game: Game): string {
 }
 
 /**
- * 給玩家開的網頁的聯盟層網址(`kind` 之後直接接 `/{searchId}` 或 `?q=`)。
- * 例:`tradeWebBase('intl', 'poe2', 'search', 'Standard')` → `https://pathofexile2.com/trade/search/poe2/Standard`
+ * 給玩家開的網頁的聯盟層網址(後面直接接 `/{searchId}` 或 `?q=`)。
+ * 例:`tradeWebBase('intl', 'poe2', 'Standard')` → `https://pathofexile2.com/trade/search/poe2/Standard`
  */
-export function tradeWebBase (realm: Realm, game: Game, kind: 'search' | 'exchange', league: string): string {
+function tradeWebBase (realm: Realm, game: Game, league: string): string {
   const realmSegment = game === 'poe2' ? '/poe2' : ''
   const site = isPoe2Site(realm, game) ? 'https://pathofexile2.com/trade' : `${apiBase(realm)}${TRADE_PATHS[game].web}`
-  return `${site}/${kind}${realmSegment}/${encodeURIComponent(league)}`
+  return `${site}/search${realmSegment}/${encodeURIComponent(league)}`
 }
 
 /**
@@ -104,13 +104,13 @@ function isPoe2Site (realm: Realm, game: Game): boolean {
 /**
  * 給玩家開的網頁:有搜尋 id 就用 id,沒有就把查詢放進網址。
  * pathofexile2.com 不吃 `?q=`(會開成空白搜尋),但它的搜尋 id 就是 `query` 的 JSON → gzip → base64url(2026-12-13 實測),自己組。
- * 其他網站照舊 `?q=`(search 放整個 request;exchange 放 `{ exchange: query }`)。
+ * 其他網站照舊 `?q=`(放整個 request)。
  */
-export function tradeWebUrl (realm: Realm, game: Game, kind: 'search' | 'exchange', league: string, request: { query: unknown }, searchId?: string): string {
-  const base = tradeWebBase(realm, game, kind, league)
+export function tradeWebUrl (realm: Realm, game: Game, league: string, request: { query: unknown }, searchId?: string): string {
+  const base = tradeWebBase(realm, game, league)
   if (searchId) return `${base}/${searchId}`
   if (isPoe2Site(realm, game)) return `${base}/${queryToSearchId(request.query)}`
-  return `${base}?q=${encodeURIComponent(JSON.stringify(kind === 'exchange' ? { exchange: request.query } : request))}`
+  return `${base}?q=${encodeURIComponent(JSON.stringify(request))}`
 }
 
 function queryToSearchId (query: unknown): string {

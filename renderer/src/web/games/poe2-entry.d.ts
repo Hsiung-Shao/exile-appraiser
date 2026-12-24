@@ -119,7 +119,7 @@ export declare function setPriceSource (next: Poe2PriceSource | undefined): void
 /** 查價結果懸停浮窗繁中資料:符合條件(國際服 + 介面繁中 + 浮窗非關閉)且還沒載時排到閒置載入;回傳是否排了新的載入 */
 export declare function scheduleDisplayZhPreload (realm: string, later?: (fn: () => void) => void): boolean
 /** 2026-10-15:懸浮選單限流狀態點(poe2/src/web/price-check/trade/common.ts tradeSession 的子集) */
-export declare function poe2TradeSession (realm: Realm): { limits: { SEARCH: Set<RateLimiter>, EXCHANGE: Set<RateLimiter>, FETCH: Set<RateLimiter> } }
+export declare function poe2TradeSession (realm: Realm): { limits: { SEARCH: Set<RateLimiter>, FETCH: Set<RateLimiter> } }
 export declare function parseClipboard (clipboard: string): Result<Poe2ParsedItem, string>
 /** 2026-11-30:懸浮選單物價追蹤 —— 目前資料集 `ITEM_BY_REF(ns, refName)[0]` 的名稱 / 圖示(poe2/src/index.ts) */
 export declare function itemByRef (ns: string, refName: string): { name: string, icon: string } | undefined
@@ -159,8 +159,6 @@ export interface Poe2RuneshapeMatchRow extends Poe2OcrLine {
   undiscovered?: boolean
   /** 目前語系 items.ndjson 的名稱(台服交易站查詢用) */
   name?: string
-  /** 可堆疊物品的交易站 bulk tag */
-  tradeTag?: string
 }
 export declare function matchRunesRows (lines: Poe2OcrLine[]): Poe2RuneshapeMatchRow[]
 /** 第 25 步:依有效辨識語言比對;另一語言的物品名稱還沒讀好 → undefined(先 `ensureRuneshapeIndex`) */
@@ -169,24 +167,20 @@ export declare function matchRunesRowsFor (lines: Poe2OcrLine[], lang: 'zh' | 'e
 export declare function ensureRuneshapeIndex (lang: 'zh' | 'en'): Promise<boolean>
 
 // ---- 符文塑形自動查市集(poe2/src/runeshape/trade-lookup.ts;docs/runeshape.md「自動查市集」) ----
-export type Poe2RuneTradeRowInput = Pick<Poe2RuneshapeMatchRow, 'kind' | 'refName' | 'name' | 'level' | 'tradeTag' | 'ambiguous' | 'offPanel'>
+export type Poe2RuneTradeRowInput = Pick<Poe2RuneshapeMatchRow, 'kind' | 'refName' | 'name' | 'level' | 'ambiguous' | 'offPanel'>
 export type Poe2RuneTradeFilter =
   | { id: 'realm', value: Realm }
   | { id: 'league', value: string }
-  | { id: 'mode', value: 'search' | 'bulk' }
   | { id: 'type', value: string }
   | { id: 'category', value: 'gem' }
   | { id: 'gem_level', value: number }
   | { id: 'gem_level_any' }
   | { id: 'corrupted', value: false }
   | { id: 'quality', value: 0 }
-  | { id: 'want', value: string }
-  | { id: 'have', value: string[] }
-  | { id: 'status', value: 'securable' | 'online' }
-export type Poe2RuneTradeUnavailable = 'recipe' | 'ambiguous' | 'no-ref' | 'off-panel' | 'no-name'
-/** 查詢計畫(renderer 只讀這些欄位;search body / bulk 參數原樣交回 store) */
+  | { id: 'status', value: 'securable' }
+export type Poe2RuneTradeUnavailable = 'recipe' | 'ambiguous' | 'no-ref' | 'off-panel' | 'no-name' | 'exchange-only'
+/** 查詢計畫(renderer 只讀這些欄位;search body 原樣交回 store) */
 export interface Poe2RuneTradePlan {
-  mode: 'search' | 'bulk'
   key: string
   realm: Realm
   league: string
@@ -197,7 +191,6 @@ export interface Poe2RuneTradePlan {
 export interface Poe2RuneTradeListing { amount: number, currency: string }
 export interface Poe2RuneTradeRaw {
   key: string
-  mode: 'search' | 'bulk'
   queryId?: string
   total: number
   listings: Poe2RuneTradeListing[]
@@ -219,7 +212,7 @@ export type Poe2RuneTradeEntry =
   | { state: 'loading', plan: Poe2RuneTradePlan }
   | { state: 'done', plan: Poe2RuneTradePlan, raw: Poe2RuneTradeRaw, cached: boolean }
   | { state: 'failed', plan: Poe2RuneTradePlan, message: string, at: number }
-/** method 語法(參數雙變):實作收完整的 plan 聯集 */
+/** method 語法(參數雙變):實作收完整的 plan */
 export interface Poe2RuneTradeQueue {
   enqueue (plan: Poe2RuneTradePlan): boolean
   entry (key: string): Poe2RuneTradeEntry | undefined

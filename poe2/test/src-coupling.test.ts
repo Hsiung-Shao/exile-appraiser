@@ -20,8 +20,8 @@ function listTs (dir: string): string[] {
   })
 }
 
-/** 上游本來就是 Vue composable 的三個檔(只給 .vue 用,解析 / 查詢流程不經過它們)。 */
-const VUE_COMPOSABLES = new Set(['trade-api.ts', 'bulk-api.ts', 'artificial-slowdown.ts'])
+/** 上游本來就是 Vue composable 的兩個檔(只給 .vue 用,解析 / 查詢流程不經過它們)。 */
+const VUE_COMPOSABLES = new Set(['trade-api.ts', 'artificial-slowdown.ts'])
 
 describe('src 耦合點', () => {
   const files = listTs(SRC)

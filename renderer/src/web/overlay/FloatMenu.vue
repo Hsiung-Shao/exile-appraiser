@@ -330,7 +330,7 @@ const rateTick = shallowRef(0)
 const rateSubs = new Map<RateLimiter, () => void>()
 function liveLimiters (): RateLimiter[] {
   const l = config.game === 'poe2' ? poe2TradeSession(config.realm).limits : poe1TradeSession(config.realm).limits
-  return [...l.SEARCH, ...l.EXCHANGE, ...l.FETCH]
+  return [...l.SEARCH, ...l.FETCH]
 }
 function syncRateSubs () {
   const live = new Set(liveLimiters())

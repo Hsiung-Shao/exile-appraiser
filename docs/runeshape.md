@@ -183,7 +183,7 @@ ninja 價與市集價(已換算成崇高石的)都換算;單位不是主要三�
 
 ## 自動查市集(無 ninja 價的列)
 
-poe.ninja 沒有價格的列(技能 / 輔助寶石、ninja 沒收錄的等級、台服那 1 小時沒有成交的)**自動**排隊查交易站,不必點(2026-10-01 使用者回饋:
+沒有價格的列(技能 / 輔助寶石、通貨交易所買不到的物品)**自動**排隊查交易站的「搜尋道具 › 即刻購買」,不必點(2026-10-01 使用者回饋:
 「市集的功能要在查不到價格時直接顯示」;舊的 Shift+Space 徽章可點模式會讓 Shift+Space 叫不出設定,已移除 —— overlayKey 一律開設定,徽章整層點擊穿透)。
 同名寶石價差極大(使用者實例:維里西姆強化 等級 14、品質 20%、已汙染掛 415 c,等級 20、無品質、未汙染只要 3 c),
 所以查詢**一定帶與產物相符的篩選**;徽章不能點,關鍵篩選以短字寫在徽章上,完整篩選寫進 log(`[runeshape] 市集排入 / 市集查詢 …`)。
@@ -195,19 +195,16 @@ poe.ninja 沒有價格的列(技能 / 輔助寶石、ninja 沒收錄的等級、
 |---|---|---|---|
 | `gem`(`技能等級 N：`) | search | realm、聯盟、type = 名稱、category = `gem`、`gem_level` min = max = N、`corrupted` = false、`quality` max = 0、status `securable` | `· L20` |
 | `skill` / `support`(面板沒寫等級) | search | 同上但不帶 `gem_level`(等級不限,價格可能依等級差異很大) | `· 等級不限` |
-| `item` 有 `tradeTag` | bulk exchange(1 次) | realm、聯盟、want = tag、have = `exalted` / `divine`、status `online` | (無) |
-| `item` 沒有 `tradeTag` | search | realm、聯盟、type = 名稱、status `securable` | (無) |
+| `item`,官方通貨交易所買賣的(`exchange-ids.json`)| 不查(2026-12-24:不查以物易物,而這些物品不能標即刻購買,查了一定 0 筆)→ 徽章「無價格」 | — | — |
+| 其他 `item` | search | realm、聯盟、type = 名稱、status `securable` | (無) |
 | `recipe`、`ambiguous`、對不上、面板外、「未發現」 | 不查 | — | — |
 
-- 名稱:國際服(繁中客戶端)送 refName、台服送繁中 name(`useEnglishNames`,同一般查價;`match-core.ts` 列多帶 `name` / `tradeTag`)。
+- 名稱:國際服(繁中客戶端)送 refName、台服送繁中 name(`useEnglishNames`,同一般查價;`match-core.ts` 列多帶 `name`)。
 - 價格:每次 search 只 fetch 一批(最便宜 10 筆);≥ 3 筆給**中位數**,不到 3 筆顯示最低價並標「少」。
   國際服用 poe.ninja 匯率換成崇高石(≥ 1 神聖石改神聖石;換不了的幣別不計);台服用交易所匯率換算,**沒有匯率 → 取筆數最多的幣別原幣顯示**。
 - **徽章文字**(`runeshape-view.ts` `runeTradeBadge`,冷色左框 + 「市」字,與 ninja 參考價區分):
   排隊中 `市 … · L20` → 查詢中 `市 查詢中 · L20` → `市 80 崇高 · L20`(筆數少:`市 5 崇高 少 · L20`;沒有掛單:`市 無掛單`;失敗:`市 查詢失敗`)。
-- **台服大宗掛單標警示(2026-12-22,使用者裁定「保留但標警示」)**:台服交易站的符文 / 通貨掛單只有零星幾筆、幾乎都標 1 神聖
-  (實測巧匠石、保護符文各 1 筆;改查可直接購買 0 筆;崇高換神聖只有 15 與 400 兩筆,推不出匯率)。2026-12-24 起先用台服交易所均價,這種掛單只在那 1 小時沒有成交時才出現
-  → realm = tw 且 mode = bulk(`isAskOnly`)改畫「掛單 1 神聖（1 筆）」、警示色 + 虛線左框、不標「少」;筆數 = 交易站總筆數。國際服與寶石 search 不變。
-  已知限制:沒有交易所匯率時,混幣別只取筆數最多的幣別(心靈符文 4 筆 1 神聖 + 1 筆 5 崇高 → 顯示 1 神聖)。
+- 台服:那 1 小時沒有成交的通貨 / 符文顯示「無價格」(2026-12-24 起不查以物易物;原本 2026-12-22 裁定的「掛單 1 神聖（1 筆）」警示一併移除)。寶石照常查台服交易站。
 - **價格分段(第 20 步,2026-10-02;使用者回報「市 1 神聖」沒依門檻上色)**:summary 已換算成崇高石(`s.converted`,國際服 + 有 poe.ninja 匯率)時,
   `formatRuneTrade` 多帶 `headlineEx`(主價的崇高石等值;主價 = 中位數,< 3 筆 = 最低價,與徽章顯示同一個),`runeTradeTier(display, quantity, th)`
   = `priceTier(headlineEx × max(1, quantity), th)` —— **與 ninja 徽章同口徑**(ninja 用 `p.exalted * qty` 總價;市集主價是**單件**掛單價,所以乘列的數量),門檻同一組 `runeshapeThresholds`。
@@ -215,17 +212,17 @@ poe.ninja 沒有價格的列(技能 / 輔助寶石、ninja 沒收錄的等級、
   CSS `.rs-badge.market.mt-low|mid|high`(元素帶 `data-market-tier`)吃同一組 `--badge-low/mid/high`(字色 + 左條;高段金色外框),「市」小標與「少」標仍是各自的冷色 / 警示色,所以還看得出是市集價;
   ninja 徽章的 class / 樣式完全不動(驗證:預設設定下三枚 ninja 徽章計算樣式與移除新規則前相同)。測試 `renderer/test/runeshape-trade.test.ts`「市集徽章價格分段」。
 - **佇列**(`trade-lookup.ts` `createRuneTradeQueue`,renderer 在 `RuneshapePrices.vue` 建一個):
-  - 單一佇列、同時一筆,由上而下依列順序;每筆物品最多 1 search + 1 fetch(bulk 1 次 exchange)。
+  - 單一佇列、同時一筆,由上而下依列順序;每筆物品最多 1 search + 1 fetch。
   - 同一組篩選(plan key = realm + 聯盟 + 查詢內容)30 分鐘記憶體快取(重啟失效;另有交易層原本的快取);已排隊 / 查詢中 / 快取內的列重複出現不重排;
     非限流的失敗 5 分鐘內不再自動排入。
-  - **不影響一般查價**:送出前用限流器預估(`runeTradeWaitMs`:search 看 SEARCH + FETCH、bulk 看 EXCHANGE;限流器上已有人排隊也算要等),
+  - **不影響一般查價**:送出前用限流器預估(`runeTradeWaitMs`:看 SEARCH + FETCH;限流器上已有人排隊也算要等),
     要等就延後「預估 + 300 ms」再試 —— 不丟錯、不呼叫 `waitMulti` 排進限流器的佇列;search 完、fetch 前再預估一次,要等就把該筆放回隊首
     (search 結果在交易層快取,重試不會再 search)。
   - 查價面板 / 設定開著(App.vue 寫 `runeshapeTradeHold`)→ 暫停,關掉立刻繼續。
   - 429:佇列自己的請求走原始 http(`Host.proxy`,不經 `withRetryAfter` 的背景等待)包 `withRuneTrade429` → 整個佇列暫停到 Retry-After 期滿(沒給 = 60 秒);
     一般查價收到 429(`Host.rateLimitWait`)也 `pauseFor` 同樣秒數。
   - 面板消失(空結果 / 暫停)→ `clearPending` 清掉尚未送出的項目(查詢中那筆照跑);快取保留,面板再出現時直接顯示。換區服 / 聯盟也清。
-- 錄製回應:`poe2/test/runeshape/fixtures/trade/`(2026-09-30 intl、Runes of Aldur,search / fetch / exchange 各打一次,UA = `exile-appraiser/0.1.0`,
+- 錄製回應:`poe2/test/runeshape/fixtures/trade/`(2026-09-30 intl、Runes of Aldur,search / fetch 各打一次,UA = `exile-appraiser/0.1.0`,
   已剝帳號 / 角色名 / 密語 / 倉庫)。實測:`Powered by Verisium` 等級 20 + 未汙染 + 品質 max 0 → 共 379 筆,前 10 筆全是等級 20、無品質、未汙染,
   30~199 ex,中位數 80 ex(`quality` max 0 會命中沒有品質屬性的寶石)。
 
@@ -347,9 +344,9 @@ main 擷取後填掉、差分不比那幾格,送出 rows 後等 ack 才擷取下
 
 - 英文客戶端(第 22 步)只驗過五張使用者截圖(四張 1 倍縮放的局部截圖、一張 1920×1080 整個畫面);`Skill Level N:` / `Support:` 英文列只依 GGPK 字串、沒有截圖。
 - 整頁沒有任何前綴列的分頁(英文 Uniques 分頁:全是 `Unique Ring` 這類泛稱)main 判定沒有面板列 → 不送列、不出徽章(手動框選也一樣;繁中同一個限制)。泛稱本來就不查價,影響只是不顯示「無固定價格」。
-- 配方泛稱(`維里西姆堆`、傳奇某部位、隨機通貨)只標「無固定價格」,不估價、不查市集;poe.ninja 沒有的等級 / 新物品自動查市集。
+- 配方泛稱(`維里西姆堆`、傳奇某部位、隨機通貨)只標「無固定價格」,不估價、不查市集。
 - 自動查市集:真實遊戲中的交易站實際價格、與一般查價同時進行時的限流表現待使用者親測(自動驗證只在無頭頁面 + 錄製回應 + 假時鐘);
-  `skill` / `support` 列面板沒寫等級,只能等級不限查詢;bulk 的神聖石 / 崇高石混合掛單在少量掛單時中位數波動大;
+  `skill` / `support` 列面板沒寫等級,只能等級不限查詢;
   面板列很多時,交易站 1 次 / 5 秒的限流下全部查完要一段時間(每筆約 5 秒)。
 - 「未發現」列:繁中精確比對「未發現」;英文 `Undiscovered`(GGPK `RemnantRecipeUndiscovered`)因手寫字體改容錯比對(相似度 ≥ 0.7),長得很像的名稱會被當成未發現(不畫)。
 - 配方表只收 GGPK `expedition2recipes` 的 Description;面板若出現不在表裡的泛稱寫法仍會對不上(「?」),新賽季要重抽 GGPK + 重跑同步。

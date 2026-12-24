@@ -105,7 +105,7 @@ export let GRANTED_SKILLS_BY_NAME = new Map<string, GrantedSkill[]>();
 // 鍵 = 英文或繁中名;值 = 英文名,同一個譯名對到兩個英文名 = null(判不準,不認)。
 export let UNLISTED_UNIQUES = new Map<string, string | null>();
 // exile-appraiser(2026-12-24):官方通貨交易所買賣得到的物品英文名(`data/poe2/exchange-ids.json`;語言無關,init() 載一次)。
-// 不在裡面的不查「以物易物」(`trade/common.ts` `usesBarter`);undefined = 沒讀到檔。
+// 這些物品不能標即刻購買 → 符文塑形不拿它們去查市集(`runeshape/trade-lookup.ts`);undefined = 沒讀到檔。
 export let CURRENCY_EXCHANGE_ITEMS: ReadonlySet<string> | undefined;
 
 export let STAT_BY_MATCH_STR: (

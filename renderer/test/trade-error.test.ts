@@ -56,13 +56,11 @@ describe('classifyTradeError', () => {
 })
 
 describe('接線與字串', () => {
-  it('兩代 TradeListing / TradeBulk 都用 TradeErrorText', () => {
+  it('兩代 TradeListing 都用 TradeErrorText', () => {
     for (const g of ['poe1', 'poe2']) {
-      for (const f of ['TradeListing', 'TradeBulk']) {
-        const s = read(`${g}/src/web/price-check/trade/${f}.vue`)
-        expect(s).toMatch(/<trade-error-text (?:v-else )?:error="error" \/>/)
-        expect(s.match(/TradeErrorText\b/g)!.length, `${g} ${f}`).toBeGreaterThanOrEqual(3)
-      }
+      const s = read(`${g}/src/web/price-check/trade/TradeListing.vue`)
+      expect(s).toMatch(/<trade-error-text (?:v-else )?:error="error" \/>/)
+      expect(s.match(/TradeErrorText\b/g)!.length, g).toBeGreaterThanOrEqual(3)
     }
   })
 

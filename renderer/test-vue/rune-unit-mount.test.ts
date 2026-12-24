@@ -36,6 +36,14 @@ function i18nPlugin () {
   return createI18n({ legacy: false, locale: 'cmn-Hant', fallbackLocale: 'en', missingWarn: false, fallbackWarn: false, messages: { en: load('en'), 'cmn-Hant': load('cmn-Hant') } })
 }
 const asked: string[] = []
+/** 交易站「搜尋道具」固定回一筆 1 神聖石的維里西姆強化;其他網址交回原本的假回應 */
+const GEM_ROW = '技能等級20: 維里西姆強化'
+const gemTrade = (url: string): Response | null => {
+  const listing = { indexed: '2026-12-22T00:00:00Z', price: { type: '~b/o', amount: 1, currency: 'divine' }, account: { name: 'x', lastCharacterName: 'x', online: {} } }
+  if (url.includes('/api/trade2/search/')) return new Response(JSON.stringify({ id: 'q', total: 1, result: ['a'] }))
+  if (url.includes('/api/trade2/fetch/')) return new Response(JSON.stringify({ result: [{ id: 'a', item: {}, listing }] }))
+  return null
+}
 const settle = async () => { for (let i = 0; i < 5; i++) { await nextTick(); await new Promise(r => setTimeout(r, 30)) } }
 const show = (c: object) => mount(defineComponent({ setup: () => () => h(c) }), [i18nPlugin()])
 const badges = (c: MiniNode) => findAll(c, byAttr('data-runeshape', 'badge')).map(b => text(b).replace(/\s+/g, ' ').trim())
@@ -148,15 +156,14 @@ it('價格來源改 poe.ninja:有價的立刻換成 ninja 價、不標來源;nin
   }
 })
 
-it('價格來源 poe.ninja:指定計價通貨與市集價都用 poe.ninja 的匯率;價格表讀不到時先用交易所,失敗後才查市集', async () => {
+it('價格來源 poe.ninja:指定計價通貨與市集價都用 poe.ninja 的匯率;價格表讀不到時先用交易所,失敗後寶石才查市集、通貨顯示無價格', async () => {
   const ninja = usePoeninja()
-  const prices = toRaw(ninja.snapshot.value!).prices as Record<string, unknown>
-  const kept = prices["currency|Artificer's Orb"]
-  delete prices["currency|Artificer's Orb"]
-  const listing = { id: 'a', listing: { indexed: '2026-12-22T00:00:00Z', offers: [{ exchange: { currency: 'divine', amount: 1 }, item: { currency: 'artificers', amount: 1, stock: 9 } }], account: { name: 'x', lastCharacterName: 'x', online: {} } } }
+  const urls: string[] = []
   const prev = vi.mocked(Host.proxy).getMockImplementation()!
   const spy = vi.spyOn(Host, 'proxy').mockImplementation(async (url, init) => {
-    if (url.includes('/api/trade2/exchange/')) return new Response(JSON.stringify({ id: 'q', total: 1, result: { a: listing } }))
+    urls.push(url)
+    const gem = gemTrade(url)
+    if (gem) return gem
     if (url.includes('poe.ninja')) return await new Promise<Response>(() => {}) // 連線掛住
     return await prev(url, init)
   })
@@ -170,7 +177,7 @@ it('價格來源 poe.ninja:指定計價通貨與市集價都用 poe.ninja 的匯
   const refs = [ninja.snapshot, ninja.exaltedRate, ninja.xchgRate, ninja.lastError].map(r => toRaw(r) as { value: unknown })
   const saved = refs.map(r => r.value)
   try {
-    scan(20, ['10x 神聖石', '1x 巧匠石'])
+    scan(20, ['10x 神聖石', GEM_ROW])
     await settle()
     const div = ninja.xchgRate.value!
     const b = badges(container)
@@ -181,19 +188,20 @@ it('價格來源 poe.ninja:指定計價通貨與市集價都用 poe.ninja 的匯
     config.runeshapePriceUnit = 'auto'
     for (const r of refs) r.value = undefined
     refs[3].value = null
-    scan(21, ['2x 高階混沌石', '1x 富豪石'])
+    scan(21, ['2x 高階混沌石', '1x 富豪石', GEM_ROW])
     await settle()
     expect(badges(container)[0]).toMatch(/^82 ?崇高.*交易所$/)
     expect(badges(container)[1]).toBe('…')
     refs[3].value = 'timeout'
     await settle()
-    expect(badges(container)[1]).toMatch(/^市/)
+    expect(badges(container)[1]).toBe('無價格')
+    expect(badges(container)[2]).toMatch(/^市/)
+    expect(urls.filter(u => u.includes('/api/trade2/exchange/'))).toEqual([])
   } finally {
     // 斷言失敗也要收乾淨:掛住的假連線與沒卸載的元件會讓整個測試檔跑不完
     app.unmount()
     spy.mockImplementation(prev)
     refs.forEach((r, i) => { r.value = saved[i] })
-    prices["currency|Artificer's Orb"] = kept
     config.runeshapePriceSource = 'exchange'
     config.runeshapePriceUnit = 'auto'
     resetTradeSessions()
@@ -222,6 +230,29 @@ it('設定頁「價格來源」:點了就寫進設定;台服沒有 poe.ninja →
   app.unmount()
 })
 
+it('客戶端繁中、遊戲英文:辨識語言還是繁中時對不上;改成 English 後同一個面板兩列都有價格', async () => {
+  let emit: (e: RuneshapeScanEvent) => void = () => {}
+  Host.onRuneshapeScanResult = ((cb: typeof emit) => { emit = cb; return () => {} }) as never
+  const config = AppConfig()
+  const { container, app } = show(RuneshapePrices)
+  const kinds = () => findAll(container, byAttr('data-runeshape', 'badge')).map(b => [b.attrs['data-kind'], b.attrs['data-ref']])
+  const scan = (seq: number) => emit({ seq, ts: seq, reason: 'rows', client: { w: 1920, h: 1080 }, rows: ["lx Craiceann's Rune of Recovery", "lx Craiceann's Rune of Warding"].map((t, i) => ({ text: t, x: 268, y: 163 + i * 48, w: 270, h: 21 })) })
+  try {
+    scan(30)
+    await settle()
+    expect(kinds().filter(k => k[0] === 'price')).toEqual([])
+    config.ocrLang = 'en'
+    // 英文物品名稱另外讀檔
+    await vi.waitFor(() => { if (!Poe2.matchRunesRowsFor([], 'en')) throw new Error('英文名稱還沒讀好') }, 20_000)
+    scan(31)
+    await settle()
+    expect(kinds()).toEqual([['price', "Craiceann's Rune of Recovery"], ['price', "Craiceann's Rune of Warding"]])
+  } finally {
+    config.ocrLang = 'follow'
+    app.unmount()
+  }
+})
+
 it('設定頁清單:自動 + 主要三種 + poe.ninja 通貨', async () => {
   const { container, app } = show(RuneUnitRow)
   await settle()
@@ -232,20 +263,18 @@ it('設定頁清單:自動 + 主要三種 + poe.ninja 通貨', async () => {
   app.unmount()
 })
 
-/** 台服:`rec` = 台服交易所的錄製檔(不給 = 那 1 小時沒有這個聯盟的成交);交易站的大宗掛單固定只有巧匠石一筆 1 神聖 */
+/** 台服:`rec` = 台服交易所的錄製檔(不給 = 那 1 小時沒有這個聯盟的成交);交易站只有維里西姆強化一筆 1 神聖 */
 async function onTaiwan (rec: string | null, run: (urls: string[]) => Promise<void>) {
   const config = AppConfig()
   config.realm = 'tw'
   await useLeagues().load()
-  const listing = { id: 'a', listing: { indexed: '2026-12-22T00:00:00Z', offers: [{ exchange: { currency: 'divine', amount: 1 }, item: { currency: 'artificers', amount: 1, stock: 9 } }], account: { name: 'x', lastCharacterName: 'x', online: {} } } }
   const body = rec ? rec.replaceAll('瓦爾克拉斯征服者', config.leagueId!) : '{"markets":[]}'
   const prev = vi.mocked(Host.proxy).getMockImplementation()! // 不可 bind:Host.proxy 已是假函式,會呼叫到自己
   const urls: string[] = []
   const spy = vi.spyOn(Host, 'proxy').mockImplementation(async (url, init) => {
     urls.push(url)
     if (url.includes('/currency-exchange/')) return new Response(body)
-    if (url.includes('pathofexile.tw/api/trade2/exchange/')) return new Response(JSON.stringify({ id: 'q', total: 1, result: { a: listing } }))
-    return await prev(url, init)
+    return gemTrade(url) ?? await prev(url, init)
   })
   try { await run(urls) } finally {
     spy.mockImplementation(prev)
@@ -255,26 +284,24 @@ async function onTaiwan (rec: string | null, run: (urls: string[]) => Promise<vo
   }
 }
 
-it('台服:有成交的用台服交易所均價(寫時段與非即時),可指定計價通貨;那 1 小時沒成交的改查市集並標「掛單」', async () => {
+it('台服:有成交的用台服交易所均價(寫時段與非即時),可指定計價通貨;那 1 小時沒成交的顯示無價格、不查以物易物,寶石查即刻購買', async () => {
   const rec = fs.readFileSync(path.join(ROOT, 'core/test/recordings/currency-exchange/poe2-tw.json'), 'utf8')
   await onTaiwan(rec, async (urls) => {
     let emit: (e: RuneshapeScanEvent) => void = () => {}
     Host.onRuneshapeScanResult = ((cb: typeof emit) => { emit = cb; return () => {} }) as never
     const { container, app } = show(RuneshapePrices)
-    const rows = ['2x 高階混沌石', '1x 神聖石', '2x 巧匠石'].map((t, i) => ({ text: t, x: 400, y: 20 + i * 56, w: 160, h: 20 }))
+    const rows = ['2x 高階混沌石', '1x 神聖石', '2x 巧匠石', GEM_ROW].map((t, i) => ({ text: t, x: 400, y: 20 + i * 56, w: 160, h: 20 }))
     emit({ seq: 5, ts: 5, reason: 'rows', client: { w: 1920, h: 1080 }, rows })
     await settle()
     const b = badges(container)
     // 高階混沌石:總值最大的是對神聖石 82 / 644 ≈ 0.127 神聖 ≈ 62 崇高,兩個 ≈ 124
     expect(b[0]).toMatch(/^124 ?崇高/)
     expect(b[1]).toMatch(/^1 ?神聖/)
-    expect(b[2]).toMatch(/^掛單 ?1 ?神聖 ?（1 筆）$/)
-    const cls = String(findAll(container, byAttr('data-runeshape', 'badge'))[2].attrs.class)
-    expect(cls).toContain('ask-only')
-    expect(cls).not.toContain('ptier-')
+    expect(b[2]).toBe('無價格')
+    expect(b[3]).toMatch(/^市 ?1 ?神聖 ?少 ?· L20$/)
     expect(text(findAll(container, byAttr('data-runeshape', 'note'))[0])).toMatch(/成交均價 · 非即時/)
     expect(urls.filter(u => u.includes('/currency-exchange/')).map(u => new URL(u).host)).toEqual(['webtw.poecdn.com'])
-    expect(urls.filter(u => u.includes('/api/trade2/exchange/'))).toHaveLength(1)
+    expect(urls.filter(u => u.includes('/api/trade2/')).map(u => u.split('/api/trade2/')[1].split('/')[0])).toEqual(['search', 'fetch'])
     AppConfig().runeshapePriceUnit = 'currency|Chaos Orb'
     await settle()
     expect(badges(container)[1]).toMatch(/^22 ?混沌/)
@@ -294,18 +321,20 @@ it('台服:有成交的用台服交易所均價(寫時段與非即時),可指定
   })
 })
 
-it('台服大宗掛單(交易所沒有成交資料時):標「掛單 1 神聖（1 筆）」警示樣式,不標「市」「少」', async () => {
+it('台服交易所那 1 小時沒有資料:通貨顯示無價格,寶石照原幣顯示', async () => {
   // 隔 5 小時:上一個測試存著的那一小時不再使用
   const later = Date.now() + 5 * 3600_000
   const clock = vi.spyOn(Date, 'now').mockImplementation(() => later)
-  await onTaiwan(null, async () => {
+  await onTaiwan(null, async (urls) => {
     let emit: (e: RuneshapeScanEvent) => void = () => {}
     Host.onRuneshapeScanResult = ((cb: typeof emit) => { emit = cb; return () => {} }) as never
     const { container, app } = show(RuneshapePrices)
-    emit({ seq: 4, ts: 4, reason: 'rows', client: { w: 1920, h: 1080 }, rows: [{ text: '2x 巧匠石', x: 400, y: 20, w: 160, h: 20 }] })
+    emit({ seq: 4, ts: 4, reason: 'rows', client: { w: 1920, h: 1080 }, rows: ['2x 巧匠石', GEM_ROW].map((t, i) => ({ text: t, x: 400, y: 20 + i * 56, w: 160, h: 20 })) })
     await settle()
-    expect(badges(container)[0]).toMatch(/^掛單 ?1 ?神聖 ?（1 筆）$/)
-    expect(String(findAll(container, byAttr('data-runeshape', 'badge'))[0].attrs.class)).toContain('ask-only')
+    const b = badges(container)
+    expect(b[0]).toBe('無價格')
+    expect(b[1]).toMatch(/^市 ?1 ?神聖 ?少 ?· L20$/)
+    expect(urls.filter(u => u.includes('/api/trade2/exchange/'))).toEqual([])
     app.unmount()
   })
   clock.mockRestore()

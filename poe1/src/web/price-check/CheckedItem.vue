@@ -24,23 +24,17 @@
       @preset="selectPreset"
       @submit="doSearch = true" />
     <trade-listing
-      v-if="tradeAPI === 'trade' && doSearch"
+      v-if="doSearch"
       ref="tradeService"
       :filters="itemFilters"
       :stats="itemStats"
-      :item="item"
-      @reset="resetTradeResults" />
-    <trade-bulk
-      v-if="tradeAPI === 'bulk' && doSearch"
-      ref="tradeService"
-      :filters="itemFilters"
       :item="item"
       @reset="resetTradeResults" />
     <div v-if="!doSearch" class="flex justify-between items-center">
       <div class="flex w-40" @mouseenter="handleSearchMouseenter">
         <button class="btn" @click="doSearch = true" style="min-width: 5rem;">{{ t('Search') }}</button>
       </div>
-      <trade-links v-if="tradeAPI === 'trade'"
+      <trade-links
         :get-link="makeTradeLink" />
     </div>
     <p v-if="showComplexityHint" :class="$style.complexityHint">
@@ -63,9 +57,8 @@ import { defineComponent, PropType, watch, ref, nextTick, computed, ComponentPub
 import { useI18n } from 'vue-i18n'
 import { ItemRarity, ItemCategory, ParsedItem } from '@/parser'
 import TradeListing from './trade/TradeListing.vue'
-import TradeBulk from './trade/TradeBulk.vue'
 import TradeLinks from './trade/TradeLinks.vue'
-import { apiToSatisfySearch, getTradeEndpoint } from './trade/common'
+import { getTradeEndpoint } from './trade/common'
 import FiltersBlock from './filters/FiltersBlock.vue'
 import { createPresets } from './filters/create-presets'
 import FilterName from './filters/FilterName.vue'
@@ -84,7 +77,6 @@ export default defineComponent({
   name: 'CheckedItem',
   components: {
     TradeListing,
-    TradeBulk,
     TradeLinks,
     FiltersBlock,
     FilterName,
@@ -119,9 +111,7 @@ export default defineComponent({
     })
     const itemStats = computed(() => presets.value.presets.find(preset => preset.id === presets.value.active)!.stats)
     const doSearch = ref(false)
-    const tradeAPI = ref<'trade' | 'bulk'>('bulk')
-
-    // TradeListing.vue OR TradeBulk.vue
+    // TradeListing.vue
     const tradeService = ref<{ execSearch(): void } | null>(null)
     // FiltersBlock.vue
     const filtersComponent = ref<ComponentPublicInstance>(null!)
@@ -166,14 +156,10 @@ export default defineComponent({
           (item.isVeiled)
         )
       }
-
-      tradeAPI.value = apiToSatisfySearch(props.item, itemStats.value, itemFilters.value)
     }, { immediate: true })
 
     watch(() => [props.item, doSearch.value], () => {
       if (doSearch.value === false) return
-
-      tradeAPI.value = apiToSatisfySearch(props.item, itemStats.value, itemFilters.value)
 
       // NOTE: child `trade-xxx` component renders/receives props on nextTick
       nextTick(() => {
@@ -227,7 +213,6 @@ export default defineComponent({
       itemFilters,
       itemStats,
       doSearch,
-      tradeAPI,
       tradeService,
       filtersComponent,
       show,

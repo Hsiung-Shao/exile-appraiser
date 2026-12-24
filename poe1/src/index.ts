@@ -4,7 +4,7 @@
  * 底下的 parser / filters / trade 是逐檔移植自 awakened-poe-trade-zh-TW 的程式碼,
  * 這個檔案只做兩件事:
  * 1. 把「realm + 客戶端語言」翻成上游需要的 `useEn` 等參數;
- * 2. 把上游散在 Vue 元件裡的流程(search → fetch 10+10、bulk 的 have 選擇、網頁網址)
+ * 2. 把上游散在 Vue 元件裡的流程(search → fetch 10+10、網頁網址)
  *    收成純函式,讓 CLI、測試與 UI 走同一條路。
  */
 import type { DataSource, GameAdapter, ItemTextLanguage, ParseFailure, ParseResult, PresetOptions, TradeContext } from '@exile-appraiser/core/games/adapter'
@@ -15,7 +15,6 @@ import { parseClipboard as upstreamParse } from '@/parser'
 import type { ParsedItem } from '@/parser/ParsedItem'
 import { createPresets as upstreamCreatePresets } from '@/web/price-check/filters/create-presets'
 import type { FilterPreset, ItemFilters, FilterOrGroup } from '@/web/price-check/filters/interfaces'
-import { apiToSatisfySearch as upstreamApiToSatisfySearch } from '@/web/price-check/trade/common'
 import {
   createTradeRequest as upstreamCreateTradeRequest,
   requestTradeResultList,
@@ -23,18 +22,12 @@ import {
   type PricingResult,
   type SearchResult
 } from '@/web/price-check/trade/pathofexile-trade'
-import {
-  createTradeRequest as createBulkRequest,
-  execBulkSearch,
-  type BulkSearch
-} from '@/web/price-check/trade/pathofexile-bulk'
 
-export type { ParsedItem, FilterPreset, ItemFilters, FilterOrGroup, PricingResult, SearchResult, BulkSearch }
+export type { ParsedItem, FilterPreset, ItemFilters, FilterOrGroup, PricingResult, SearchResult }
 // nodeDataSource 刻意不從這裡 re-export:它 import node:fs,會被打進瀏覽器 bundle。CLI/測試直接 import '@/assets/data/node-source'。
 export { browserDataSource } from '@/assets/data/browser-source'
 export { resetTradeSessions, tradeSession } from '@/web/price-check/trade/common'
 export { searchUrl, fetchUrl } from '@/web/price-check/trade/pathofexile-trade'
-export { exchangeUrl } from '@/web/price-check/trade/pathofexile-bulk'
 
 export type Poe1TradeRequest = ReturnType<typeof upstreamCreateTradeRequest>
 
@@ -133,26 +126,10 @@ export function createTradeRequest (preset: FilterPreset): Poe1TradeRequest {
   return upstreamCreateTradeRequest(preset.filters, preset.stats)
 }
 
-export function apiToSatisfySearch (item: ParsedItem, preset: FilterPreset): 'trade' | 'bulk' {
-  return upstreamApiToSatisfySearch(item, preset.stats, preset.filters)
-}
-
 /** 給玩家開的網頁:有搜尋 id 就用 id,否則把整個 query 放進 `?q=`(⚠ 上游沒 encode,這裡有)。 */
 export function webSearchUrl (realm: Realm, league: string, request: Poe1TradeRequest, searchId?: string): string {
   const base = `https://${REALMS[realm].host}/trade/search/${encodeURIComponent(league)}`
   return searchId ? `${base}/${searchId}` : `${base}?q=${encodeURIComponent(JSON.stringify(request))}`
-}
-
-export function webExchangeUrl (realm: Realm, league: string, searchId?: string): string {
-  const base = `https://${REALMS[realm].host}/trade/exchange/${encodeURIComponent(league)}`
-  return searchId ? `${base}/${searchId}` : base
-}
-
-/** 上游 TradeBulk.vue 的規則:賽季初混沌/神聖定價常錯,查混沌石只用神聖石計價,反之亦然。 */
-export function bulkHaveCurrencies (item: ParsedItem): string[] {
-  if (item.info.refName === 'Chaos Orb') return ['divine']
-  if (item.info.refName === 'Divine Orb') return ['chaos']
-  return ['divine', 'chaos']
 }
 
 export interface SearchProgress {
@@ -188,17 +165,6 @@ export async function searchPrices (
   return { search, request, results }
 }
 
-export async function bulkPrices (
-  ctx: TradeContext,
-  item: ParsedItem,
-  filters: ItemFilters
-): Promise<{ have: string[], request: ReturnType<typeof createBulkRequest>, results: Array<BulkSearch | null> }> {
-  const have = bulkHaveCurrencies(item)
-  const request = createBulkRequest(filters, item, have)
-  const results = await execBulkSearch(ctx, item, filters, have)
-  return { have, request, results }
-}
-
 export const poe1Adapter: GameAdapter<ParsedItem, FilterPreset, Poe1TradeRequest> = {
   id: 'poe1',
   loadData,
@@ -207,6 +173,5 @@ export const poe1Adapter: GameAdapter<ParsedItem, FilterPreset, Poe1TradeRequest
   parseClipboard,
   createPresets: (item, opts) => createPresets(item, opts).presets,
   createTradeRequest,
-  apiToSatisfySearch,
   webSearchUrl: (realm, league, request) => webSearchUrl(realm, league, request)
 }

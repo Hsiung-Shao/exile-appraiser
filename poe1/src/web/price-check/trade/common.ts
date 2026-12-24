@@ -2,7 +2,7 @@
 // - 拿掉 Vue(shallowReactive)與 AppConfig,限流規則改成「每個 realm 一組」的實例
 //   (`createRateLimitRules` + `tradeSession`),延遲補償秒數由呼叫端傳入。
 // - 不再 re-export `getTradeEndpoint`;host 由 core 的 realm 模型決定。
-import type { ItemFilters, FilterOrGroup } from '../filters/interfaces'
+// - 任何查價都不查「以物易物」(/exchange),一律查「搜尋道具」(2026-12-24,使用者裁定;docs/poe2-port-notes.md)。
 import { RateLimiter } from './RateLimiter'
 import { Cache } from './Cache'
 import { ParsedItem } from '@/parser'
@@ -45,29 +45,18 @@ export type TradeResponse<T> = (T & { error?: null }) | {
   }
 }
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-export function apiToSatisfySearch (item: ParsedItem, stats: FilterOrGroup[], filters: ItemFilters): 'trade' | 'bulk' {
-  if (stats.some(s => s.group ? !s.meta.disabled : !s.disabled)) {
-    return 'trade'
-  }
-
-  return tradeTag(item) != null ? 'bulk' : 'trade'
-}
-
 export function tradeTag (item: ParsedItem): string | undefined {
   return item.info.tradeTag
 }
 
 export interface RateLimitRules {
   SEARCH: Set<RateLimiter>
-  EXCHANGE: Set<RateLimiter>
   FETCH: Set<RateLimiter>
 }
 
 export function createRateLimitRules (): RateLimitRules {
   return {
     SEARCH: new Set([new RateLimiter(1, 5)]),
-    EXCHANGE: new Set([new RateLimiter(1, 5)]),
     FETCH: new Set([new RateLimiter(1, 5)])
   }
 }
@@ -96,7 +85,7 @@ export function tradeSession (realm: Realm): TradeSession {
 /** 測試用:丟掉所有 realm 的限流與快取狀態。 */
 export function resetTradeSessions (): void {
   for (const s of sessions.values()) {
-    for (const set of [s.limits.SEARCH, s.limits.EXCHANGE, s.limits.FETCH]) {
+    for (const set of [s.limits.SEARCH, s.limits.FETCH]) {
       for (const rl of set) rl.destroy()
     }
   }

@@ -4,7 +4,7 @@ import type { HttpFetch, HttpResponse } from '@exile-appraiser/core/http'
 import { withRetryAfter, parseRetryAfter, formatWait, rateLimitMessage } from '@exile-appraiser/core/http'
 import { tradeSession, resetTradeSessions } from '@/web/price-check/trade/common'
 import { requestTradeResultList, requestResults } from '@/web/price-check/trade/pathofexile-trade'
-import { createPresets, createTradeRequest, searchPrices, bulkPrices, bulkHaveCurrencies } from '../src/index'
+import { createPresets, createTradeRequest, searchPrices } from '../src/index'
 import { listFixtures, runFixture } from './helpers/fixture-harness'
 import type { ParsedItem } from '@/parser/ParsedItem'
 
@@ -216,25 +216,6 @@ describe('search → fetch', () => {
     await requestResults({ http, realm: 'intl', latencySeconds: 0, accountName: '' }, 'q', ['a', 'b'])
     await requestResults({ http, realm: 'tw', latencySeconds: 0, accountName: '' }, 'q', ['a', 'b'])
     expect(log.map(r => new URL(r.url).host)).toEqual(['www.pathofexile.com', 'pathofexile.tw'])
-  })
-})
-
-describe('bulk(大宗交易)', () => {
-  it('have 的選擇照上游規則', () => {
-    expect(bulkHaveCurrencies({ info: { refName: 'Chaos Orb' } } as ParsedItem)).toEqual(['divine'])
-    expect(bulkHaveCurrencies({ info: { refName: 'Divine Orb' } } as ParsedItem)).toEqual(['chaos'])
-    expect(bulkHaveCurrencies({ info: { refName: 'Exalted Orb' } } as ParsedItem)).toEqual(['divine', 'chaos'])
-  })
-
-  it('打 /api/trade/exchange 並帶 have/want', async () => {
-    const log: Recorded[] = []
-    const http = fakeHttp(() => response(200, { id: 'ex', result: {}, total: 0 }, RATE_HEADERS), log)
-    const preset = presetFor('tw')
-    const fakeCurrency = { ...item, info: { ...item.info, refName: 'Exalted Orb', tradeTag: 'exalted' } } as ParsedItem
-    const { request } = await bulkPrices({ http, realm: 'tw', latencySeconds: 0, accountName: '' }, fakeCurrency, preset.filters)
-    expect(log[0].url).toBe('https://pathofexile.tw/api/trade/exchange/Standard')
-    expect(request.query.want).toEqual(['exalted'])
-    expect(request.query.have).toEqual(['divine', 'chaos'])
   })
 })
 

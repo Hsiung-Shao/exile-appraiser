@@ -8,7 +8,7 @@ import { parseClipboard } from '@/parser'
 import type { ParsedItem } from '@/parser/ParsedItem'
 import { ModifierType } from '@/parser/modifiers'
 import { setupTests } from './vitest.setup'
-import { createPresets, createTradeRequest, apiToSatisfySearch, webSearchUrl, searchUrl } from '../src/index'
+import { createPresets, createTradeRequest, webSearchUrl, searchUrl } from '../src/index'
 import { REALMS, isSupportedCombination } from '@exile-appraiser/core/realm'
 import { FIXTURES_DIR, UPDATE_MODE } from './zhTW/helpers/fixture-harness'
 
@@ -66,7 +66,7 @@ function build (text: string, label: string, lang: Lang) {
   const { presets, active } = createPresets(item, opts(lang))
   const preset = presets.find(p => p.id === active) ?? presets[0]
   const request = createTradeRequest(preset, item)
-  return { item, request, api: apiToSatisfySearch(item, preset) }
+  return { item, request }
 }
 
 function nameAndType (request: any): string[] {
@@ -148,7 +148,7 @@ describe('PoE2 英文客戶端(en 剪貼簿 → intl 查詢)', () => {
   })
 
   it.each(enNames)('%s', (name) => {
-    const { item, request, api } = en.get(name)!
+    const { item, request } = en.get(name)!
     expect(item.unknownModifiers, `${name} 有認不出的詞綴`).toEqual([])
     expect(searchUrl({ realm: 'intl' }, LEAGUE)).toBe(`https://${REALMS.intl.host}/api/trade2/search/${LEAGUE_ENC}`)
     const url = webSearchUrl('intl', LEAGUE, request)
@@ -157,7 +157,7 @@ describe('PoE2 英文客戶端(en 剪貼簿 → intl 查詢)', () => {
     expect(decodeSearchId(url)).toEqual(request.query)
 
     const snapPath = path.join(SNAP_DIR, `en-${name}.intl.json`)
-    const snapshot = JSON.stringify({ api, request }, null, 2) + '\n'
+    const snapshot = JSON.stringify({ request }, null, 2) + '\n'
     if (UPDATE_MODE || !fs.existsSync(snapPath)) fs.writeFileSync(snapPath, snapshot)
     else expect(snapshot, `快照不符:${path.basename(snapPath)}(確認後 UPDATE_FIXTURES=1 更新)`).toBe(fs.readFileSync(snapPath, 'utf8'))
 
@@ -177,7 +177,6 @@ describe('PoE2 英文客戶端(en 剪貼簿 → intl 查詢)', () => {
       const a = en.get(name)!
       const b = zh.get(name)!
       expect(a.request).toEqual(b.request)
-      expect(a.api).toBe(b.api)
       expect(a.item.info.refName).toBe(b.item.info.refName)
       expect(modSig(a.item)).toEqual(modSig(b.item))
     })

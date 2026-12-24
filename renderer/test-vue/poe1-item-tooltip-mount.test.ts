@@ -189,7 +189,7 @@ describe('P6 TradeListing 兩種版面都掛浮窗', () => {
   for (const layout of ['grid', 'list'] as const) {
     it(`${layout}:每筆掛單一個 tippy,合併掛單只有第一筆`, async () => {
       AppConfig().priceCheck.itemHoverTooltip = 'always'
-      AppConfig().priceCheck.listingLayout = { item: layout, bulk: 'list' }
+      AppConfig().priceCheck.listingLayout = { item: layout }
       const { presets, active } = poe1CreatePresets(item, {
         league: 'Standard', realm: 'intl', clientLanguage: 'en', searchStatRange: 10, currency: null,
         collapseListings: 'api', activateStockFilter: false, merchantOnly: false
@@ -221,7 +221,7 @@ describe('P6 TradeListing 兩種版面都掛浮窗', () => {
       await settle()
       expect(text(findAll(container, byAttr('data-tooltip-title'))[0])).toContain('Sorrow Turn')
       app.unmount()
-      AppConfig().priceCheck.listingLayout = { item: 'grid', bulk: 'list' }
+      AppConfig().priceCheck.listingLayout = { item: 'grid' }
     })
   }
 })

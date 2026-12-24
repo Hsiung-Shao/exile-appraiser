@@ -1,6 +1,6 @@
 /**
  * 開交易站網頁給使用者看(唯一入口):
- * - 查價元件經 `inject('builtin-browser')`(App.vue 提供的就是 `openTradeSite`;兩遊戲 TradeListing / TradeBulk 錯誤框的
+ * - 查價元件經 `inject('builtin-browser')`(App.vue 提供的就是 `openTradeSite`;兩遊戲 TradeListing 錯誤框的
  *   「瀏覽器」、`builtinBrowser` 開著時 TradeLinks 的主鈕)
  * - 拆粉排行的「交易 ↗」(`dust/DustTable.vue`)
  *

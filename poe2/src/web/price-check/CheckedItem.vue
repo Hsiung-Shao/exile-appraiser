@@ -26,16 +26,10 @@
       @submit="doSearch = true"
     />
     <trade-listing
-      v-if="tradeAPI === 'trade' && doSearch"
+      v-if="doSearch"
       ref="tradeService"
       :filters="itemFilters"
       :stats="itemStats"
-      :item="item"
-    />
-    <trade-bulk
-      v-if="tradeAPI === 'bulk' && doSearch"
-      ref="tradeService"
-      :filters="itemFilters"
       :item="item"
     />
     <div v-if="!doSearch" class="flex justify-between items-center">
@@ -45,7 +39,7 @@
         </button>
       </div>
       <div class="flex flex-row gap-1">
-        <trade-links v-if="tradeAPI === 'trade'" :get-link="makeTradeLink" />
+        <trade-links :get-link="makeTradeLink" />
       </div>
     </div>
   </div>
@@ -64,9 +58,8 @@ import {
 import { useI18n } from "vue-i18n";
 import { ItemRarity, ItemCategory, ParsedItem } from "@/parser";
 import TradeListing from "./trade/TradeListing.vue";
-import TradeBulk from "./trade/TradeBulk.vue";
 import TradeLinks from "./trade/TradeLinks.vue";
-import { apiToSatisfySearch, makeTradeUrl } from "./trade/common";
+import { makeTradeUrl } from "./trade/common";
 import FiltersBlock from "./filters/FiltersBlock.vue";
 import { createPresets } from "./filters/create-presets";
 import FilterName from "./filters/FilterName.vue";
@@ -92,7 +85,6 @@ export default defineComponent({
   emits: ["item-editor-selection"],
   components: {
     TradeListing,
-    TradeBulk,
     TradeLinks,
     FiltersBlock,
     FilterName,
@@ -145,9 +137,7 @@ export default defineComponent({
         )!.stats,
     );
     const doSearch = ref(false);
-    const tradeAPI = ref<"trade" | "bulk">("bulk");
-
-    // TradeListing.vue OR TradeBulk.vue
+    // TradeListing.vue
     const tradeService = ref<{ execSearch(): void } | null>(null);
     // FiltersBlock.vue
     const filtersComponent = ref<ComponentPublicInstance>(null!);
@@ -199,25 +189,12 @@ export default defineComponent({
           );
         }
 
-        tradeAPI.value = apiToSatisfySearch(
-          props.item,
-          itemStats.value,
-          itemFilters.value,
-        );
-
-        if (tradeAPI.value === "bulk") {
-          itemFilters.value.trade.listingType = "online";
-        }
         // exile-appraiser: 2026-10-29 掛單卡「線上」選單記住的掛單類型 / 上架時間 / 通貨套到每個 preset
-        // (依各自的 api;放在上游「大宗預設 online」之後,記住的大宗設定才不會被蓋掉;online-filter-memory.ts)
+        // (online-filter-memory.ts)
         const onlineMemory = widget.value.onlineFilterMemory;
         if (onlineMemory) {
           for (const p of presets.value.presets) {
-            applyPoe2Memory(
-              p.filters.trade,
-              apiToSatisfySearch(props.item, p.stats, p.filters),
-              onlineMemory,
-            );
+            applyPoe2Memory(p.filters.trade, onlineMemory);
           }
         }
         performance.mark("checked-item-switch-item-end");
@@ -229,12 +206,6 @@ export default defineComponent({
       () => [props.item, doSearch.value],
       () => {
         if (doSearch.value === false) return;
-
-        tradeAPI.value = apiToSatisfySearch(
-          props.item,
-          itemStats.value,
-          itemFilters.value,
-        );
 
         // NOTE: child `trade-xxx` component renders/receives props on nextTick
         nextTick(() => {
@@ -316,7 +287,6 @@ export default defineComponent({
       itemFilters,
       itemStats,
       doSearch,
-      tradeAPI,
       tradeService,
       filtersComponent,
       noUniqueSelection,
@@ -332,7 +302,6 @@ export default defineComponent({
       },
       makeTradeLink() {
         return makeTradeUrl(
-          "search",
           itemFilters.value.trade.league,
           createTradeRequest(itemFilters.value, itemStats.value, props.item),
         ); // exile-appraiser: 網址改由 core 組

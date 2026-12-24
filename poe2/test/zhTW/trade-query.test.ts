@@ -6,7 +6,6 @@ import { init } from "@/assets/data";
 import { parseClipboard } from "@/parser";
 import { createPresets } from "@/web/price-check/filters/create-presets";
 import { createTradeRequest } from "@/web/price-check/trade/pathofexile-trade";
-import { apiToSatisfySearch } from "@/web/price-check/trade/common";
 import { listFixtures } from "./helpers/fixture-harness";
 
 /**
@@ -26,7 +25,6 @@ const DUMP_DIR = process.env.DUMP_TRADE_QUERY;
 
 interface Built {
   name: string;
-  api: "trade" | "bulk";
   presetId: string;
   body: ReturnType<typeof createTradeRequest>;
   enabledStats: string[];
@@ -62,10 +60,6 @@ beforeAll(async () => {
       defaultAllSelected: false,
     });
     const active = presets.presets.find((p) => p.id === presets.active)!;
-    const api = apiToSatisfySearch(item, active.stats, active.filters);
-    if (api === "bulk") {
-      active.filters.trade.listingType = "online";
-    }
     const body = createTradeRequest(active.filters, active.stats, item);
     const enabledStats = active.stats
       .filter((s) => !s.disabled)
@@ -73,7 +67,6 @@ beforeAll(async () => {
 
     built.set(fixture.name, {
       name: fixture.name,
-      api,
       presetId: presets.active,
       body,
       enabledStats,
@@ -91,7 +84,7 @@ beforeAll(async () => {
       fs.writeFileSync(
         path.join(DUMP_DIR, `query-${fixture.name}.json`),
         JSON.stringify(
-          { api, presetId: presets.active, enabledStats, body },
+          { presetId: presets.active, enabledStats, body },
           null,
           2,
         ) + "\n",
@@ -105,8 +98,7 @@ describe("trade query for cmn-Hant fixtures (realm pc-ggg)", () => {
   it("every fixture builds a request through the trade API", () => {
     expect(built.size).toBeGreaterThan(0);
     for (const b of built.values()) {
-      expect(b.api, `${b.name} should use the item trade API`).toBe("trade");
-      expect(b.body.query.status.option).toBe("securable");
+      expect(b.body.query.status.option, b.name).toBe("securable");
     }
   });
 

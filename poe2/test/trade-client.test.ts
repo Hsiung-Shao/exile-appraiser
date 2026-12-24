@@ -3,7 +3,7 @@ import { init } from '@/assets/data'
 import type { HttpFetch, HttpResponse } from '@exile-appraiser/core/http'
 import { tradeSession, resetTradeSessions } from '@/web/price-check/trade/common'
 import { requestTradeResultList, requestResults } from '@/web/price-check/trade/pathofexile-trade'
-import { createPresets, createTradeRequest, searchPrices, bulkPrices, bulkHaveCurrencies } from '../src/index'
+import { createPresets, createTradeRequest, searchPrices } from '../src/index'
 import { setupTests } from './vitest.setup'
 import { listFixtures, runFixture } from './zhTW/helpers/fixture-harness'
 import type { ParsedItem } from '@/parser/ParsedItem'
@@ -158,25 +158,5 @@ describe('search → fetch(/api/trade2)', () => {
     const http = fakeHttp((url) => response(200, fetchBody(url.match(/fetch\/([^?]+)/)![1].split(','))))
     const [mine] = await requestResults({ http, realm: 'intl', latencySeconds: 0, accountName: 'seller' }, 'q', ['m'])
     expect(mine.isMine).toBe(true)
-  })
-})
-
-describe('bulk(大宗交易,/api/trade2/exchange)', () => {
-  it('have 的選擇照上游 bulk-api.ts 規則', () => {
-    expect(bulkHaveCurrencies({ info: { refName: 'Exalted Orb' } } as ParsedItem)).toEqual(['divine', 'chaos'])
-    expect(bulkHaveCurrencies({ info: { refName: 'Chaos Orb' } } as ParsedItem)).toEqual(['divine', 'exalted'])
-    expect(bulkHaveCurrencies({ info: { refName: 'Divine Orb' } } as ParsedItem)).toEqual(['exalted', 'chaos'])
-    expect(bulkHaveCurrencies({ info: { refName: 'Orb of Annulment' } } as ParsedItem)).toEqual(['divine', 'exalted', 'chaos'])
-  })
-
-  it('打 /api/trade2/exchange 並帶 have/want', async () => {
-    const log: Recorded[] = []
-    const http = fakeHttp(() => response(200, { id: 'ex', result: {}, total: 0 }, RATE_HEADERS), log)
-    const preset = presetFor('tw')
-    const fakeCurrency = { ...item, info: { ...item.info, refName: 'Exalted Orb', tradeTag: 'exalted' } } as ParsedItem
-    const { request } = await bulkPrices({ http, realm: 'tw', latencySeconds: 0, accountName: '' }, fakeCurrency, preset.filters)
-    expect(log[0].url).toBe('https://pathofexile.tw/api/trade2/exchange/Standard')
-    expect(request.query.want).toEqual(['exalted'])
-    expect(request.query.have).toEqual(['divine', 'chaos'])
   })
 })

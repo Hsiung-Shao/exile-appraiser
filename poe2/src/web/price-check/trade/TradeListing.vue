@@ -17,7 +17,6 @@
         v-if="list"
         :by-time="true"
         :filters="filters"
-        api="trade"
       />
       <!-- 交易鈕固定在第 2 行(使用者 2026-11-16) -->
       <span class="listing-spacer"></span>
@@ -299,7 +298,6 @@ export default defineComponent({
     function makeTradeLink() {
       // exile-appraiser: 網址改由 core 組
       return makeTradeUrl(
-        "search",
         props.filters.trade.league,
         createTradeRequest(...queryArgs()),
         searchResult.value?.id,
@@ -331,7 +329,7 @@ export default defineComponent({
       window.removeEventListener("keyup", handleKeyUp);
     });
 
-    const { layout, setLayout } = useListingLayout("item");
+    const { layout, setLayout } = useListingLayout();
 
     return {
       t,
@@ -366,7 +364,7 @@ export default defineComponent({
       clearTimeLimit() {
         carryIgnoreMods(props.item, ignoreMods.value);
         props.filters.trade.listed = undefined;
-        rememberPoe2(widget.value, "trade", { listed: undefined });
+        rememberPoe2(widget.value, { listed: undefined });
       },
       groupedResults: computed(() => {
         if (!slowdown.isReady.value) {

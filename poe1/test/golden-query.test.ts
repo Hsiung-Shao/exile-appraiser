@@ -2,7 +2,7 @@ import * as fs from 'node:fs'
 import * as path from 'node:path'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { init } from '@/assets/data'
-import { createPresets, createTradeRequest, apiToSatisfySearch, webSearchUrl, searchUrl } from '../src/index'
+import { createPresets, createTradeRequest, webSearchUrl, searchUrl } from '../src/index'
 import { REALMS, type Realm } from '@exile-appraiser/core/realm'
 import { listFixtures, runFixture, FIXTURES_DIR, UPDATE_MODE, type Fixture } from './helpers/fixture-harness'
 
@@ -75,12 +75,12 @@ describe('realm golden query(cmn-Hant 剪貼簿 → intl / tw 兩份查詢)', ()
       }
       const item = outcome.item
 
-      const byRealm = {} as Record<Realm, { request: any, api: string }>
+      const byRealm = {} as Record<Realm, { request: any }>
       for (const realm of ['intl', 'tw'] as Realm[]) {
         const { presets, active } = createPresets(item, opts(realm))
         const preset = presets.find(p => p.id === active) ?? presets[0]
         const request = createTradeRequest(preset)
-        byRealm[realm] = { request, api: apiToSatisfySearch(item, preset) }
+        byRealm[realm] = { request }
 
         // 端點與網址落在正確 host,且 ?q= 有 encode
         expect(searchUrl({ realm }, LEAGUE)).toBe(`https://${REALMS[realm].host}/api/trade/search/${LEAGUE}`)
@@ -91,7 +91,7 @@ describe('realm golden query(cmn-Hant 剪貼簿 → intl / tw 兩份查詢)', ()
 
         // 快照
         const snapPath = path.join(FIXTURES_DIR, LANG, `${name}.query.${realm}.json`)
-        const snapshot = JSON.stringify({ api: byRealm[realm].api, request }, null, 2) + '\n'
+        const snapshot = JSON.stringify({ request }, null, 2) + '\n'
         if (UPDATE_MODE || !fs.existsSync(snapPath)) {
           fs.writeFileSync(snapPath, snapshot)
         } else {

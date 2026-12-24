@@ -220,7 +220,7 @@ export default defineComponent({
       type: Object as PropType<FilterNumeric>,
       default: undefined,
     },
-    // exile-appraiser: B 改版 —— 掛單顯示方式(TradeListing 傳 useListingLayout('item') 的值)
+    // exile-appraiser: B 改版 —— 掛單顯示方式(TradeListing 傳 useListingLayout() 的值)
     layout: {
       type: String as PropType<"grid" | "list">,
       default: "list",

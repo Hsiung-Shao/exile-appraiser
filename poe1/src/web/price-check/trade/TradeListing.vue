@@ -12,7 +12,7 @@
         <span v-if="!list" class="text-gray-600">...</span>
         <span v-else class="text-gray-400">{{ list.total }}{{ list.inexact ? '+' : '' }}</span>
       </span>
-      <online-filter v-if="list" :filters="filters" api="trade" />
+      <online-filter v-if="list" :filters="filters" />
       <!-- 交易鈕固定在第 2 行(使用者 2026-11-16) -->
       <span class="listing-spacer"></span>
       <listing-layout-toggle :model-value="layout" @update:model-value="setLayout" />
@@ -299,7 +299,7 @@ export default defineComponent({
     }
 
     const { t } = useI18nNs('trade_result')
-    const { layout, setLayout } = useListingLayout('item')
+    const { layout, setLayout } = useListingLayout()
 
     return {
       t,

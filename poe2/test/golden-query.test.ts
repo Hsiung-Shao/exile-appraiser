@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { init } from '@/assets/data'
 import { setupTests } from './vitest.setup'
-import { createPresets, createTradeRequest, apiToSatisfySearch, webSearchUrl, searchUrl, fetchUrl, exchangeUrl } from '../src/index'
+import { createPresets, createTradeRequest, webSearchUrl, searchUrl, fetchUrl } from '../src/index'
 import { REALMS, type Realm } from '@exile-appraiser/core/realm'
 import { listFixtures, runFixture, FIXTURES_DIR, UPDATE_MODE, type Fixture } from './zhTW/helpers/fixture-harness'
 
@@ -81,7 +81,6 @@ describe('realm golden query(PoE2 cmn-Hant 剪貼簿 → intl / tw 兩份查詢)
       const host = REALMS[realm].host
       expect(searchUrl({ realm }, LEAGUE)).toBe(`https://${host}/api/trade2/search/${LEAGUE_ENC}`)
       expect(fetchUrl({ realm }, ['a', 'b'], 'Q')).toBe(`https://${host}/api/trade2/fetch/a,b?query=Q`)
-      expect(exchangeUrl({ realm }, LEAGUE)).toBe(`https://${host}/api/trade2/exchange/${LEAGUE_ENC}`)
       expect(webSearchUrl(realm, LEAGUE, {} as any, 'abc')).toBe(`${WEB[realm]}/search/poe2/${LEAGUE_ENC}/abc`)
     }
     // 台服聯盟 id 是繁中:路徑段必須 encode
@@ -98,12 +97,12 @@ describe('realm golden query(PoE2 cmn-Hant 剪貼簿 → intl / tw 兩份查詢)
       }
       const item = outcome.item
 
-      const byRealm = {} as Record<Realm, { request: any, api: string }>
+      const byRealm = {} as Record<Realm, { request: any }>
       for (const realm of ['intl', 'tw'] as Realm[]) {
         const { presets, active } = createPresets(item, opts(realm))
         const preset = presets.find(p => p.id === active) ?? presets[0]
         const request = createTradeRequest(preset, item)
-        byRealm[realm] = { request, api: apiToSatisfySearch(item, preset) }
+        byRealm[realm] = { request }
 
         // 網頁網址落在正確 host / 路徑,查詢可還原;Windows 開外部網址的上限是 2081 字
         const url = webSearchUrl(realm, LEAGUE, request)
@@ -116,7 +115,7 @@ describe('realm golden query(PoE2 cmn-Hant 剪貼簿 → intl / tw 兩份查詢)
 
         // 快照
         const snapPath = path.join(SNAP_DIR, `${name}.${realm}.json`)
-        const snapshot = JSON.stringify({ api: byRealm[realm].api, request }, null, 2) + '\n'
+        const snapshot = JSON.stringify({ request }, null, 2) + '\n'
         if (UPDATE_MODE || !fs.existsSync(snapPath)) {
           fs.writeFileSync(snapPath, snapshot)
         } else {

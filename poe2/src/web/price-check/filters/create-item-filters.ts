@@ -1,6 +1,6 @@
 import type { ItemFilters } from "./interfaces";
 import { ParsedItem, ItemCategory, ItemRarity } from "@/parser";
-import { tradeTag, usesBarter } from "../trade/common";
+import { tradeTag } from "../trade/common";
 import { ModifierType } from "@/parser/modifiers";
 import { BaseType, ITEM_BY_REF } from "@/assets/data";
 import { CATEGORY_TO_TRADE_ID } from "../trade/pathofexile-trade";
@@ -81,15 +81,11 @@ export function createFilters(
     };
     return filters;
   }
-  // exile-appraiser(2026-12-24): 不查以物易物、又不能堆疊的(胎贈)不顯示「庫存」條件(上游看 tradeTag)
-  if (item.stackSize || usesBarter(item)) {
+  // exile-appraiser(2026-12-24): 不查以物易物 → 不能堆疊的不顯示「庫存」條件(上游看 tradeTag)
+  if (item.stackSize) {
     filters.stackSize = {
-      value: item.stackSize?.value || 1,
-      disabled: !(
-        item.stackSize &&
-        item.stackSize.value > 1 &&
-        opts.activateStockFilter
-      ),
+      value: item.stackSize.value || 1,
+      disabled: !(item.stackSize.value > 1 && opts.activateStockFilter),
     };
   }
   if (item.category === ItemCategory.Invitation) {
@@ -341,8 +337,8 @@ export function createFilters(
   } else if (
     item.rarity === ItemRarity.Normal &&
     item.info.refName !== "Idol of Estazunti" &&
-    // exile-appraiser(2026-12-24): 有兌換代碼、改查搜尋道具的(血禍碎片等)交易站不算「普通」,帶了就 0 筆(實測遠古危機碎片 392 → 0)
-    (tradeTag(item) == null || usesBarter(item)) &&
+    // exile-appraiser(2026-12-24): 有兌換代碼的(血禍碎片等)交易站不算「普通」,帶了就 0 筆(實測遠古危機碎片 392 → 0)
+    !tradeTag(item) &&
     opts.exact
   ) {
     // Since chance orbs only work on normal items

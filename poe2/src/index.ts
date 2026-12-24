@@ -4,11 +4,11 @@
  * 底下的 parser / filters / trade 是逐檔移植自 Exiled-Exchange-2-zh-TW(ee2-patched)的程式碼,
  * 這個檔案只做兩件事:
  * 1. 把「realm + 客戶端語言」翻成上游需要的 `useEn` 等參數;
- * 2. 把上游散在 Vue composable(trade-api.ts / bulk-api.ts)與 .vue 裡的流程
- *    (search → fetch 10+10、bulk 的 have 選擇、網頁網址)收成純函式,讓 CLI、測試與 UI 走同一條路。
+ * 2. 把上游散在 Vue composable(trade-api.ts)與 .vue 裡的流程
+ *    (search → fetch 10+10、網頁網址)收成純函式,讓 CLI、測試與 UI 走同一條路。
  */
 import type { DataSource, GameAdapter, ItemTextLanguage, ParseFailure, ParseResult, PresetOptions, TradeContext } from '@exile-appraiser/core/games/adapter'
-import { tradeWebBase, tradeWebUrl, useEnglishNames, type Language, type Realm } from '@exile-appraiser/core/realm'
+import { tradeWebUrl, useEnglishNames, type Language, type Realm } from '@exile-appraiser/core/realm'
 import { chooseParseLanguage, detectItemTextLanguage, markersFromClientStrings, type LanguageMarkers } from '@exile-appraiser/core/realm/item-language'
 import { init, loadForLang, configureDataSource, activateLangData, clientStringsFor, LOADED_DATA, ITEM_BY_REF, type BaseType } from '@/assets/data'
 import { parseClipboard as upstreamParse } from '@/parser'
@@ -16,7 +16,6 @@ import type { ParsedItem } from '@/parser/ParsedItem'
 import { setHostOptions } from '@/parser/host-options'
 import { createPresets as upstreamCreatePresets } from '@/web/price-check/filters/create-presets'
 import type { FilterPreset, ItemFilters, StatFilter } from '@/web/price-check/filters/interfaces'
-import { apiToSatisfySearch as upstreamApiToSatisfySearch } from '@/web/price-check/trade/common'
 import {
   createTradeRequest as upstreamCreateTradeRequest,
   requestTradeResultList,
@@ -24,18 +23,12 @@ import {
   type PricingResult,
   type SearchResult
 } from '@/web/price-check/trade/pathofexile-trade'
-import {
-  createTradeRequest as createBulkRequest,
-  execBulkSearch,
-  type BulkSearch
-} from '@/web/price-check/trade/pathofexile-bulk'
 
-export type { ParsedItem, FilterPreset, ItemFilters, StatFilter, PricingResult, SearchResult, BulkSearch }
+export type { ParsedItem, FilterPreset, ItemFilters, StatFilter, PricingResult, SearchResult }
 // nodeDataSource 刻意不從這裡 re-export:它 import node:fs,會被打進瀏覽器 bundle。CLI/測試直接 import '@/assets/data/node-source'。
 export { browserDataSource } from '@/assets/data/browser-source'
 export { resetTradeSessions, tradeSession, setTradeContextProvider } from '@/web/price-check/trade/common'
 export { searchUrl, fetchUrl } from '@/web/price-check/trade/pathofexile-trade'
-export { exchangeUrl } from '@/web/price-check/trade/pathofexile-bulk'
 export { setHostOptions, setHostOptionsProvider, type HostOptions } from '@/parser/host-options'
 export { configureTradeDataLoader, snapshotTradeDataLoader, type TradeDataLoader } from '@/web/background/TradeData'
 
@@ -158,30 +151,11 @@ export function createTradeRequest (preset: FilterPreset, item: ParsedItem): Poe
   return upstreamCreateTradeRequest(preset.filters, preset.stats, item)
 }
 
-export function apiToSatisfySearch (item: ParsedItem, preset: FilterPreset): 'trade' | 'bulk' {
-  return upstreamApiToSatisfySearch(item, preset.stats, preset.filters)
-}
-
 /**
  * 給玩家開的網頁(規則在 core `tradeWebUrl`):國際服 `pathofexile2.com/trade/search/poe2/{league}/{id}`、台服 `/trade2/search/poe2/{league}`。
  */
 export function webSearchUrl (realm: Realm, league: string, request: Poe2TradeRequest, searchId?: string): string {
-  return tradeWebUrl(realm, 'poe2', 'search', league, request, searchId)
-}
-
-export function webExchangeUrl (realm: Realm, league: string, searchId?: string): string {
-  const base = tradeWebBase(realm, 'poe2', 'exchange', league)
-  return searchId ? `${base}/${searchId}` : base
-}
-
-/** 上游 bulk-api.ts 的規則:賽季初定價常錯,查某種基礎通貨時不用它自己計價。 */
-export function bulkHaveCurrencies (item: ParsedItem): string[] {
-  switch (item.info.refName) {
-    case 'Exalted Orb': return ['divine', 'chaos']
-    case 'Chaos Orb': return ['divine', 'exalted']
-    case 'Divine Orb': return ['exalted', 'chaos']
-    default: return ['divine', 'exalted', 'chaos']
-  }
+  return tradeWebUrl(realm, 'poe2', league, request, searchId)
 }
 
 export interface SearchProgress {
@@ -218,17 +192,6 @@ export async function searchPrices (
   return { search, request, results }
 }
 
-export async function bulkPrices (
-  ctx: TradeContext,
-  item: ParsedItem,
-  filters: ItemFilters
-): Promise<{ have: string[], request: ReturnType<typeof createBulkRequest>, results: Array<BulkSearch | null> }> {
-  const have = bulkHaveCurrencies(item)
-  const request = createBulkRequest(filters, item, have)
-  const results = await execBulkSearch(ctx, item, filters, have)
-  return { have, request, results }
-}
-
 export const poe2Adapter: GameAdapter<ParsedItem, FilterPreset, Poe2TradeRequest> = {
   id: 'poe2',
   loadData,
@@ -237,6 +200,5 @@ export const poe2Adapter: GameAdapter<ParsedItem, FilterPreset, Poe2TradeRequest
   parseClipboard,
   createPresets: (item, opts) => createPresets(item, opts).presets,
   createTradeRequest,
-  apiToSatisfySearch,
   webSearchUrl: (realm, league, request) => webSearchUrl(realm, league, request)
 }

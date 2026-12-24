@@ -83,7 +83,6 @@ function buildAltIndex(ndjson: string, lang: OcrTextLang, recipes: Iterable<Reci
       refName: r.refName,
       namespace: r.namespace,
       craftable: r.craftable,
-      tradeTag: r.tradeTag,
       displayName: shown.get(refKey(r.namespace, r.refName, r.craftable?.category ?? "")) ?? r.name,
     });
   }

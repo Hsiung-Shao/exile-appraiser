@@ -45,7 +45,7 @@ export default defineComponent({
 
     function syncSubscriptions () {
       const rules = currentLimits()
-      const live = new Set<RateLimiter>([...rules.SEARCH, ...rules.EXCHANGE, ...rules.FETCH])
+      const live = new Set<RateLimiter>([...rules.SEARCH, ...rules.FETCH])
       for (const [rl, unsub] of subscriptions) {
         if (!live.has(rl)) { unsub(); subscriptions.delete(rl) }
       }
@@ -87,7 +87,6 @@ export default defineComponent({
       const RATE_LIMIT_RULES = currentLimits()
       const LIMITS = [
         { policy: 'trade-search-request-limit', rules: RATE_LIMIT_RULES.SEARCH },
-        { policy: 'trade-exchange-request-limit', rules: RATE_LIMIT_RULES.EXCHANGE },
         { policy: 'trade-fetch-request-limit', rules: RATE_LIMIT_RULES.FETCH }
       ]
 

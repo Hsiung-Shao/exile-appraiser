@@ -67,7 +67,6 @@ export interface GameAdapter<TItem = unknown, TPreset = unknown, TRequest = unkn
   createPresets: (item: TItem, opts: PresetOptions) => TPreset[]
   /** PoE2 上游組查詢還要 item(符文 / 物品類別);PoE1 忽略第二個參數。 */
   createTradeRequest: (preset: TPreset, item: TItem) => TRequest
-  apiToSatisfySearch: (item: TItem, preset: TPreset) => 'trade' | 'bulk'
   /** 給玩家開的網頁網址(依 realm host;含 `?q=` 或 search id)。 */
   webSearchUrl: (realm: Realm, league: string, request: TRequest) => string
 }

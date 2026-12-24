@@ -7,31 +7,25 @@
           :modelValue="filters.offline"
           @update:modelValue="onOfflineUpdate">{{ t(':offline_toggle') }}</UiToggle>
       </div>
-      <template v-if="api === 'trade'">
-        <UiRadio :modelValue="filters.listed" @update:modelValue="onListed" :disabled="context === 'settings'" :value="null">{{ t(':listed_any_time') }}</UiRadio>
-        <UiRadio :modelValue="filters.listed" @update:modelValue="onListed" :disabled="context === 'settings'" value="1day">{{ t(':listed_1day') }}</UiRadio>
-        <UiRadio :modelValue="filters.listed" @update:modelValue="onListed" :disabled="context === 'settings'" value="3days">{{ t(':listed_3days') }}</UiRadio>
-        <UiRadio :modelValue="filters.listed" @update:modelValue="onListed" :disabled="context === 'settings'" value="1week">{{ t(':listed_1week') }}</UiRadio>
-        <UiRadio :modelValue="filters.listed" @update:modelValue="onListed" :disabled="context === 'settings'" value="2weeks">{{ t(':listed_2weeks') }}</UiRadio>
-        <UiRadio :modelValue="filters.listed" @update:modelValue="onListed" :disabled="context === 'settings'" value="1month">{{ t(':listed_1month') }}</UiRadio>
-        <UiRadio :modelValue="filters.listed" @update:modelValue="onListed" :disabled="context === 'settings'" value="2months">{{ t(':listed_2months') }}</UiRadio>
-      </template>
+      <UiRadio :modelValue="filters.listed" @update:modelValue="onListed" :disabled="context === 'settings'" :value="null">{{ t(':listed_any_time') }}</UiRadio>
+      <UiRadio :modelValue="filters.listed" @update:modelValue="onListed" :disabled="context === 'settings'" value="1day">{{ t(':listed_1day') }}</UiRadio>
+      <UiRadio :modelValue="filters.listed" @update:modelValue="onListed" :disabled="context === 'settings'" value="3days">{{ t(':listed_3days') }}</UiRadio>
+      <UiRadio :modelValue="filters.listed" @update:modelValue="onListed" :disabled="context === 'settings'" value="1week">{{ t(':listed_1week') }}</UiRadio>
+      <UiRadio :modelValue="filters.listed" @update:modelValue="onListed" :disabled="context === 'settings'" value="2weeks">{{ t(':listed_2weeks') }}</UiRadio>
+      <UiRadio :modelValue="filters.listed" @update:modelValue="onListed" :disabled="context === 'settings'" value="1month">{{ t(':listed_1month') }}</UiRadio>
+      <UiRadio :modelValue="filters.listed" @update:modelValue="onListed" :disabled="context === 'settings'" value="2months">{{ t(':listed_2months') }}</UiRadio>
     </div>
     <div class="flex flex-col gap-y-1">
       <div class="mb-1">
-        <UiToggle v-if="api === 'bulk'" :class="{ 'invisible': filters.offline }"
-          v-model="filters.onlineInLeague">{{ t(':in_league_toggle') }}</UiToggle>
-        <UiToggle v-if="api === 'trade'" :class="{ 'invisible': filters.offline }"
+        <UiToggle :class="{ 'invisible': filters.offline }"
           :modelValue="filters.merchantOnly" @update:modelValue="onMerchantOnly">{{ t(':merchant_toggle') }}</UiToggle>
       </div>
       <UiRadio v-for="league of tradeLeagues" :key="league.id"
         v-model="filters.league" :value="league.id" :disabled="context === 'settings'">{{ league.id }}</UiRadio>
-      <template v-if="api === 'trade'">
-        <UiRadio class="mt-3" :modelValue="filters.currency" @update:modelValue="onCurrency" :value="null">{{ t(':currency_any') }}</UiRadio>
-        <UiRadio :modelValue="filters.currency" @update:modelValue="onCurrency" value="chaos">{{ t(':currency_only_chaos') }}</UiRadio>
-        <UiRadio :modelValue="filters.currency" @update:modelValue="onCurrency" value="divine">{{ t(':currency_only_div') }}</UiRadio>
-        <UiRadio :modelValue="filters.currency" @update:modelValue="onCurrency" value="chaos_divine">{{ t(':currency_chaos_div') }}</UiRadio>
-      </template>
+      <UiRadio class="mt-3" :modelValue="filters.currency" @update:modelValue="onCurrency" :value="null">{{ t(':currency_any') }}</UiRadio>
+      <UiRadio :modelValue="filters.currency" @update:modelValue="onCurrency" value="chaos">{{ t(':currency_only_chaos') }}</UiRadio>
+      <UiRadio :modelValue="filters.currency" @update:modelValue="onCurrency" value="divine">{{ t(':currency_only_div') }}</UiRadio>
+      <UiRadio :modelValue="filters.currency" @update:modelValue="onCurrency" value="chaos_divine">{{ t(':currency_chaos_div') }}</UiRadio>
     </div>
   </div>
 </template>
@@ -54,10 +48,6 @@ const props = defineProps({
     type: Object as PropType<ItemFilters['trade']>,
     required: true
   },
-  api: {
-    type: String as PropType<'trade' | 'bulk'>,
-    required: true
-  },
   context: {
     type: String as PropType<'price-check' | 'settings'>,
     default: 'price-check'
@@ -70,11 +60,8 @@ const { t } = useI18nNs('online_filter')
 function onOfflineUpdate (offline: boolean) {
   const { filters } = props
   filters.offline = offline
-  if (props.api === 'trade') {
-    filters.listed = (offline) ? '2months' : null
-  }
-  // exile-appraiser: 離線開關一律連上架時間一起記(與上游一般查價切離線的規則相同:離線 = 至多 2 個月、在線 = 任何時間),
-  // 大宗也照這條記,避免一般查價套成「離線 + 任何時間」或殘留「至多 2 個月」(第 2 輪審查)
+  filters.listed = (offline) ? '2months' : null
+  // exile-appraiser: 離線開關連上架時間一起記(與上游切離線的規則相同:離線 = 至多 2 個月、在線 = 任何時間)
   remember({ offline, listed: offline ? '2months' : null })
 }
 

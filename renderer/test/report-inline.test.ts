@@ -40,9 +40,7 @@ describe('接線守門', () => {
     ['poe1/src/web/price-check/filters/FiltersBlock.vue', 'mode="summary"'],
     ['poe2/src/web/price-check/filters/FiltersBlock.vue', 'mode="summary"'],
     ['poe1/src/web/price-check/trade/TradeListing.vue', 'mode="trade"'],
-    ['poe1/src/web/price-check/trade/TradeBulk.vue', 'mode="trade"'],
-    ['poe2/src/web/price-check/trade/TradeListing.vue', 'mode="trade"'],
-    ['poe2/src/web/price-check/trade/TradeBulk.vue', 'mode="trade"']
+    ['poe2/src/web/price-check/trade/TradeListing.vue', 'mode="trade"']
   ]
   for (const [file, mark] of ported) {
     it(file, () => {

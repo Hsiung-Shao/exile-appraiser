@@ -2,8 +2,8 @@ import * as fs from 'node:fs'
 import * as path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-// 規則 38(2026-12-18):物品帶 tradeTag 就走大宗兌換(`trade/common.ts` `apiToSatisfySearch`),
-// 代碼不在交易站 /api/trade/data/static 裡 → /exchange 回 400「No valid exchange `want` tags were found.」、整件查不到。
+// 規則 38(2026-12-18):兌換代碼跟著交易站 /api/trade/data/static。
+// 2026-12-24 起查價不再送以物易物(/exchange),代碼只用來認出「交易站當通貨賣」的物品(庫存條件、即刻購買的預設)。
 // 交易站清單存在 trade-catalog.json `exchange`(`update.mjs --write` 自動更新);資料由 `planTradeTags` 跟著改。
 const ROOT = path.resolve(__dirname, '..')
 const catalog = JSON.parse(fs.readFileSync(path.join(ROOT, 'test/docs/trade-catalog.json'), 'utf8')) as { exchange?: string[] }
@@ -17,7 +17,7 @@ describe('PoE1 大宗兌換代碼', () => {
     expect(catalog.exchange).toContain('chaos')
   })
 
-  // 失敗代表:有物品帶著交易站不收的兌換代碼 → 查價一定失敗;重跑 update.mjs --write(規則 38)
+  // 失敗代表:有物品帶著交易站已拿掉的兌換代碼;重跑 update.mjs --write(規則 38)
   it.each(['en', 'cmn-Hant'])('%s 每個 tradeTag 都在交易站兌換清單裡', (lang) => {
     const ids = new Set(catalog.exchange)
     expect(rowsOf(lang).filter(r => r.tradeTag && !ids.has(r.tradeTag)).map(r => `${r.refName} → ${r.tradeTag}`)).toEqual([])

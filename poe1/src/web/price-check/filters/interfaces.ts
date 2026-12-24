@@ -105,7 +105,6 @@ export interface ItemFilters {
   storedExperience?: FilterNumeric
   trade: {
     offline: boolean
-    onlineInLeague: boolean
     merchantOnly: boolean
     listed: string | null
     currency: string | null

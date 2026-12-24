@@ -1,7 +1,7 @@
 /**
- * 查價面板 B 改版 P4(2026-10-14,Q13):兩代 TradeListing / TradeBulk 真掛載。
- * 預設版面(一般 = 方塊、通貨 = 長條)、點 ▦/☰ 換版面並寫進設定、通貨膠囊沿用選擇狀態、只看在線開關改篩選。
- * 交易站回應:PoE2 一般物品走 setup.ts 的錄製檔;其餘(PoE1 search / fetch、兩代 exchange)本檔包一層假回應,不連網。
+ * 查價面板 B 改版 P4(2026-10-14,Q13):兩代 TradeListing 真掛載。
+ * 預設方塊、點 ▦/☰ 換版面並寫進設定。
+ * 交易站回應:PoE2 一般物品走 setup.ts 的錄製檔;PoE1 本檔包一層假回應,不連網。
  */
 import * as fs from 'node:fs'
 import * as path from 'node:path'
@@ -15,12 +15,10 @@ import { poe1Adapter, createPresets as poe1CreatePresets } from '../../poe1/src/
 import { parseClipboard as poe1Parse } from '@/parser'
 import { setTradeContextProvider as poe1SetCtx, resetTradeSessions as poe1Reset } from '../../poe1/src/web/price-check/trade/common'
 import Poe1Listing from '../../poe1/src/web/price-check/trade/TradeListing.vue'
-import Poe1Bulk from '../../poe1/src/web/price-check/trade/TradeBulk.vue'
 import * as Poe2 from '@poe2-entry'
 import { nodeDataSource as poe2DataSource } from '../../poe2/src/assets/data/node-source'
 import { resetTradeSessions as poe2Reset } from '../../poe2/src/web/price-check/trade/common'
 import Poe2Listing from '../../poe2/src/web/price-check/trade/TradeListing.vue'
-import Poe2Bulk from '../../poe2/src/web/price-check/trade/TradeBulk.vue'
 import { mount, text, findAll, byAttr, type MiniNode } from './mini-dom'
 
 const ROOT = path.resolve(__dirname, '../..')
@@ -41,19 +39,6 @@ const OPTS = {
 
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } })
 const account = (i: number) => ({ name: `seller${i}`, lastCharacterName: `Seller${i}`, online: i % 2 ? {} : null })
-const exchange = (currencies: string[]) => ({
-  id: 'XCHG',
-  total: currencies.length * 3,
-  result: Object.fromEntries(currencies.flatMap((cur, c) => [1, 2, 3].map(i => [`${cur}${i}`, {
-    id: `${cur}${i}`,
-    listing: {
-      indexed: new Date().toISOString(),
-      account: account(i),
-      offers: [{ exchange: { currency: cur, amount: (c + 1) * i }, item: { amount: 1, stock: 10 * i } }]
-    }
-  }])))
-})
-
 const poe1Ids = Array.from({ length: 4 }, (_, i) => `p1-${i}`)
 let realFetch: typeof fetch
 beforeAll(async () => {
@@ -67,10 +52,6 @@ beforeAll(async () => {
   realFetch = globalThis.fetch
   globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
     const url = String(input instanceof Request ? input.url : input)
-    if (/\/api\/trade2?\/exchange\//.test(url)) {
-      const body = JSON.parse(String(init?.body ?? '{}'))
-      return json(exchange(body.query.have))
-    }
     if (/\/api\/trade\/search\//.test(url)) return json({ id: 'P1Q', result: poe1Ids, total: poe1Ids.length })
     if (/\/api\/trade\/fetch\//.test(url)) {
       return json({
@@ -88,7 +69,7 @@ beforeAll(async () => {
 afterEach(() => {
   poe1Reset()
   poe2Reset()
-  AppConfig().priceCheck.listingLayout = { item: 'grid', bulk: 'list' }
+  AppConfig().priceCheck.listingLayout = { item: 'grid' }
 })
 
 const settle = async (ms = 50) => {
@@ -159,7 +140,7 @@ describe('一般物品掛單(預設方塊)', () => {
 
     click(layoutBtn(r.container, 'list'))
     await settle()
-    expect(AppConfig().priceCheck.listingLayout).toEqual({ item: 'list', bulk: 'list' })
+    expect(AppConfig().priceCheck.listingLayout).toEqual({ item: 'list' })
     expect(shown(r.container)).toEqual(['list'])
     expect(layoutBtn(r.container, 'list').attrs['aria-pressed']).toBe('true')
     expect(findAll(r.container, byAttr('data-listing', 'item'))).toEqual([])
@@ -167,7 +148,7 @@ describe('一般物品掛單(預設方塊)', () => {
     r.app.unmount()
   })
 
-  it('PoE2:預設方塊(TradeItem 卡片),點長條改表格列、通貨的設定不受影響', async () => {
+  it('PoE2:預設方塊(TradeItem 卡片),點長條改表格列', async () => {
     const item = poe2Item('poe2/test/zhTW/fixtures/en/ring-unique-cracklecreep-01.txt')
     const { filters, stats } = poe2Preset(item)
     const r = render('poe2', Poe2Listing, { filters, stats, item })
@@ -181,73 +162,9 @@ describe('一般物品掛單(預設方塊)', () => {
 
     click(layoutBtn(r.container, 'list'))
     await settle()
-    expect(AppConfig().priceCheck.listingLayout).toEqual({ item: 'list', bulk: 'list' })
+    expect(AppConfig().priceCheck.listingLayout).toEqual({ item: 'list' })
     expect(shown(r.container)).toEqual(['list'])
     expect(findAll(r.container, byAttr('data-listing', 'item'))).toEqual([])
-    r.app.unmount()
-  })
-})
-
-describe('通貨掛單(預設長條)', () => {
-  it('PoE1:預設長條,膠囊沿用選擇與筆數,點方塊寫進設定;只看在線開關改 offline', async () => {
-    const item = poe1Item('poe1/test/fixtures/en/currency-01.txt')
-    const { filters } = poe1Preset(item)
-    const r = render('poe1', Poe1Bulk, { filters, item })
-    r.search()
-    await settle(1200)
-    expect(r.errors).toEqual([])
-    expect(r.warnings).toEqual([])
-    expect(shown(r.container)).toEqual(['list'])
-    const chips = findAll(r.container, byAttr('data-action', 'listing-pay-with'))
-    expect(chips.map(c => text(c))).toEqual(['混沌石 · 3', '神聖石 · ?'])
-    expect(chips[0].attrs['aria-pressed']).toBe('true')
-    expect(findAll(chips[0], n => n.tag === 'img')[0].attrs.src).toBe('/images/chaos.png')
-
-    click(layoutBtn(r.container, 'grid'))
-    await settle()
-    expect(AppConfig().priceCheck.listingLayout).toEqual({ item: 'grid', bulk: 'grid' })
-    expect(shown(r.container)).toEqual(['grid'])
-    expect(findAll(r.container, byAttr('data-listing', 'bulk')).length).toBe(3)
-
-    const online = findAll(r.container, byAttr('data-action', 'listing-online-only'))[0]
-    expect(online.attrs['aria-pressed']).toBe(filters.trade.offline ? 'false' : 'true')
-    const before = filters.trade.offline
-    click(online)
-    expect(filters.trade.offline).toBe(!before)
-    r.app.unmount()
-  })
-
-  it('PoE2:三顆膠囊用 PoE2 圖示,點神聖石切換選擇;方塊 / 長條切換寫設定;只看在線改 listingType', async () => {
-    const item = poe2Item('poe2/test/zhTW/fixtures/en/currency-01.txt')
-    const { filters } = poe2Preset(item)
-    filters.trade.listingType = 'online' // 與 CheckedItem 一樣:通貨查詢不支援 securable / available
-    const r = render('poe2', Poe2Bulk, { filters, item })
-    r.search()
-    await settle(1200)
-    expect(r.errors).toEqual([])
-    expect(r.warnings).toEqual([])
-    expect(shown(r.container)).toEqual(['list'])
-    const chips = () => findAll(r.container, byAttr('data-action', 'listing-pay-with'))
-    expect(chips().length).toBe(3)
-    expect(chips().map(c => findAll(c, n => n.tag === 'img')[0].attrs.src)).toEqual(['/images/poe2/exa.png', '/images/poe2/chaos.png', '/images/poe2/divine.png'])
-    const pressed = () => chips().map(c => c.attrs['aria-pressed'])
-    click(chips()[2])
-    await settle()
-    expect(pressed()).toEqual(['false', 'false', 'true'])
-
-    click(layoutBtn(r.container, 'grid'))
-    await settle()
-    expect(AppConfig().priceCheck.listingLayout.bulk).toBe('grid')
-    expect(AppConfig().priceCheck.listingLayout.item).toBe('grid')
-    const tiles = findAll(r.container, byAttr('data-listing', 'bulk'))
-    expect(tiles.length).toBe(3)
-    expect(findAll(tiles[0], n => n.tag === 'img')[0].attrs.src).toBe('/images/poe2/divine.png')
-
-    click(findAll(r.container, byAttr('data-action', 'listing-online-only'))[0])
-    expect(filters.trade.listingType).toBe('any')
-    await nextTick()
-    click(findAll(r.container, byAttr('data-action', 'listing-online-only'))[0])
-    expect(filters.trade.listingType).toBe('online')
     r.app.unmount()
   })
 })

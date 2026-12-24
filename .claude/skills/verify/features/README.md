@@ -11,6 +11,7 @@
 | 懸浮選單 › 速查表(一次匯入多張 / 釘住後滾輪、拖曳、按鈕放大;假 host overlay) | [cheat-sheet.md](cheat-sheet.md) | `check-cheat-sheet.mjs` |
 | 計時器三種模式(設定頁切模式 / 倒數時長 / 試聽;假 host overlay 碼表與倒數歸零) | [timer-modes.md](timer-modes.md) | `check-timer-modes.mjs` |
 | 介面語言三種(繁中 / 簡中 / English 切換、簡中缺鍵退回繁中) | [ui-language.md](ui-language.md) | `check-ui-language.mjs` |
+| 符文面板:辨識語言繁中 → 切成英文後再辨識(真 Windows OCR) | [rune-ocr-language.md](rune-ocr-language.md) | `check-rune-ocr-language.mjs` |
 | 台服通貨交易所均價(查價面板卡片 / PoE2 符文徽章;假 host + 真實回應) | [exchange-tw.md](exchange-tw.md) | `check-exchange-tw.mjs` |
 
 待補(純瀏覽器做得到、尚未寫):正則清單勾選 → 輸出字串、書籤資料夾、設定分頁導覽、拆粉排行表。

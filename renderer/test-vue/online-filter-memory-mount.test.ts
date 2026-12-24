@@ -1,7 +1,7 @@
 /**
- * 查價掛單卡「線上」選單自動記住(2026-10-29 使用者要求)的掛載測試(M8–M10、M13–M15)。
+ * 查價掛單卡「線上」選單自動記住(2026-10-29 使用者要求)的掛載測試(M8、M10、M14、M15)。
  * 純函式與設定往返在 renderer/test/online-filter-memory.test.ts。
- * 交易站回應:PoE1 / 兩代 exchange 本檔包一層假回應,不連網(同 listing-layout-mount.test.ts)。
+ * 交易站回應:PoE1 本檔包一層假回應,不連網(同 listing-layout-mount.test.ts)。
  */
 import * as fs from 'node:fs'
 import * as path from 'node:path'
@@ -17,13 +17,11 @@ import { parseClipboard as poe1Parse } from '@/parser'
 import { setTradeContextProvider as poe1SetCtx, resetTradeSessions as poe1Reset } from '../../poe1/src/web/price-check/trade/common'
 import Poe1OnlineFilterCore from '../../poe1/src/web/price-check/trade/OnlineFilterCore.vue'
 import Poe1CheckedItem from '../../poe1/src/web/price-check/CheckedItem.vue'
-import Poe1Bulk from '../../poe1/src/web/price-check/trade/TradeBulk.vue'
 import * as Poe2 from '@poe2-entry'
 import { nodeDataSource as poe2DataSource } from '../../poe2/src/assets/data/node-source'
 import { resetTradeSessions as poe2Reset } from '../../poe2/src/web/price-check/trade/common'
 import Poe2Listing from '../../poe2/src/web/price-check/trade/TradeListing.vue'
-import Poe2Bulk from '../../poe2/src/web/price-check/trade/TradeBulk.vue'
-import { mount, text, findAll, byAttr, type MiniNode } from './mini-dom'
+import { mount, text, findAll, type MiniNode } from './mini-dom'
 
 const ROOT = path.resolve(__dirname, '../..')
 const fx = (p: string) => fs.readFileSync(path.join(ROOT, p), 'utf8').replace(/\r\n/g, '\n')
@@ -43,19 +41,6 @@ const OPTS = {
 
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } })
 const account = (i: number) => ({ name: `seller${i}`, lastCharacterName: `Seller${i}`, online: i % 2 ? {} : null })
-const exchange = (currencies: string[]) => ({
-  id: 'XCHG',
-  total: currencies.length * 3,
-  result: Object.fromEntries(currencies.flatMap((cur, c) => [1, 2, 3].map(i => [`${cur}${i}`, {
-    id: `${cur}${i}`,
-    listing: {
-      indexed: new Date().toISOString(),
-      account: account(i),
-      offers: [{ exchange: { currency: cur, amount: (c + 1) * i }, item: { amount: 1, stock: 10 * i } }]
-    }
-  }])))
-})
-
 let realFetch: typeof fetch
 beforeAll(async () => {
   await initConfig()
@@ -68,10 +53,6 @@ beforeAll(async () => {
   realFetch = globalThis.fetch
   globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
     const url = String(input instanceof Request ? input.url : input)
-    if (/\/api\/trade2?\/exchange\//.test(url)) {
-      const body = JSON.parse(String(init?.body ?? '{}'))
-      return json(exchange(body.query.have))
-    }
     if (/\/api\/trade\/search\//.test(url)) return json({ id: 'P1Q', result: ['p1-0'], total: 1 })
     if (/\/api\/trade\/fetch\//.test(url)) {
       return json({ result: [{ id: 'p1-0', item: { ilvl: 80 }, listing: { indexed: new Date().toISOString(), price: { amount: 1, currency: 'chaos', type: '~price' }, account: account(0) } }] })
@@ -132,7 +113,6 @@ const buttonWith = (c: MiniNode, label: string) => {
   expect(hits.length, `找不到按鈕「${label}」`).toBe(1)
   return hits[0]
 }
-const onlineSwitch = (c: MiniNode) => findAll(c, byAttr('data-action', 'listing-online-only'))[0]
 
 function poe1Item (file: string) {
   return poe1Parse(fx(file))._unsafeUnwrap()
@@ -159,7 +139,7 @@ describe('M8 PoE1 選單記住後換物品沿用', () => {
     const { filters } = poe1Preset(ringA)
     expect(filters.trade.listed, '前提:沒記過時 listed 為 null').toBeNull()
 
-    const menu = render('poe1', Poe1OnlineFilterCore, { filters: filters.trade, api: 'trade' })
+    const menu = render('poe1', Poe1OnlineFilterCore, { filters: filters.trade })
     await settle()
     expect(menu.errors).toEqual([])
     expect(menu.warnings).toEqual([])
@@ -186,7 +166,7 @@ describe('M8 PoE1 選單記住後換物品沿用', () => {
   it('PoE1 記住離線開關後新物品的 offline 也是 true', async () => {
     const ring = poe1Item('poe1/test/fixtures/en/ring-rare-01.txt')
     const { filters } = poe1Preset(ring)
-    const menu = render('poe1', Poe1OnlineFilterCore, { filters: filters.trade, api: 'trade' })
+    const menu = render('poe1', Poe1OnlineFilterCore, { filters: filters.trade })
     await settle()
     click(buttonWith(menu.container, '離線與在線'))
     await settle()
@@ -203,22 +183,6 @@ describe('M8 PoE1 選單記住後換物品沿用', () => {
     expect(panel.inst.value!.itemFilters.trade.offline).toBe(true)
     expect(panel.inst.value!.itemFilters.trade.listed).toBe('2months')
     panel.app.unmount()
-  })
-})
-
-describe('M9 程式自己改的值不記', () => {
-  it('PoE2 大宗查詢把 securable 改成 online 不會被記住', async () => {
-    const item = poe2Item('poe2/test/zhTW/fixtures/en/currency-01.txt')
-    const { filters } = poe2Preset(item)
-    expect(filters.trade.listingType, '前提:新查詢預設 securable').toBe('securable')
-    const r = render('poe2', Poe2Bulk, { filters, item })
-    r.search()
-    await settle(1200)
-    expect(r.errors).toEqual([])
-    expect(filters.trade.listingType, '前提:大宗查詢確實把 securable 正規化成 online').toBe('online')
-    expect(mem()?.poe2).toEqual({})
-    expect(mem()?.poe1).toEqual({})
-    r.app.unmount()
   })
 })
 
@@ -246,7 +210,7 @@ describe('M15 PoE1 選「任何通貨」後換不可工藝物品', () => {
     expect(filters.trade.currency, '前提:不可工藝的非傳奇物品,上游強制 chaos_divine').toBe('chaos_divine')
     expect(poe1Preset(mapB).filters.trade.currency, '前提:第二件也會被強制').toBe('chaos_divine')
 
-    const menu = render('poe1', Poe1OnlineFilterCore, { filters: filters.trade, api: 'trade' })
+    const menu = render('poe1', Poe1OnlineFilterCore, { filters: filters.trade })
     await settle()
     expect(menu.errors).toEqual([])
     click(buttonWith(menu.container, '任何通貨'))
@@ -269,11 +233,11 @@ describe('M15 PoE1 選「任何通貨」後換不可工藝物品', () => {
   })
 })
 
-describe('M14 PoE1 大宗切離線連同上架時間一起記', () => {
-  it('PoE1 大宗選單切離線再切回,記憶的離線與上架時間一起變', async () => {
+describe('M14 PoE1 切離線連同上架時間一起記', () => {
+  it('PoE1 選單切離線再切回,記憶的離線與上架時間一起變', async () => {
     const item = poe1Item('poe1/test/fixtures/en/currency-01.txt')
     const { filters } = poe1Preset(item)
-    const menu = render('poe1', Poe1OnlineFilterCore, { filters: filters.trade, api: 'bulk' })
+    const menu = render('poe1', Poe1OnlineFilterCore, { filters: filters.trade })
     await settle()
     expect(menu.errors).toEqual([])
     click(buttonWith(menu.container, '離線與在線'))
@@ -285,46 +249,5 @@ describe('M14 PoE1 大宗切離線連同上架時間一起記', () => {
     expect(filters.trade.offline).toBe(false)
     expect(mem()?.poe1).toEqual({ offline: false, listed: null })
     menu.app.unmount()
-  })
-
-  it('PoE1 大宗卡片只看在線切離線再切回,記憶的離線與上架時間一起變', async () => {
-    const item = poe1Item('poe1/test/fixtures/en/currency-01.txt')
-    const { filters } = poe1Preset(item)
-    const r = render('poe1', Poe1Bulk, { filters, item })
-    r.search()
-    await settle(1200)
-    expect(r.errors).toEqual([])
-    expect(filters.trade.offline).toBe(false)
-    click(onlineSwitch(r.container))
-    await settle()
-    expect(filters.trade.offline).toBe(true)
-    expect(mem()?.poe1).toEqual({ offline: true, listed: '2months' })
-    click(onlineSwitch(r.container))
-    await settle()
-    expect(filters.trade.offline).toBe(false)
-    expect(mem()?.poe1).toEqual({ offline: false, listed: null })
-    r.app.unmount()
-  })
-})
-
-describe('M13 PoE2 大宗卡片「只看在線」開關寫入記憶', () => {
-  it('PoE2 大宗切只看在線只記大宗的掛單類型', async () => {
-    const item = poe2Item('poe2/test/zhTW/fixtures/en/currency-01.txt')
-    const { filters } = poe2Preset(item)
-    filters.trade.listingType = 'online'
-    const r = render('poe2', Poe2Bulk, { filters, item })
-    r.search()
-    await settle(1200)
-    expect(r.errors).toEqual([])
-    click(onlineSwitch(r.container))
-    await settle()
-    expect(filters.trade.listingType).toBe('any')
-    expect(mem()?.poe2?.bulkListing).toBe('any')
-    expect(mem()?.poe2).not.toHaveProperty('tradeListing')
-    click(onlineSwitch(r.container))
-    await settle()
-    expect(filters.trade.listingType).toBe('online')
-    expect(mem()?.poe2?.bulkListing).toBe('online')
-    r.app.unmount()
   })
 })

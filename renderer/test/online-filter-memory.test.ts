@@ -35,11 +35,9 @@ describe('M1 沒記過', () => {
     const t1b = poe1Trade('chaos_divine')
     applyPoe1Memory(t1b, mem)
     expect(t1b.currency).toBe('chaos_divine')
-    for (const api of ['trade', 'bulk'] as const) {
-      const t2 = poe2Trade()
-      applyPoe2Memory(t2, api, mem)
-      expect(t2).toEqual({ listingType: 'securable', listed: undefined, currency: undefined })
-    }
+    const t2 = poe2Trade()
+    applyPoe2Memory(t2, mem)
+    expect(t2).toEqual({ listingType: 'securable', listed: undefined, currency: undefined })
   })
   it('預設記憶每次都是新物件(改一份不影響下一份)', () => {
     const a = defaultOnlineFilterMemory()
@@ -154,70 +152,30 @@ describe('M3 PoE1 寫入', () => {
   })
 })
 
-describe('M4 PoE2 一般與大宗分開記', () => {
-  it('PoE2 一般與大宗的掛單類型分開記', () => {
-    const w = poe2Widget()
-    rememberPoe2(w, 'trade', { listingType: 'online' })
-    rememberPoe2(w, 'bulk', { listingType: 'any' })
-    expect(w.onlineFilterMemory.poe2.tradeListing).toBe('online')
-    expect(w.onlineFilterMemory.poe2.bulkListing).toBe('any')
-
-    const tradeQ = poe2Trade()
-    applyPoe2Memory(tradeQ, 'trade', w.onlineFilterMemory)
-    expect(tradeQ.listingType).toBe('online')
-    const bulkQ = { listingType: 'online', listed: undefined, currency: undefined }
-    applyPoe2Memory(bulkQ, 'bulk', w.onlineFilterMemory)
-    expect(bulkQ.listingType).toBe('any')
-  })
-  it('只記大宗時一般查詢維持 securable,只記一般時大宗查詢不動', () => {
-    const w = poe2Widget()
-    rememberPoe2(w, 'bulk', { listingType: 'onlineleague' })
-    const tradeQ = poe2Trade()
-    applyPoe2Memory(tradeQ, 'trade', w.onlineFilterMemory)
-    expect(tradeQ.listingType).toBe('securable')
-
-    const w2 = poe2Widget()
-    rememberPoe2(w2, 'trade', { listingType: 'available' })
-    const bulkQ = { listingType: 'online', listed: undefined, currency: undefined }
-    applyPoe2Memory(bulkQ, 'bulk', w2.onlineFilterMemory)
-    expect(bulkQ.listingType).toBe('online')
-  })
-  it('上架時間與通貨不分一般 / 大宗,兩種 api 都套', () => {
-    const w = poe2Widget()
-    rememberPoe2(w, 'trade', { listed: '1week', currency: 'divine' })
-    for (const api of ['trade', 'bulk'] as const) {
-      const q = poe2Trade()
-      applyPoe2Memory(q, api, w.onlineFilterMemory)
-      expect(q.listed).toBe('1week')
-      expect(q.currency).toBe('divine')
-    }
-  })
-})
-
 describe('M5 PoE2 任何時間 / 任何通貨', () => {
   it('PoE2 任何時間與任何通貨存 null,套用回 undefined', () => {
     const w = poe2Widget()
-    rememberPoe2(w, 'trade', { listed: '1week', currency: 'divine' })
+    rememberPoe2(w, { listed: '1week', currency: 'divine' })
     expect(w.onlineFilterMemory.poe2).toMatchObject({ listed: '1week', currency: 'divine' })
 
-    rememberPoe2(w, 'trade', { listed: undefined, currency: undefined })
+    rememberPoe2(w, { listed: undefined, currency: undefined })
     expect(w.onlineFilterMemory.poe2.listed).toBeNull()
     expect(w.onlineFilterMemory.poe2.currency).toBeNull()
 
     const q = { listingType: 'securable', listed: '3days' as string | undefined, currency: 'chaos' as string | undefined }
-    applyPoe2Memory(q, 'trade', w.onlineFilterMemory)
+    applyPoe2Memory(q, w.onlineFilterMemory)
     expect(q.listed).toBeUndefined()
     expect(q.currency).toBeUndefined()
   })
   it('patch 沒帶 listed / currency 時不動已記的值', () => {
     const w = poe2Widget()
-    rememberPoe2(w, 'trade', { listed: '1week', currency: 'divine' })
-    rememberPoe2(w, 'trade', { listingType: 'any' })
+    rememberPoe2(w, { listed: '1week', currency: 'divine' })
+    rememberPoe2(w, { listingType: 'any' })
     expect(w.onlineFilterMemory.poe2).toMatchObject({ tradeListing: 'any', listed: '1week', currency: 'divine' })
   })
   it('沒記過上架時間時保留查詢原值,不被清成 undefined', () => {
     const q = { listingType: 'securable', listed: '3days' as string | undefined, currency: 'chaos' as string | undefined }
-    applyPoe2Memory(q, 'trade', { poe1: {}, poe2: { tradeListing: 'online' } })
+    applyPoe2Memory(q, { poe1: {}, poe2: { tradeListing: 'online' } })
     expect(q).toEqual({ listingType: 'online', listed: '3days', currency: 'chaos' })
   })
 })
@@ -226,7 +184,7 @@ describe('M6 壞值逐欄丟棄', () => {
   it('壞值逐欄丟棄,同物件的好欄位保留', () => {
     const out = normOnlineFilterMemory({
       poe1: { listed: 'xx', offline: 'yes' },
-      poe2: { tradeListing: 'onlineleague', bulkListing: 'securable', currency: 'mirror', listed: '1day' }
+      poe2: { tradeListing: 'onlineleague', bulkListing: 'any', currency: 'mirror', listed: '1day' }
     })
     expect(out.poe1).not.toHaveProperty('listed')
     expect(out.poe1).not.toHaveProperty('offline')
@@ -238,7 +196,7 @@ describe('M6 壞值逐欄丟棄', () => {
   it('好值原樣保留(含 null 與 false)', () => {
     const good = {
       poe1: { offline: false, listed: null },
-      poe2: { tradeListing: 'any', bulkListing: 'onlineleague', listed: null, currency: 'exalted_divine' }
+      poe2: { tradeListing: 'any', listed: null, currency: 'exalted_divine' }
     }
     expect(normOnlineFilterMemory(good)).toEqual(good)
   })
@@ -249,17 +207,9 @@ describe('M6 壞值逐欄丟棄', () => {
     for (const tradeListing of ['available', 'securable', 'online', 'any']) {
       expect(normOnlineFilterMemory({ poe2: { tradeListing } }).poe2.tradeListing).toBe(tradeListing)
     }
-    for (const bulkListing of ['onlineleague', 'online', 'any']) {
-      expect(normOnlineFilterMemory({ poe2: { bulkListing } }).poe2.bulkListing).toBe(bulkListing)
-    }
     for (const currency of ['exalted', 'chaos', 'divine', 'exalted_divine']) {
       expect(normOnlineFilterMemory({ poe2: { currency } }).poe2.currency).toBe(currency)
     }
-  })
-  it('大宗專用值不能出現在一般欄位,一般專用值不能出現在大宗欄位', () => {
-    expect(normOnlineFilterMemory({ poe2: { tradeListing: 'onlineleague' } }).poe2).toEqual({})
-    expect(normOnlineFilterMemory({ poe2: { bulkListing: 'securable' } }).poe2).toEqual({})
-    expect(normOnlineFilterMemory({ poe2: { bulkListing: 'available' } }).poe2).toEqual({})
   })
   it('poe1.currency 只收 chaos / divine / chaos_divine / null', () => {
     for (const currency of ['chaos', 'divine', 'chaos_divine', null]) {
@@ -284,7 +234,7 @@ describe('M7 設定檔往返', () => {
   it('有值的記憶往返後相同', () => {
     const mem = {
       poe1: { offline: true, listed: '1week' },
-      poe2: { tradeListing: 'online', bulkListing: 'any', listed: null, currency: 'divine' }
+      poe2: { tradeListing: 'online', listed: null, currency: 'divine' }
     }
     const { config, serialized } = _roundTripForTest(JSON.stringify({ priceCheck: { onlineFilterMemory: mem } }))
     expect((config.priceCheck as any).onlineFilterMemory).toEqual(mem)
@@ -328,7 +278,7 @@ describe('M7 設定檔往返', () => {
 })
 
 describe('M11 接線守門', () => {
-  // 聯盟(filters.league)與大宗專用的「聯盟在線」(onlineInLeague)不在記憶範圍,仍可 v-model
+  // 聯盟(filters.league)不在記憶範圍,仍可 v-model
   const RAW_MODEL = /v-model(?::\w+)?(?:\.\w+)*\s*=\s*"filters(?:\.trade)?\.(offline|listed|merchantOnly|currency|listingType)"/g
   // 匯入可能折行:`import { a, rememberPoe1 } from '…/online-filter-memory'`
   const importOf = (name: string) => new RegExp(String.raw`import\s*\{[^}]*\b${name}\b[^}]*\}\s*from\s*['"][^'"]*online-filter-memory['"]`)
@@ -349,18 +299,11 @@ describe('M11 接線守門', () => {
     expect(rawModels('<ui-radio v-model="filters.trade.currency" value="chaos" />')).toHaveLength(1)
     expect(rawModels('<ui-radio v-model="filters.trade.league" :value="l" />')).toHaveLength(0)
   })
-  it('PoE1 選單與大宗匯入並呼叫 rememberPoe1', () => {
-    for (const f of ['poe1/src/web/price-check/trade/OnlineFilterCore.vue', 'poe1/src/web/price-check/trade/TradeBulk.vue']) {
+  it('兩代選單匯入並呼叫寫入記憶', () => {
+    for (const [f, fn] of [['poe1/src/web/price-check/trade/OnlineFilterCore.vue', 'rememberPoe1'], ['poe2/src/web/price-check/trade/OnlineFilter.vue', 'rememberPoe2']]) {
       const src = read(f)
-      expect(src, f).toMatch(importOf('rememberPoe1'))
-      expect(src, f).toMatch(/\brememberPoe1\(/)
-    }
-  })
-  it('PoE2 選單與大宗匯入並呼叫 rememberPoe2', () => {
-    for (const f of ['poe2/src/web/price-check/trade/OnlineFilter.vue', 'poe2/src/web/price-check/trade/TradeBulk.vue']) {
-      const src = read(f)
-      expect(src, f).toMatch(importOf('rememberPoe2'))
-      expect(src, f).toMatch(/\brememberPoe2\(/)
+      expect(src, f).toMatch(importOf(fn))
+      expect(src, f).toMatch(new RegExp(String.raw`\b${fn}\(`))
     }
   })
   it('兩代 CheckedItem 在建立 preset 後套用記憶', () => {
@@ -372,7 +315,7 @@ describe('M11 接線守門', () => {
     expect(p2).toMatch(/\bapplyPoe2Memory\(/)
   })
   it('PoE1 離線開關的每一處寫入都帶上上架時間', () => {
-    // 一般與大宗的選單切離線,以及大宗卡片「只看在線」,都要把 listed 一起記(離線 → 2months,在線 → null)
+    // 選單切離線要把 listed 一起記(離線 → 2months,在線 → null)
     const offlineWrites = (body: string) => body.match(/\{[^{}]*\boffline\b[^{}]*\}/g) ?? []
     const core = read('poe1/src/web/price-check/trade/OnlineFilterCore.vue')
     const start = core.indexOf('function onOfflineUpdate')
@@ -381,13 +324,6 @@ describe('M11 接線守門', () => {
     const coreWrites = offlineWrites(coreBody).filter(w => !/filters\.offline/.test(w))
     expect(coreWrites.length, 'onOfflineUpdate 有記離線').toBeGreaterThan(0)
     for (const w of coreWrites) expect(w, 'onOfflineUpdate 的離線寫入要帶 listed').toMatch(/\blisted\b/)
-
-    const bulk = read('poe1/src/web/price-check/trade/TradeBulk.vue')
-    const bStart = bulk.indexOf('setOnlineOnly (')
-    expect(bStart, '找得到 setOnlineOnly').toBeGreaterThan(-1)
-    const bulkWrites = offlineWrites(bulk.slice(bStart, bStart + 700))
-    expect(bulkWrites.length, 'setOnlineOnly 有記離線').toBeGreaterThan(0)
-    for (const w of bulkWrites) expect(w, 'setOnlineOnly 的離線寫入要帶 listed').toMatch(/\blisted\b/)
   })
   it('PoE2「只看崇高 + 神聖」一次性按鈕不呼叫寫入記憶', () => {
     const src = read('poe2/src/web/price-check/trade/TradeListing.vue')

@@ -101,21 +101,21 @@ function tZh (key: string, args?: Record<string, unknown>): string {
 
 describe('徽章文字(runeTradeBadge / runeTradeShortFilter)', () => {
   const GEM_L20: Poe2RuneTradeFilter[] = [
-    { id: 'realm', value: 'intl' }, { id: 'league', value: 'Runes of Aldur' }, { id: 'mode', value: 'search' },
+    { id: 'realm', value: 'intl' }, { id: 'league', value: 'Runes of Aldur' },
     { id: 'type', value: 'Powered by Verisium' }, { id: 'category', value: 'gem' }, { id: 'gem_level', value: 20 },
     { id: 'corrupted', value: false }, { id: 'quality', value: 0 }, { id: 'status', value: 'securable' }
   ]
   const SKILL_ANY: Poe2RuneTradeFilter[] = [
-    { id: 'mode', value: 'search' }, { id: 'type', value: 'Rain of Blades' }, { id: 'category', value: 'gem' },
+    { id: 'type', value: 'Rain of Blades' }, { id: 'category', value: 'gem' },
     { id: 'gem_level_any' }, { id: 'corrupted', value: false }, { id: 'quality', value: 0 }
   ]
-  const BULK: Poe2RuneTradeFilter[] = [{ id: 'mode', value: 'bulk' }, { id: 'want', value: 'thaumaturgic-flux-18' }, { id: 'have', value: ['exalted', 'divine'] }]
+  const ITEM: Poe2RuneTradeFilter[] = [{ id: 'type', value: 'Some Item' }, { id: 'status', value: 'securable' }]
   const disp = (s: Parameters<typeof formatRuneTrade>[0], rates = RATES) => formatRuneTrade(s, rates)
 
-  it('篩選短字:寶石等級 → L20;技能 / 輔助沒寫等級 → 等級不限;bulk / 一般物品不標', () => {
+  it('篩選短字:寶石等級 → L20;技能 / 輔助沒寫等級 → 等級不限;一般物品不標', () => {
     expect(runeTradeShortFilter(GEM_L20, tZh)).toBe('L20')
     expect(runeTradeShortFilter(SKILL_ANY, tZh)).toBe('等級不限')
-    expect(runeTradeShortFilter(BULK, tZh)).toBeUndefined()
+    expect(runeTradeShortFilter(ITEM, tZh)).toBeUndefined()
   })
 
   it('排隊中 / 查詢中 / 沒有 entry(剛出現)', () => {
@@ -131,8 +131,8 @@ describe('徽章文字(runeTradeBadge / runeTradeShortFilter)', () => {
     expect(runeTradeBadge({ state: 'done' }, dv, SKILL_ANY, tZh).text).toBe('市 2 神聖 · 等級不限')
     const few = disp({ unit: 'exalted', converted: true, count: 2, min: 5, max: 9, few: true, skipped: 0 })
     expect(runeTradeBadge({ state: 'done' }, few, GEM_L20, tZh)).toMatchObject({ status: 'price', value: '5', few: true, text: '市 5 崇高 少 · L20' })
-    const bulk = disp({ unit: 'exalted', converted: true, count: 8, median: 3, min: 1, max: 30, few: false, skipped: 0 })
-    expect(runeTradeBadge({ state: 'done' }, bulk, BULK, tZh).text).toBe('市 3 崇高')
+    const item = disp({ unit: 'exalted', converted: true, count: 8, median: 3, min: 1, max: 30, few: false, skipped: 0 })
+    expect(runeTradeBadge({ state: 'done' }, item, ITEM, tZh).text).toBe('市 3 崇高')
   })
 
   it('台服原幣:神聖 / 認不得的幣別照原 id', () => {
@@ -140,19 +140,6 @@ describe('徽章文字(runeTradeBadge / runeTradeShortFilter)', () => {
     expect(runeTradeBadge({ state: 'done' }, d, GEM_L20, tZh).text).toBe('市 1 神聖 · L20')
     const a = disp({ unit: 'annul', converted: false, count: 3, median: 2, min: 1, max: 3, few: false, skipped: 0 }, {})
     expect(runeTradeBadge({ state: 'done' }, a, GEM_L20, tZh).text).toBe('市 2 annul · L20')
-  })
-
-  it('台服大宗掛單只是開價 → 「掛單 X(N 筆)」;國際服 / 寶石 search 不變', () => {
-    const d = disp({ unit: 'divine', converted: false, count: 1, min: 1, max: 1, few: true, skipped: 0 }, {})
-    const TW: Poe2RuneTradeFilter[] = [{ id: 'realm', value: 'tw' }, ...BULK]
-    expect(runeTradeBadge({ state: 'done' }, d, TW, tZh, 1)).toMatchObject({ status: 'price', few: false, asks: 1, text: '掛單 1 神聖 （1 筆）' })
-    const intl = runeTradeBadge({ state: 'done' }, d, [{ id: 'realm', value: 'intl' }, ...BULK], tZh, 1)
-    expect(intl).toMatchObject({ few: true, text: '市 1 神聖 少' })
-    expect(intl.asks).toBeUndefined()
-    const gem = GEM_L20.map(f => f.id === 'realm' ? { id: 'realm' as const, value: 'tw' as const } : f)
-    expect(runeTradeBadge({ state: 'done' }, d, gem, tZh, 1).text).toBe('市 1 神聖 少 · L20')
-    const none = disp({ unit: 'exalted', converted: false, count: 0, few: true, skipped: 0 })
-    expect(runeTradeBadge({ state: 'done' }, none, TW, tZh, 0).text).toBe('市 無掛單')
   })
 
   it('沒有掛單 / 查詢失敗', () => {

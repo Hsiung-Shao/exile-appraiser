@@ -9,8 +9,7 @@
     </template>
     <template #content>
       <online-filter-core class="p-2 bg-gray-800 text-gray-400"
-        :filters="filters.trade"
-        :api="api" />
+        :filters="filters.trade" />
     </template>
   </ui-popover>
 </template>
@@ -24,7 +23,7 @@ import UiPopover from '@/web/ui/Popover.vue'
 import OnlineFilterCore from './OnlineFilterCore.vue'
 import type { ItemFilters } from '../filters/interfaces'
 import { useLeagues } from '@/web/background/Leagues'
-// exile-appraiser: 2026-12-13 上架時間限制直接寫在按鈕上(GitHub issue #111);大宗兌換沒有這個條件,不標
+// exile-appraiser: 2026-12-13 上架時間限制直接寫在按鈕上(GitHub issue #111)
 import { listedLimit } from '@/web/price-panel/online-filter-memory'
 
 export default defineComponent({
@@ -32,10 +31,6 @@ export default defineComponent({
   props: {
     filters: {
       type: Object as PropType<ItemFilters>,
-      required: true
-    },
-    api: {
-      type: String as PropType<'trade' | 'bulk'>,
       required: true
     }
   },
@@ -45,7 +40,7 @@ export default defineComponent({
 
     return {
       t,
-      timeLimit: () => props.api === 'trade' ? listedLimit(props.filters.trade, 'poe1') : null,
+      timeLimit: () => listedLimit(props.filters.trade, 'poe1'),
       showLeagueName: () => leagues.selectedId.value !== props.filters.trade.league,
       showWarning: () => Boolean(
         (props.filters.trade.listed &&
@@ -56,7 +51,7 @@ export default defineComponent({
       popoverLabelId: () => {
         if (props.filters.trade.offline) {
           return 'Offline'
-        } else if (props.api === 'trade' && props.filters.trade.merchantOnly) {
+        } else if (props.filters.trade.merchantOnly) {
           return ':merchant_toggle'
         }
         return 'Online'

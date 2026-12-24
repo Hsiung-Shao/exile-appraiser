@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import * as fs from 'node:fs'
 import * as path from 'node:path'
 import { gunzipSync, strFromU8 } from 'fflate'
-import { normPoe2TradeWeb, setPoe2TradeWeb, tradeWebBase, tradeWebUrl } from '@exile-appraiser/core/realm'
+import { normPoe2TradeWeb, setPoe2TradeWeb, tradeWebUrl } from '@exile-appraiser/core/realm'
 
 /** 2026-12-15 使用者要求:PoE2 國際服網頁的兩個網域做成設定(預設 pathofexile2.com);查詢 API 不受影響 */
 const req = { query: { status: { option: 'online' }, type: 'Ring' } }
@@ -12,7 +12,7 @@ describe('PoE2 交易站網頁網域', () => {
   it('預設 / 壞值 = pathofexile2.com,查詢放進搜尋 id', () => {
     for (const v of [undefined, 'xx', 'pathofexile2']) {
       setPoe2TradeWeb(v)
-      const url = tradeWebUrl('intl', 'poe2', 'search', 'Standard', req)
+      const url = tradeWebUrl('intl', 'poe2', 'Standard', req)
       expect(url.startsWith('https://pathofexile2.com/trade/search/poe2/Standard/')).toBe(true)
       const id = url.split('/').pop()!.replace(/-/g, '+').replace(/_/g, '/')
       expect(JSON.parse(strFromU8(gunzipSync(Uint8Array.from(atob(id), c => c.charCodeAt(0)))))).toEqual(req.query)
@@ -20,19 +20,18 @@ describe('PoE2 交易站網頁網域', () => {
     expect(normPoe2TradeWeb(null)).toBe('pathofexile2')
   })
 
-  it('選 www.pathofexile.com:舊網址 + ?q=;搜尋 id、交換頁同樣換網域', () => {
+  it('選 www.pathofexile.com:舊網址 + ?q=;搜尋 id 同樣換網域', () => {
     setPoe2TradeWeb('pathofexile')
-    expect(tradeWebUrl('intl', 'poe2', 'search', 'Standard', req))
+    expect(tradeWebUrl('intl', 'poe2', 'Standard', req))
       .toBe(`https://www.pathofexile.com/trade2/search/poe2/Standard?q=${encodeURIComponent(JSON.stringify(req))}`)
-    expect(tradeWebUrl('intl', 'poe2', 'search', 'Standard', req, 'ABC')).toBe('https://www.pathofexile.com/trade2/search/poe2/Standard/ABC')
-    expect(tradeWebBase('intl', 'poe2', 'exchange', 'Standard')).toBe('https://www.pathofexile.com/trade2/exchange/poe2/Standard')
+    expect(tradeWebUrl('intl', 'poe2', 'Standard', req, 'ABC')).toBe('https://www.pathofexile.com/trade2/search/poe2/Standard/ABC')
   })
 
   it('台服、PoE1 不受設定影響', () => {
     for (const v of ['pathofexile2', 'pathofexile']) {
       setPoe2TradeWeb(v)
-      expect(tradeWebBase('tw', 'poe2', 'search', 'L')).toBe('https://pathofexile.tw/trade2/search/poe2/L')
-      expect(tradeWebBase('intl', 'poe1', 'search', 'L')).toBe('https://www.pathofexile.com/trade/search/L')
+      expect(tradeWebUrl('tw', 'poe2', 'L', req, 'ID')).toBe('https://pathofexile.tw/trade2/search/poe2/L/ID')
+      expect(tradeWebUrl('intl', 'poe1', 'L', req, 'ID')).toBe('https://www.pathofexile.com/trade/search/L/ID')
     }
   })
 

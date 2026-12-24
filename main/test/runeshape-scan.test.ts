@@ -77,7 +77,7 @@ const VERTICAL_LINES: Line[] = [
   { text: '等 技 等 等 等', x: 1010, y: 300, w: 20, h: 280 }
 ]
 
-function harness (over: Partial<ScanConfig> = {}, textLang?: () => 'en'): Harness {
+function harness (over: Partial<ScanConfig> = {}, textLang?: () => 'zh' | 'en'): Harness {
   const clk = fakeClock()
   const cfg: ScanConfig = { enabled: true, game: 'poe2', region: { x: 0.5, y: 0.25, w: 0.25, h: 0.5 }, intervalMs: 1000, ...over }
   const env: ScanEnv = { overlay: true, gameActive: true, bounds: { x: 100, y: 50, width: 2000, height: 1000 } }
@@ -635,6 +635,22 @@ describe('英文面板只有兩列(2026-12-24 使用者截圖:標題是手寫字
     h.state.lines = full
     expect(await h.scan.tick()).toMatchObject({ kind: 'ocr', mode: 'auto', rows: 2, sent: 'rows' })
     expect(h.events[0].rows).toHaveLength(2)
+  })
+  it.each([['手動區域', { x: 0, y: 0, w: 1, h: 1 }], ['自動定位', null]] as const)('%s:辨識語言是繁中讀不到 → 切成英文,畫面沒變也重新辨識、送兩列', async (_n, region) => {
+    let lang: 'zh' | 'en' = 'zh'
+    const h = harness({ region }, () => lang)
+    h.state.client = { w: 2020, h: 1080 }
+    h.state.lines = [] // 繁中語言包讀這張截圖:手動區域 0 行
+    h.state.locateLines = FIX.locate.lines
+    for (let i = 0; i < 6; i++) { await h.scan.tick(); await h.clk.advance(LOCATE_INTERVAL_MS) }
+    expect(h.events.filter(e => e.rows.length)).toEqual([])
+    lang = 'en'
+    h.state.lines = full
+    h.scan.ocrLangChanged()
+    await h.clk.advance(LOCATE_INTERVAL_MS)
+    await h.scan.tick()
+    expect(h.events.at(-1)).toMatchObject({ reason: 'rows' })
+    expect(h.events.at(-1)!.rows.map(r => r.text)).toEqual(["lx Craiceann's Rune of Recovery", "lx Craiceann's Rune of Warding"])
   })
   /** 不是面板、但一行 `2x …` 旁邊剛好有右緣對齊的字 */
   const FAKE: Line[] = [{ text: '2x Exalted Orb', x: 900, y: 700, w: 200, h: 20 }, { text: 'Orb of Alchemy', x: 900, y: 760, w: 200, h: 20 }]

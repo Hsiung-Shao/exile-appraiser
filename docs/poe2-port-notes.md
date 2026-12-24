@@ -7,7 +7,7 @@
 | 項目 | 位置 |
 |---|---|
 | workspace | `poe2/`:`src/{parser,assets,web/price-check/{filters,trade,item-editor,trends},web/{background,ui}}` 與 E 的 `renderer/src` 同路徑、同 `@/…` 匯入 |
-| 對外入口 | `poe2/src/index.ts`(`poe2Adapter`、`createPresets`、`createTradeRequest(preset, item)`、`searchPrices`、`bulkPrices`、`webSearchUrl`、`webExchangeUrl`)|
+| 對外入口 | `poe2/src/index.ts`(`poe2Adapter`、`createPresets`、`createTradeRequest(preset, item)`、`searchPrices`、`webSearchUrl`)|
 | renderer 入口 | `poe2/src/renderer-entry.ts`(Vite alias `@poe2-entry`;型別宣告 `renderer/src/web/games/poe2-entry.d.ts`,一致性由 `renderer-entry.check.ts` 把關)|
 | CLI | `poe2/src/cli.ts`;root `npm run check -- <檔> --game poe2 --realm both [--online]`(`scripts/check.mjs` 依 `--game` 轉 workspace)|
 | 資料 | `data/poe2/{cmn-Hant,en}/`、`item-drop.json`、`remnants.json`(逐位元組自 E);`*.index.bin` 由 `make-index-files --game poe2` 產生(與 E 本機產物逐位元組相同)|
@@ -26,17 +26,17 @@
 | 6b | `parser/augment-builder.ts` `augmentEffectValues` / `augmentText`、`parser/Parser.ts` `modifiedBfs` / `determineAugments`(2026-12-24)| `zipHashAndValues`:沒有 `#` 的句子不佔格 → 數值錯位、不同組數值輸出 `ve(shouldn't see this)`;辨識插槽符文時混進別的部位的數值、到上限回傳的 `[]` 被當成最短組合 | 依效果順序取值並照物品印的寫法顯示;`determineAugments` 改寫:只看該部位、插槽數以內找效果加總剛好相等的組合(`modifiedBfs` 刪除,`test/Parser/augment.test.ts` 的 BFS 案例改用真實數值)。資料由規則 P37 重建(CLAUDE.md 規則 1);守門 `poe2/test/augment-effects.test.ts` |
 | 7 | `web/price-check/filters/fill-augments.ts` | `AppConfig('price-check').searchStatRange` | `hostOptions().searchStatRange` |
 | 8 | `trade/common.ts` | `shallowReactive` 單例 `RATE_LIMIT_RULES`、`AppConfig().apiLatencySeconds`、`getTradeEndpoint` re-export | `tradeSession(realm)`(每 realm 一套限流 + 快取)、`adjustRateLimits(..., latencySeconds)`、`getTradeEndpoint()` 讀 `activeTradeContext()`;provider 持有者在 `trade/context.ts` |
-| 9 | `trade/pathofexile-trade.ts` / `pathofexile-bulk.ts` | `Host.proxy`、`opts.accountName` | `ctx.http`、`ctx.accountName`;函式第一參數 `TradeContext`;URL 用 core `tradeApiBase(realm, 'poe2')`(`/api/trade2/*`,聯盟 encode);快取鍵含 realm;`pathofexile-trade.ts` 的 `TradeRequest` 型別改 export(符文塑形點選查交易站 `runeshape/trade-lookup.ts` 直接組 body) |
-| 10 | `trade/trade-api.ts` / `bulk-api.ts`(Vue composable) | `AppConfig().accountName` | `activeTradeContext()` |
+| 9 | `trade/pathofexile-trade.ts` | `Host.proxy`、`opts.accountName` | `ctx.http`、`ctx.accountName`;函式第一參數 `TradeContext`;URL 用 core `tradeApiBase(realm, 'poe2')`(`/api/trade2/*`,聯盟 encode);快取鍵含 realm;`pathofexile-trade.ts` 的 `TradeRequest` 型別改 export(符文塑形點選查交易站 `runeshape/trade-lookup.ts` 直接組 body) |
+| 10 | `trade/trade-api.ts`(Vue composable) | `AppConfig().accountName` | `activeTradeContext()` |
 | 11 | `trade/RateLimiter.ts` / `Cache.ts` | Vue 版 | 轉接 core(core `Cache` 併入 E 的 `purgeIfDifferentCurrency`)|
 | 12 | `web/background/Prices.ts`(整檔取代) | poe.ninja(EE2 自家代理 `api.exiledexchange2.dev`) | 第 24 步起是**轉接殼**:renderer 以 `setPriceSource()` 注入 poe.ninja 價格源(`renderer/src/web/background/poe2-price-source.ts`),本檔包成上游 `usePoeninja()` 介面(`findPriceByQuery` 回 divine 計價的 `primaryValue` / `volumePrimaryValue` / `maxVolumeCurrency` / `sparkline` / `url` / `cx`,`autoCurrency`、`cachedCurrencyByQuery`、`xchgRate` = 1 div 換幾 ex、區間運算);沒注入或沒有價格表 = 原本的「沒有價格」行為。型別、`DivCurrency`、`displayRounding` 照抄。不 import Vue(getter 讀 renderer 的 shallowRef)|
-| 13 | `.vue` | 見各檔頭 | `CheckedItem.vue`:移除 PricePrediction / Tip / 贊助區塊(PriceTrend / StackValue 第 24 步加回,見「通貨價格區」),`useEn` 改 `AppConfig().useIntlSite`,網址 encode;`TradeListing/TradeBulk.vue`:網址 encode、外開走 `Host.openExternal`;`TradeLinks.vue`:`Host.openExternal`;`UnknownModifier.vue`:移除「重載交易站資料」鈕(離線快照重載無意義、`Host.selfDispatch` 不存在);`RateLimiterState.vue` 沿用 poe1 的改寫版 |
+| 13 | `.vue` | 見各檔頭 | `CheckedItem.vue`:移除 PricePrediction / Tip / 贊助區塊(PriceTrend / StackValue 第 24 步加回,見「通貨價格區」),`useEn` 改 `AppConfig().useIntlSite`,網址 encode;`TradeListing.vue`:網址 encode、外開走 `Host.openExternal`;`TradeLinks.vue`:`Host.openExternal`;`UnknownModifier.vue`:移除「重載交易站資料」鈕(離線快照重載無意義、`Host.selfDispatch` 不存在);`RateLimiterState.vue` 沿用 poe1 的改寫版 |
 | 14 | `trade/TradeItem.vue`(2026-10-01,檔案是 CRLF,保持) | 結果列物品浮窗:`tippy(row, { interactive: true, placement: "left", … })` 沒設 `appendTo`,interactive 預設掛在 reference 的 parentNode(結果表格內);祖先 `.price-main` `overflow-y:auto`、`.price-panel.is-overlay` / `.bg-host` `overflow:hidden` 把面板左側的 popup 裁掉 | 加 `appendTo: () => document.body`(脫離所有 overflow 祖先);`.pob-dark`(Popover.vue `setDefaultProps`)與 `item-tooltip` 樣式是全域規則、色票在 `:root`,掛點改變不影響。另加 `popperOptions` flip 後備 `right → bottom → top`:window 模式面板佔滿視窗寬、左右都放不下時預設 flip 失敗(實測 popup left = -445px),後備讓它落在列的上下並由 preventOverflow 夾回視窗內。overlay 模式照 EE2 放面板左側 |
-| 16 | `filters/{UnknownModifier,FiltersBlock}.vue`、`trade/{TradeListing,TradeBulk}.vue`(2026-10-08 就地回報;PoE1 同名四檔同樣改) | 回報按鈕只在查價面板最下方,使用者不知道有這個功能 | 各加一個 `<report-inline>`(renderer `web/ui/ReportInline.vue`,經 `@/web/ui/` 退回 renderer):未解析詞綴旁「回報這條」(`mode="mod"`)、詞綴清單上方條數 +「回報問題」(`mode="summary"`,`showUnknownMods` 時)、查價錯誤框 actions「回報問題」(`mode="trade"`,帶錯誤訊息)。元件 `inject(REPORT_INLINE_KEY)`,App.vue provide;沒注入(CLI / 測試)整個不畫。報告內容同底列「回報這件」,另帶一行 `error` 說明是哪條詞綴 / 哪個錯誤(`renderer/src/web/report-inline.ts`)。**2026-12-19**:`trade/{TradeListing,TradeBulk}.vue` 的 `<p>Error: {{ error }}</p>` 換成 `<trade-error-text :error="error" />`(renderer `web/ui/TradeErrorText.vue`):限流 / Cloudflare / 交易站故障 / 網路不通顯示一般說明,`mode="trade"` 這時不畫回報鈕 |
+| 16 | `filters/{UnknownModifier,FiltersBlock}.vue`、`trade/TradeListing.vue`(2026-10-08 就地回報;PoE1 同名三檔同樣改) | 回報按鈕只在查價面板最下方,使用者不知道有這個功能 | 各加一個 `<report-inline>`(renderer `web/ui/ReportInline.vue`,經 `@/web/ui/` 退回 renderer):未解析詞綴旁「回報這條」(`mode="mod"`)、詞綴清單上方條數 +「回報問題」(`mode="summary"`,`showUnknownMods` 時)、查價錯誤框 actions「回報問題」(`mode="trade"`,帶錯誤訊息)。元件 `inject(REPORT_INLINE_KEY)`,App.vue provide;沒注入(CLI / 測試)整個不畫。報告內容同底列「回報這件」,另帶一行 `error` 說明是哪條詞綴 / 哪個錯誤(`renderer/src/web/report-inline.ts`)。**2026-12-19**:`trade/TradeListing.vue` 的 `<p>Error: {{ error }}</p>` 換成 `<trade-error-text :error="error" />`(renderer `web/ui/TradeErrorText.vue`):限流 / Cloudflare / 交易站故障 / 網路不通顯示一般說明,`mode="trade"` 這時不畫回報鈕 |
 | 18 | `CheckedItem.vue`(2026-12-19;PoE1 同名檔同樣改) | 官方通貨交易所每小時成交 | `<stack-value>` 後加一個 `<exchange-card>`(renderer `web/price-panel/ExchangeCard.vue`);不能在交易所買賣的物品整塊不畫;台服用台服自己的資料(2026-12-24) |
 | 17 | `filters/{FilterModifier,FiltersBlock,create-presets}`(2026-10-14 破裂切換鈕 + 破裂詞綴預設可見;PoE1 同名三檔同樣改) | 破裂物品的破裂詞綴預設送 explicit id,破裂版本是 `hide_for_crafting` 的隱藏孿生;顯示的 explicit 列又常被 pseudo 合計吃掉(PoE1 戒指破裂智慧)或因「用在 DPS 屬性」隱藏(PoE2 弓破裂物理)→ 使用者只在「已隱藏」看到破裂詞綴(實機回報) | `create-presets` 在 pseudo 預設建好後加一行 `revealFracturedRows(pseudoPreset.stats, item)`:每條破裂詞綴挑一列代表列顯示(有 explicit 列用它、被 pseudo 吃掉就把孿生拿出來,同組其他列維持隱藏;不可再製作的物品沒有孿生 → 唯一來源、無倍率的 pseudo 列)。孿生當代表列時改成一般詞綴(tag explicit、送 explicit id、鈕不亮,與有自己 explicit 列時起始狀態一致);pseudo 合計列照上游不動。**查詢差異**:孿生雖未勾選仍以 `disabled: true` 隨查詢送出,這條的 id 由 fractured 變 explicit(快照 `poe1/test/fixtures/en/ring-rare-01.query.intl.json` 一行,2026-10-14 使用者接受);其餘情況只改 hidden。`FilterModifier.vue` 只加 import + 註冊 + 一個 `<filter-modifier-fractured>`(PoE2 在 `flex-col` 內、元素詞綴按鈕下方;PoE1 在詞綴列下方 `ml-5 mt-1`);`FiltersBlock.vue` 只加 `provide(FRACTURED_FILTERS_KEY, () => props.stats)`。自寫 `filters/FilterModifierFractured.vue`(圓角膠囊 + 閃電圖示 +「破裂」,送破裂 id 時 = 金框 / 淡金底 / 金色粗體,`aria-pressed`;字串 `ppz.fractured_toggle.*`)與純邏輯 `filters/fractured-toggle.ts`:可見、來源全部是破裂詞綴的列才有鈕(PoE2 explicit 類來源會合併,混了一般詞綴不給);打開 = tradeId 換 `stat.trade.ids.fractured`、勾選、其他送同一組 fractured id 的列取消勾選;關閉 = 換回 explicit(pseudo 退路列回 pseudo id);切換時不改 tag。測試 `poe{1,2}/test/**/fractured-{toggle,visible}.test.ts`、`renderer/test-vue/fractured-toggle-mount.test.ts` |
 | 15 | `trade/pathofexile-trade.ts` `requestResults`(2026-10-02 第 19 步) | 浮窗詞綴 / 物品名照 fetch 回應顯示(國際服 = 英文) | `displayZhFor(ctx.realm)` 一行(code review 第 B 批起同步、不 await)+ `parseFetchResult` 之後套 `toZh(displayItem, result.item)` 一行;邏輯全在自寫的 `trade/display-zh.ts`(下方「物品浮窗繁中」)|
-| 19 | `trade/common.ts` `usesBarter`、`filters/create-item-filters.ts`、`assets/data/index.ts`(2026-12-24,只 PoE2) | 有兌換代碼就查「以物易物」(`/exchange`) | 還要官方通貨交易所買賣得到(`exchange-ids.json`)才查;其餘查「搜尋道具」,見「不查以物易物的物品」 |
+| 19 | `CheckedItem.vue`、`trade/common.ts`、`filters/create-item-filters.ts`(2026-12-24;PoE1 同名檔同樣改)| 有兌換代碼就查「以物易物」(`/exchange`,`TradeBulk.vue` / `pathofexile-bulk.ts` / `bulk-api.ts`)| 一律查「搜尋道具」,以物易物的檔案刪掉;從上游重新同步時不要帶回來,見「任何查價都不查以物易物」 |
 
 ## 行為修正(非耦合點,ee2-patched 同樣有這些問題、尚未回補)
 | 檔案 | 問題 | 修正 | 回歸 |
@@ -82,9 +82,9 @@
 `setHostOptions`(照上游 mock:language 預設 en、savedAugments `{}`、searchStatRange undefined)+ 拒絕網路的 TradeContext provider。
 
 ## trade2 API(實測 2026-09-28)
-- `/api/trade2/search/{league}`、`/api/trade2/fetch/{ids}?query=`、`/api/trade2/exchange/{league}`、`/api/trade2/data/leagues`;兩區相同。
+- `/api/trade2/search/{league}`、`/api/trade2/fetch/{ids}?query=`、`/api/trade2/data/leagues`;兩區相同。
 - 聯盟清單兩區結構相同 `{ result: [{ id, realm: 'poe2', text }] }`,台服 id 為繁中(`阿德爾的符文` 等),路徑段必須 encode。
-- 網頁 `/trade2/search/poe2/{league}/{id}`、`/trade2/exchange/poe2/{league}`。
+- 網頁 `/trade2/search/poe2/{league}/{id}`。
 - 搜尋 id 已是新式 gzip+base64url(`H4sI…`)。
 
 ## 資料規格差異(vs poe1)
@@ -247,38 +247,35 @@ Tailwind 3.4 → 4.3 的批次改名,poe1 / poe2 / renderer 共約 49 個 `.vue`
 驗證方式(2026-10-24,Electron 的 Chromium 156 逐規則比對計算樣式;**這個方法只比規則、不查資源檔**,所以漏掉上面的字型遺失,資源檔另由 `check-dist-css-urls` 把關):7 個情境(四主題、`.pob-dark`、`.bg-host`、token 覆寫)× v3 與 v4 的每條 CSS 規則,另做 preflight 的基礎元素逐元素比對,並以「v3 對 v3」當對照組(差異 0 = 量測本身穩定);已知且刻意保留的差異只有上表的預設值相容層(`renderer/src/theme/tailwind-preflight.css`)。**新增含 `@apply` 的區塊時別忘了 `@reference`**,漏掉的症狀是 build 報 `Cannot apply unknown utility class`。
 
 ## 掛單卡「線上」選單自動記住(2026-10-29,使用者要求,PoE1 / PoE2)
-選單裡改的設定寫進設定檔,之後查任何物品、重開程式都沿用;聯盟不記(以標題列為準),PoE1 大宗的「聯盟內在線」(`onlineInLeague`)也不記(使用者沒選這項)。純邏輯 `renderer/src/web/price-panel/online-filter-memory.ts`,設定 `priceCheck.onlineFilterMemory`(`{ poe1: { offline, listed, currency }, poe2: { tradeListing, bulkListing, listed, currency } }`,沒有的鍵 = 沒記過,`null` = 任何時間 / 任何通貨;載入時 `normOnlineFilterMemory` 逐欄驗值);PoE1 僅限商人沿用既有 `merchantOnly`。
+選單裡改的設定寫進設定檔,之後查任何物品、重開程式都沿用;聯盟不記(以標題列為準)。純邏輯 `renderer/src/web/price-panel/online-filter-memory.ts`,設定 `priceCheck.onlineFilterMemory`(`{ poe1: { offline, listed, currency }, poe2: { tradeListing, listed, currency } }`,沒有的鍵 = 沒記過,`null` = 任何時間 / 任何通貨;載入時 `normOnlineFilterMemory` 逐欄驗值);PoE1 僅限商人沿用既有 `merchantOnly`。
 - **PoE1 通貨要記在記憶裡,不能只靠 `defaultCurrency`**(第 2 輪審查):上游對不可工藝的非傳奇物品在通貨為空時強制「混沌 + 神聖」,`defaultCurrency` 的 null 分不出「沒選過」與「選了任何」,只存它會讓「任何通貨」換物品後又變回「混沌 + 神聖」。`rememberPoe1` 同時寫記憶與 `defaultCurrency`;設定頁「預設價格通貨」用 `poe1CurrencySetting` 顯示、點選改走 `rememberPoe1`,並補「混沌 + 神聖」選項(選單可選它,設定頁原本只有三顆)。
-- **PoE1 離線開關的每一處寫入(一般 / 大宗選單、大宗卡片「只看在線」)都連上架時間一起記**:離線 = 至多 2 個月、在線 = 任何時間,與上游一般選單切離線的規則相同;只記離線會讓一般查價套成「離線 + 任何時間」或殘留「至多 2 個月」。
-- **只在使用者操作處寫入**(不監看 filters:PoE2 `pathofexile-bulk.ts` / `pathofexile-trade.ts` 會正規化 listingType,監看會誤存):PoE1 `OnlineFilterCore.vue`(離線 / 上架時間 / 僅限商人 / 通貨,`v-model` 改 `:modelValue` + handler;離線開關連上游順帶改的上架時間一起記)、PoE2 `OnlineFilter.vue`(掛單類型依 api 分一般 / 大宗、上架時間、通貨)、兩代 `TradeBulk.vue` `setOnlineOnly`。PoE2「價格疑似被操縱 → 只看崇高 + 神聖」按鈕是一次性動作,不記。
-- **套用**:PoE1 `CheckedItem.vue` 在 `createPresets` 後對每個 preset `applyPoe1Memory`;PoE2 在上游「大宗預設 listingType = online」之後,依各 preset 的 `apiToSatisfySearch` 套 `applyPoe2Memory`(放前面會被上游蓋掉)。PoE2 原有的 `rememberCurrency` / `rememberListingType`(只記在記憶體)保留不動。
-- 從上游重新同步這幾個檔時重套上述接線;測試 `renderer/test/online-filter-memory.test.ts`(純函式、設定往返、接線守門:選單不得再用裸 `v-model` 綁這四類欄位)、`renderer/test-vue/online-filter-memory-mount.test.ts`(掛載:選單 / 大宗開關寫入、換物品沿用、查詢正規化與一次性按鈕不寫入)。
+- **PoE1 離線開關寫入時連上架時間一起記**:離線 = 至多 2 個月、在線 = 任何時間,與上游一般選單切離線的規則相同;只記離線會讓一般查價套成「離線 + 任何時間」或殘留「至多 2 個月」。
+- **只在使用者操作處寫入**(不監看 filters:PoE2 `pathofexile-trade.ts` 會正規化 listingType,監看會誤存):PoE1 `OnlineFilterCore.vue`(離線 / 上架時間 / 僅限商人 / 通貨,`v-model` 改 `:modelValue` + handler;離線開關連上游順帶改的上架時間一起記)、PoE2 `OnlineFilter.vue`(掛單類型、上架時間、通貨)。PoE2「價格疑似被操縱 → 只看崇高 + 神聖」按鈕是一次性動作,不記。
+- **套用**:PoE1 `CheckedItem.vue` 在 `createPresets` 後對每個 preset `applyPoe1Memory`;PoE2 同樣對每個 preset `applyPoe2Memory`。PoE2 原有的 `rememberCurrency` / `rememberListingType`(只記在記憶體)保留不動。
+- 從上游重新同步這幾個檔時重套上述接線;測試 `renderer/test/online-filter-memory.test.ts`(純函式、設定往返、接線守門:選單不得再用裸 `v-model` 綁這四類欄位)、`renderer/test-vue/online-filter-memory-mount.test.ts`(掛載:選單寫入、換物品沿用、一次性按鈕不寫入)。
 
 ### 上架時間限制看得見、0 筆時一鍵放寬(2026-12-13,GitHub issue #111,PoE1 / PoE2)
 
 回報「點選查價就顯示至多一天前」:預設是任何時間,選過的上架時間會被記住並套到之後每件物品,按鈕上卻只有顏色不同。
 
-- 按鈕標示:兩代 `OnlineFilter.vue` 在文字後加「· 1 天內」(`ppz.listing.within.*`);大宗兌換沒有這個條件,不標。
+- 按鈕標示:兩代 `OnlineFilter.vue` 在文字後加「· 1 天內」(`ppz.listing.within.*`)。
 - 查到 0 筆而且有限制:`TradeListing.vue` 在掛單上方放 `ListingTimeHint.vue`,按「改查任何時間」→ `filters.trade.listed` 清掉 + 寫進記憶,CheckedItem 既有的 watch 重新查詢。
 - 判斷都走 `online-filter-memory.ts` `listedLimit`;PoE1 切離線自動帶的「至多 2 個月」不算使用者選的限制。
 - 測試 `renderer/test-vue/listing-time-limit-mount.test.ts`(掛真的 CheckedItem)。
 
-## 不查以物易物的物品(2026-12-24,使用者裁定,只 PoE2)
+## 任何查價都不查以物易物(2026-12-24,使用者裁定,PoE1 / PoE2 / 符文塑形自動查市集)
 
-使用者回報:交易市集「以物易物」分頁的價格和「搜尋道具」不一致,裁定「改這邊 搜尋道具 › 即刻購買,不查以物易物」。
+使用者回報:交易市集「以物易物」分頁的價格和「搜尋道具」不一致。先裁定通貨交易所買不到的物品改查「搜尋道具 › 即刻購買」,同日擴大成「任何查價都不要查詢以物易物」。
 
-- **範圍**:有兌換代碼(`tradeTag`)、但官方通貨交易所買不到的物品 → 「搜尋道具」(`listingType` 預設即刻購買);規則判斷,不寫死名單(`usesBarter`)。
-  目前 12 種:胎贈 5 種、願力斷片、符文斷片、瑟薇拉的血石、艾斯祖太之偶、三種血禍碎片。胎贈以外的當天抽查 5 種,兩邊都沒有掛單。
-  通貨交易所買得到的照舊查以物易物(面板上方有交易所成交均價可對照)。
-- **實測**(國際服,2026-12-24)華麗之胎贈:以物易物 540 筆,不管哪種通貨幾乎都標 1 換 1,面板預設顯示「1 神聖石」;即刻購買 6,000 多筆,最便宜約 1 混沌石。
-  物品等級影響價格(70 級約 1 混沌石、82 級約 3–5 混沌石),以物易物分不出來。
-- 讀不到 `exchange-ids.json` → 照舊只看兌換代碼,`console.error` 一行 `[exchange]`。
-- 這些物品的查詢不帶「稀有度 = 普通」(交易站不算普通;實測遠古危機碎片帶了 392 → 0 筆)。同次修正:PoE2「搜尋道具」的「庫存」條件原本勾了沒送出去,
-  改送 `misc_filters.stack_size.min`(比照 PoE1,`pathofexile-trade.ts`)。
-- 掛單類型仍受「線上選單自動記住」影響:使用者自己選過別的類型時,沿用那個選擇。
-- `tradeTag()` 不動:符文塑形的自動查市集(`runeshape/trade-lookup.ts`)也用它組 `/exchange` 查詢。
-- **PoE1 不改**:60 種(譫妄玉、紋身等)同樣情形,但抽查 4 種本季聯盟兩邊都 0 筆,標準聯盟的石化之譫妄玉只有以物易物有掛單(5 筆)、即刻購買 0 筆,改了反而查不到。
-- 測試 `poe2/test/no-barter.test.ts`、`renderer/test-vue/no-barter-mount.test.ts`。
+- 所有物品(含有兌換代碼的通貨)一律查 `/search`,預設即刻購買;選過別的掛單類型時沿用那個選擇(「線上選單自動記住」)。
+  以物易物的元件、端點、網頁網址、限流規則、掛單卡的「用什麼買」與設定欄位(`listingLayout.bulk`、`onlineFilterMemory.poe2.bulkListing`,舊檔的值忽略)全部刪掉。
+- **官方通貨交易所買賣的物品(神聖石、崇高石、抹滅石、命運卡…)在即刻購買一定是 0 筆**(實測 2026-12-24,兩代國際服、PoE2 台服):遊戲不讓它們標即刻購買。
+  價格看面板上方的「通貨交易所上 1 小時均價」與 poe.ninja。掛單區顯示「目前只查可直接購買的物品,沒有符合的掛單」,按「也查線上賣家」會出現假低價(神聖石 6,140 筆,最低 2 個標 1 崇高石)。
+- 兌換代碼(`tradeTag`)還留在資料裡,用來判斷「庫存」條件、不帶「稀有度 = 普通」(交易站不把它們算成普通;實測遠古危機碎片帶了 392 → 0 筆)。
+  「庫存」條件送 `misc_filters.stack_size.min`。
+- PoE1 有兌換資格、但沒有代碼的物品(多數命運卡)照舊不限「可直接購買」(`create-item-filters.ts` 的 `merchantOnly`)。
+- 以物易物的價格為什麼不能用:華麗之胎贈 540 筆,不管哪種通貨幾乎都標 1 換 1,面板顯示「1 神聖石」;即刻購買 6,000 多筆,最便宜約 1 混沌石,而且分得出物品等級(70 級約 1 混沌石、82 級約 3–5 混沌石)。
+- 測試:`renderer/test/no-barter.test.ts`(原始碼不准再出現以物易物的端點)、`poe{1,2}/test/no-barter.test.ts`(整份資料每一種有代碼的物品)、`renderer/test-vue/no-barter-mount.test.ts`(兩代真掛載)。
 
 ## 標題列聯盟 ↔ 掛單選單聯盟同步(2026-11-09,使用者回報兩處不同步,PoE1 / PoE2)
 - 上游的選單聯盟只是「這次搜尋」的覆寫(`filters.trade.league`,換物品時才從標題列 `leagues.selectedId` 抄一次),兩處各改各的。

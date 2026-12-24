@@ -17,8 +17,8 @@ import { REALM_IDS, isSupportedCombination, type Language, type Realm } from '@e
 import { fetchLeagues, pickLeague } from '@exile-appraiser/core/realm/leagues'
 import { nodeDataSource } from '@/assets/data/node-source'
 import {
-  poe2Adapter, createPresets, createTradeRequest, apiToSatisfySearch,
-  webSearchUrl, searchUrl, exchangeUrl, searchPrices, bulkPrices, webExchangeUrl
+  poe2Adapter, createPresets, createTradeRequest,
+  webSearchUrl, searchUrl, searchPrices
 } from './index'
 
 const DATA_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../data/poe2')
@@ -108,26 +108,19 @@ async function main () {
     const ctx = { http, realm, latencySeconds: 0, accountName: '' }
     const realmOut: Record<string, unknown> = { league, active, presets: [] as unknown[] }
     for (const preset of presets) {
-      const api = apiToSatisfySearch(item, preset)
       const request = createTradeRequest(preset, item)
       const entry: Record<string, unknown> = {
         id: preset.id,
-        api,
-        endpoint: api === 'trade' ? searchUrl(ctx, league) : exchangeUrl(ctx, league),
-        webUrl: api === 'trade' ? webSearchUrl(realm, league, request) : webExchangeUrl(realm, league),
+        endpoint: searchUrl(ctx, league),
+        webUrl: webSearchUrl(realm, league, request),
         // PoE2 的 StatFilter 沒有 PoE1 的群組(FilterGroup)形狀
         stats: preset.stats.map(s => ({ text: s.text, tradeId: s.tradeId, roll: s.roll ? { min: s.roll.min, max: s.roll.max } : undefined, disabled: s.disabled })),
         request
       }
       if (online && preset.id === active) {
         try {
-          if (api === 'trade') {
-            const { search, results } = await searchPrices(ctx, preset, item)
-            entry.online = { total: search.total, searchId: search.id, webUrl: webSearchUrl(realm, league, request, search.id), results }
-          } else {
-            const { results, have } = await bulkPrices(ctx, item, preset.filters)
-            entry.online = { have, results }
-          }
+          const { search, results } = await searchPrices(ctx, preset, item)
+          entry.online = { total: search.total, searchId: search.id, webUrl: webSearchUrl(realm, league, request, search.id), results }
         } catch (e) {
           entry.online = { error: (e as Error).message }
         }
@@ -150,7 +143,7 @@ async function main () {
     if (r.skipped) { console.log('  ' + r.skipped); continue }
     console.log(`  league=${r.league}  active preset=${r.active}`)
     for (const p of r.presets) {
-      console.log(`  -- preset ${p.id} (${p.api})`)
+      console.log(`  -- preset ${p.id}`)
       console.log(`     endpoint: ${p.endpoint}`)
       console.log(`     name/type: ${JSON.stringify({ name: p.request.query?.name, type: p.request.query?.type })}`)
       for (const s of p.stats) {

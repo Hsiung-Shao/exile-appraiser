@@ -1,5 +1,4 @@
 {
-  "api": "bulk",
   "request": {
     "query": {
       "status": {

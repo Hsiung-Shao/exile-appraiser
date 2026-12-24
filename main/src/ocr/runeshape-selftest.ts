@@ -6,6 +6,8 @@
  *   A. 自動定位(沒框區域):① 第一次 → 整張 ×1 定位 + 定位框 ×3 ② 同一張 → 畫面沒變跳過 ③ 定位框中央塗白 → 快取區 ×3
  *   B. 手動區域(`--runeshape-selftest-region`,沒給 = 整張 0,0,1,1):① 第一次 ×3(直書時自動改走 ×1 找列 + 裁切重辨識)② 同一張
  *      ③ 區域左上角塗白(有變化;直書重試過的區域直接 OCR 記住的那塊)
+ *   C.(2026-12-24)給 `--runeshape-selftest-switch=<語言包>` 時只跑這條:用原本的辨識語言看同一張圖 → 照 main 換設定的步驟切換辨識語言
+ *      (`setLang` + `ocrLangChanged`,OCR 行程重啟)→ 畫面沒變也要重新辨識。自動定位與手動區域各一次
  * 每次 OCR 印出各段耗時、區域、每列的 OCR 文字 → 名稱比對(poe2 `match-core.ts`,索引讀 `data/poe2/cmn-Hant/items.ndjson` + `data/poe2/runeshape/recipes.json`)
  * → poe.ninja 價格(**錄製檔** `core/test/recordings/ninja/poe2/*.json`,不上網)。
  * 擷取(desktopCapturer)不在這裡測 —— 那一段要真的遊戲畫面,由使用者親測。結束碼 0 = 成功。
@@ -21,7 +23,7 @@ import { parseExchangeOverview } from '../../../core/src/ninja/client'
 import type { OcrTextLang } from '../../../poe2/src/desecration/ocr-text'
 import { toScanCapture } from './capture'
 import { selftestOcrLang, textLangFor } from './ocr-lang'
-import { RuneshapeScan, type TickResult } from './runeshape-scan'
+import { LOCATE_INTERVAL_MS, RuneshapeScan, type TickResult } from './runeshape-scan'
 import { MAC_OCR_SCRIPT, WIN_OCR_SCRIPT } from './script'
 import type { PhysRect } from './strategy'
 import { WinOcr } from './WinOcr'
@@ -141,16 +143,19 @@ export async function runRuneshapeSelftest (file: string, argv: string[]): Promi
     : { x: 0, y: 0, w: 1, h: 1 }
   out(`[runeshape-selftest] ${file} ${size.width}x${size.height}`)
   const lang = selftestOcrLang(file, argv)
-  const textLang = textLangFor(lang)
-  const [index, prices] = await Promise.all([loadIndex(out, textLang), loadPrices(out)])
+  const switchTo = argv.find(a => a.startsWith('--runeshape-selftest-switch='))?.slice('--runeshape-selftest-switch='.length)
+  let textLang = textLangFor(lang)
+  let [index, prices] = await Promise.all([loadIndex(out, textLang), loadPrices(out)])
 
   const ocr = process.platform === 'darwin' ? new MacOcr(MAC_OCR_SCRIPT, { timeoutMs: 60_000, log: out, lang }) : new WinOcr(WIN_OCR_SCRIPT, { timeoutMs: 60_000, log: out, lang })
   let current = img
   let region: OcrRegion | null = null
   const events: RuneshapeScanEvent[] = []
+  /** 假裝過了多久(跳過自動定位的節流,不真的等) */
+  let skipped = 0
   const scanFor = () => new RuneshapeScan({
     // 真時鐘量耗時;不排計時器(直接呼叫 tick)。自動定位的 3 秒節流只在「沒快取」時生效,每條路的第一個 tick 一定定位
-    clock: { now: () => Date.now(), setTimeout: () => 0, clearTimeout: () => {} },
+    clock: { now: () => Date.now() + skipped, setTimeout: () => 0, clearTimeout: () => {} },
     config: () => ({ enabled: true, game: 'poe2', region, intervalMs: 1000 }),
     env: () => ({ overlay: true, gameActive: true, bounds: { x: 0, y: 0, width: size.width, height: size.height } }),
     ocrBusy: () => false,
@@ -180,6 +185,27 @@ export async function runRuneshapeSelftest (file: string, argv: string[]): Promi
     const t1 = Date.now()
     const ready = await ocr.start()
     out(`[runeshape-selftest] OCR 行程就緒 ${Date.now() - t1} ms lang=${ready.lang}`)
+
+    if (switchTo) {
+      const other = textLangFor(switchTo)
+      const otherIndex = await loadIndex(out, other)
+      const first = { textLang, index }
+      for (const [name, r] of [['自動定位', null], ['手動區域', manualRegion]] as const) {
+        out(`[runeshape-selftest] ===== C. 切換辨識語言 ${lang} → ${switchTo}(${name})=====`)
+        ocr.setLang(lang)
+        ;({ textLang, index } = first)
+        region = r
+        const scan = scanFor()
+        await step(scan, `C① ${lang}`)
+        ocr.setLang(switchTo)
+        textLang = other
+        index = otherIndex
+        scan.ocrLangChanged()
+        skipped += LOCATE_INTERVAL_MS
+        await step(scan, `C② 切成 ${switchTo},同一張圖`)
+      }
+      return 0
+    }
 
     out('[runeshape-selftest] ===== A. 自動定位(沒框區域)=====')
     region = null

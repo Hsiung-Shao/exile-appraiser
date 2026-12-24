@@ -5,15 +5,15 @@
  * 交易站同名寶石的價差極大(例:維里西姆強化 等級 14、品質 20%、已汙染 415 c vs 等級 20、無品質、未汙染 3 c),
  * 所以查詢**一定要帶與產物相符的篩選**,並把用了哪些篩選交回給 UI(徽章短字 + log;`RuneTradeFilter[]`)。
  *
- * - `planRuneTradeQuery`(純函式):列 → search body 或 bulk exchange 參數 + 篩選清單 + 網頁網址。
+ * - `planRuneTradeQuery`(純函式):列 → search body + 篩選清單 + 網頁網址(只查「搜尋道具」的即刻購買,不查以物易物;2026-12-24 使用者裁定)。
  *   - `gem`(技能等級 N):type = 名稱、category = gem、`misc_filters.gem_level` min = max = N、`misc_filters.corrupted` = false、
  *     `type_filters.quality` max = 0(欄位位置依 `/api/trade2/data/filters`:quality 在 type_filters,gem_level / corrupted 在 misc_filters)。
  *   - `skill` / `support`(面板沒寫等級):同上但不限等級(`levelAny`,UI 標「等級不限,價格可能依等級差異大」)。
- *   - `item`:有 `tradeTag` → bulk exchange(want = tag、have = 崇高石 / 神聖石、status online);沒有 → search type = 名稱。
- *   - 不查:`recipe` 泛稱、`ambiguous`、沒有 refName、`offPanel`、台服缺繁中名。
+ *   - `item`:search type = 名稱。官方通貨交易所買賣的物品不查:它們不能標即刻購買(2026-12-24 兩區實測都是 0 筆),查了只會佔用一般查價的限流額度。
+ *   - 其他不查的:`recipe` 泛稱、`ambiguous`、沒有 refName、`offPanel`、台服缺繁中名。
  *   - 名稱:intl(繁中客戶端)送 refName、tw 送繁中 name(`useEnglishNames`,與一般查價相同)。
- * - `executeRuneTradePlan`:重用既有 `requestTradeResultList` / `requestResults` / `execBulkSearch`(限流、快取、realm 各一套);
- *   search 只 fetch 一批(前 10 筆),bulk 只打 1 次 exchange。
+ * - `executeRuneTradePlan`:重用既有 `requestTradeResultList` / `requestResults`(限流、快取、realm 各一套);
+ *   只 fetch 一批(前 10 筆)。
  * - `summarizeRuneTrade`(純函式):前 10 筆 → 中位數(≥ 3 筆才給)/ 最低 / 最高;能換算就換成崇高石,不能換算(台服)取最多筆的幣別原幣。
  * - `createRuneTradeQueue`:自動查詢佇列 —— 單一佇列、同時一筆、同一組篩選 30 分鐘記憶體快取、重複出現的列不重排;
  *   **不影響一般查價**:送出前用限流器預估,要等就延後重試(不丟錯、不進限流器的佇列);查價面板開著時暫停;
@@ -21,13 +21,11 @@
  */
 import type { TradeContext } from "@exile-appraiser/core/games/adapter";
 import { parseRetryAfter, type HttpFetch } from "@exile-appraiser/core/http";
-import { tradeWebBase, tradeWebUrl, useEnglishNames, type Language, type Realm } from "@exile-appraiser/core/realm";
+import { tradeWebUrl, useEnglishNames, type Language, type Realm } from "@exile-appraiser/core/realm";
 // 相對路徑:worktree 裡 @exile-appraiser/core 解析到主 checkout,新模組要用相對路徑(同 renderer 引用 core/src/stash)
 import { summarizeConverted } from "../../../core/src/price/summary";
-import type { ParsedItem } from "@/parser";
-import type { ItemFilters } from "@/web/price-check/filters/interfaces";
+import { CURRENCY_EXCHANGE_ITEMS } from "@/assets/data";
 import { requestResults, requestTradeResultList, type TradeRequest } from "@/web/price-check/trade/pathofexile-trade";
-import { execBulkSearch } from "@/web/price-check/trade/pathofexile-bulk";
 import { activeTradeContext } from "@/web/price-check/trade/context";
 import { tradeSession } from "@/web/price-check/trade/common";
 import { RateLimiter } from "@/web/price-check/trade/RateLimiter";
@@ -41,32 +39,27 @@ export const RUNE_TRADE_MIN_FOR_MEDIAN = 3;
 export const RUNE_TRADE_CACHE_MS = 30 * 60 * 1000;
 /** 快取 / 條目筆數上限(只淘汰已完成或已失敗的項目,排隊中 / 查詢中不動) */
 export const RUNE_TRADE_MAX_ENTRIES = 200;
-/** bulk exchange 用哪些通貨買 */
-export const RUNE_TRADE_BULK_HAVE = ["exalted", "divine"] as const;
 
 export type RuneTradeRowInput = Pick<
   RuneshapeMatchRow,
-  "kind" | "refName" | "name" | "level" | "tradeTag" | "ambiguous" | "offPanel"
+  "kind" | "refName" | "name" | "level" | "ambiguous" | "offPanel"
 >;
 
 /** 給 UI 顯示的篩選(順序即顯示順序) */
 export type RuneTradeFilter =
   | { id: "realm"; value: Realm }
   | { id: "league"; value: string }
-  | { id: "mode"; value: "search" | "bulk" }
   | { id: "type"; value: string }
   | { id: "category"; value: "gem" }
   | { id: "gem_level"; value: number }
   | { id: "gem_level_any" }
   | { id: "corrupted"; value: false }
   | { id: "quality"; value: 0 }
-  | { id: "want"; value: string }
-  | { id: "have"; value: string[] }
-  | { id: "status"; value: "securable" | "online" };
+  | { id: "status"; value: "securable" };
 
-export type RuneTradeUnavailable = "recipe" | "ambiguous" | "no-ref" | "off-panel" | "no-name";
+export type RuneTradeUnavailable = "recipe" | "ambiguous" | "no-ref" | "off-panel" | "no-name" | "exchange-only";
 
-interface PlanBase {
+export interface RuneTradePlan {
   /** 快取鍵(realm + 聯盟 + 查詢內容) */
   key: string;
   realm: Realm;
@@ -76,17 +69,8 @@ interface PlanBase {
   levelAny: boolean;
   /** 還沒拿到搜尋 id 時的網頁網址(同一組篩選) */
   webUrl: string;
-}
-export interface RuneTradeSearchPlan extends PlanBase {
-  mode: "search";
   body: TradeRequest;
 }
-export interface RuneTradeBulkPlan extends PlanBase {
-  mode: "bulk";
-  want: string;
-  have: string[];
-}
-export type RuneTradePlan = RuneTradeSearchPlan | RuneTradeBulkPlan;
 
 export interface RuneTradeOpts {
   realm: Realm;
@@ -100,6 +84,7 @@ export function runeTradeUnavailable(row: RuneTradeRowInput, opts?: Pick<RuneTra
   if (row.kind === "recipe") return "recipe";
   if (row.ambiguous?.length) return "ambiguous";
   if (!row.refName) return "no-ref";
+  if (row.kind === "item" && CURRENCY_EXCHANGE_ITEMS?.has(row.refName)) return "exchange-only";
   if (opts && !useEnglishNames(opts.realm, opts.language) && !row.name) return "no-name";
   return null;
 }
@@ -118,30 +103,6 @@ export function planRuneTradeQuery(
     { id: "league", value: opts.league },
   ];
 
-  if (row.kind === "item" && row.tradeTag) {
-    const have = [...RUNE_TRADE_BULK_HAVE];
-    const filters: RuneTradeFilter[] = [
-      ...head,
-      { id: "mode", value: "bulk" },
-      { id: "want", value: row.tradeTag },
-      { id: "have", value: have },
-      { id: "status", value: "online" },
-    ];
-    const exchange = { status: { option: "online" }, have, want: [row.tradeTag] };
-    const plan: RuneTradeBulkPlan = {
-      mode: "bulk",
-      key: JSON.stringify([opts.realm, opts.league, "bulk", row.tradeTag, have]),
-      realm: opts.realm,
-      league: opts.league,
-      filters,
-      levelAny: false,
-      want: row.tradeTag,
-      have,
-      webUrl: tradeWebUrl(opts.realm, "poe2", "exchange", opts.league, { query: exchange }),
-    };
-    return { ok: true, plan };
-  }
-
   const body: TradeRequest = {
     query: {
       status: { option: "securable" },
@@ -151,7 +112,7 @@ export function planRuneTradeQuery(
     },
     sort: { price: "asc" },
   };
-  const filters: RuneTradeFilter[] = [...head, { id: "mode", value: "search" }, { id: "type", value: typeName }];
+  const filters: RuneTradeFilter[] = [...head, { id: "type", value: typeName }];
   let levelAny = false;
   if (row.kind === "gem" || row.kind === "skill" || row.kind === "support") {
     body.query.filters.type_filters = { filters: { category: { option: "gem" }, quality: { max: 0 } } };
@@ -168,20 +129,19 @@ export function planRuneTradeQuery(
     filters.push({ id: "corrupted", value: false }, { id: "quality", value: 0 });
   }
   filters.push({ id: "status", value: "securable" });
-  const plan: RuneTradeSearchPlan = {
-    mode: "search",
-    key: JSON.stringify([opts.realm, opts.league, "search", body]),
+  const plan: RuneTradePlan = {
+    key: JSON.stringify([opts.realm, opts.league, body]),
     realm: opts.realm,
     league: opts.league,
     filters,
     levelAny,
     body,
-    webUrl: tradeWebUrl(opts.realm, "poe2", "search", opts.league, body),
+    webUrl: tradeWebUrl(opts.realm, "poe2", opts.league, body),
   };
   return { ok: true, plan };
 }
 
-/** 一筆掛單的單價(bulk = exchange 數量 / 物品數量) */
+/** 一筆掛單的單價 */
 export interface RuneTradeListing {
   amount: number;
   /** 交易站幣別 id(`exalted` / `divine` / `chaos` …) */
@@ -190,7 +150,6 @@ export interface RuneTradeListing {
 
 export interface RuneTradeRaw {
   key: string;
-  mode: RuneTradePlan["mode"];
   queryId?: string;
   /** 交易站回報的總筆數 */
   total: number;
@@ -213,46 +172,19 @@ export async function executeRuneTradePlan(
   now: () => number = Date.now,
   hooks: RuneTradeExecHooks = {},
 ): Promise<RuneTradeRaw> {
-  if (plan.mode === "search") {
-    const search = await requestTradeResultList(ctx, plan.body, plan.league);
-    const ids = search.result.slice(0, RUNE_TRADE_TAKE);
-    if (ids.length) hooks.beforeFetch?.();
-    const results = ids.length ? await requestResults(ctx, search.id, ids) : [];
-    const listings = results
-      .filter((r) => r.priceCurrency !== "no price" && r.priceAmount > 0)
-      .map((r) => ({ amount: r.priceAmount, currency: r.priceCurrency }));
-    return {
-      key: plan.key,
-      mode: "search",
-      queryId: search.id,
-      total: search.total,
-      listings,
-      webUrl: search.id ? `${tradeWebBase(plan.realm, "poe2", "search", plan.league)}/${search.id}` : plan.webUrl,
-      at: now(),
-    };
-  }
-  // execBulkSearch 只讀 item.info.tradeTag 與 filters.trade.{listingType, league}(stackSize 沒給 = 不限最少數量)
-  const item = { info: { tradeTag: plan.want } } as unknown as ParsedItem;
-  const filters = { trade: { listingType: "online", league: plan.league } } as unknown as ItemFilters;
-  const byHave = await execBulkSearch(ctx, item, filters, plan.have);
-  const listings: RuneTradeListing[] = [];
-  let total = 0;
-  let queryId: string | undefined;
-  for (const r of byHave) {
-    if (!r) continue;
-    queryId ??= r.queryId;
-    total += r.total;
-    for (const l of r.listed) {
-      if (l.itemAmount > 0 && l.exchangeAmount > 0) listings.push({ amount: l.exchangeAmount / l.itemAmount, currency: r.haveTag });
-    }
-  }
+  const search = await requestTradeResultList(ctx, plan.body, plan.league);
+  const ids = search.result.slice(0, RUNE_TRADE_TAKE);
+  if (ids.length) hooks.beforeFetch?.();
+  const results = ids.length ? await requestResults(ctx, search.id, ids) : [];
+  const listings = results
+    .filter((r) => r.priceCurrency !== "no price" && r.priceAmount > 0)
+    .map((r) => ({ amount: r.priceAmount, currency: r.priceCurrency }));
   return {
     key: plan.key,
-    mode: "bulk",
-    queryId,
-    total,
+    queryId: search.id,
+    total: search.total,
     listings,
-    webUrl: queryId ? `${tradeWebBase(plan.realm, "poe2", "exchange", plan.league)}/${queryId}` : plan.webUrl,
+    webUrl: tradeWebUrl(plan.realm, "poe2", plan.league, plan.body, search.id),
     at: now(),
   };
 }
@@ -329,12 +261,12 @@ export function withRuneTrade429(http: HttpFetch): HttpFetch {
 
 /**
  * 送出前預估要等幾 ms(0 = 可立刻送出,不會進限流器的佇列)。
- * `start`:search 同時看 SEARCH 與 FETCH(一筆物品 = 1 search + 1 fetch)、bulk 看 EXCHANGE;`fetch`:只看 FETCH。
+ * `start`:同時看 SEARCH 與 FETCH(一筆物品 = 1 search + 1 fetch);`fetch`:只看 FETCH。
  * 限流器上已經有人在排隊(一般查價)→ 至少讓 `RUNE_TRADE_HOLD_POLL_MS`。
  */
-export function runeTradeWaitMs(plan: Pick<RuneTradePlan, "mode">, realm: Realm, step: "start" | "fetch"): number {
+export function runeTradeWaitMs(realm: Realm, step: "start" | "fetch"): number {
   const { limits } = tradeSession(realm);
-  const sets = step === "fetch" ? [limits.FETCH] : plan.mode === "bulk" ? [limits.EXCHANGE] : [limits.SEARCH, limits.FETCH];
+  const sets = step === "fetch" ? [limits.FETCH] : [limits.SEARCH, limits.FETCH];
   let ms = 0;
   for (const set of sets) {
     for (const rl of set) if (rl.queue.value > 0) ms = Math.max(ms, RUNE_TRADE_HOLD_POLL_MS);
@@ -357,7 +289,7 @@ export interface RuneTradeQueueDeps {
   ctx?: () => TradeContext;
   exec?: (ctx: TradeContext, plan: RuneTradePlan, now: () => number, hooks: RuneTradeExecHooks) => Promise<RuneTradeRaw>;
   /** 預設 `runeTradeWaitMs`(真的限流器狀態) */
-  waitMs?: (plan: RuneTradePlan, realm: Realm, step: "start" | "fetch") => number;
+  waitMs?: (realm: Realm, step: "start" | "fetch") => number;
   /** 暫停原因(查價面板開著 / 一般查價進行中);null = 可以跑 */
   held?: () => string | null;
   onChange?: (key: string, entry: RuneTradeEntry | undefined) => void;
@@ -410,7 +342,7 @@ export function createRuneTradeQueue(deps: RuneTradeQueueDeps = {}): RuneTradeQu
     else entries.delete(key);
     deps.onChange?.(key, e);
   };
-  const desc = (p: RuneTradePlan) => `${p.mode} ${JSON.stringify(p.filters)}`;
+  const desc = (p: RuneTradePlan) => JSON.stringify(p.filters);
 
   function cached(key: string): RuneTradeRaw | undefined {
     const hit = cache.get(key);
@@ -490,7 +422,7 @@ export function createRuneTradeQueue(deps: RuneTradeQueueDeps = {}): RuneTradeQu
     lastHeld = null;
     const plan = pending[0];
     const ctx = getCtx();
-    const w = waitMs(plan, ctx.realm, "start");
+    const w = waitMs(ctx.realm, "start");
     if (w > 0) {
       // 限流器預估要等:延後再試(不丟錯、不進限流器的佇列,一般查價優先)
       notBefore = t + w + RUNE_TRADE_DEFER_MARGIN_MS;
@@ -502,7 +434,7 @@ export function createRuneTradeQueue(deps: RuneTradeQueueDeps = {}): RuneTradeQu
     log(`[runeshape] 市集查詢 ${desc(plan)}`);
     const hooks: RuneTradeExecHooks = {
       beforeFetch: () => {
-        const w2 = waitMs(plan, ctx.realm, "fetch");
+        const w2 = waitMs(ctx.realm, "fetch");
         if (w2 > 0) throw new RuneTradeDeferError(w2);
       },
     };
@@ -511,7 +443,7 @@ export function createRuneTradeQueue(deps: RuneTradeQueueDeps = {}): RuneTradeQu
         cache.set(plan.key, raw);
         if (disposed) return;
         set(plan.key, { state: "done", plan, raw, cached: false });
-        log(`[runeshape] 市集結果 ${plan.mode} ${raw.listings.length} 筆 / 共 ${raw.total}:${raw.listings.map((l) => `${l.amount} ${l.currency}`).join(", ")}`);
+        log(`[runeshape] 市集結果 ${raw.listings.length} 筆 / 共 ${raw.total}:${raw.listings.map((l) => `${l.amount} ${l.currency}`).join(", ")}`);
       })
       .catch((e: unknown) => {
         if (disposed) return;

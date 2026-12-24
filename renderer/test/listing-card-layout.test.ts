@@ -10,9 +10,7 @@ const read = (p: string) => fs.readFileSync(path.join(ROOT, p), 'utf8')
 
 const LISTING_FILES = [
   'poe1/src/web/price-check/trade/TradeListing.vue',
-  'poe1/src/web/price-check/trade/TradeBulk.vue',
-  'poe2/src/web/price-check/trade/TradeListing.vue',
-  'poe2/src/web/price-check/trade/TradeBulk.vue'
+  'poe2/src/web/price-check/trade/TradeListing.vue'
 ]
 
 function template (src: string): string {
@@ -26,7 +24,7 @@ function ruleBody (css: string, selector: string): string | undefined {
   return re.exec(css)?.[2]
 }
 
-describe('掛單卡不被壓扁(兩代 TradeListing / TradeBulk)', () => {
+describe('掛單卡不被壓扁(兩代 TradeListing)', () => {
   for (const f of LISTING_FILES) {
     it(`${f}:根節點與掛單卡不帶 min-h-0 / layout-column、內層不另開捲動區`, () => {
       const tpl = template(read(f))

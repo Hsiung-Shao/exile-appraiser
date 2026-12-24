@@ -30,33 +30,18 @@
     <template #content>
       <div class="flex gap-x-8 p-2 bg-gray-800 text-gray-400">
         <div class="flex flex-col gap-y-1">
-          <template v-if="api === 'trade'">
-            <ui-radio :modelValue="filters.trade.listingType" @update:modelValue="onListingType" value="available">{{
-              t("Instant or Online")
-            }}</ui-radio>
-            <ui-radio :modelValue="filters.trade.listingType" @update:modelValue="onListingType" value="securable">{{
-              t("Instant")
-            }}</ui-radio>
-            <ui-radio :modelValue="filters.trade.listingType" @update:modelValue="onListingType" value="online">{{
-              t("Online")
-            }}</ui-radio>
-            <ui-radio :modelValue="filters.trade.listingType" @update:modelValue="onListingType" value="any">{{
-              t(":offline_toggle")
-            }}</ui-radio>
-          </template>
-          <template v-else>
-            <ui-radio
-              :modelValue="filters.trade.listingType" @update:modelValue="onListingType"
-              value="onlineleague"
-              >{{ t(":in_league_toggle") }}</ui-radio
-            >
-            <ui-radio :modelValue="filters.trade.listingType" @update:modelValue="onListingType" value="online">{{
-              t("Online")
-            }}</ui-radio>
-            <ui-radio :modelValue="filters.trade.listingType" @update:modelValue="onListingType" value="any">{{
-              t(":offline_toggle")
-            }}</ui-radio>
-          </template>
+          <ui-radio :modelValue="filters.trade.listingType" @update:modelValue="onListingType" value="available">{{
+            t("Instant or Online")
+          }}</ui-radio>
+          <ui-radio :modelValue="filters.trade.listingType" @update:modelValue="onListingType" value="securable">{{
+            t("Instant")
+          }}</ui-radio>
+          <ui-radio :modelValue="filters.trade.listingType" @update:modelValue="onListingType" value="online">{{
+            t("Online")
+          }}</ui-radio>
+          <ui-radio :modelValue="filters.trade.listingType" @update:modelValue="onListingType" value="any">{{
+            t(":offline_toggle")
+          }}</ui-radio>
           <template v-if="byTime">
             <ui-radio
               :modelValue="filters.trade.listed" @update:modelValue="onListed"
@@ -129,7 +114,7 @@ import { useLeagues } from "@/web/background/Leagues";
 // exile-appraiser: 2026-10-29 選單裡改的掛單類型 / 上架時間 / 通貨自動記住(寫進設定檔;聯盟不記)
 import { AppConfig } from "@/web/Config";
 import type { PriceCheckWidget } from "@/web/overlay/interfaces";
-// exile-appraiser: 2026-12-13 上架時間限制直接寫在按鈕上(GitHub issue #111);大宗兌換沒有這個條件,不標
+// exile-appraiser: 2026-12-13 上架時間限制直接寫在按鈕上(GitHub issue #111)
 import { listedLimit, rememberPoe2, type Poe2Patch } from "@/web/price-panel/online-filter-memory";
 
 export default defineComponent({
@@ -143,17 +128,13 @@ export default defineComponent({
       type: Boolean,
       default: false,
     },
-    api: {
-      type: String as PropType<"trade" | "bulk">,
-      required: true,
-    },
   },
   setup(props) {
     const leagues = useLeagues();
     const { t } = useI18nNs("online_filter");
     // exile-appraiser: 使用者在選單改的值同時寫進設定檔(online-filter-memory.ts);查詢函式自己正規化的 listingType 不經過這裡
     const remember = (patch: Poe2Patch) => {
-      rememberPoe2(AppConfig<PriceCheckWidget>("price-check"), props.api, patch);
+      rememberPoe2(AppConfig<PriceCheckWidget>("price-check"), patch);
     };
 
     return {
