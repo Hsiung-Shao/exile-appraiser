@@ -1,10 +1,13 @@
 import * as fs from 'node:fs'
 import * as path from 'node:path'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { GROUPED_AUGMENTS, init, type BaseType } from '@/assets/data'
+import { AUGMENT_DATA_BY_AUGMENT, GROUPED_AUGMENTS, init, type BaseType } from '@/assets/data'
 import { parseClipboard } from '@/parser'
 import { augmentEffectValues, buildEditorItems } from '@/parser/augment-builder'
 import { ItemCategory } from '@/parser/meta'
+import { setHostOptions } from '@/parser/host-options'
+import { __testExports } from '@/parser/Parser'
+import { avg } from '@/parser/utils'
 import { DATA_DIR, setupTests } from './vitest.setup'
 
 /**
@@ -78,6 +81,56 @@ describe('釘住幾句(GGPK 1.0.1.1 / 實機樣本)', () => {
     expect(socketed(gloves(1, '+30最大魔力'))).toEqual(['Mind Rune'])
     expect(socketed(gloves(3, '每秒回復1.35%生命'))).toEqual(Array(3).fill('Greater Rebirth Rune'))
     expect(socketed(gloves(2, '+100最大魔力'))).toEqual(['Perfect Mind Rune', 'Perfect Mind Rune'])
+  })
+
+  /** 一顆符文在這個部位的效果:rune id → 印出來的數值 */
+  const effectsOf = (refName: string, category: ItemCategory) => {
+    const lines = AUGMENT_DATA_BY_AUGMENT[refName]!.filter(e => e.categories.includes(category))
+    const values = augmentEffectValues(lines.map(e => ({ string: e.baseStat, values: e.values })))
+    return lines.map((e, i) => [e.id, avg(values[i])] as const)
+  }
+  const sum = (refNames: string[], category: ItemCategory) => {
+    const total = new Map<string, number>()
+    for (const [id, v] of refNames.flatMap(n => effectsOf(n, category))) total.set(id, Number(((total.get(id) ?? 0) + v).toFixed(4)))
+    return total
+  }
+  const identify = (total: Map<string, number>, category: ItemCategory, sockets: number) => __testExports.determineAugments(
+    [...total].map(([id, value]) => ({ stat: { trade: { ids: { rune: [id] } } }, sources: [{ contributes: { value } }] })) as any, category, sockets).map(a => a.refName)
+
+  // 失敗代表:兩顆符文有同一條效果(遊戲加總成一行)時認不出來,插槽被當成空的、真正的符文詞綴在查詢裡不見
+  it('任兩顆有共同效果的符文放在一起:認出兩顆以內、加總相同的組合', () => {
+    const wrong: string[] = []; let pairs = 0
+    for (const category of Object.values(ItemCategory)) {
+      const names = [...menu(category).keys()]
+      for (const [i, a] of names.entries()) for (const b of names.slice(i)) {
+        const ids = new Set(effectsOf(a, category).map(([id]) => id))
+        if (!effectsOf(b, category).some(([id]) => ids.has(id))) continue
+        const total = sum([a, b], category)
+        if ([...total.values()].includes(0)) continue // 正負抵銷,遊戲不印那一行
+        pairs++
+        const got = identify(total, category, 2)
+        const same = got.length > 0 && got.length <= 2 && [...sum(got, category)].every(([id, v]) => total.get(id) === v) && sum(got, category).size === total.size
+        if (!same) wrong.push(`${category} ${a} + ${b} => ${got}`)
+      }
+    }
+    expect(pairs).toBeGreaterThan(3000)
+    expect(wrong).toEqual([])
+  })
+
+  it('不超過插槽數:弩兩格「50% 能量、減少 25% 精魂」是兩顆不同的符文,不是五顆', () => {
+    const total = sum(['Idol of the Martyr', 'Greater Rune of Tithing'], ItemCategory.Crossbow)
+    expect(identify(total, ItemCategory.Crossbow, 2).toSorted()).toEqual(['Greater Rune of Tithing', 'Idol of the Martyr'])
+    expect(identify(total, ItemCategory.Crossbow, 1)).toEqual([])
+  })
+
+  // 審查(2026-12-24):認不出來 → 插槽被當成全空 → 自動套用已儲存的符文,物品上真正的兩條詞綴從查詢裡不見
+  it('兩格權杖放兩顆共用一條詞綴的符文、又有已儲存的符文:兩顆都認得、原本的詞綴留著', () => {
+    setupTests({ language: 'cmn-Hant' }); setHostOptions({ savedAugments: { all: ['Robust Rune', 'Robust Rune'] } })
+    const text = read(200).replace('插槽: S ', '插槽: S S ').replace(/你存在範圍中盟友-20%全元素抗性 \(rune\)\r\n.*\(rune\)/, '增加100%召喚物的號令技能造成的傷害 (rune)\r\n減少30%號令技能的魔力消耗效用 (rune)')
+    const item = parseClipboard(text)._unsafeUnwrap()
+    expect(item.augmentSockets!.augments.map(a => a?.refName).toSorted()).toEqual(['Idol of the Pharisee', "Xipocado's Soul Core of Dominion"])
+    expect(item.statsByType.filter(s => /rune/.test(s.type)).map(s => [s.type, s.sources[0].contributes?.value])).toEqual([['rune', 100], ['rune', -30]])
+    setupTests({ language: 'cmn-Hant' })
   })
 
   it('對不起來的數值不硬湊', () => {

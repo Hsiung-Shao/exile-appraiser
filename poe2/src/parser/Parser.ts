@@ -1482,10 +1482,6 @@ function applyAugmentSockets(item: ParsedItem) {
   performance.mark("applyAugmentSockets");
   // If we have any augment sockets
   if (item.augmentSockets) {
-    // Count current mods that are of type Augment
-    const augmentMods = item.newMods.filter(
-      (mod) => mod.info.type === ModifierType.Augment,
-    );
     const augmentStats = item.statsByType
       .filter((calc) => calc.type === ModifierType.Augment)
       .filter((calc) => !calc.stat.ref.startsWith("Bonded"));
@@ -1496,9 +1492,10 @@ function applyAugmentSockets(item: ParsedItem) {
     const augs: BaseType[][] = [];
     for (let i = 0; i < statCombinations.length; ) {
       const foundAugs = determineAugments(
-        augmentMods[0],
         statCombinations[i],
         item.category,
+        Math.max(item.augmentSockets.current, item.augmentSockets.normal) -
+          augs.flat().length,
       );
       if (foundAugs.length) {
         augs.push(foundAugs);
@@ -2294,165 +2291,99 @@ export function isArmourOrWeaponOrCaster(
   }
 }
 
-function modifiedBfs(
-  remaining: number,
-  combo: number[],
-  available: number[],
-): number[] | null {
-  if (remaining === 0) return [...combo];
-  if (combo.length >= 7 || available.length > 8) return [];
-
-  let best: number[] | null = null;
-  // exile-appraiser: 空陣列 = 到上限放棄,不是「最短的組合」(原本 75 = [75] 會輸給它而認不出來);
-  // 只往後挑(不重複試排列)、差值修掉浮點誤差(0.45 × 3)
-  let gaveUp: number[] | null = null;
-  for (const [i, augValue] of available.entries()) {
-    if (augValue > remaining) {
-      // overflow
-      continue;
-    }
-    combo.push(augValue);
-    const result = modifiedBfs(
-      Number((remaining - augValue).toFixed(4)),
-      combo,
-      available.slice(i),
-    );
-    combo.pop();
-    if (result && !result.length) {
-      gaveUp = result;
-    } else if (result) {
-      if (!best || result.length < best.length) {
-        best = result;
-      } else if (result.length === best.length) {
-        const resultMax = Math.max(
-          ...result.map((v) => result.filter((x) => x === v).length),
-        );
-        const bestMax = Math.max(
-          ...best.map((v) => best!.filter((x) => x === v).length),
-        );
-        if (resultMax > bestMax) {
-          best = result;
-        } else if (resultMax === bestMax) {
-          const resultSet = new Set(result);
-          const bestSet = new Set(best);
-          if (resultSet.size < bestSet.size) {
-            // use one with more duplicates
-            best = result;
-          }
-        }
-      }
-    }
-  }
-  return best?.toSorted((a, b) => b - a) ?? gaveUp;
-}
-
+/**
+ * exile-appraiser: 2026-12-24 取代上游的 determineAugments + modifiedBfs(逐條湊數、混進別的部位的數值、沒看插槽數)。
+ * 遊戲把每顆符文的同一條效果加總成一行 → 在 `sockets` 顆以內,找效果加總剛好等於這幾條詞綴的組合。
+ * 好幾種都可以時照上游的偏好:顆數少 → 同一顆多 → 種類少 → 數值大的先。找不到回空陣列。
+ */
 function determineAugments(
-  mod: ParsedModifier,
   statCalcs: StatCalculated[],
-  category?: ItemCategory,
+  category: ItemCategory | undefined,
+  sockets: number,
 ): BaseType[] {
-  if (mod.info.type !== ModifierType.Augment) return [];
-  const augmentAppliedValue = statCalcs
-    .map((s) => s.sources[0].contributes?.value)
-    .filter((v) => v !== undefined);
-
-  // const augmentTradeId = statCalcs[0].stat.trade.ids[ModifierType.Augment][0];
-  // const possibleAugments = AUGMENT_DATA_BY_TRADE_ID[augmentTradeId];
-
-  // exile-appraiser: 交易站拿掉 id 的符文詞綴(1.0 刪掉的羈絆詞綴等)沒有 rune id,略過而不是整件物品解析失敗
-  const allTradeIds = statCalcs
-    .map((c) => c.stat.trade.ids[ModifierType.Augment]?.[0])
-    .filter((id): id is string => id !== undefined);
-  const allPossibleAugments = allTradeIds
-    .map((id) => AUGMENT_DATA_BY_TRADE_ID[id])
-    .filter((v) => v !== undefined);
-
-  const augmentRefSets = allPossibleAugments.map(
-    (augGroup) => new Set(augGroup.map((a) => a.refName)),
-  );
-
-  const morePossibleAugments = augmentRefSets.reduce((acc, set) => {
-    return set.intersection(acc);
-  }, augmentRefSets[0]);
-
-  // intersect all possible augments
-  // exile-appraiser: 2026-12-24 只看這個部位的效果,而且這顆符文的效果要剛好就是這幾條 —— 原本混進別的部位的數值
-  // (候選太多而放棄)、或拿有八條效果的符文來對一條
-  const possibleAugments = allPossibleAugments
-    .map((augGroup) =>
-      augGroup
-        .filter((aug) => morePossibleAugments.has(aug.refName))
-        .filter((aug) => !category || aug.categories.includes(category))
-        .map((aug) => {
-          const effects = category
-            ? AUGMENT_DATA_BY_AUGMENT[aug.refName]!.filter((e) =>
-                e.categories.includes(category),
-              )
-            : [aug];
-          const values = augmentEffectValues(
-            effects.map((e) => ({ string: e.baseStat, values: e.values })),
-          );
-          return {
-            refName: aug.refName,
-            effects: new Map(effects.map((e, i) => [e.id, avg(values[i])])),
-          };
-        })
-        .filter((aug) => !category || aug.effects.size === statCalcs.length),
-    )
-    .find((f) => f.length);
-
-  if (!possibleAugments) return [];
-
-  // something like "Raven-Touched"
-  if (!augmentAppliedValue || !augmentAppliedValue.length) {
-    const singleAugment = possibleAugments[0];
-    return [ITEM_BY_REF("ITEM", singleAugment.refName)![0]];
+  if (!category) return [];
+  /** 還差多少;沒有數值的詞綴(「渡鴉所觸」)只看有沒有 */
+  const wanted = new Map<string, number>();
+  const noValue = new Set<string>();
+  for (const calc of statCalcs) {
+    // 交易站拿掉 id 的符文詞綴(1.0 刪掉的羈絆詞綴等)沒有 rune id
+    const id = calc.stat.trade.ids[ModifierType.Augment]?.[0];
+    if (!id) return [];
+    const rolls = calc.sources.flatMap((s) => s.contributes?.value ?? []);
+    if (!rolls.length) noValue.add(id);
+    wanted.set(id, rolls.length ? rolls.reduce((x, y) => x + y) : 1);
   }
 
-  const base = (refName: string) => ITEM_BY_REF("ITEM", refName)![0];
-
-  if (statCalcs.length > 1) {
-    // exile-appraiser: 逐條比對(兩條數值相同的符文也認得);同一顆放好幾個 = 每一條都是整數倍
-    const applied = statCalcs.map((c) => ({
-      id: c.stat.trade.ids[ModifierType.Augment]?.[0],
-      value: c.sources[0].contributes?.value,
-    }));
-    for (let count = 1; count <= 7; count++) {
-      const likelyAugment = possibleAugments.find((aug) =>
-        applied.every(
-          ({ id, value }) =>
-            value === undefined ||
-            Math.abs((aug.effects.get(id!) ?? NaN) * count - value) < 1e-4,
-        ),
+  const refNames = new Set(
+    [...wanted.keys()]
+      .flatMap((id) => AUGMENT_DATA_BY_TRADE_ID[id] ?? [])
+      .map((aug) => aug.refName),
+  );
+  const candidates = [...refNames]
+    .map((refName) => {
+      const lines = AUGMENT_DATA_BY_AUGMENT[refName]!.filter((e) =>
+        e.categories.includes(category),
       );
-      if (likelyAugment) {
-        return Array<BaseType>(count).fill(base(likelyAugment.refName));
-      }
-    }
-    return [];
-  }
-
-  // // Calculate how many of this augment are in the item
-  // exile-appraiser: 「減少…」是負值 → 用絕對值湊
-  const id = allTradeIds[0];
-  const [appliedValue] = augmentAppliedValue;
-  const sign = Math.sign(appliedValue);
-  const availableAugmentValues = [
-    ...new Set(possibleAugments.map((aug) => aug.effects.get(id)! * sign)),
-  ]
-    .filter((v) => v > 0)
-    .toSorted((a, b) => b - a);
-
-  // BFS to find all combinations with minimum count
-  const likelyValues =
-    modifiedBfs(appliedValue * sign, [], availableAugmentValues) ?? [];
-
-  return likelyValues.map((v) =>
-    base(
-      possibleAugments.find((aug) => aug.effects.get(id)! * sign === v)!
-        .refName,
-    ),
+      const values = augmentEffectValues(
+        lines.map((e) => ({ string: e.baseStat, values: e.values })),
+      );
+      const effects = new Map<string, number>();
+      lines.forEach((e, i) =>
+        effects.set(e.id, (effects.get(e.id) ?? 0) + avg(values[i])),
+      );
+      return { refName, effects };
+    })
+    .filter(({ effects }) => [...effects.keys()].every((id) => wanted.has(id)));
+  type Candidate = (typeof candidates)[number];
+  const byStat = new Map(
+    [...wanted.keys()].map((id) => [
+      id,
+      candidates
+        .filter((c) => c.effects.has(id))
+        .toSorted(
+          (a, b) => Math.abs(b.effects.get(id)!) - Math.abs(a.effects.get(id)!),
+        ),
+    ]),
   );
+
+  let best: Candidate[] = [];
+  const isBetter = (picked: Candidate[]) => {
+    const rank = (list: Candidate[]) => [
+      list.length,
+      -Math.max(...list.map((c) => list.filter((x) => x === c).length)),
+      new Set(list).size,
+    ];
+    const [mine, other] = [rank(picked), rank(best)];
+    const at = mine.findIndex((v, i) => v !== other[i]);
+    return at !== -1 && mine[at] < other[at];
+  };
+  const search = (
+    left: Map<string, number>,
+    picked: Candidate[],
+    lastStat?: string,
+    from = 0,
+  ) => {
+    const stat = [...left].find(([, v]) => v !== 0)?.[0];
+    if (stat === undefined) {
+      if (!best.length || isBetter(picked)) best = picked;
+      return;
+    }
+    if (picked.length >= (best.length || sockets)) return;
+    const options = byStat.get(stat)!;
+    // 同一條詞綴只往後挑,不重複試排列
+    for (let i = stat === lastStat ? from : 0; i < options.length; i++) {
+      const next = new Map(left);
+      for (const [id, value] of options[i].effects) {
+        next.set(
+          id,
+          noValue.has(id) ? 0 : Number((next.get(id)! - value).toFixed(4)),
+        );
+      }
+      search(next, [...picked, options[i]], stat, i);
+    }
+  };
+  search(wanted, []);
+  return best.map((c) => ITEM_BY_REF("ITEM", c.refName)![0]);
 }
 
 export function replaceHashWithValues(template: string, values: number[]) {
@@ -2484,7 +2415,6 @@ export const __testExports = {
   parseUnidentified,
   parseTrials,
   determineAugments,
-  modifiedBfs,
   parseAugmentSockets,
   applyAugmentSockets,
 };

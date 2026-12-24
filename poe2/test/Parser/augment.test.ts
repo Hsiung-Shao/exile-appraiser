@@ -1,6 +1,5 @@
 import { init } from "@/assets/data";
 import { ItemCategory } from "@/parser";
-import { ParsedModifier } from "@/parser/advanced-mod-desc";
 import { ModifierType, StatCalculated } from "@/parser/modifiers";
 import { __testExports } from "@/parser/Parser";
 import { createTestItem, makeCalcStat } from "@specs/helper";
@@ -17,12 +16,9 @@ describe("determineAugments", () => {
     const expectedRef = ["Greater Iron Rune", "Greater Iron Rune"];
 
     const result = __testExports.determineAugments(
-      {
-        info: {
-          type: ModifierType.Augment,
-        },
-      } as unknown as ParsedModifier,
       [makeCalcStat("#% increased Physical Damage", 36, ModifierType.Augment)],
+      ItemCategory.Bow,
+      2,
     );
 
     expect(result.map((augment) => augment.refName)).toEqual(expectedRef);
@@ -32,59 +28,15 @@ describe("determineAugments", () => {
     const expectedRef = ["Lesser Storm Rune"];
 
     const result = __testExports.determineAugments(
-      {
-        info: {
-          type: ModifierType.Augment,
-        },
-      } as unknown as ParsedModifier,
       [makeCalcStat("#% to Lightning Resistance", 10, ModifierType.Augment)],
+      ItemCategory.Helmet,
+      2,
     );
 
     expect(result.map((augment) => augment.refName)).toEqual(expectedRef);
   });
 
   it("handles range mods correctly", () => {
-    const mod = {
-      info: {
-        type: "rune",
-        tags: [],
-      },
-      stats: [
-        {
-          stat: {
-            ref: "Adds # to # Lightning Damage",
-            better: 1,
-            matchers: [
-              {
-                string: "Adds # to # Lightning Damage",
-              },
-            ],
-            trade: {
-              ids: {
-                explicit: ["explicit.stat_3336890334"],
-                fractured: ["fractured.stat_3336890334"],
-                enchant: ["enchant.stat_3336890334"],
-                rune: ["rune.stat_3336890334"],
-                desecrated: ["desecrated.stat_3336890334"],
-                crafted: ["crafted.stat_3336890334"],
-              },
-            },
-            id: "local_minimum_added_lightning_damage",
-          },
-          translation: {
-            string: "Adds # to # Lightning Damage",
-          },
-          roll: {
-            unscalable: false,
-            dp: false,
-            value: 15.5,
-            min: 15.5,
-            max: 15.5,
-          },
-        },
-      ],
-    } as unknown as ParsedModifier;
-
     const statCalcs = [
       {
         stat: {
@@ -191,7 +143,11 @@ describe("determineAugments", () => {
         ],
       },
     ] as unknown as StatCalculated[];
-    const result = __testExports.determineAugments(mod, statCalcs);
+    const result = __testExports.determineAugments(
+      statCalcs,
+      ItemCategory.Bow,
+      1,
+    );
 
     expect(result).toHaveLength(1);
     expect(result[0].refName).toEqual("Greater Storm Rune");
@@ -203,11 +159,6 @@ describe("determineAugments", () => {
     const expectedRef: string[] = [];
 
     const result = __testExports.determineAugments(
-      {
-        info: {
-          type: ModifierType.Augment,
-        },
-      } as unknown as ParsedModifier,
       [
         makeCalcStat(
           "Idols socketed in this item gain the benefits of their Bonded modifiers",
@@ -215,52 +166,36 @@ describe("determineAugments", () => {
           ModifierType.Augment,
         ),
       ],
+      ItemCategory.Gloves,
+      2,
     );
     expect(result.map((augment) => augment.refName)).toEqual(expectedRef);
   });
 });
 
-describe("BFS", () => {
+// exile-appraiser: 上游的 BFS(modifiedBfs)2026-12-24 換成「插槽數內加總剛好相等」的搜尋;同一組案例改用真實數值
+describe("determineAugments:組合的偏好", () => {
   beforeEach(async () => {
     setupTests();
     await init("en");
   });
 
-  it("should return valid combination", () => {
-    const result = __testExports.modifiedBfs(36, [], [14, 16, 18, 20]);
-
-    expect(result).toEqual([18, 18]);
-  });
-
+  // 武術武器鐵符文 14 / 16 / 18 / 20
   it.each([
-    [40, [14, 16, 18, 20], [20, 20]],
-    [20, [14, 16, 18, 20], [20]],
-    [19, [14, 16, 18, 20], null],
-    [15, [5, 7.5, 10], [7.5, 7.5]],
-    [34, [14, 16, 18], [18, 16]],
-    [10, [10], [10]],
-    [10, [], null],
-    [40, [10, 20, 30], [20, 20]],
-  ])(
-    "%#. should return valid combination for %o and %o",
-    (target, options, expected) => {
-      const result = __testExports.modifiedBfs(target, [], options);
-
-      expect(result).toEqual(expected);
-    },
-  );
-
-  it("should not infinite loop", () => {
-    const result = __testExports.modifiedBfs(100, [], Array(100).fill(0));
-
-    expect(result).toHaveLength(0);
-  }, 50);
-
-  it("should not infinite loop2", () => {
-    const result = __testExports.modifiedBfs(15.5, [], Array(4).fill(1));
-
-    expect(result).toHaveLength(0);
-  }, 50);
+    [36, 2, ["Greater Iron Rune", "Greater Iron Rune"]],
+    [40, 2, ["Perfect Iron Rune", "Perfect Iron Rune"]],
+    [20, 2, ["Perfect Iron Rune"]],
+    [19, 2, []],
+    [36, 1, []],
+    [50, 3, ["Greater Iron Rune", "Greater Iron Rune", "Lesser Iron Rune"]],
+  ])("%s increased physical in %s sockets", (value, sockets, expected) => {
+    const result = __testExports.determineAugments(
+      [makeCalcStat("#% increased Physical Damage", value, ModifierType.Augment)],
+      ItemCategory.Bow,
+      sockets,
+    );
+    expect(result.map((augment) => augment.refName)).toEqual(expected);
+  });
 });
 
 describe("parseAugmentSockets", () => {
