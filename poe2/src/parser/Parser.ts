@@ -1547,8 +1547,8 @@ function applyAugmentSockets(item: ParsedItem) {
   if (
     item.augmentSockets &&
     // exile-appraiser: 物品本來就有符文詞綴(只是認不出是哪顆,例如「增加#%鑲嵌的物品效果」放大過)→ 不是空插槽,
-    // 套用會把真正的詞綴換掉
-    !item.statsByType.some((calc) => calc.type === ModifierType.Augment) &&
+    // 套用會把真正的詞綴換掉。看 newMods:整行未解析的符文詞綴不在 statsByType
+    !item.newMods.some((mod) => mod.info.type === ModifierType.Augment) &&
     (item.augmentSockets.empty === item.augmentSockets.normal ||
       (item.augmentSockets.empty === item.augmentSockets.current &&
         item.augmentSockets.current > item.augmentSockets.normal)) &&

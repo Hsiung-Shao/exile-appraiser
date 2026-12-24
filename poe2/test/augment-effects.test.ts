@@ -139,6 +139,7 @@ describe('釘住幾句(GGPK 1.0.1.1 / 實機樣本)', () => {
     setupTests({ language: 'cmn-Hant' }); setHostOptions({ savedAugments: { all: ['Greater Iron Rune', 'Greater Iron Rune'] } })
     const types = (text: string) => parseClipboard(text)._unsafeUnwrap().statsByType.filter(s => /rune/.test(s.type)).map(s => s.type)
     expect(types(gloves(count, line).replace('稀有度: 傳奇', '稀有度: 稀有'))).toEqual(['rune'])
+    expect(types(gloves(count, '完全沒看過的新符文效果 7').replace('稀有度: 傳奇', '稀有度: 稀有'))).toEqual([]) // 新賽季的新符文:整行未解析,也不是空插槽
     // 對照:真的是空插槽才套用
     expect(types(gloves(count, line).replace('稀有度: 傳奇', '稀有度: 稀有').replace(/.*\(rune\)\r\n--------\r\n/, ''))).toEqual(['added-rune'])
     setupTests({ language: 'cmn-Hant' })
