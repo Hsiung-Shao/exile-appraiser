@@ -4,7 +4,9 @@ import * as path from 'node:path'
 import { afterAll, afterEach, beforeAll, expect, it } from 'vitest'
 import { defineComponent, h, nextTick, provide } from 'vue'
 import { createI18n } from 'vue-i18n'
-import { initConfig } from '../src/web/Config'
+import { AppConfig, initConfig } from '../src/web/Config'
+import type { PriceCheckWidget } from '../src/web/overlay/interfaces'
+import { useLeagues } from '../src/web/background/Leagues'
 import { Host } from '../src/web/background/IPC'
 import * as Poe2 from '@poe2-entry'
 import { nodeDataSource } from '../../poe2/src/assets/data/node-source'
@@ -24,6 +26,8 @@ const messages = (lang: string, game: string) => ({
 })
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } })
 const sent: Array<{ api: string, status: string }> = []
+/** true = 即刻購買 0 筆 */
+let empty = false
 let realFetch: typeof fetch
 
 beforeAll(async () => {
@@ -40,8 +44,9 @@ beforeAll(async () => {
     const api = /\/api\/trade2?\/(search|exchange)\//.exec(url)?.[1]
     if (api) {
       sent.push({ api, status: JSON.parse(String(init!.body)).query.status.option })
-      return json(api === 'search' ? { id: 'S', result: ['r-0'], total: 1 } : { id: 'E', result: {}, total: 0 })
+      return json(api === 'search' ? { id: 'S', result: empty ? [] : ['r-0'], total: empty ? 0 : 1 } : { id: 'E', result: {}, total: 0 })
     }
+    if (url.includes('pathofexile.com/api/leagues')) return json([{ id: 'Standard', realm: 'pc', rules: [] }])
     if (/\/api\/trade2?\/fetch\//.test(url)) {
       return json({ result: [{ id: 'r-0', item: { ilvl: 70 }, listing: { indexed: new Date().toISOString(), price: { amount: 1, currency: 'chaos', type: '~b/o' }, fee: 136, account: { name: 'seller', lastCharacterName: 'Seller', online: null } } }] })
     }
@@ -51,7 +56,12 @@ beforeAll(async () => {
 afterAll(() => { globalThis.fetch = realFetch })
 afterEach(() => { sent.length = 0; resetTradeSessions(); poe1Reset() })
 
+const widget = () => AppConfig<PriceCheckWidget>('price-check')!
+const DIVINE = ['物品種類: 可堆疊通貨', '稀有度: 通貨', '神聖石', '--------', '堆疊數量: 3/10', '--------', '說明', '']
+
 async function check (lines: string[], game: 'poe1' | 'poe2' = 'poe2') {
+  AppConfig().game = game
+  await useLeagues().load()
   const item = (game === 'poe1' ? poe1Parse : Poe2.parseClipboard)(lines.join('\n'))._unsafeUnwrap()
   const errors: unknown[] = []
   const Root = defineComponent({
@@ -67,9 +77,10 @@ async function check (lines: string[], game: 'poe1' | 'poe2' = 'poe2') {
   await nextTick()
   const kinds = findAll(container, n => n.attrs['data-listing-kind'] !== undefined).map(n => String(n.attrs['data-listing-kind']))
   const shown = text(container)
+  const hints = findAll(container, n => n.attrs['data-listing-hint'] !== undefined).map(n => String(n.attrs['data-listing-hint']))
   app.unmount()
   expect(errors).toEqual([])
-  return { kinds, shown }
+  return { kinds, shown, hints }
 }
 
 it('華麗之胎贈:只打 /search 的即刻購買,面板是一般掛單卡、沒有以物易物', async () => {
@@ -80,7 +91,26 @@ it('華麗之胎贈:只打 /search 的即刻購買,面板是一般掛單卡、�
 })
 
 it.each(['poe1', 'poe2'] as const)('%s 神聖石(通貨交易所買賣的物品)也只查搜尋道具', async (game) => {
-  const { kinds } = await check(['物品種類: 可堆疊通貨', '稀有度: 通貨', '神聖石', '--------', '堆疊數量: 3/10', '--------', '說明', ''], game)
+  empty = true
+  const { kinds, shown } = await check(DIVINE, game).finally(() => { empty = false })
   expect(sent).toEqual([{ api: 'search', status: 'securable' }])
+  // 一定 0 筆:要說明原因,不能只說沒有掛單
   expect(kinds).toEqual(['item'])
+  expect(shown).toContain('在遊戲內的通貨交易所買賣')
+})
+
+it.each(['poe1', 'poe2'] as const)('%s 神聖石:記住過「1 週內」也說明是通貨交易所的物品,不引導去清掉上架時間', async (game) => {
+  empty = true
+  widget().onlineFilterMemory![game].listed = '1week'
+  const { hints } = await check(DIVINE, game).finally(() => { empty = false; widget().onlineFilterMemory![game].listed = null })
+  expect(hints).toEqual(['exchange'])
+})
+
+it.each(['poe1', 'poe2'] as const)('%s 神聖石:設定成也查線上賣家 → 提醒假低價', async (game) => {
+  widget().merchantOnly = false
+  widget().onlineFilterMemory!.poe2.tradeListing = 'available'
+  const { hints, shown } = await check(DIVINE, game).finally(() => { widget().merchantOnly = true; widget().onlineFilterMemory!.poe2.tradeListing = undefined })
+  expect(sent).toEqual([{ api: 'search', status: 'available' }])
+  expect(hints).toEqual(['fake'])
+  expect(shown).toContain('假低價')
 })

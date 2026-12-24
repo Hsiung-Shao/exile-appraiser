@@ -37,11 +37,12 @@
 
     <div class="listing-body">
       <listing-time-hint
-        v-if="emptyTimeLimit"
-        :limit="emptyTimeLimit"
-        @clear="clearTimeLimit"
+        v-if="hint"
+        :kind="hint"
+        :limit="timeLimit"
+        @any-time="clearTimeLimit"
+        @include-online="includeOnline"
       />
-      <listing-time-hint v-else-if="emptyInstantOnly" @clear="includeOnline" />
       <listing-mods-hint
         v-if="modCount"
         :count="modCount"
@@ -223,6 +224,8 @@ import ListingCurrencyPair from "@/web/price-panel/ListingCurrencyPair.vue";
 import { useListingCurrencyPair } from "@/web/price-panel/useListingCurrencyPair";
 // exile-appraiser: 2026-12-13 查到 0 筆而且有上架時間限制 → 提示 + 一鍵改查任何時間(GitHub issue #111;改條件後 CheckedItem 會重新查詢)
 import ListingTimeHint from "@/web/price-panel/ListingTimeHint.vue";
+import { listingHint } from "@/web/price-panel/listing-hint";
+import { useCurrencyExchange } from "@/web/background/currency-exchange";
 // exile-appraiser: 2026-12-23 價格帶了幾條詞綴條件 + 一鍵不看詞綴再查(GitHub issue #181;查詢組法不動,只換傳進去的條件)
 import ListingModsHint from "@/web/price-panel/ListingModsHint.vue";
 import {
@@ -289,6 +292,7 @@ export default defineComponent({
 
     const { t } = useI18nNs("trade_result");
 
+    const { idsOf } = useCurrencyExchange();
     const ignoreMods = ref(false);
     const queryArgs = (): [ItemFilters, StatFilter[], ParsedItem] =>
       ignoreMods.value
@@ -346,16 +350,15 @@ export default defineComponent({
           : null;
       }),
       list: searchResult,
-      emptyTimeLimit: computed(() =>
-        searchResult.value?.total === 0
-          ? listedLimit(props.filters.trade, "poe2")
-          : null,
-      ),
-      // exile-appraiser: GitHub issue #120 — 0 筆而且只查可直接購買(有時間限制時先提示時間)
-      emptyInstantOnly: computed(
-        () =>
-          searchResult.value?.total === 0 &&
-          props.filters.trade.listingType === "securable",
+      timeLimit: computed(() => listedLimit(props.filters.trade, "poe2")),
+      // exile-appraiser: GitHub issue #111 #120 與通貨交易所的提示,規則在 listing-hint.ts
+      hint: computed(() =>
+        listingHint({
+          total: searchResult.value?.total,
+          timeLimited: listedLimit(props.filters.trade, "poe2") != null,
+          instantOnly: props.filters.trade.listingType === "securable",
+          onExchange: idsOf(props.item.info.refName) != null,
+        }),
       ),
       includeOnline() {
         carryIgnoreMods(props.item, ignoreMods.value);

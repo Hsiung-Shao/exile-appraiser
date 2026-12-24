@@ -414,7 +414,7 @@ async function loadUnlistedUniques() {
   UNLISTED_UNIQUES = byName;
 }
 
-/** exile-appraiser(2026-12-24):缺檔不擋啟動(有兌換代碼的全部照舊查「以物易物」),但要記錄。 */
+/** exile-appraiser(2026-12-24):缺檔不擋啟動(符文自動查市集少了「交易所物品不查」的判斷),但要記錄。 */
 async function loadCurrencyExchangeItems() {
   try {
     const file = JSON.parse(await source().text("exchange-ids.json")) as { schema: number; ids: Record<string, string[]> };
@@ -422,7 +422,7 @@ async function loadCurrencyExchangeItems() {
     CURRENCY_EXCHANGE_ITEMS = new Set(Object.keys(file.ids));
   } catch (e) {
     CURRENCY_EXCHANGE_ITEMS = undefined;
-    console.error("[exchange] 通貨交易所物品清單載入失敗,胎贈等物品會查「以物易物」:", e);
+    console.error("[exchange] 通貨交易所物品清單載入失敗,符文自動查市集會多查交易所物品(查不到掛單):", e);
   }
 }
 

@@ -23,8 +23,7 @@
       </div>
     </div>
     <div class="listing-body">
-      <listing-time-hint v-if="emptyTimeLimit" :limit="emptyTimeLimit" @clear="clearTimeLimit" />
-      <listing-time-hint v-else-if="emptyInstantOnly" @clear="includeOnline" />
+      <listing-time-hint v-if="hint" :kind="hint" :limit="timeLimit" @any-time="clearTimeLimit" @include-online="includeOnline" />
       <listing-mods-hint v-if="modCount" :count="modCount" :ignored="ignoreMods" @toggle="toggleMods" />
       <div v-if="layout === 'grid'" class="listing-grid" data-listing-layout="grid">
         <template v-for="(result, idx) in groupedResults">
@@ -110,6 +109,8 @@ import ListingLayoutToggle from '@/web/price-panel/ListingLayoutToggle.vue'
 import TradeItem from './TradeItem.vue'
 // exile-appraiser: 2026-12-13 查到 0 筆而且有上架時間限制 → 提示 + 一鍵改查任何時間(GitHub issue #111;改條件後 CheckedItem 會重新查詢)
 import ListingTimeHint from '@/web/price-panel/ListingTimeHint.vue'
+import { listingHint } from '@/web/price-panel/listing-hint'
+import { useCurrencyExchange } from '@/web/background/currency-exchange'
 // exile-appraiser: 2026-12-23 價格帶了幾條詞綴條件 + 一鍵不看詞綴再查(GitHub issue #181;查詢組法不動,只換傳進去的條件)
 import ListingModsHint from '@/web/price-panel/ListingModsHint.vue'
 import { activeModCount, carryIgnoreMods, filtersWithoutMods, takeIgnoreMods } from '@/web/price-panel/mods-condition'
@@ -287,6 +288,7 @@ export default defineComponent({
 
     const showBrowser = inject<(url: string) => void>('builtin-browser')!
 
+    const { idsOf } = useCurrencyExchange()
     const ignoreMods = shallowRef(false)
     const queryArgs = (): [ItemFilters, FilterOrGroup[]] => ignoreMods.value
       ? [filtersWithoutMods(props.filters), []]
@@ -314,9 +316,14 @@ export default defineComponent({
         return (slowdown.isReady.value && first) ? `${first.priceAmount} ${first.priceCurrency}` : null
       }),
       list: searchResult,
-      emptyTimeLimit: computed(() => searchResult.value?.total === 0 ? listedLimit(props.filters.trade, 'poe1') : null),
-      // exile-appraiser: GitHub issue #120 — 0 筆而且只查僅限商人(有時間限制時先提示時間)
-      emptyInstantOnly: computed(() => searchResult.value?.total === 0 && !props.filters.trade.offline && props.filters.trade.merchantOnly),
+      timeLimit: computed(() => listedLimit(props.filters.trade, 'poe1')),
+      // exile-appraiser: GitHub issue #111 #120 與通貨交易所的提示,規則在 listing-hint.ts
+      hint: computed(() => listingHint({
+        total: searchResult.value?.total,
+        timeLimited: listedLimit(props.filters.trade, 'poe1') != null,
+        instantOnly: !props.filters.trade.offline && props.filters.trade.merchantOnly,
+        onExchange: idsOf(props.item.info.refName) != null
+      })),
       includeOnline () {
         carryIgnoreMods(props.item, ignoreMods.value)
         props.filters.trade.merchantOnly = false

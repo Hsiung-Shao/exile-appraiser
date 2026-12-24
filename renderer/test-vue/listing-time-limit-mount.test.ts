@@ -2,6 +2,7 @@
  * 上架時間限制的標示與「查到 0 筆 → 改查任何時間」(2026-12-13,GitHub issue #111)。
  * 掛真的 CheckedItem,交易站用本檔的假回應(不連網);記憶本身的規則在 online-filter-memory-mount.test.ts。
  */
+import { listingHint } from '../src/web/price-panel/listing-hint'
 import * as fs from 'node:fs'
 import * as path from 'node:path'
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
@@ -125,6 +126,7 @@ function poe2Item (file: string) {
   return r.value
 }
 const part = (c: MiniNode, name: string, value = '') => findAll(c, n => n.attrs[name] !== undefined && (value === '' || n.attrs[name] === value))
+const hintOf = (c: MiniNode, kind: string) => part(c, 'data-listing-hint', kind)
 
 const GAMES = [
   { game: 'poe1' as const, comp: Poe1CheckedItem, item: () => poe1Item('poe1/test/fixtures/en/boots-unique-vestigial-01.txt') },
@@ -139,7 +141,7 @@ describe.each(GAMES)('$game 上架時間限制看得見、0 筆時可以一鍵�
     expect(r.errors).toEqual([])
     expect(sent).toEqual(['1day'])
     expect(part(r.container, 'data-listing-time').map(text).join('')).toContain('1 天內')
-    const hint = part(r.container, 'data-listing-time-hint')
+    const hint = hintOf(r.container, 'time')
     expect(hint.length).toBe(1)
     expect(text(hint[0])).toContain('目前只查 1 天內上架的物品')
 
@@ -151,7 +153,7 @@ describe.each(GAMES)('$game 上架時間限制看得見、0 筆時可以一鍵�
     expect(r.errors).toEqual([])
     expect(sent, '自動重查一次,而且不帶上架時間').toEqual(['1day', undefined])
     expect(mem()![game].listed, '記成「任何時間」,下一件物品也不再限制').toBeNull()
-    expect(part(r.container, 'data-listing-time-hint').length).toBe(0)
+    expect(hintOf(r.container, 'time').length).toBe(0)
     expect(part(r.container, 'data-listing-time').length).toBe(0)
     r.app.unmount()
   })
@@ -162,7 +164,7 @@ describe.each(GAMES)('$game 上架時間限制看得見、0 筆時可以一鍵�
     expect(r.errors).toEqual([])
     expect(sent).toEqual([undefined])
     expect(part(r.container, 'data-listing-time').length).toBe(0)
-    expect(part(r.container, 'data-listing-time-hint').length).toBe(0)
+    expect(hintOf(r.container, 'time').length).toBe(0)
     r.app.unmount()
   })
 })
@@ -174,14 +176,14 @@ describe.each(GAMES)('$game 只查可直接購買而查到 0 筆 → 可以改�
     await settle(1200)
     expect(r.errors).toEqual([])
     expect(sentStatus).toEqual(['securable'])
-    expect(text(part(r.container, 'data-listing-instant-hint')[0])).toContain('目前只查可直接購買的物品')
+    expect(text(hintOf(r.container, 'instant')[0])).toContain('目前只查可直接購買的物品')
     poe1Reset()
     poe2Reset()
     click(findAll(r.container, byAttr('data-action', 'listing-include-online'))[0])
     await settle(1200)
     expect(r.errors).toEqual([])
     expect(sentStatus).toEqual(['securable', 'available'])
-    expect(part(r.container, 'data-listing-instant-hint').length).toBe(0)
+    expect(hintOf(r.container, 'instant').length).toBe(0)
     expect(cfg().merchantOnly, 'PoE1 設定不變').toBe(true)
     expect(mem()!.poe2.tradeListing, 'PoE2 記憶不變').toBeUndefined()
     r.app.unmount()
@@ -189,7 +191,7 @@ describe.each(GAMES)('$game 只查可直接購買而查到 0 筆 → 可以改�
   it('改查後仍 0 筆、或有查到 → 不提示', async () => {
     const r = render(game, comp, { item: item(), advancedCheck: false })
     await settle(1200)
-    expect(part(r.container, 'data-listing-instant-hint').length).toBe(0)
+    expect(hintOf(r.container, 'instant').length).toBe(0)
     r.app.unmount()
     poe1Reset()
     poe2Reset()
@@ -199,17 +201,32 @@ describe.each(GAMES)('$game 只查可直接購買而查到 0 筆 → 可以改�
     const r2 = render(game, comp, { item: item(), advancedCheck: false })
     await settle(1200)
     expect(sentStatus.at(-1)).toBe('available')
-    expect(part(r2.container, 'data-listing-instant-hint').length).toBe(0)
+    expect(hintOf(r2.container, 'instant').length).toBe(0)
     r2.app.unmount()
   })
   it('同時有上架時間限制 → 只提示時間', async () => {
     cfg().onlineFilterMemory![game].listed = '1day'
     const r = render(game, comp, { item: item(), advancedCheck: false })
     await settle(1200)
-    expect(part(r.container, 'data-listing-time-hint').length).toBe(1)
-    expect(part(r.container, 'data-listing-instant-hint').length).toBe(0)
+    expect(hintOf(r.container, 'time').length).toBe(1)
+    expect(hintOf(r.container, 'instant').length).toBe(0)
     r.app.unmount()
   })
+})
+
+describe('listingHint', () => {
+  const q = { total: 0, timeLimited: false, instantOnly: true, onExchange: false }
+  it.each([
+    ['還沒查完', { total: undefined, onExchange: true, timeLimited: true }, null],
+    ['一般物品 0 筆', {}, 'instant'],
+    ['一般物品 0 筆 + 上架時間', { timeLimited: true }, 'time'],
+    ['一般物品 0 筆、已含線上賣家', { instantOnly: false }, null],
+    ['一般物品有結果', { total: 3, timeLimited: true, instantOnly: false }, null],
+    ['交易所物品 0 筆 + 上架時間', { onExchange: true, timeLimited: true }, 'exchange'],
+    ['交易所物品有即刻購買結果', { onExchange: true, total: 2 }, null],
+    ['交易所物品、線上賣家有結果', { onExchange: true, total: 2, instantOnly: false }, 'fake'],
+    ['交易所物品、線上賣家 0 筆 + 上架時間', { onExchange: true, instantOnly: false, timeLimited: true }, 'time']
+  ] as const)('%s', (_name, over, kind) => { expect(listingHint({ ...q, ...over })).toBe(kind) })
 })
 
 describe('listedLimit', () => {

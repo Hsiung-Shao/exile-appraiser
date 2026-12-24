@@ -3,7 +3,6 @@ import { ParsedItem, ItemCategory, ItemRarity } from '@/parser'
 import { MAGIC_ONLY_OR_UNIQUE_ITEM, CONSUMABLE_CRAFTABLE_ITEM, JEWELLERY } from '@/parser/meta'
 // exile-appraiser: 2026-10-15 魔法 / 稀有底材預設查 type
 import { ARMOUR, WEAPON } from '@/parser/meta'
-import { tradeTag } from '../trade/common'
 import { ModifierType } from '@/parser/modifiers'
 import { BaseType, ITEM_BY_REF, ITEM_BY_TRANSLATED } from '@/assets/data'
 import { CATEGORY_TO_TRADE_ID } from '../trade/pathofexile-trade'
@@ -90,10 +89,11 @@ function createFiltersInner (
     }
     return filters
   }
-  if (item.stackSize || tradeTag(item) || item.info.exchangeable) {
+  // exile-appraiser(2026-12-24): 不查以物易物 → 不能堆疊的不顯示「庫存」條件(上游看 tradeTag / exchangeable)
+  if (item.stackSize) {
     filters.stackSize = {
-      value: item.stackSize?.value || 1,
-      disabled: !(item.stackSize && item.stackSize.value > 1 && opts.activateStockFilter)
+      value: item.stackSize.value || 1,
+      disabled: !(item.stackSize.value > 1 && opts.activateStockFilter)
     }
   }
   if (item.category === ItemCategory.Invitation) {
