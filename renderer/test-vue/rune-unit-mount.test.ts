@@ -1,11 +1,11 @@
 /**
- * 符文塑形徽章真掛載(2026-12-19):掃描結果 → 徽章,兩列面板的標題不畫、價格換算成指定通貨;設定頁的通貨清單。
+ * 符文塑形徽章真掛載(2026-12-19):掃描結果 → 徽章,兩列面板的標題不畫、價格換算成指定通貨、價格來源;設定頁的通貨清單與來源選項。
  * poe.ninja 用 repo 錄製檔,不連網、不送輸入。
  */
 import * as fs from 'node:fs'
 import * as path from 'node:path'
 import { beforeAll, expect, it, vi } from 'vitest'
-import { defineComponent, h, nextTick } from 'vue'
+import { defineComponent, h, nextTick, toRaw } from 'vue'
 import { createI18n } from 'vue-i18n'
 import { createNinjaClient, toSnapshot } from '@exile-appraiser/core/ninja'
 import type { HttpFetch, HttpResponse } from '@exile-appraiser/core/http'
@@ -13,12 +13,16 @@ import type { RuneshapeScanEvent } from '@ipc/types'
 import { AppConfig, initConfig } from '../src/web/Config'
 import { Host } from '../src/web/background/IPC'
 import { useLeagues } from '../src/web/background/Leagues'
+import { usePoeninja } from '../src/web/background/Prices'
+import type { PriceOfHit } from '../src/web/background/price-of'
+import { formatAmount } from '../src/web/overlay/runeshape-view'
 import { loadedGame } from '../src/web/games/active'
 import * as Poe2 from '@poe2-entry'
 import { nodeDataSource as poe2DataSource } from '../../poe2/src/assets/data/node-source'
 import { resetTradeSessions } from '../../poe2/src/web/price-check/trade/common'
 import RuneshapePrices from '../src/web/overlay/RuneshapePrices.vue'
 import RuneUnitRow from '../src/web/settings/RuneUnitRow.vue'
+import Recognition from '../src/web/settings/tabs/Recognition.vue'
 import { mount, text, findAll, byAttr, type MiniNode } from './mini-dom'
 
 const TEST_LEAGUE = 'Forbidden Rites'
@@ -100,6 +104,66 @@ it('價格用通貨交易所上一小時的成交均價,寫出時段與非即時
   app.unmount()
 })
 
+it('價格來源改 poe.ninja:有價的立刻換成 ninja 價、不標來源;ninja 沒有的用交易所並標「交易所」+ 時段;切回恢復', async () => {
+  let emit: (e: RuneshapeScanEvent) => void = () => {}
+  Host.onRuneshapeScanResult = ((cb: typeof emit) => { emit = cb; return () => {} }) as never
+  const { container, app } = show(RuneshapePrices)
+  const notes = () => findAll(container, byAttr('data-runeshape', 'note'))
+  const scan = (seq: number, names: string[]) => emit({ seq, ts: seq, reason: 'rows', client: { w: 1920, h: 1080 }, rows: names.map((t, i) => ({ text: t, x: 400, y: 20 + i * 56, w: 160, h: 20 })) })
+  scan(10, ['2x 高階混沌石', '1x 富豪石', '10x 神聖石'])
+  await settle()
+  const before = badges(container)
+  AppConfig().runeshapePriceSource = 'ninja'
+  await settle()
+  const b = badges(container)
+  const ex = usePoeninja().priceOf('Greater Chaos Orb') as PriceOfHit
+  expect(b[0]).toMatch(new RegExp(`^${formatAmount(ex.exalted! * 2)} ?崇高`))
+  expect(b[0]).not.toBe(before[0])
+  expect(b[2]).toMatch(/^10 ?神聖/)
+  expect(b.join()).not.toMatch(/ninja|交易所/)
+  expect(notes()).toHaveLength(0)
+
+  // poe.ninja 價格表拿掉高階混沌石 → 只有那一枚改用交易所
+  const prices = toRaw(usePoeninja().snapshot.value!).prices as Record<string, unknown>
+  const kept = prices['currency|Greater Chaos Orb']
+  delete prices['currency|Greater Chaos Orb']
+  scan(11, ['1x 富豪石', '2x 高階混沌石'])
+  await settle()
+  const c = badges(container)
+  expect(c[0]).not.toMatch(/ninja|交易所/)
+  expect(c[1]).toMatch(/^82 ?崇高.*交易所$/)
+  expect(text(notes()[0])).toMatch(/成交均價 · 非即時/)
+  prices['currency|Greater Chaos Orb'] = kept
+
+  AppConfig().runeshapePriceSource = 'exchange'
+  scan(12, ['2x 高階混沌石', '1x 富豪石', '10x 神聖石'])
+  await settle()
+  expect(badges(container)).toEqual(before)
+  app.unmount()
+})
+
+it('設定頁「價格來源」:點了就寫進設定;台服沒有 poe.ninja → 不顯示', async () => {
+  vi.stubGlobal('getComputedStyle', () => ({ getPropertyValue: () => '' })) // 徽章外觀卡片讀主題色
+  const config = AppConfig()
+  config.overlayMode = true
+  const { container, app } = show(Recognition)
+  await settle()
+  const seg = () => findAll(container, byAttr('data-setting', 'runeshape-price-source'))
+  const btn = (v: string) => findAll(seg()[0], byAttr('data-value', v))[0]
+  expect(findAll(seg()[0], (n: MiniNode) => n.tag === 'button').map(text)).toEqual(['通貨交易所', 'poe.ninja'])
+  expect(String(btn('exchange').attrs.class)).toContain('on')
+  ;(btn('ninja').attrs.onClick as () => void)()
+  await settle()
+  expect(config.runeshapePriceSource).toBe('ninja')
+  expect(String(btn('ninja').attrs.class)).toContain('on')
+  config.realm = 'tw'
+  await settle()
+  expect(seg()).toHaveLength(0)
+  config.realm = 'intl'
+  config.runeshapePriceSource = 'exchange'
+  app.unmount()
+})
+
 it('設定頁清單:自動 + 主要三種 + poe.ninja 通貨', async () => {
   const { container, app } = show(RuneUnitRow)
   await settle()
@@ -157,6 +221,13 @@ it('台服:有成交的用台服交易所均價(寫時段與非即時),可指定
     await settle()
     expect(badges(container)[1]).toMatch(/^22 ?混沌/)
     AppConfig().runeshapePriceUnit = 'auto'
+    await settle()
+    // 台服沒有 poe.ninja:國際服留下的設定不影響
+    const tw = badges(container)
+    AppConfig().runeshapePriceSource = 'ninja'
+    await settle()
+    expect(badges(container)).toEqual(tw)
+    AppConfig().runeshapePriceSource = 'exchange'
     app.unmount()
     const set = show(RuneUnitRow)
     await settle()

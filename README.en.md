@@ -79,7 +79,7 @@ A price checker for Path of Exile 1 and 2: hover an item in game, press a hotkey
 
 - **PoE1 stash prices and stash value**: on the "General" sub-tab of the fragment stash tab, every cell gets a poe.ninja price, and stack sizes are read to total the tab (international realm).
 - **PoE2 Well of Souls reveal OCR**: open the reveal panel and it is recognized automatically; each option is labelled with the tier, mod pool and value range of its desecrated mods.
-- **PoE2 runeshape auto price check**: while the runeshape panel is open, each row gets a reference price; rows without a poe.ninja price are looked up on the trade site automatically.
+- **PoE2 runeshape auto price check**: while the runeshape panel is open, each row gets a reference price (currency exchange average or poe.ninja, your choice); rows with neither are looked up on the trade site automatically.
 
 **Interface and upkeep**
 
@@ -250,12 +250,13 @@ The Well of Souls three-option reveal panel cannot be copied as text, so the app
 
 ![Runeshape auto price check](docs/images/runeshape-prices.png)
 
-While the runeshape panel is open, the app periodically reads the panel and shows a poe.ninja reference price to the right of each row. It only takes screenshots and runs OCR locally; no keys are sent.
+While the runeshape panel is open, the app periodically reads the panel and shows a reference price to the right of each row. It only takes screenshots and runs OCR locally; no keys are sent.
 
-**Requirements**: PoE2, overlay mode, a Traditional Chinese or English game client, and the matching OCR language pack (see above). poe.ninja reference prices are **international realm only**; on the Taiwan realm rows are looked up on the Taiwan trade site instead (see "Automatic trade site lookup" below).
+**Requirements**: PoE2, overlay mode, a Traditional Chinese or English game client, and the matching OCR language pack (see above). By default prices are the official currency exchange average over the last full hour (not live), separately for each realm. Items with no trades in that hour use poe.ninja on the international realm and are looked up on the Taiwan trade site on the Taiwan realm (see "Automatic trade site lookup" below).
 
 **Enable**: Settings › Auto recognition › Runeshape → turn on "Price check automatically" (off by default).
 
+- **Price source** (international realm only): "Currency exchange" (default) or "poe.ninja". Items without a price on the chosen side use the other one, and the badge says "ninja" or "exchange".
 - **Panel area**: without a selection, the app finds the panel by itself (looks at the whole screen about every 3 seconds, then scans only the panel once found). If recognition is unstable, select the area manually, covering every item row including quantities. A manual area that does not contain the panel is **not** widened to the whole screen automatically; select again or clear the area.
 - **Scan interval**: 1000 ms by default (100–3000; below 500 ms costs noticeably more CPU). Increase it if CPU use bothers you. Scanning pauses while the price panel, Settings or the area picker is open, or when the game is not in front.
 - **Pause / resume hotkey** and **select-area hotkey**: unset by default; assign them in Settings › Hotkeys.
@@ -269,7 +270,7 @@ While the runeshape panel is open, the app periodically reads the panel and show
 | Accent-coloured left border | Between the two thresholds. |
 | Dim | Total < the "below" threshold (0.5 ex by default). Both thresholds can be changed in Settings › Auto recognition › Badge appearance. |
 | `≈` before the name | The name was matched approximately and may be wrong. |
-| **no price** | A specific item with no poe.ninja price that cannot be looked up on the trade site either (for example no league selected yet). Rows that can be looked up show the "Mkt" badge below instead. |
+| **no price** | A specific item with no price on the currency exchange or poe.ninja that cannot be looked up on the trade site either (for example no league selected yet). Rows that can be looked up show the "Mkt" badge below instead. |
 | **no fixed price** (dashed, italic) | A generic reward such as a Verisium Pile, random currency or any unique of a slot, which has no single market price. |
 | `Mkt 80 ex · L20` (blue left border) | Trade site price looked up automatically (median of the cheapest 10 listings; under 3 listings shows the lowest, marked "few"). After `·` is the key filter: `L20` = gem level 20, `any level` = the panel shows no level. |
 | `Mkt …` / `Mkt searching` | Queued / searching the trade site. |
@@ -377,7 +378,7 @@ The listing card's "Online" menu remembers your last choice (see [Reading the pr
 <summary><b>What differs between the Taiwan and international realms?</b></summary>
 
 - The Taiwan realm queries `pathofexile.tw` and currently supports the Traditional Chinese client only.
-- poe.ninja has no Taiwan prices, so the Taiwan realm has no disenchant prices (dust amounts only), no currency price area, no related items, no exchange rates in the floating menu and no stash prices; runeshape badges have no reference price, and rows are looked up on the Taiwan trade site automatically instead (prices in the listed currency).
+- poe.ninja has no Taiwan prices, so the Taiwan realm has no disenchant prices (dust amounts only), no currency price area, no related items, no exchange rates in the floating menu and no stash prices; runeshape badges use the Taiwan currency exchange average, and only rows with no trades in that hour are looked up on the Taiwan trade site automatically.
 </details>
 
 <details>

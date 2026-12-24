@@ -37,7 +37,7 @@ describe('設定檔往返', () => {
     expect(config.hotkeyRuneshapeToggle).toBe('')
     expect(config.hotkeyRuneshapeRegion).toBe('')
     const out = JSON.parse(serialized)
-    expect(out).toMatchObject({ runeshapeEnabled: false, runeshapeRegion: null, runeshapeIntervalMs: 1000, runeshapeThresholds: { low: 0.5, high: 5 }, hotkeyRuneshapeToggle: '', hotkeyRuneshapeRegion: '' })
+    expect(out).toMatchObject({ runeshapeEnabled: false, runeshapeRegion: null, runeshapeIntervalMs: 1000, runeshapeThresholds: { low: 0.5, high: 5 }, runeshapePriceSource: 'exchange', hotkeyRuneshapeToggle: '', hotkeyRuneshapeRegion: '' })
     // 揭露面板的欄位不受影響
     expect(out.hotkeyOcrReveal).toBe('Ctrl + Shift + R')
     expect(out.ocrRegion).toBeNull()
@@ -48,6 +48,7 @@ describe('設定檔往返', () => {
       runeshapeRegion: { x: 0.1, y: 0.2, w: 0.3, h: 0.4 },
       runeshapeIntervalMs: 1500,
       runeshapeThresholds: { low: 1, high: 10 },
+      runeshapePriceSource: 'ninja',
       hotkeyRuneshapeToggle: 'Ctrl + Shift + P',
       hotkeyRuneshapeRegion: 'Ctrl + Shift + O'
     }
@@ -58,11 +59,13 @@ describe('設定檔往返', () => {
       runeshapeRegion: { x: 0.9, y: 0, w: 0.5, h: 1 },
       runeshapeIntervalMs: 50,
       runeshapeThresholds: { low: 9, high: 2 },
+      runeshapePriceSource: 'poe.ninja',
       hotkeyRuneshapeToggle: 5,
       hotkeyRuneshapeRegion: null
     }))
     expect(b.config.runeshapeEnabled).toBe(false)
     expect(b.config.runeshapeRegion).toBeNull() // x + w > 1
+    expect(b.config.runeshapePriceSource).toBe('exchange')
     expect(b.config.runeshapeIntervalMs).toBe(100)
     expect(b.config.hotkeyRuneshapeRegion).toBe('')
     expect(b.config.runeshapeThresholds).toEqual({ low: 2, high: 9 })

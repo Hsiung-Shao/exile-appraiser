@@ -12,7 +12,7 @@
 import { shallowRef } from 'vue'
 import type { RuneshapeScanEvent, RuneshapeTimings } from '@ipc/types'
 import type { Poe2RuneTradeEntry, Poe2RuneTradeFilter, Poe2RuneTradeSummary } from '@poe2-entry'
-import type { PriceOfResult } from '../background/price-of'
+import type { PriceOfHit, PriceOfResult } from '../background/price-of'
 import { displayOcrText } from '../ocr-lang'
 import { BADGE_GAP_PX } from './ocr-reveal'
 import type { FixedUnit, PriceUnit } from './rune-unit'
@@ -112,8 +112,8 @@ export interface RuneBadgeView {
    * `no-source` = 台服,poe.ninja 沒有台服價格
    */
   noPrice?: 'gem' | 'not-listed' | 'recipe' | 'untradable' | 'no-source'
-  /** kind = price 且價格退回 poe.ninja(通貨交易所這一小時沒有成交)→ 標「ninja」 */
-  fromNinja?: boolean
+  /** kind = price:價格來自哪一邊;與設定選的不同 → 徽章標出來源 */
+  source?: PriceOfHit['source']
   /** 自動查交易站(無 ninja 價且列可查)→ 查詢計畫的快取鍵 */
   tradeKey?: string
   /** 列在 rows 裡的索引(排入佇列時找回原列) */
@@ -190,7 +190,7 @@ export function layoutRunePrices (
       tier: priceTier(p.exalted != null ? p.exalted * qty : undefined, th),
       lowConfidence: p.lowConfidence
     }
-    if (p.source === 'ninja') view.fromNinja = true
+    if (p.source) view.source = p.source
     if (qty > 1) {
       const each = pickUnit(p.chaos, rates, fixed)
       view.each = { value: formatAmount(each.value), unit: each.unit }

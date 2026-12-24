@@ -1,6 +1,6 @@
 # 符文塑形面板自動查價(WP-R2)
 
-PoE2 **符文塑形面板**(Runes of Aldur 機制)開著時,自動辨識每一列並在右側標出價格(官方通貨交易所上 1 小時的成交均價,沒有成交才用 poe.ninja)。
+PoE2 **符文塑形面板**(Runes of Aldur 機制)開著時,自動辨識每一列並在右側標出價格(預設官方通貨交易所上 1 小時的成交均價,沒有成交才用 poe.ninja;設定可改成先用 poe.ninja)。
 計畫:`C:\Users\jerry\.claude\plans\wise-seeking-hippo.md`。參考專案 `Barragek0/RuneshapePriceChecker`、`pedro-quiterio/PoeAncientsPriceHelper`
 **皆無授權**:只參考 README 層級的功能描述,不看、不抄原始碼與資料檔。
 
@@ -143,7 +143,16 @@ renderer 辨識語言是英文 → `buildRuneshapeIndex(items, recipes, 'en')`:i
 - 台服(2026-12-24 補上,使用者要求):交易所有台服自己的網域 `webtw.poecdn.com`(格式與物品 Id 相同,聯盟名是台服交易站的繁中名)→ 同一套規則;那 1 小時沒有成交的列沒有 poe.ninja 可退 → 自動查市集。
 - 四個探險任務符文(奧爾羅斯 / 沃拉娜 / 烏特雷 / 梅德偉的恩惠,GGPK `LogbookQuestRune1–4`)不能交易 → `recipes.json` 補名稱並標 `untradable`,徽章「不可交易」。「烏特雷」OCR 穩定讀成「烏特爾」或漏字 → `match-core.ts` `foldConfusable` 兩邊折成「烏特」。
 
-下面各節寫「poe.ninja 價」的地方,現在都是「交易所價,沒有才 poe.ninja」。
+### 可選價格來源(2026-12-24,使用者要求)
+
+設定 › 自動辨識 › 符文塑形「價格來源」(`runeshapePriceSource`:`exchange` 預設 / `ninja`)。上面是 `exchange` 的規則;選 `ninja` 時順序反過來:
+
+- 先用 poe.ninja 的價格與匯率,不換算。沒有價格(或價格表抓不到)的物品才用交易所均價,換到 poe.ninja 的匯率(崇高石價不變),徽章標「交易所」,時段說明照樣固定顯示。價格表還在讀時顯示「…」,不先閃交易所價。
+- 徽章只在價格**不是**來自選的那一邊時標來源;全部都是 poe.ninja 價時不顯示交易所時段。
+- 市集價換算、「價格換算成」用選的那一邊的匯率。
+- 台服沒有 poe.ninja 價格 → 不顯示這個選項、固定交易所;在國際服選過 `ninja` 再切到台服也一樣。
+
+下面各節寫「poe.ninja 價」的地方,現在都是「選的那一邊的價格,沒有才用另一邊」。
 
 ## 計價通貨(2026-12-19,使用者要求)
 

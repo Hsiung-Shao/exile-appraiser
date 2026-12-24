@@ -4,7 +4,7 @@ import * as path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { parseCxHour } from '@exile-appraiser/core/exchange'
 import type { PriceOfHit, PriceOfResult } from '../src/web/background/price-of'
-import { cxPriceOf, cxRates, runePriceOf } from '../src/web/overlay/rune-price'
+import { cxPriceOf, cxRates, normRuneSource, runePriceOf } from '../src/web/overlay/rune-price'
 import { layoutRunePrices, type MatchedRow } from '../src/web/overlay/runeshape-view'
 
 const REC = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../core/test/recordings/currency-exchange/poe2.json'), 'utf8'))
@@ -55,10 +55,35 @@ describe('符文徽章價格來源', () => {
     expect(runePriceOf('Y', cx(undefined, { hour: null, rates: null }), tw)).toEqual(tw)
     expect(runePriceOf('Y', cx(undefined, { hour: null, rates: null, pending: true }), tw)).toEqual({ status: 'loading' })
   })
+  describe('設定改成先用 poe.ninja', () => {
+    // 與交易所不同的匯率,才看得出有沒有換算
+    const nj = { rates: { exalted: 0.1, divine: 20 }, failed: false }
+    it('normRuneSource:只認 ninja,其他都是通貨交易所', () => {
+      expect([undefined, null, '', 'x', 'exchange', 'ninja'].map(normRuneSource)).toEqual(['exchange', 'exchange', 'exchange', 'exchange', 'exchange', 'ninja'])
+    })
+    it('兩邊都有 → poe.ninja 原價(不換匯率)', () => {
+      expect(runePriceOf('Greater Chaos Orb', cx(GREATER_CHAOS), ninja, nj)).toEqual({ ...ninja, source: 'ninja' })
+    })
+    it('poe.ninja 沒有 → 交易所,崇高石價不變、換到 poe.ninja 的匯率', () => {
+      const own = cxPriceOf(hour, rates, 'Greater Chaos Orb', GREATER_CHAOS)!
+      const f = runePriceOf('Greater Chaos Orb', cx(GREATER_CHAOS), none, nj) as PriceOfHit
+      expect(f).toMatchObject({ source: 'exchange', exalted: own.exalted })
+      expect(f.chaos / f.exalted!).toBeCloseTo(0.1, 9)
+      expect(f.chaos / f.divine!).toBeCloseTo(20, 9)
+      expect(runePriceOf('Greater Chaos Orb', cx(GREATER_CHAOS), none, { ...nj, rates: null })).toEqual(own)
+    })
+    it('價格表還在讀 → 等它;抓不到 → 改用交易所;兩邊都沒有 → 無價格', () => {
+      const wait: PriceOfResult = { status: 'loading' }
+      expect(runePriceOf('Greater Chaos Orb', cx(GREATER_CHAOS), wait, nj)).toEqual(wait)
+      expect(runePriceOf('Greater Chaos Orb', cx(GREATER_CHAOS), wait, { rates: null, failed: true })).toMatchObject({ source: 'exchange' })
+      expect(runePriceOf('Y', cx(undefined, { hour: null, rates: null, pending: true }), none, nj)).toEqual(wait)
+      expect(runePriceOf('Y', cx([]), none, nj)).toEqual(none)
+    })
+  })
   it('徽章:poe.ninja 後援標記;任務符文「不可交易」且不查市集', () => {
     const row = (o: Partial<MatchedRow>): MatchedRow => ({ text: 'x', x: 0, y: 0, w: 1, h: 1, refName: 'Y', quantity: 1, match: 'exact', ...o })
     const b = layoutRunePrices([row({}), row({ refName: 'Greater Chaos Orb' }), row({ refName: "Uhtred's Boon", kind: 'recipe', unpriced: 'untradable' })],
       r => runePriceOf(r, cx(r === 'Y' ? [] : GREATER_CHAOS), ninja), { w: 1, h: 1 }, { w: 1, h: 1 }, { low: 1, high: 9 }, () => 'k')
-    expect(b.map(x => [x.kind, x.fromNinja, x.noPrice, x.tradeKey])).toEqual([['price', true, undefined, undefined], ['price', undefined, undefined, undefined], ['no-price', undefined, 'untradable', undefined]])
+    expect(b.map(x => [x.kind, x.source, x.noPrice, x.tradeKey])).toEqual([['price', 'ninja', undefined, undefined], ['price', 'exchange', undefined, undefined], ['no-price', undefined, 'untradable', undefined]])
   })
 })

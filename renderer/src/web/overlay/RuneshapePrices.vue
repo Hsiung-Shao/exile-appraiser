@@ -5,7 +5,8 @@
     空結果(面板關了 / 停用 / 暫停)→ 清掉,並清空尚未送出的市集查詢。
     模糊命中標「≈」;配方泛稱 →「無固定價格」;對不上 / 重名 →「?」。
   - 價格(2026-12-20,使用者裁定):官方通貨交易所上一個整點小時的成交均價(`rune-price.ts`、`background/currency-exchange.ts`),
-    沒有成交才退回 poe.ninja(徽章標「ninja」);最後一枚徽章下面固定寫資料時段與「非即時」。收到列時 `queuePricesFetch()` 表示「有人在查價」。
+    沒有成交才退回 poe.ninja(徽章標「ninja」);有交易所價時最後一枚徽章下面固定寫資料時段與「非即時」。
+    設定 `runeshapePriceSource` = ninja(2026-12-24,只國際服)→ 先 poe.ninja,沒有才用交易所(徽章標「交易所」)。收到列時 `queuePricesFetch()` 表示「有人在查價」。
     預設崇高石計價,≥ 1 神聖石改神聖石;設定 `runeshapePriceUnit` 指定通貨時(ninja 價與市集價)都換算成它;數量 > 1 顯示「總價(單價 each)」;依總價(崇高石)三段顏色(設定 `runeshapeThresholds`)。
   - 自動查市集(docs/runeshape.md「自動查市集」):poe.ninja 沒有價格且可查的列(技能 / 輔助寶石、ninja 沒收錄的等級、台服那 1 小時沒有成交的)
     自動排進 `@poe2-entry` `createRuneTradeQueue`(單一佇列、同時一筆、30 分鐘快取;送出前限流預估要等就延後;
@@ -47,7 +48,7 @@
           <span v-if="b.approx" class="rs-approx" :title="t('ppz.runeshape.approx')">≈</span>
           <span class="rs-total">{{ b.total!.value }}<span class="rs-unit">{{ unitLabel(b.total!.unit) }}</span></span>
           <span v-if="b.each" class="rs-each">{{ t('ppz.runeshape.each', { qty: b.quantity, value: b.each.value, unit: unitLabel(b.each.unit) }) }}</span>
-          <span v-if="b.fromNinja" class="rs-src" :title="t('ppz.runeshape.from_ninja')">ninja</span>
+          <span v-if="b.source && b.source !== source" class="rs-src" :title="t(`ppz.runeshape.from_${b.source}`)">{{ b.source === 'ninja' ? 'ninja' : t('ppz.runeshape.src_exchange') }}</span>
           <span v-if="b.lowConfidence" class="rs-lc" :title="t('ppz.runeshape.low_confidence')">?</span>
         </template>
         <template v-else-if="b.kind === 'loading'">…</template>
@@ -82,7 +83,7 @@ import { overlayLayers } from './overlay-content'
 import { runeUnitOf, type FixedUnit } from './rune-unit'
 import { CX_HOUR_MS } from '@exile-appraiser/core/exchange'
 import { useCurrencyExchange } from '../background/currency-exchange'
-import { cxRates, runePriceOf } from './rune-price'
+import { cxRates, runePriceOf, type RuneRates, type RuneSource } from './rune-price'
 import { usePriceTrack } from './use-price-track'
 
 const TOAST_MS = 2_500
@@ -96,7 +97,7 @@ export default defineComponent({
     const ninja = usePoeninja()
     const leagues = useLeagues()
     const cx = useCurrencyExchange()
-    /** 徽章的價格要用:交易所每小時一份(同一小時只抓一次)+ poe.ninja 後援 */
+    /** 兩邊都要:先用設定選的那一邊,沒有價格才用另一邊(交易所每小時一份,同一小時只抓一次) */
     const requestPrices = () => {
       ninja.queuePricesFetch()
       void cx.request('Exalted Orb')
@@ -194,14 +195,21 @@ export default defineComponent({
     const planFor = (r: MatchedRow | undefined) => (r ? plans.value.get(r) ?? null : null)
 
     const { snap, lookup, tag } = usePriceTrack()
+    /** 台服沒有 poe.ninja 價格,設定不適用 */
+    const source = computed<RuneSource>(() => config.realm === 'tw' ? 'exchange' : config.runeshapePriceSource)
     const exRates = computed(() => cxRates(cx.hour.value))
+    const ninjaRates = computed<RuneRates | null>(() => {
+      const exalted = ninja.exaltedRate.value
+      const divine = ninja.xchgRate.value
+      return exalted && divine ? { exalted, divine } : null
+    })
     function priceOf (refName: string, level?: number) {
       return runePriceOf(refName, {
         hour: cx.hour.value,
         rates: exRates.value,
         ids: cx.idsOf(refName),
         pending: cx.target.value != null && !cx.hour.value && !cx.failed.value
-      }, ninja.priceOf(refName, level))
+      }, ninja.priceOf(refName, level), source.value === 'ninja' ? { rates: ninjaRates.value, failed: ninja.lastError.value != null } : undefined)
     }
     /** 指定的計價通貨;自動 / 快照沒有它的價格 → undefined(照自動) */
     const fixedUnit = computed<FixedUnit | undefined>(() => {
@@ -228,13 +236,13 @@ export default defineComponent({
       }
     })
 
-    const rates = computed(() => exRates.value ?? { exalted: ninja.exaltedRate.value, divine: ninja.xchgRate.value })
+    const rates = computed(() => (source.value === 'ninja' ? ninjaRates.value : null) ?? exRates.value ?? { exalted: ninja.exaltedRate.value, divine: ninja.xchgRate.value })
     const hhmm = (ms: number) => new Date(ms).toTimeString().slice(0, 5)
     /** 有任何一枚用交易所價 → 最後一枚下面固定寫時段(使用者 2026-12-19 裁定:一定要看得出不是即時價格) */
     const cxNote = computed(() => {
       const bs = badges.value
       const start = cx.hour.value?.start
-      if (start == null || !exRates.value || !bs.some(b => b.kind === 'price' && !b.fromNinja)) return null
+      if (start == null || !exRates.value || !bs.some(b => b.source === 'exchange')) return null
       return { left: bs[0].left, top: Math.max(...bs.map(b => b.top)), from: hhmm(start), to: hhmm(start + CX_HOUR_MS) }
     })
     /** 每枚徽章的市集顯示(沒有 tradeKey = null) */
@@ -327,6 +335,7 @@ export default defineComponent({
       layer,
       state,
       badges,
+      source,
       cxNote,
       toast,
       unitLabel,
