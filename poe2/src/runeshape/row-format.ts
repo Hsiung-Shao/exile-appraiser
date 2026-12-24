@@ -254,10 +254,23 @@ export function isPanelRow(text: string, lang: OcrTextLang = "zh"): boolean {
 }
 
 /**
+ * 英文標題是手寫字體,整句讀不準(2026-12-24 使用者截圖:`Ruweshape C00iwat10b6`、`RGoeshape C00iwat10}'ß`)→ 只看第一個字像不像 `Runeshape`。
+ * 同一個標題 44 種裁切 / 倍率,讀得到第一個字的多半 ≥ 0.67;遊戲英文字串(物品、詞綴)最高 0.60(`Waveshaper`)。
+ */
+export const EN_TITLE_WORD_MIN_SIM = 0.65;
+function isHandwrittenTitleEn(text: string): boolean {
+  const word = (text.trim().split(/\s+/)[0] ?? "").toLowerCase().replace(/æ/g, "ae").replace(/0/g, "o").replace(/1/g, "i").replace(/[^a-z]/g, "");
+  const W = codePoints(word);
+  const T = codePoints("runeshape");
+  return 1 - levenshteinCp(W, T) / Math.max(W.length, T.length) >= EN_TITLE_WORD_MIN_SIM;
+}
+
+/**
  * 面板標題(GGPK clientstrings `AreaRewardRunicInscriptions`):不是獎勵列,是「這是符文面板」最可靠的證據。
- * 容錯:繁中錯一個字、英文相似度 ≥ 0.8。
+ * 容錯:繁中錯一個字、英文相似度 ≥ 0.8 或第一個字像 `Runeshape`(`isHandwrittenTitleEn`)。
  */
 export function isRunePanelTitle(text: string, lang: OcrTextLang = "zh"): boolean {
+  if (lang === "en" && isHandwrittenTitleEn(text)) return true;
   const s = lang === "en"
     ? normalizeOcrTextEn(text).replace(/[^a-z]/g, "")
     : [...normalizeOcrText(text)].filter((c) => CJK.test(c)).join("");
@@ -353,9 +366,12 @@ function underTitle(clusters: OcrTextLine[][], title: OcrTextLine, lineH: number
   });
 }
 
+/** 相鄰列距夠開(地上標籤、聊天是一行貼一行) */
+const spacedRows = (g: OcrTextLine[], lineH: number) => !g.slice(1).some((l, i) => cy(l) - cy(g[i]) < TIDY_MIN_PITCH_LINES * lineH);
+
 /** 排得像面板:相鄰列距夠開,而且列的正上 / 正下方沒有緊貼別的文字(地上標籤、聊天、物品說明都是一行貼一行) */
 function tidyRows(g: OcrTextLine[], lines: OcrTextLine[], lineH: number, lang: OcrTextLang): boolean {
-  if (g.slice(1).some((l, i) => cy(l) - cy(g[i]) < TIDY_MIN_PITCH_LINES * lineH)) return false;
+  if (!spacedRows(g, lineH)) return false;
   const own = new Set(g);
   return !lines.some((o) => !own.has(o) && hasLangText(o.text, lang) && g.some((l) => {
     const d = Math.abs(cy(o) - cy(l));
@@ -511,6 +527,7 @@ export interface RunePanelLocation {
  * 在 OCR 行(任意座標單位,通常是整個 client ×1)裡找符文塑形面板:
  * 面板列(`isPanelRow`)依 y 排序,右緣對齊且相鄰中心距夠近的歸成一簇;取列數最多的一簇(≥ `RUNE_LOCATE_MIN_ROWS`,同數取先出現的);
  * 外框依行高 / 列距外擴後夾進 bounds。找不到回 null。
+ * 英文(2026-12-24):×1 會漏讀 `1x`,兩列的面板只剩一列有前綴 → 有前綴的那列旁邊接得到排得像面板的列也算(只決定裁切框,是不是面板由 `findRunePanel` 判定)。
  */
 export function locateRunePanel(lines: OcrTextLine[], bounds: Rect, lang: OcrTextLang = "zh"): RunePanelLocation | null {
   if (lang === "en") lines = joinSplitRowsEn(lines);
@@ -522,6 +539,9 @@ export function locateRunePanel(lines: OcrTextLine[], bounds: Rect, lang: OcrTex
   const titles = lines.filter((l) => isRunePanelTitle(l.text, lang));
   const titled = titles.flatMap((l) => underTitle(clusters, l, lineH));
   let best = largest(titled.length ? titled : clusters.filter((g) => g.length >= RUNE_LOCATE_MIN_ROWS));
+  if (!best && lang === "en") {
+    best = largest(clusters.map((g) => extendRowsEn(g, lines, lineH, TIDY_RIGHT_LINES)).filter((g) => g.length >= RUNE_LOCATE_MIN_ROWS && spacedRows(g, lineH)));
+  }
   if (!best) return null;
   if (lang === "en") best = extendRowsEn(best, lines, lineH);
   const box = unionRect(best);
@@ -552,7 +572,7 @@ export const EN_EXTEND_MAX_H = 1.6;
  * 從採用的簇往上 / 往下接「右緣對齊(同 `RIGHT_ALIGN_LINES`)、行高 ≤ 1.6 倍、離簇邊緣列 ≤ 1.5 個列距、有英文字」的列(不要求前綴),
  * 只用來決定裁切框(之後 ×3 的列才比對)。繁中不走這段(行為不變)。
  */
-function extendRowsEn(rows: OcrTextLine[], lines: OcrTextLine[], lineH: number): OcrTextLine[] {
+function extendRowsEn(rows: OcrTextLine[], lines: OcrTextLine[], lineH: number, rightLines = RIGHT_ALIGN_LINES): OcrTextLine[] {
   const out = [...rows].sort((a, b) => cy(a) - cy(b));
   const gaps = out.slice(1).map((l, i) => cy(l) - cy(out[i]));
   const pitch = median(gaps) || 2.5 * lineH;
@@ -563,7 +583,7 @@ function extendRowsEn(rows: OcrTextLine[], lines: OcrTextLine[], lineH: number):
       !taken.has(l) &&
       hasLangText(l.text, "en") &&
       l.h <= EN_EXTEND_MAX_H * lineH &&
-      Math.abs(right(l) - rightMed) <= RIGHT_ALIGN_LINES * lineH,
+      Math.abs(right(l) - rightMed) <= rightLines * lineH,
   );
   for (let changed = true; changed; ) {
     changed = false;

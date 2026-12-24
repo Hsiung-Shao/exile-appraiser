@@ -1,4 +1,5 @@
 // exile-appraiser(WP-R2):符文塑形自動查價掃描迴圈。假時鐘 + 假擷取,不啟動 Electron、不送任何按鍵。
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { RuneshapeScanEvent } from '@ipc/types'
 import {
@@ -76,7 +77,7 @@ const VERTICAL_LINES: Line[] = [
   { text: '等 技 等 等 等', x: 1010, y: 300, w: 20, h: 280 }
 ]
 
-function harness (over: Partial<ScanConfig> = {}): Harness {
+function harness (over: Partial<ScanConfig> = {}, textLang?: () => 'en'): Harness {
   const clk = fakeClock()
   const cfg: ScanConfig = { enabled: true, game: 'poe2', region: { x: 0.5, y: 0.25, w: 0.25, h: 0.5 }, intervalMs: 1000, ...over }
   const env: ScanEnv = { overlay: true, gameActive: true, bounds: { x: 100, y: 50, width: 2000, height: 1000 } }
@@ -92,6 +93,7 @@ function harness (over: Partial<ScanConfig> = {}): Harness {
   const events: RuneshapeScanEvent[] = []
   const scan = new RuneshapeScan({
     clock: clk.clock,
+    textLang,
     config: () => cfg,
     env: () => env,
     ocrBusy: () => state.busy,
@@ -610,6 +612,35 @@ describe('沒開面板不出現徽章、兩列面板正常(2026-12-19 使用者�
     await h.clk.advance(11_000)
     expect(h.events.at(-1)).toMatchObject({ reason: 'rows' })
     expect(h.events.at(-1)!.rows).toHaveLength(2)
+  })
+})
+
+describe('英文面板只有兩列(2026-12-24 使用者截圖:標題是手寫字體、讀不準)', () => {
+  const FIX = JSON.parse(readFileSync(new URL('../../poe2/test/runeshape/fixtures/ocr/runeshape-two-rows-en-08.ocr.json', import.meta.url), 'utf8')) as { scale: number, lines: Line[], locate: { lines: Line[] } }
+  const full = FIX.lines.map(l => ({ text: l.text, x: l.x / FIX.scale, y: l.y / FIX.scale, w: l.w / FIX.scale, h: l.h / FIX.scale }))
+  const en = (over: Partial<ScanConfig> = {}) => {
+    const h = harness(over, () => 'en')
+    h.state.client = { w: 2020, h: 1080 }
+    return h
+  }
+  it('手動區域:送兩列', async () => {
+    const h = en({ region: { x: 0, y: 0, w: 1, h: 1 } })
+    h.state.lines = full
+    expect(await h.scan.tick()).toMatchObject({ kind: 'ocr', rows: 2, sent: 'rows' })
+    expect(h.events[0].rows.map(r => r.text)).toEqual(["lx Craiceann's Rune of Recovery", "lx Craiceann's Rune of Warding"])
+  })
+  it('自動定位:×1 只有一列讀到 `1x` 也框得到面板,標題在框外 → 多讀一次標題後送兩列', async () => {
+    const h = en({ region: null })
+    h.state.locateLines = FIX.locate.lines
+    h.state.lines = full
+    expect(await h.scan.tick()).toMatchObject({ kind: 'ocr', mode: 'auto', rows: 2, sent: 'rows' })
+    expect(h.events[0].rows).toHaveLength(2)
+  })
+  it('同樣兩列但上方沒有標題 → 不是面板', async () => {
+    const h = en({ region: { x: 0, y: 0, w: 1, h: 1 } })
+    h.state.lines = full.filter(l => !l.text.startsWith('RGoeshape'))
+    expect(await h.scan.tick()).toMatchObject({ kind: 'ocr', rows: 0 })
+    expect(h.events).toEqual([])
   })
 })
 

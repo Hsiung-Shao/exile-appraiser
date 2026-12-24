@@ -17,6 +17,8 @@ import {
   isPanelRow,
   isUndiscoveredName,
   isUndiscoveredRow,
+  findRunePanel,
+  isRunePanelTitle,
   joinSplitRowsEn,
   locateRunePanel,
   looksVertical,
@@ -182,6 +184,49 @@ describe("真實英文截圖:runeshape-uniques-en-04(Uniques 分頁:全是泛稱
     const f = fixture("runeshape-uniques-en-04");
     expect(f.lines.filter((l) => isPanelRow(l.text, "en"))).toHaveLength(0);
     expect(locateRunePanel(f.locate.lines, { x: 0, y: 0, w: f.srcW, h: f.srcH }, "en")).toBeNull();
+  });
+});
+
+/**
+ * 使用者 2026-12-24 截圖:遊戲裡的符文塑形面板(標題 `Runeshape Combinations`),只有兩列。
+ * 標題是手寫字體,每種裁切 / 倍率讀出來都不同,列數又不夠當證據 → 整個面板被判成不是面板。
+ */
+describe("真實英文截圖:runeshape-two-rows-en-08(遊戲中的面板,只有兩列)", () => {
+  const ROWS = ["1x Craiceann's Rune of Recovery", "1x Craiceann's Rune of Warding"];
+  const NAMES = ["Craiceann's Rune of Recovery", "Craiceann's Rune of Warding"];
+  it("×3 整張:認得面板,只送兩列(標題、右邊的地圖說明不送),名稱都對得上", () => {
+    const f = fixture("runeshape-two-rows-en-08");
+    const p = findRunePanel(f.lines, "en")!;
+    expect(p.sure).toBe(true);
+    expect(p.rows.map((l) => l.text.replace(/^lx/, "1x"))).toEqual(ROWS);
+    expect(matchRunesRowsWith(toSrc(p.rows as OcrLine[], f.scale), index).map((r) => r.refName)).toEqual(NAMES);
+  });
+  it("自動定位(×1:第二列漏讀 `1x`、標題讀成碎字)→ 框住兩列", () => {
+    const f = fixture("runeshape-two-rows-en-08");
+    const loc = locateRunePanel(f.locate.lines, { x: 0, y: 0, w: f.srcW, h: f.srcH }, "en")!;
+    expect(loc.rows.map((r) => r.text)).toEqual(["IX Craiceann's Rune of Recovery", "Craiceann's Rune of Warding"]);
+    expect(loc.crop.y).toBeLessThanOrEqual(163);
+    expect(loc.crop.y + loc.crop.h).toBeGreaterThanOrEqual(231);
+    expect(loc.crop.x + loc.crop.w).toBeLessThan(700);
+  });
+  it.each([
+    "Ruweshape C00iwat10b6", "RGoeshape C00iwat10}'ß", "Rimeshape C00imt10b6", "Geshape ColWimt10b6", "Rwtæshape C00imt10Fß", "€uæshape CoiWiwa€10b6", "Rw,eshape CoJimt10%6", "Rlmeshape", "Runeshape Combinations",
+  ])("標題的實際讀法 %s → 認得", (t) => {
+    expect(isRunePanelTitle(t, "en")).toBe(true);
+    expect(isRunePanelTitle(t)).toBe(false); // 繁中規則不變
+  });
+  it("遊戲裡的物品名都不像標題", () => {
+    const names = [...ITEMS_ITERATOR('"namespace": "ITEM"'), ...ITEMS_ITERATOR('"namespace": "GEM"'), ...ITEMS_ITERATOR('"namespace": "UNIQUE"')].flatMap((i) => i.refName ?? []);
+    expect(names.length).toBeGreaterThan(3000);
+    expect(names.filter((n) => isRunePanelTitle(n, "en") || isRunePanelTitle(`1x ${n}`, "en"))).toEqual([]);
+  });
+  it("負樣本:兩個右緣對齊的地上標籤沒有標題 → 不是面板;一行貼一行的標籤 → 連定位都不框", () => {
+    const at = (text: string, y: number) => ({ text, x: 100, y, w: 200, h: 20 });
+    expect(findRunePanel([at("2x Exalted Orb", 100), at("3x Regal Orb", 160)], "en")!.sure).toBe(false);
+    expect(findRunePanel([at("Return to Town", 40), at("2x Exalted Orb", 100), at("3x Regal Orb", 160)], "en")!.sure).toBe(false);
+    const bounds = { x: 0, y: 0, w: 1920, h: 1080 };
+    expect(locateRunePanel([at("2x Exalted Orb", 100), at("Regal Orb", 130), at("Chaos Orb", 160)], bounds, "en")).toBeNull();
+    expect(locateRunePanel([at("2x Exalted Orb", 100)], bounds, "en")).toBeNull();
   });
 });
 
