@@ -444,9 +444,24 @@ function findInDatabase(item: ParserState) {
         // which would leave item.info undefined and crash the parser.
         const baseRefs = new Set(baseInfo.map((base) => base.refName));
         const byBase = info.filter((info) => baseRefs.has(info.unique!.base));
-        if (byBase.length) {
-          info = byBase;
-        }
+        // exile-appraiser(2026-12-24,同 PoE1 issue #93):傳奇認得、這個底材版本交易站還沒列出(符鍛 / 符煉)→ 底材照物品身上的,
+        // 不沿用第一筆(會靜默查成普通版的價格)
+        // 繁中同名的兩件傳奇(死亡之聲:手套 / 法器)→ 先挑種類相同的那件
+        const categoryOf = (base: string) =>
+          ITEM_BY_REF("ITEM", base)?.[0].craftable?.category;
+        const known =
+          info.find(
+            (i) =>
+              categoryOf(i.unique!.base) === baseInfo[0].craftable?.category,
+          ) ?? info[0];
+        info = byBase.length
+          ? byBase
+          : baseInfo.map(({ refName: base, tags, disc }) => ({
+              ...known,
+              unique: { ...known.unique!, base },
+              tags,
+              disc,
+            }));
       }
     }
   }

@@ -327,4 +327,18 @@ describe('PoE2 GitHub issue #184–#197(1.0.1.1)', () => {
     expect(as('不存在的傳奇')._unsafeUnwrapErr()).toBe('item.unknown')
     expect(as('疾襲之鋒', '不存在的底材')._unsafeUnwrapErr()).toBe('item.unknown')
   })
+
+  // 失敗代表:交易站還沒列出這個傳奇的符鍛 / 符煉版本時,靜默查成普通底材的價格
+  it.each([
+    ['羽毛便帽', 'Plumed Cap'], ['符煉羽毛便帽', 'Runemastered Plumed Cap'], ['符鍛羽毛便帽', 'Runeforged Plumed Cap']
+  ])('已知傳奇配 %s:查詢送物品身上的底材 %s', (zh, base) => {
+    const item = parse(`物品種類: 頭部\n稀有度: 傳奇\n極地之嗥\n${zh}\n--------\n物品等級: 80\n`)
+    expect(item.category).toBe('Helmet')
+    expect(requestOf(item).query).toMatchObject({ name: "Alpha's Howl", type: base })
+  })
+  // 失敗代表:繁中同名的另一件傳奇(手套 Death Articulated)被拿來配法器底材
+  it('繁中同名的兩件傳奇「死亡之聲」:依物品底材的種類挑', () => {
+    const item = parse('物品種類: 法器\n稀有度: 傳奇\n死亡之聲\n符鍛枝條法器\n--------\n物品等級: 80\n')
+    expect(requestOf(item).query).toMatchObject({ name: 'Deathrattle', type: 'Runeforged Twig Focus' })
+  })
 })
