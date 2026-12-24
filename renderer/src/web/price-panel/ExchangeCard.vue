@@ -1,7 +1,7 @@
 <!--
   官方通貨交易所「上一個整點小時」的成交(2026-12-19,使用者要求:一定要看得出是 1 小時內的資訊、不是即時價格)。兩代共用。
   標題旁固定顯示「非即時價格」與資料時段,下方一行說明;這三樣不可改成提示氣泡或可關閉。
-  只對交易所清單裡的物品出現(國際服;background/currency-exchange.ts);沒有清單 / 台服 = 整塊不畫。
+  只對交易所清單裡的物品出現(國際服、台服各用自己的資料;background/currency-exchange.ts);沒有清單 = 整塊不畫。
 -->
 <template>
   <section v-if="ids" class="ph-card cx-card" data-exchange-card>

@@ -1,6 +1,7 @@
 /**
- * 符文塑形徽章的價格來源(2026-12-20,使用者裁定):國際服先用**官方通貨交易所**上一個整點小時的成交均價,
- * 那一小時沒有成交 / 不能在交易所買賣 / 還沒拿到資料 → 退回 poe.ninja(徽章標「ninja」)。純函式,`renderer/test/rune-price.test.ts` 測。
+ * 符文塑形徽章的價格來源(2026-12-20,使用者裁定):先用**官方通貨交易所**上一個整點小時的成交均價,
+ * 那一小時沒有成交 / 不能在交易所買賣 / 拿不到資料 → 退回 poe.ninja(徽章標「ninja」);台服沒有 poe.ninja → `no-source`,改查市集。
+ * 純函式,`renderer/test/rune-price.test.ts` 測。
  * - 一個物品可能同時有對神聖石 / 崇高石 / 混沌石的市場,取**成交總值最大**的那個(只成交一兩件的市場價格常常離譜)。
  * - 匯率也取自同一小時的成交;poe.ninja 的價格換到同一組匯率(以崇高石價為準),同一面板的數字才能互相比較。
  */
@@ -44,7 +45,6 @@ export function runePriceOf (
   cx: { hour: CxHour | null, rates: RuneRates | null, ids: readonly string[] | undefined, pending: boolean },
   ninja: PriceOfResult
 ): PriceOfResult {
-  if (ninja.status === 'no-source') return ninja
   const hit = cx.hour && cx.rates && cx.ids ? cxPriceOf(cx.hour, cx.rates, refName, cx.ids) : null
   if (hit) return hit
   if (ninja.status === 'ok') {

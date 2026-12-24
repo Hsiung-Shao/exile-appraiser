@@ -3,8 +3,11 @@
  * 回應 = `[hour, hour + 3600)` 這一小時內的成交彙總,**不是即時價格**;當下這一小時還沒結束 → 404 + 空 `markets`。
  * 物品以 GGPK `Metadata/Items/…` Id 表示;refName → Id 對照在 `data/poe{1,2}/exchange-ids.json`(scripts/sync-exchange-ids.mjs)。
  * 2026-12-19 實測兩代各兩小時共 6729 個有成交的市場:`volume_traded` 兩邊相除 = 均價,全部落在 lowest / highest_ratio 之間。
+ * 台服是另一個網域,格式與物品 Id 相同,聯盟名 = 台服交易站的繁中聯盟名(2026-12-24 實測 18 個小時 5303 個有成交的市場,規則同上)。
  */
-export const CX_HOST = 'web.poecdn.com'
+import type { Realm } from '../realm/config'
+
+export const CX_HOST: Record<Realm, string> = { intl: 'web.poecdn.com', tw: 'webtw.poecdn.com' }
 export const CX_HOUR_MS = 3600_000
 /** 資料裡的 Id 省略這段前綴 */
 export const CX_ID_PREFIX = 'Metadata/Items/'
@@ -49,8 +52,8 @@ export function lastClosedHour (now: number): number {
   return Math.floor(now / CX_HOUR_MS) * CX_HOUR_MS - CX_HOUR_MS
 }
 
-export function cxUrl (game: CxGame, start: number): string {
-  return `https://${CX_HOST}/api/currency-exchange/${game === 'poe2' ? 'poe2/' : ''}${start / 1000}`
+export function cxUrl (realm: Realm, game: CxGame, start: number): string {
+  return `https://${CX_HOST[realm]}/api/currency-exchange/${game === 'poe2' ? 'poe2/' : ''}${start / 1000}`
 }
 
 /** 只留指定聯盟;格式不對回 null(呼叫端當成抓取失敗) */

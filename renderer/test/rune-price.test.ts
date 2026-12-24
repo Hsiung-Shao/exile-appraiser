@@ -43,11 +43,17 @@ describe('符文徽章價格來源', () => {
     expect(f.chaos / f.divine!).toBeCloseTo(rates.divine, 9)
     expect(runePriceOf('Y', cx(undefined, { hour: null, rates: null }), ninja)).toEqual({ ...ninja, source: 'ninja' })
   })
-  it('交易所還在讀 → 讀取中(不白排市集查詢);讀不到 → 無價格;台服不受影響', () => {
+  it('交易所還在讀 → 讀取中(不白排市集查詢);讀不到 → 無價格', () => {
     const wait = { hour: null, rates: null }
     expect(runePriceOf('Y', cx(undefined, { ...wait, pending: true }), none)).toEqual({ status: 'loading' })
     expect(runePriceOf('Y', cx(undefined, wait), none)).toEqual(none)
-    expect(runePriceOf('Greater Chaos Orb', cx(GREATER_CHAOS), { status: 'no-source' })).toEqual({ status: 'no-source' })
+  })
+  it('台服(沒有 poe.ninja):有成交用均價;沒有成交 / 讀不到 → 沒有來源(改查市集);還在讀 → 讀取中', () => {
+    const tw: PriceOfResult = { status: 'no-source' }
+    expect(runePriceOf('Greater Chaos Orb', cx(GREATER_CHAOS), tw)).toMatchObject({ status: 'ok', source: 'exchange' })
+    expect(runePriceOf('Y', cx(['Y']), tw)).toEqual(tw)
+    expect(runePriceOf('Y', cx(undefined, { hour: null, rates: null }), tw)).toEqual(tw)
+    expect(runePriceOf('Y', cx(undefined, { hour: null, rates: null, pending: true }), tw)).toEqual({ status: 'loading' })
   })
   it('徽章:poe.ninja 後援標記;任務符文「不可交易」且不查市集', () => {
     const row = (o: Partial<MatchedRow>): MatchedRow => ({ text: 'x', x: 0, y: 0, w: 1, h: 1, refName: 'Y', quantity: 1, match: 'exact', ...o })

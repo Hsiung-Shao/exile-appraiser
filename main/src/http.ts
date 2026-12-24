@@ -12,14 +12,15 @@
 import { app, session } from 'electron'
 import type { HostFetchInit, HostFetchResult } from '@ipc/types'
 
+import { CX_HOST } from '../../core/src/exchange'
 import { FILTER_SYNC_HOST, isFilterSyncUrl } from './filter-sync/core'
 
 /**
  * 2026-12-15 過濾器同步(分支開發中):加入過濾器網站主機(`FILTER_SYNC_HOST`,常數在 filter-sync/core.ts)。
- * 2026-12-19:`web.poecdn.com` = 官方通貨交易所每小時成交彙總(core `exchange/`)。
+ * 2026-12-19:`CX_HOST` = 官方通貨交易所每小時成交彙總(core `exchange/`;國際服、台服各一個網域)。
  * 開發版(未封裝)另外允許 `http://localhost:5198`;正式版只准 https(`isAllowedFetchUrl`)。
  */
-const ALLOWED_HOSTS = new Set(['www.pathofexile.com', 'pathofexile.tw', 'poe.ninja', 'web.poecdn.com', FILTER_SYNC_HOST])
+const ALLOWED_HOSTS = new Set(['www.pathofexile.com', 'pathofexile.tw', 'poe.ninja', ...Object.values(CX_HOST), FILTER_SYNC_HOST])
 
 /** session fetch 能不能送出這個網址:白名單主機的 https;開發版另加本機的過濾器測試伺服器 */
 export function isAllowedFetchUrl (url: URL, isPackaged: boolean): boolean {

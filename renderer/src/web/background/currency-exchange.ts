@@ -1,13 +1,14 @@
 /**
  * 官方通貨交易所的每小時成交彙總(2026-12-19,使用者要求;規則在 core `exchange/`)。
  * 查價面板的 `ExchangeCard.vue` 與符文塑形徽章(2026-12-20,`overlay/rune-price.ts`)共用。
- * - 只在國際服、只在查到交易所物品時才抓;同一小時只抓一次(存在記憶體;壓縮後約 0.2 MB)。
+ * - 國際服與台服各抓自己的網域(2026-12-24 補台服);只在查到交易所物品時才抓,同一小時只抓一次(存在記憶體;壓縮後約 0.2 MB)。
  * - 沒有計時器:下次查價時若已換到新的一小時才重抓。畫面上的時段一律取自資料本身,不是現在時間。
  * - 整點剛過時新資料可能還沒出來(404,而且 404 也標成可快取一年)→ 一律繞過 HTTP 快取,還沒有就先用再前一小時,`CX_RETRY_MS` 後的下一次查價再試。
  */
 import { computed, readonly, shallowRef } from 'vue'
 import { createGlobalState } from '@vueuse/core'
 import { CX_HOUR_MS, cxUrl, lastClosedHour, parseCxHour, type CxGame, type CxHour } from '@exile-appraiser/core/exchange'
+import type { Realm } from '@exile-appraiser/core/realm'
 import { AppConfig } from '@/web/Config'
 import { Host } from './IPC'
 import { useLeagues } from './Leagues'
@@ -19,7 +20,7 @@ const MAX_BACK = 3
 
 export const useCurrencyExchange = createGlobalState(() => {
   const leagues = useLeagues()
-  /** key = 遊戲 + 聯盟(兩代都有 Standard,不能只比聯盟名) */
+  /** key = 區服 + 遊戲 + 聯盟(兩代都有 Standard,不能只比聯盟名) */
   const loaded = shallowRef<{ key: string, hour: CxHour } | null>(null)
   const ids = shallowRef<{ game: CxGame, map: Record<string, string[]> } | null>(null)
   const failed = shallowRef(false)
@@ -30,10 +31,10 @@ export const useCurrencyExchange = createGlobalState(() => {
   const target = computed(() => {
     const { realm, game } = AppConfig()
     const league = leagues.selected.value?.id
-    return realm === 'intl' && league ? { game, league, key: `${game}|${league}` } : null
+    return league ? { realm, game, league, key: `${realm}|${game}|${league}` } : null
   })
 
-  /** 這個物品在交易所清單裡的 Id;不能在交易所買賣 / 台服 → undefined */
+  /** 這個物品在交易所清單裡的 Id;不能在交易所買賣 → undefined */
   function idsOf (refName: string): string[] | undefined {
     const t = target.value
     if (!t || ids.value?.game !== t.game) return undefined
@@ -42,8 +43,8 @@ export const useCurrencyExchange = createGlobalState(() => {
 
   const hour = computed(() => loaded.value && loaded.value.key === target.value?.key ? loaded.value.hour : null)
 
-  async function fetchHour (game: CxGame, league: string, start: number): Promise<CxHour | null> {
-    const res = await Host.proxy(cxUrl(game, start), { headers: { 'Cache-Control': 'no-cache' } })
+  async function fetchHour (realm: Realm, game: CxGame, league: string, start: number): Promise<CxHour | null> {
+    const res = await Host.proxy(cxUrl(realm, game, start), { headers: { 'Cache-Control': 'no-cache' } })
     if (res.status === 404) return null
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     const parsed = parseCxHour(await res.json(), start, league)
@@ -81,12 +82,12 @@ export const useCurrencyExchange = createGlobalState(() => {
       for (let back = 0; back < MAX_BACK; back++) {
         const start = newest - back * CX_HOUR_MS
         if (hour.value?.start === start) break
-        const got = await fetchHour(t.game, t.league, start)
+        const got = await fetchHour(t.realm, t.game, t.league, start)
         if (target.value?.key !== t.key) return
         if (!got) continue
         loaded.value = { key: t.key, hour: got }
         failed.value = false
-        console.log(`[cx] ${t.game} ${t.league} ${new Date(start).toISOString()} 起 1 小時:${got.markets.length} 個市場`)
+        console.log(`[cx] ${t.realm} ${t.game} ${t.league} ${new Date(start).toISOString()} 起 1 小時:${got.markets.length} 個市場`)
         break
       }
       if (!hour.value) failed.value = true

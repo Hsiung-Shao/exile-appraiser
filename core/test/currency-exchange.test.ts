@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { cxRows, cxUrl, lastClosedHour, parseCxHour, type CxGame } from '../src/exchange'
 
 const ROOT = path.resolve(__dirname, '../..')
-const rec = (g: CxGame) => JSON.parse(fs.readFileSync(path.join(__dirname, `recordings/currency-exchange/${g}.json`), 'utf8'))
+const rec = (g: CxGame, realm = '') => JSON.parse(fs.readFileSync(path.join(__dirname, `recordings/currency-exchange/${g}${realm}.json`), 'utf8'))
 const ids = (g: CxGame): Record<string, string[]> => JSON.parse(fs.readFileSync(path.join(ROOT, `data/${g}/exchange-ids.json`), 'utf8')).ids
 const START = 1797634800_000
 const LEAGUE = { poe1: 'Covens', poe2: 'Conquerors of Wraeclast' }
@@ -15,8 +15,20 @@ describe('通貨交易所', () => {
     const at = Date.UTC(2026, 11, 19, 0, 53, 26)
     expect(new Date(lastClosedHour(at)).toISOString()).toBe('2026-12-18T23:00:00.000Z')
     expect(lastClosedHour(Date.UTC(2026, 11, 19, 1, 0, 0))).toBe(Date.UTC(2026, 11, 19, 0))
-    expect(cxUrl('poe2', START)).toBe('https://web.poecdn.com/api/currency-exchange/poe2/1797634800')
-    expect(cxUrl('poe1', START)).toBe('https://web.poecdn.com/api/currency-exchange/1797634800')
+    expect(cxUrl('intl', 'poe2', START)).toBe('https://web.poecdn.com/api/currency-exchange/poe2/1797634800')
+    expect(cxUrl('intl', 'poe1', START)).toBe('https://web.poecdn.com/api/currency-exchange/1797634800')
+    expect(cxUrl('tw', 'poe2', START)).toBe('https://webtw.poecdn.com/api/currency-exchange/poe2/1797634800')
+    expect(cxUrl('tw', 'poe1', START)).toBe('https://webtw.poecdn.com/api/currency-exchange/1797634800')
+  })
+
+  it('台服(2026-12-23 21:00 起真實回應):格式與物品 Id 同國際服,聯盟名是台服交易站的繁中名', () => {
+    const two = parseCxHour(rec('poe2', '-tw'), START, '瓦爾克拉斯征服者')!
+    const div = cxRows(two, ids('poe2')['Divine Orb'])
+    expect(div.map(r => [r.unit, Number(r.price.toFixed(1)), r.items])).toEqual([['exalted', 486.5, 309], ['chaos', 22, 980]])
+    const one = parseCxHour(rec('poe1', '-tw'), START, '巫影密會')!
+    const c = cxRows(one, ids('poe1')['Divine Orb']).find(r => r.unit === 'chaos')!
+    expect(c.price).toBeCloseTo(288.75, 2)
+    for (const r of [...div, c]) expect(r.low <= r.price && r.price <= r.high).toBe(true)
   })
 
   it('PoE2:均價 = 成交量相除,落在官方最低 / 最高之間;自己對自己、沒成交的不列', () => {

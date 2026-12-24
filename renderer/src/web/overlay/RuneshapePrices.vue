@@ -7,11 +7,11 @@
   - 價格(2026-12-20,使用者裁定):官方通貨交易所上一個整點小時的成交均價(`rune-price.ts`、`background/currency-exchange.ts`),
     沒有成交才退回 poe.ninja(徽章標「ninja」);最後一枚徽章下面固定寫資料時段與「非即時」。收到列時 `queuePricesFetch()` 表示「有人在查價」。
     預設崇高石計價,≥ 1 神聖石改神聖石;設定 `runeshapePriceUnit` 指定通貨時(ninja 價與市集價)都換算成它;數量 > 1 顯示「總價(單價 each)」;依總價(崇高石)三段顏色(設定 `runeshapeThresholds`)。
-  - 自動查市集(docs/runeshape.md「自動查市集」):poe.ninja 沒有價格且可查的列(技能 / 輔助寶石、ninja 沒收錄的等級、台服全部)
+  - 自動查市集(docs/runeshape.md「自動查市集」):poe.ninja 沒有價格且可查的列(技能 / 輔助寶石、ninja 沒收錄的等級、台服那 1 小時沒有成交的)
     自動排進 `@poe2-entry` `createRuneTradeQueue`(單一佇列、同時一筆、30 分鐘快取;送出前限流預估要等就延後;
     查價面板 / 設定開著暫停(`runeshapeTradeHold`,App.vue 寫);一般查價收到 429 → 整個佇列暫停到期滿)。
     徽章:`市 …`(排隊中)→ `市 查詢中` → `市 80 崇高`(筆數 < 3 加「少」),後接關鍵篩選短字(`· L20` / `· 等級不限`);完整篩選寫進 log。
-  - 台服:poe.ninja 沒有台服價格 → 全部走市集查詢(原幣顯示)+ 一次提示。
+  - 台服:交易所均價照用台服自己的(2026-12-24);poe.ninja 沒有台服價格 → 那 1 小時沒有成交的列走市集查詢 + 一次提示。
   - 整層 `pointer-events: none`(徽章不可點)。不送任何輸入。
   - 效能修正第 6 步:事件的列(+ client、遊戲、資料集世代)與目前畫著的相同 → 不重新比對 / 排版 / 印 log(`scan-dedupe.ts`;
     耗時紀錄與「有人在查價」照舊);每列的市集查詢計畫每次結果只算一次(`plans` computed)。
@@ -155,7 +155,7 @@ export default defineComponent({
       const key = scanResultKey(e.rows, e.client, `${loadedGame.value}|${dataGeneration.value}|${lang}`)
       if (gate.repeat(key, state.value === 'rows')) {
         // 同一份列:徽章不變,只維持「有人在查價」(與原本每個事件都呼叫相同)
-        if (config.realm !== 'tw') requestPrices()
+        requestPrices()
         return
       }
       // 第 25 步:索引語言 = 有效辨識語言;與客戶端語言不同時另一語言的物品名稱要先讀好(沒好 → 請 main 重送;讀檔失敗 → 退回客戶端語言索引)
@@ -166,14 +166,10 @@ export default defineComponent({
       client.value = e.client
       viewport.value = { w: window.innerWidth, h: window.innerHeight }
       state.value = 'rows'
-      if (config.realm === 'tw') {
-        // 台服沒有 poe.ninja:徽章照畫,全部自動查台服交易站(原幣)
-        if (!twNoticeShown) {
-          twNoticeShown = true
-          showToast('tw', t('ppz.runeshape.tw_no_source'), 'warn', 6_000)
-        }
-      } else {
-        requestPrices()
+      requestPrices()
+      if (config.realm === 'tw' && !twNoticeShown) {
+        twNoticeShown = true
+        showToast('tw', t('ppz.runeshape.tw_no_source'), 'warn', 6_000)
       }
       const hit = rows.value.filter(r => r.refName).length
       console.log(`[runeshape] ${e.rows.length} 列(對上 ${hit}):` + rows.value.map(r => r.undiscovered ? '(未發現)' : (r.refName ?? `?${r.text.replace(/\s+/g, '')}`)).join(' | ').slice(0, 300))
@@ -248,13 +244,13 @@ export default defineComponent({
         if (!b.tradeKey) continue
         const e = trades.value[b.tradeKey]
         const plan = e?.plan ?? planFor(rows.value[b.rowIndex])
-        // 國際服:能換算就換成崇高石;台服沒有 poe.ninja 匯率 → 原幣
+        // 能換算就換成崇高石;台服那 1 小時沒有匯率 → 原幣
         const display = e?.state === 'done'
-          ? formatRuneTrade(Poe2.summarizeRuneTrade(e.raw.listings, config.realm === 'intl' ? runeTradeToExalted(rates.value) : undefined), rates.value, fixedUnit.value)
+          ? formatRuneTrade(Poe2.summarizeRuneTrade(e.raw.listings, config.realm === 'intl' || exRates.value ? runeTradeToExalted(rates.value) : undefined), rates.value, fixedUnit.value)
           : undefined
         const badge = runeTradeBadge(e, display, plan?.filters ?? [], t, e?.state === 'done' ? e.raw.total : undefined)
-        // 第 20 步:市集價依崇高石等值 × 數量套三段色(原幣 / 非價格狀態 = 不分段)
-        if (badge.status === 'price') badge.tier = runeTradeTier(display, b.quantity, config.runeshapeThresholds)
+        // 第 20 步:市集價依崇高石等值 × 數量套三段色(原幣 / 非價格狀態 / 只是開價 = 不分段)
+        if (badge.status === 'price' && badge.asks == null) badge.tier = runeTradeTier(display, b.quantity, config.runeshapeThresholds)
         out[b.key] = badge
       }
       return out

@@ -12,6 +12,7 @@ import { byAttr, findAll, mount, text } from './mini-dom'
 
 const ROOT = path.resolve(__dirname, '../..')
 const REC = fs.readFileSync(path.join(ROOT, 'core/test/recordings/currency-exchange/poe2.json'), 'utf8').replaceAll('Conquerors of Wraeclast', 'LEAGUE')
+const REC_TW = fs.readFileSync(path.join(ROOT, 'core/test/recordings/currency-exchange/poe2-tw.json'), 'utf8').replaceAll('瓦爾克拉斯征服者', 'LEAGUE')
 const EMPTY = '{"next_change_id":0,"markets":[]}'
 const hhmm = (ms: number) => { const d = new Date(ms); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` }
 const stamp = (ms: number) => `${new Date(ms).getMonth() + 1}/${new Date(ms).getDate()} ${hhmm(ms)}`
@@ -19,6 +20,7 @@ const H = 3600_000
 let now = Date.UTC(2026, 11, 19, 0, 20)
 
 const asked: Array<{ hour: number, fresh: boolean }> = []
+const hosts: string[] = []
 let answer: (hour: number) => Response
 async function settle () { for (let i = 0; i < 30; i++) { await Promise.resolve(); await nextTick(); await new Promise(resolve => setImmediate(resolve)) } }
 
@@ -36,9 +38,12 @@ describe('ExchangeCard', () => {
     AppConfig().game = 'poe2'
     AppConfig().realm = 'intl'
     await useLeagues().load()
-    asked.length = 0
+    asked.length = hosts.length = 0
+    const proxy = Host.proxy.bind(Host)
     vi.spyOn(Host, 'proxy').mockImplementation(async (url, init) => {
+      if (!url.includes('/currency-exchange/')) return await proxy(url, init)
       const hour = Number(/\/poe2\/(\d+)$/.exec(url)![1]) * 1000
+      hosts.push(new URL(url).host)
       asked.push({ hour, fresh: (init?.headers as Record<string, string> | undefined)?.['Cache-Control'] === 'no-cache' })
       return answer(hour)
     })
@@ -104,13 +109,28 @@ describe('ExchangeCard', () => {
     expect(findAll(b.container, n => n.attrs?.['data-exchange-row'] != null).length).toBeGreaterThan(0)
   })
 
-  it('不能在交易所買賣的物品、台服:整塊不畫、不連線', async () => {
+  it('台服:抓台服自己的網址,時段與「非即時價格」照樣顯示;切回國際服不沿用台服價格', async () => {
+    now += 5 * H
+    const home = show(); await settle()
+    const rate = (c: Parameters<typeof text>[0]) => text(findAll(c, n => n.attrs?.['data-exchange-row'] === 'div')[0])
+    expect(rate(home.container)).toContain('11,668')
+    answer = () => new Response((hosts.at(-1) === 'webtw.poecdn.com' ? REC_TW : REC).replaceAll('LEAGUE', AppConfig().leagueId!))
+    AppConfig().realm = 'tw'
+    await useLeagues().load()
+    await settle()
+    expect(hosts).toEqual(['web.poecdn.com', 'webtw.poecdn.com'])
+    expect(rate(home.container)).toContain('644')
+    expect(text(home.container)).toContain('非即時價格')
+    expect(findAll(home.container, byAttr('data-exchange-window'))).toHaveLength(1)
+    AppConfig().realm = 'intl'
+    await useLeagues().load(); await settle()
+    expect(rate(home.container)).toContain('11,668')
+  })
+
+  it('不能在交易所買賣的物品:整塊不畫、不連線', async () => {
     now += 5 * H
     const a = show('Headhunter'); await settle()
     expect(findAll(a.container, byAttr('data-exchange-card'))).toHaveLength(0)
-    AppConfig().realm = 'tw'
-    const b = show(); await settle()
-    expect(findAll(b.container, byAttr('data-exchange-card'))).toHaveLength(0)
     expect(asked).toEqual([])
   })
 })

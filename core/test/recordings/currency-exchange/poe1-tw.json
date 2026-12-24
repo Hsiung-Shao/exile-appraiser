@@ -1,0 +1,117 @@
+{
+ "next_change_id": 1798034400,
+ "markets": [
+  {
+   "league": "標準模式",
+   "market_id": "Metadata/Items/Currency/CurrencyRerollRare|Metadata/Items/Currency/CurrencyModValues",
+   "market_pair": [
+    "Metadata/Items/Currency/CurrencyRerollRare",
+    "Metadata/Items/Currency/CurrencyModValues"
+   ],
+   "volume_traded": {
+    "Metadata/Items/Currency/CurrencyRerollRare": 5330,
+    "Metadata/Items/Currency/CurrencyModValues": 6
+   },
+   "lowest_stock": {
+    "Metadata/Items/Currency/CurrencyRerollRare": 1285012,
+    "Metadata/Items/Currency/CurrencyModValues": 295
+   },
+   "highest_stock": {
+    "Metadata/Items/Currency/CurrencyRerollRare": 1292482,
+    "Metadata/Items/Currency/CurrencyModValues": 301
+   },
+   "lowest_ratio": {
+    "Metadata/Items/Currency/CurrencyRerollRare": 830,
+    "Metadata/Items/Currency/CurrencyModValues": 1
+   },
+   "highest_ratio": {
+    "Metadata/Items/Currency/CurrencyRerollRare": 900,
+    "Metadata/Items/Currency/CurrencyModValues": 1
+   }
+  },
+  {
+   "league": "巫影密會",
+   "market_id": "Metadata/Items/Currency/CurrencyRerollRare|Metadata/Items/Currency/CurrencyModValues",
+   "market_pair": [
+    "Metadata/Items/Currency/CurrencyRerollRare",
+    "Metadata/Items/Currency/CurrencyModValues"
+   ],
+   "volume_traded": {
+    "Metadata/Items/Currency/CurrencyRerollRare": 51975,
+    "Metadata/Items/Currency/CurrencyModValues": 180
+   },
+   "lowest_stock": {
+    "Metadata/Items/Currency/CurrencyRerollRare": 219443,
+    "Metadata/Items/Currency/CurrencyModValues": 179
+   },
+   "highest_stock": {
+    "Metadata/Items/Currency/CurrencyRerollRare": 281925,
+    "Metadata/Items/Currency/CurrencyModValues": 273
+   },
+   "lowest_ratio": {
+    "Metadata/Items/Currency/CurrencyRerollRare": 281,
+    "Metadata/Items/Currency/CurrencyModValues": 1
+   },
+   "highest_ratio": {
+    "Metadata/Items/Currency/CurrencyRerollRare": 319,
+    "Metadata/Items/Currency/CurrencyModValues": 1
+   }
+  },
+  {
+   "league": "巫影密會",
+   "market_id": "Metadata/Items/Currency/CurrencyRerollRare|Metadata/Items/Currency/CurrencyAddModToRare",
+   "market_pair": [
+    "Metadata/Items/Currency/CurrencyRerollRare",
+    "Metadata/Items/Currency/CurrencyAddModToRare"
+   ],
+   "volume_traded": {
+    "Metadata/Items/Currency/CurrencyRerollRare": 70,
+    "Metadata/Items/Currency/CurrencyAddModToRare": 120
+   },
+   "lowest_stock": {
+    "Metadata/Items/Currency/CurrencyRerollRare": 1044,
+    "Metadata/Items/Currency/CurrencyAddModToRare": 15417
+   },
+   "highest_stock": {
+    "Metadata/Items/Currency/CurrencyRerollRare": 1044,
+    "Metadata/Items/Currency/CurrencyAddModToRare": 15497
+   },
+   "lowest_ratio": {
+    "Metadata/Items/Currency/CurrencyRerollRare": 1,
+    "Metadata/Items/Currency/CurrencyAddModToRare": 2
+   },
+   "highest_ratio": {
+    "Metadata/Items/Currency/CurrencyRerollRare": 2,
+    "Metadata/Items/Currency/CurrencyAddModToRare": 3
+   }
+  },
+  {
+   "league": "巫影密會",
+   "market_id": "Metadata/Items/Currency/CurrencyModValues|Metadata/Items/Currency/CurrencyAddModToRare",
+   "market_pair": [
+    "Metadata/Items/Currency/CurrencyModValues",
+    "Metadata/Items/Currency/CurrencyAddModToRare"
+   ],
+   "volume_traded": {
+    "Metadata/Items/Currency/CurrencyModValues": 4,
+    "Metadata/Items/Currency/CurrencyAddModToRare": 1204
+   },
+   "lowest_stock": {
+    "Metadata/Items/Currency/CurrencyModValues": 0,
+    "Metadata/Items/Currency/CurrencyAddModToRare": 38566
+   },
+   "highest_stock": {
+    "Metadata/Items/Currency/CurrencyModValues": 0,
+    "Metadata/Items/Currency/CurrencyAddModToRare": 39469
+   },
+   "lowest_ratio": {
+    "Metadata/Items/Currency/CurrencyModValues": 1,
+    "Metadata/Items/Currency/CurrencyAddModToRare": 301
+   },
+   "highest_ratio": {
+    "Metadata/Items/Currency/CurrencyModValues": 1,
+    "Metadata/Items/Currency/CurrencyAddModToRare": 301
+   }
+  }
+ ]
+}

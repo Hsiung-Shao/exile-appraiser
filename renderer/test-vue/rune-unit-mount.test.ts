@@ -16,6 +16,7 @@ import { useLeagues } from '../src/web/background/Leagues'
 import { loadedGame } from '../src/web/games/active'
 import * as Poe2 from '@poe2-entry'
 import { nodeDataSource as poe2DataSource } from '../../poe2/src/assets/data/node-source'
+import { resetTradeSessions } from '../../poe2/src/web/price-check/trade/common'
 import RuneshapePrices from '../src/web/overlay/RuneshapePrices.vue'
 import RuneUnitRow from '../src/web/settings/RuneUnitRow.vue'
 import { mount, text, findAll, byAttr, type MiniNode } from './mini-dom'
@@ -109,23 +110,74 @@ it('設定頁清單:自動 + 主要三種 + poe.ninja 通貨', async () => {
   app.unmount()
 })
 
-it('台服大宗掛單:標「掛單 1 神聖（1 筆）」警示樣式,不標「市」「少」', async () => {
+/** 台服:`rec` = 台服交易所的錄製檔(不給 = 那 1 小時沒有這個聯盟的成交);交易站的大宗掛單固定只有巧匠石一筆 1 神聖 */
+async function onTaiwan (rec: string | null, run: (urls: string[]) => Promise<void>) {
   const config = AppConfig()
   config.realm = 'tw'
   await useLeagues().load()
-  await settle()
   const listing = { id: 'a', listing: { indexed: '2026-12-22T00:00:00Z', offers: [{ exchange: { currency: 'divine', amount: 1 }, item: { currency: 'artificers', amount: 1, stock: 9 } }], account: { name: 'x', lastCharacterName: 'x', online: {} } } }
+  const body = rec ? rec.replaceAll('瓦爾克拉斯征服者', config.leagueId!) : '{"markets":[]}'
   const prev = Host.proxy.bind(Host)
-  const spy = vi.spyOn(Host, 'proxy').mockImplementation(async (url, init) =>
-    url.includes('pathofexile.tw/api/trade2/exchange/') ? new Response(JSON.stringify({ id: 'q', total: 1, result: { a: listing } })) : await prev(url, init))
-  let emit: (e: RuneshapeScanEvent) => void = () => {}
-  Host.onRuneshapeScanResult = ((cb: typeof emit) => { emit = cb; return () => {} }) as never
-  const { container, app } = show(RuneshapePrices)
-  emit({ seq: 4, ts: 4, reason: 'rows', client: { w: 1920, h: 1080 }, rows: [{ text: '2x 巧匠石', x: 400, y: 20, w: 160, h: 20 }] })
-  await settle()
-  expect(badges(container)[0]).toMatch(/^掛單 ?1 ?神聖 ?（1 筆）$/)
-  expect(String(findAll(container, byAttr('data-runeshape', 'badge'))[0].attrs.class)).toContain('ask-only')
-  app.unmount()
-  spy.mockImplementation(prev)
-  config.realm = 'intl'
+  const urls: string[] = []
+  const spy = vi.spyOn(Host, 'proxy').mockImplementation(async (url, init) => {
+    urls.push(url)
+    if (url.includes('/currency-exchange/')) return new Response(body)
+    if (url.includes('pathofexile.tw/api/trade2/exchange/')) return new Response(JSON.stringify({ id: 'q', total: 1, result: { a: listing } }))
+    return await prev(url, init)
+  })
+  try { await run(urls) } finally {
+    spy.mockImplementation(prev)
+    resetTradeSessions()
+    config.realm = 'intl'
+    await useLeagues().load()
+  }
+}
+
+it('台服:有成交的用台服交易所均價(寫時段與非即時),可指定計價通貨;那 1 小時沒成交的改查市集並標「掛單」', async () => {
+  const rec = fs.readFileSync(path.join(ROOT, 'core/test/recordings/currency-exchange/poe2-tw.json'), 'utf8')
+  await onTaiwan(rec, async (urls) => {
+    let emit: (e: RuneshapeScanEvent) => void = () => {}
+    Host.onRuneshapeScanResult = ((cb: typeof emit) => { emit = cb; return () => {} }) as never
+    const { container, app } = show(RuneshapePrices)
+    const rows = ['2x 高階混沌石', '1x 神聖石', '2x 巧匠石'].map((t, i) => ({ text: t, x: 400, y: 20 + i * 56, w: 160, h: 20 }))
+    emit({ seq: 5, ts: 5, reason: 'rows', client: { w: 1920, h: 1080 }, rows })
+    await settle()
+    const b = badges(container)
+    // 高階混沌石:總值最大的是對神聖石 82 / 644 ≈ 0.127 神聖 ≈ 62 崇高,兩個 ≈ 124
+    expect(b[0]).toMatch(/^124 ?崇高/)
+    expect(b[1]).toMatch(/^1 ?神聖/)
+    expect(b[2]).toMatch(/^掛單 ?1 ?神聖 ?（1 筆）$/)
+    const cls = String(findAll(container, byAttr('data-runeshape', 'badge'))[2].attrs.class)
+    expect(cls).toContain('ask-only')
+    expect(cls).not.toContain('ptier-')
+    expect(text(findAll(container, byAttr('data-runeshape', 'note'))[0])).toMatch(/成交均價 · 非即時/)
+    expect(urls.filter(u => u.includes('/currency-exchange/')).map(u => new URL(u).host)).toEqual(['webtw.poecdn.com'])
+    expect(urls.filter(u => u.includes('/api/trade2/exchange/'))).toHaveLength(1)
+    AppConfig().runeshapePriceUnit = 'currency|Chaos Orb'
+    await settle()
+    expect(badges(container)[1]).toMatch(/^22 ?混沌/)
+    AppConfig().runeshapePriceUnit = 'auto'
+    app.unmount()
+    const set = show(RuneUnitRow)
+    await settle()
+    expect(findAll(set.container, (n: MiniNode) => n.tag === 'select')[0].attrs.disabled).toBeFalsy()
+    set.app.unmount()
+  })
+})
+
+it('台服大宗掛單(交易所沒有成交資料時):標「掛單 1 神聖（1 筆）」警示樣式,不標「市」「少」', async () => {
+  // 隔 5 小時:上一個測試存著的那一小時不再使用
+  const later = Date.now() + 5 * 3600_000
+  const clock = vi.spyOn(Date, 'now').mockImplementation(() => later)
+  await onTaiwan(null, async () => {
+    let emit: (e: RuneshapeScanEvent) => void = () => {}
+    Host.onRuneshapeScanResult = ((cb: typeof emit) => { emit = cb; return () => {} }) as never
+    const { container, app } = show(RuneshapePrices)
+    emit({ seq: 4, ts: 4, reason: 'rows', client: { w: 1920, h: 1080 }, rows: [{ text: '2x 巧匠石', x: 400, y: 20, w: 160, h: 20 }] })
+    await settle()
+    expect(badges(container)[0]).toMatch(/^掛單 ?1 ?神聖 ?（1 筆）$/)
+    expect(String(findAll(container, byAttr('data-runeshape', 'badge'))[0].attrs.class)).toContain('ask-only')
+    app.unmount()
+  })
+  clock.mockRestore()
 })

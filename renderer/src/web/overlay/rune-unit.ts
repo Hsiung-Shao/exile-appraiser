@@ -19,9 +19,9 @@ export function normRuneUnit (v: unknown): string {
 
 /** `value` = 這種通貨值幾混沌石(徽章用的價格來源,overlay/rune-price.ts);不給 = 看快照 */
 export function runeUnitOf (key: string, snap: NinjaSnapshot | null, lookup: TrackLookup, value?: number): FixedUnit | undefined {
-  if (key === RUNE_UNIT_AUTO || (!snap && value == null)) return undefined
-  // 混沌石以外的價格都要看快照;神聖 / 崇高石匯率缺了也不硬換
-  const chaos = value ?? chaosOf(snap!, key)
+  if (key === RUNE_UNIT_AUTO) return undefined
+  // 神聖 / 崇高石匯率缺了也不硬換;台服沒有快照,只看 `value`
+  const chaos = value ?? (snap ? chaosOf(snap, key) : 0)
   if (!(chaos > 0)) return undefined
-  return { chaos, unit: MAIN[key] ?? (snap ? trackRowOf(snap.prices, key, lookup)?.name : undefined) ?? key.slice('currency|'.length) }
+  return { chaos, unit: MAIN[key] ?? trackRowOf(snap?.prices, key, lookup)?.name ?? key.slice('currency|'.length) }
 }

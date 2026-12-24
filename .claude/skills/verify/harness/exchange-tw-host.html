@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html>
+  <head><meta charset="utf-8"><title>verify sheet</title></head>
+  <body>
+    <!-- 台服通貨交易所旅程(features/exchange-tw.md):假 host,聯盟清單與 webtw.poecdn.com 讀事先抓好的真實回應,其他網址一律 404 -->
+    <div id="app"></div>
+    <script>
+      // 設定每次重設:?game=poe1|poe2(預設 poe2)、?realm=intl|tw(預設 tw)
+      var q = new URLSearchParams(location.search)
+      localStorage.setItem('zz.config', JSON.stringify({ configVersion: 999, game: q.get('game') || 'poe2', realm: q.get('realm') || 'tw', language: 'cmn-Hant', uiLanguage: 'cmn-Hant', overlayMode: true }))
+            window.__cbs = {}
+      window.__picks = []
+      var real = {
+        version: 'verify',
+        fetch: function (url, init) {
+          (window.__urls = window.__urls || []).push(url)
+          var one = !/poe2|trade2/.test(url)
+          var f = /data\/leagues|api\/leagues/.test(url) ? 'leagues' + (one ? 1 : 2) : /currency-exchange/.test(url) && /^https:\/\/webtw\./.test(url) ? 'cx' + (one ? 1 : 2) : null
+          if (!f) return Promise.resolve({ ok: false, status: 404, statusText: '', headers: [], body: '{"error":{"message":"verify: no data"}}' })
+          return fetch('/zz-verify/' + f + '.json').then(function (r) { return r.text() }).then(function (b) { return { ok: true, status: 200, statusText: 'OK', headers: [['content-type', 'application/json']], body: b } })
+        }, windowMode: 'overlay', isPreview: false,
+        loadConfig: function () { return Promise.resolve(localStorage.getItem('zz.config')) },
+        saveConfig: function (c) { localStorage.setItem('zz.config', c); return Promise.resolve() },
+        regexStateLoad: function () { return Promise.resolve(null) },
+        updateHostConfig: function () { return Promise.resolve({ ok: true }) },
+        sheetPick: function (keep) { window.__lastKeep = keep; return Promise.resolve(window.__picks) }
+      }
+      window.host = new Proxy(real, {
+        get: function (t, p) {
+          if (p in t) return t[p]
+          if (typeof p === 'string' && /^on[A-Z]/.test(p)) return function (cb) { window.__cbs[p] = cb; return function () {} }
+          if (typeof p !== 'string' || p === 'then') return undefined
+          return function () { return Promise.resolve(undefined) }
+        },
+        has: function () { return true }
+      })
+    </script>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

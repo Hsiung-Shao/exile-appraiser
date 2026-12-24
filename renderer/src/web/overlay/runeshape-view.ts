@@ -43,10 +43,13 @@ export function formatAmount (v: number): string {
   return String(Math.round(v))
 }
 
+/** 滿 1 神聖石的門檻:換算來回會差 1e-16,正好 1 神聖石不可顯示成幾百崇高石 */
+const ONE_DIV = 1 - 1e-9
+
 /** 挑單位:有指定通貨 → 換成它;≥ 1 神聖石 → div;否則有 exalted 匯率 → ex;都沒有 → c */
 export function pickUnit (chaos: number, rates: { exalted?: number, divine?: number }, fixed?: FixedUnit): { value: number, unit: string } {
   if (fixed) return { value: chaos / fixed.chaos, unit: fixed.unit }
-  if (rates.divine && rates.divine > 0 && chaos / rates.divine >= 1) return { value: chaos / rates.divine, unit: 'div' }
+  if (rates.divine && rates.divine > 0 && chaos / rates.divine >= ONE_DIV) return { value: chaos / rates.divine, unit: 'div' }
   if (rates.exalted && rates.exalted > 0) return { value: chaos / rates.exalted, unit: 'ex' }
   return { value: chaos, unit: 'c' }
 }
@@ -254,7 +257,7 @@ export function formatRuneTrade (s: Poe2RuneTradeSummary, rates: ChaosRates, fix
     if (s.converted && fixed && rates.exalted && rates.exalted > 0) {
       return { value: formatAmount(ex * rates.exalted / fixed.chaos), unit: fixed.unit, known: isPriceUnit(fixed.unit) }
     }
-    if (s.converted && rates.exalted && rates.divine && rates.exalted > 0 && rates.divine > 0 && ex * rates.exalted / rates.divine >= 1) {
+    if (s.converted && rates.exalted && rates.divine && rates.exalted > 0 && rates.divine > 0 && ex * rates.exalted / rates.divine >= ONE_DIV) {
       return { value: formatAmount(ex * rates.exalted / rates.divine), unit: 'div', known }
     }
     return { value: formatAmount(ex), unit: rawUnit, known }

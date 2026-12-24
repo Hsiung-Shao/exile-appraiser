@@ -1,0 +1,257 @@
+{
+ "next_change_id": 1798034400,
+ "markets": [
+  {
+   "league": "瓦爾克拉斯征服者",
+   "market_id": "Metadata/Items/Currency/CurrencyRerollRare2|Metadata/Items/Currency/CurrencyRerollRare",
+   "market_pair": [
+    "Metadata/Items/Currency/CurrencyRerollRare2",
+    "Metadata/Items/Currency/CurrencyRerollRare"
+   ],
+   "volume_traded": {
+    "Metadata/Items/Currency/CurrencyRerollRare2": 0,
+    "Metadata/Items/Currency/CurrencyRerollRare": 0
+   },
+   "lowest_stock": {
+    "Metadata/Items/Currency/CurrencyRerollRare2": 61,
+    "Metadata/Items/Currency/CurrencyRerollRare": 0
+   },
+   "highest_stock": {
+    "Metadata/Items/Currency/CurrencyRerollRare2": 62,
+    "Metadata/Items/Currency/CurrencyRerollRare": 0
+   },
+   "lowest_ratio": {
+    "Metadata/Items/Currency/CurrencyRerollRare2": 0,
+    "Metadata/Items/Currency/CurrencyRerollRare": 0
+   },
+   "highest_ratio": {
+    "Metadata/Items/Currency/CurrencyRerollRare2": 0,
+    "Metadata/Items/Currency/CurrencyRerollRare": 0
+   }
+  },
+  {
+   "league": "瓦爾克拉斯征服者",
+   "market_id": "Metadata/Items/Currency/CurrencyRerollRare2|Metadata/Items/Currency/CurrencyModValues",
+   "market_pair": [
+    "Metadata/Items/Currency/CurrencyRerollRare2",
+    "Metadata/Items/Currency/CurrencyModValues"
+   ],
+   "volume_traded": {
+    "Metadata/Items/Currency/CurrencyRerollRare2": 644,
+    "Metadata/Items/Currency/CurrencyModValues": 82
+   },
+   "lowest_stock": {
+    "Metadata/Items/Currency/CurrencyRerollRare2": 846,
+    "Metadata/Items/Currency/CurrencyModValues": 70
+   },
+   "highest_stock": {
+    "Metadata/Items/Currency/CurrencyRerollRare2": 981,
+    "Metadata/Items/Currency/CurrencyModValues": 104
+   },
+   "lowest_ratio": {
+    "Metadata/Items/Currency/CurrencyRerollRare2": 7,
+    "Metadata/Items/Currency/CurrencyModValues": 1
+   },
+   "highest_ratio": {
+    "Metadata/Items/Currency/CurrencyRerollRare2": 9,
+    "Metadata/Items/Currency/CurrencyModValues": 1
+   }
+  },
+  {
+   "league": "瓦爾克拉斯征服者",
+   "market_id": "Metadata/Items/Currency/CurrencyRerollRare2|Metadata/Items/Currency/CurrencyAddModToRare",
+   "market_pair": [
+    "Metadata/Items/Currency/CurrencyRerollRare2",
+    "Metadata/Items/Currency/CurrencyAddModToRare"
+   ],
+   "volume_traded": {
+    "Metadata/Items/Currency/CurrencyRerollRare2": 170,
+    "Metadata/Items/Currency/CurrencyAddModToRare": 10203
+   },
+   "lowest_stock": {
+    "Metadata/Items/Currency/CurrencyRerollRare2": 0,
+    "Metadata/Items/Currency/CurrencyAddModToRare": 11594
+   },
+   "highest_stock": {
+    "Metadata/Items/Currency/CurrencyRerollRare2": 42,
+    "Metadata/Items/Currency/CurrencyAddModToRare": 17770
+   },
+   "lowest_ratio": {
+    "Metadata/Items/Currency/CurrencyRerollRare2": 1,
+    "Metadata/Items/Currency/CurrencyAddModToRare": 70
+   },
+   "highest_ratio": {
+    "Metadata/Items/Currency/CurrencyRerollRare2": 1,
+    "Metadata/Items/Currency/CurrencyAddModToRare": 55
+   }
+  },
+  {
+   "league": "瓦爾克拉斯征服者",
+   "market_id": "Metadata/Items/Currency/CurrencyAddModToRare2|Metadata/Items/Currency/CurrencyRerollRare",
+   "market_pair": [
+    "Metadata/Items/Currency/CurrencyAddModToRare2",
+    "Metadata/Items/Currency/CurrencyRerollRare"
+   ],
+   "volume_traded": {
+    "Metadata/Items/Currency/CurrencyAddModToRare2": 6,
+    "Metadata/Items/Currency/CurrencyRerollRare": 42
+   },
+   "lowest_stock": {
+    "Metadata/Items/Currency/CurrencyAddModToRare2": 147,
+    "Metadata/Items/Currency/CurrencyRerollRare": 0
+   },
+   "highest_stock": {
+    "Metadata/Items/Currency/CurrencyAddModToRare2": 153,
+    "Metadata/Items/Currency/CurrencyRerollRare": 0
+   },
+   "lowest_ratio": {
+    "Metadata/Items/Currency/CurrencyAddModToRare2": 1,
+    "Metadata/Items/Currency/CurrencyRerollRare": 7
+   },
+   "highest_ratio": {
+    "Metadata/Items/Currency/CurrencyAddModToRare2": 1,
+    "Metadata/Items/Currency/CurrencyRerollRare": 7
+   }
+  },
+  {
+   "league": "瓦爾克拉斯征服者",
+   "market_id": "Metadata/Items/Currency/CurrencyAddModToRare2|Metadata/Items/Currency/CurrencyModValues",
+   "market_pair": [
+    "Metadata/Items/Currency/CurrencyAddModToRare2",
+    "Metadata/Items/Currency/CurrencyModValues"
+   ],
+   "volume_traded": {
+    "Metadata/Items/Currency/CurrencyAddModToRare2": 350,
+    "Metadata/Items/Currency/CurrencyModValues": 7
+   },
+   "lowest_stock": {
+    "Metadata/Items/Currency/CurrencyAddModToRare2": 1220,
+    "Metadata/Items/Currency/CurrencyModValues": 0
+   },
+   "highest_stock": {
+    "Metadata/Items/Currency/CurrencyAddModToRare2": 1520,
+    "Metadata/Items/Currency/CurrencyModValues": 3
+   },
+   "lowest_ratio": {
+    "Metadata/Items/Currency/CurrencyAddModToRare2": 50,
+    "Metadata/Items/Currency/CurrencyModValues": 1
+   },
+   "highest_ratio": {
+    "Metadata/Items/Currency/CurrencyAddModToRare2": 50,
+    "Metadata/Items/Currency/CurrencyModValues": 1
+   }
+  },
+  {
+   "league": "瓦爾克拉斯征服者",
+   "market_id": "Metadata/Items/Currency/CurrencyAddModToRare2|Metadata/Items/Currency/CurrencyAddModToRare",
+   "market_pair": [
+    "Metadata/Items/Currency/CurrencyAddModToRare2",
+    "Metadata/Items/Currency/CurrencyAddModToRare"
+   ],
+   "volume_traded": {
+    "Metadata/Items/Currency/CurrencyAddModToRare2": 517,
+    "Metadata/Items/Currency/CurrencyAddModToRare": 5179
+   },
+   "lowest_stock": {
+    "Metadata/Items/Currency/CurrencyAddModToRare2": 1706,
+    "Metadata/Items/Currency/CurrencyAddModToRare": 900
+   },
+   "highest_stock": {
+    "Metadata/Items/Currency/CurrencyAddModToRare2": 1950,
+    "Metadata/Items/Currency/CurrencyAddModToRare": 1608
+   },
+   "lowest_ratio": {
+    "Metadata/Items/Currency/CurrencyAddModToRare2": 1,
+    "Metadata/Items/Currency/CurrencyAddModToRare": 12
+   },
+   "highest_ratio": {
+    "Metadata/Items/Currency/CurrencyAddModToRare2": 1,
+    "Metadata/Items/Currency/CurrencyAddModToRare": 8
+   }
+  },
+  {
+   "league": "瓦爾克拉斯征服者",
+   "market_id": "Metadata/Items/Currency/CurrencyRerollRare|Metadata/Items/Currency/CurrencyModValues",
+   "market_pair": [
+    "Metadata/Items/Currency/CurrencyRerollRare",
+    "Metadata/Items/Currency/CurrencyModValues"
+   ],
+   "volume_traded": {
+    "Metadata/Items/Currency/CurrencyRerollRare": 21576,
+    "Metadata/Items/Currency/CurrencyModValues": 980
+   },
+   "lowest_stock": {
+    "Metadata/Items/Currency/CurrencyRerollRare": 6454,
+    "Metadata/Items/Currency/CurrencyModValues": 549
+   },
+   "highest_stock": {
+    "Metadata/Items/Currency/CurrencyRerollRare": 11075,
+    "Metadata/Items/Currency/CurrencyModValues": 687
+   },
+   "lowest_ratio": {
+    "Metadata/Items/Currency/CurrencyRerollRare": 20,
+    "Metadata/Items/Currency/CurrencyModValues": 1
+   },
+   "highest_ratio": {
+    "Metadata/Items/Currency/CurrencyRerollRare": 24,
+    "Metadata/Items/Currency/CurrencyModValues": 1
+   }
+  },
+  {
+   "league": "瓦爾克拉斯征服者",
+   "market_id": "Metadata/Items/Currency/CurrencyRerollRare|Metadata/Items/Currency/CurrencyAddModToRare",
+   "market_pair": [
+    "Metadata/Items/Currency/CurrencyRerollRare",
+    "Metadata/Items/Currency/CurrencyAddModToRare"
+   ],
+   "volume_traded": {
+    "Metadata/Items/Currency/CurrencyRerollRare": 1245,
+    "Metadata/Items/Currency/CurrencyAddModToRare": 33140
+   },
+   "lowest_stock": {
+    "Metadata/Items/Currency/CurrencyRerollRare": 221,
+    "Metadata/Items/Currency/CurrencyAddModToRare": 26379
+   },
+   "highest_stock": {
+    "Metadata/Items/Currency/CurrencyRerollRare": 740,
+    "Metadata/Items/Currency/CurrencyAddModToRare": 33393
+   },
+   "lowest_ratio": {
+    "Metadata/Items/Currency/CurrencyRerollRare": 1,
+    "Metadata/Items/Currency/CurrencyAddModToRare": 31
+   },
+   "highest_ratio": {
+    "Metadata/Items/Currency/CurrencyRerollRare": 1,
+    "Metadata/Items/Currency/CurrencyAddModToRare": 23
+   }
+  },
+  {
+   "league": "瓦爾克拉斯征服者",
+   "market_id": "Metadata/Items/Currency/CurrencyModValues|Metadata/Items/Currency/CurrencyAddModToRare",
+   "market_pair": [
+    "Metadata/Items/Currency/CurrencyModValues",
+    "Metadata/Items/Currency/CurrencyAddModToRare"
+   ],
+   "volume_traded": {
+    "Metadata/Items/Currency/CurrencyModValues": 309,
+    "Metadata/Items/Currency/CurrencyAddModToRare": 150316
+   },
+   "lowest_stock": {
+    "Metadata/Items/Currency/CurrencyModValues": 15,
+    "Metadata/Items/Currency/CurrencyAddModToRare": 94683
+   },
+   "highest_stock": {
+    "Metadata/Items/Currency/CurrencyModValues": 50,
+    "Metadata/Items/Currency/CurrencyAddModToRare": 114435
+   },
+   "lowest_ratio": {
+    "Metadata/Items/Currency/CurrencyModValues": 1,
+    "Metadata/Items/Currency/CurrencyAddModToRare": 527
+   },
+   "highest_ratio": {
+    "Metadata/Items/Currency/CurrencyModValues": 1,
+    "Metadata/Items/Currency/CurrencyAddModToRare": 470
+   }
+  }
+ ]
+}

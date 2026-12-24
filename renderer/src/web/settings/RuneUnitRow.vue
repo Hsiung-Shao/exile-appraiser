@@ -1,12 +1,12 @@
 <!--
   設定 › 自動辨識 › 符文塑形:徽章價格換算成哪一種通貨(`runeshapePriceUnit`)。
-  清單 = 自動 + 主要三種 + poe.ninja 快照「通貨」類依價格;快照沒載好時仍列出已選的那一種。
+  清單 = 自動 + 主要三種 + poe.ninja 快照「通貨」類依價格;快照沒載好 / 台服(沒有快照)時仍列出已選的那一種。
 -->
 <template>
   <div class="srow">
     <span class="k">{{ t('ppz.runeshape.price_unit') }} <help-tip id="rune-price-unit" :text="t('ppz.runeshape.price_unit_hint')" /></span>
     <div class="ctl">
-      <select v-model="config.runeshapePriceUnit" class="select sm rune-unit" :disabled="config.realm === 'tw'" data-setting="runeshape-price-unit">
+      <select v-model="config.runeshapePriceUnit" class="select sm rune-unit" data-setting="runeshape-price-unit">
         <option value="auto">{{ t('ppz.runeshape.price_unit_auto') }}</option>
         <option v-for="m in mains" :key="m.key" :value="m.key">{{ m.name }}</option>
         <optgroup v-if="others.length" :label="t('ppz.runeshape.price_unit_other')">

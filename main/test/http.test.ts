@@ -1,5 +1,6 @@
 // main/src/http.ts:session fetch 的逾時 / 中止 / 錯誤形狀 / cookie patch 範圍(mock electron,不啟動 Electron、不連外網)。
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { CX_HOST } from '../../core/src/exchange'
 
 const state = vi.hoisted(() => ({
   fetch: null as null | ((url: string, init: any) => Promise<any>),
@@ -17,6 +18,7 @@ vi.mock('electron', () => ({
 }))
 
 import {
+  isAllowedFetchUrl,
   hostFetch, abortHostFetch, abortKeyOf, normTimeoutMs, inflightCount, installCookiePatch,
   COOKIE_PATCH_URLS, DEFAULT_FETCH_TIMEOUT_MS
 } from '../src/http'
@@ -161,6 +163,13 @@ describe('hostFetch 行為不變', () => {
     await expect(hostFetch('https://poe.ninja/x')).rejects.toThrow('net::ERR_CONNECTION_RESET')
     await expect(hostFetch('https://evil.example/x')).rejects.toThrow('refused host: evil.example')
     await expect(hostFetch('http://poe.ninja/x')).rejects.toThrow('refused host')
+  })
+})
+
+describe('isAllowedFetchUrl', () => {
+  it('兩區的通貨交易所資料都准抓,同網域的其他主機與 http 不准', () => {
+    for (const host of Object.values(CX_HOST)) expect(isAllowedFetchUrl(new URL(`https://${host}/api/currency-exchange/0`), true), host).toBe(true)
+    for (const u of ['https://poecdn.com/', 'https://x.poecdn.com/', 'http://webtw.poecdn.com/']) expect(isAllowedFetchUrl(new URL(u), true), u).toBe(false)
   })
 })
 
