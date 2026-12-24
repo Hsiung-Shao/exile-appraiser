@@ -1,6 +1,6 @@
 import type { ItemFilters } from "./interfaces";
 import { ParsedItem, ItemCategory, ItemRarity } from "@/parser";
-import { tradeTag } from "../trade/common";
+import { tradeTag, usesBarter } from "../trade/common";
 import { ModifierType } from "@/parser/modifiers";
 import { BaseType, ITEM_BY_REF } from "@/assets/data";
 import { CATEGORY_TO_TRADE_ID } from "../trade/pathofexile-trade";
@@ -81,7 +81,8 @@ export function createFilters(
     };
     return filters;
   }
-  if (item.stackSize || tradeTag(item)) {
+  // exile-appraiser(2026-12-24): 不查以物易物、又不能堆疊的(胎贈)不顯示「庫存」條件(上游看 tradeTag)
+  if (item.stackSize || usesBarter(item)) {
     filters.stackSize = {
       value: item.stackSize?.value || 1,
       disabled: !(

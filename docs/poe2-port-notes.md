@@ -36,6 +36,7 @@
 | 18 | `CheckedItem.vue`(2026-12-19;PoE1 同名檔同樣改) | 官方通貨交易所每小時成交 | `<stack-value>` 後加一個 `<exchange-card>`(renderer `web/price-panel/ExchangeCard.vue`);不能在交易所買賣的物品整塊不畫;台服用台服自己的資料(2026-12-24) |
 | 17 | `filters/{FilterModifier,FiltersBlock,create-presets}`(2026-10-14 破裂切換鈕 + 破裂詞綴預設可見;PoE1 同名三檔同樣改) | 破裂物品的破裂詞綴預設送 explicit id,破裂版本是 `hide_for_crafting` 的隱藏孿生;顯示的 explicit 列又常被 pseudo 合計吃掉(PoE1 戒指破裂智慧)或因「用在 DPS 屬性」隱藏(PoE2 弓破裂物理)→ 使用者只在「已隱藏」看到破裂詞綴(實機回報) | `create-presets` 在 pseudo 預設建好後加一行 `revealFracturedRows(pseudoPreset.stats, item)`:每條破裂詞綴挑一列代表列顯示(有 explicit 列用它、被 pseudo 吃掉就把孿生拿出來,同組其他列維持隱藏;不可再製作的物品沒有孿生 → 唯一來源、無倍率的 pseudo 列)。孿生當代表列時改成一般詞綴(tag explicit、送 explicit id、鈕不亮,與有自己 explicit 列時起始狀態一致);pseudo 合計列照上游不動。**查詢差異**:孿生雖未勾選仍以 `disabled: true` 隨查詢送出,這條的 id 由 fractured 變 explicit(快照 `poe1/test/fixtures/en/ring-rare-01.query.intl.json` 一行,2026-10-14 使用者接受);其餘情況只改 hidden。`FilterModifier.vue` 只加 import + 註冊 + 一個 `<filter-modifier-fractured>`(PoE2 在 `flex-col` 內、元素詞綴按鈕下方;PoE1 在詞綴列下方 `ml-5 mt-1`);`FiltersBlock.vue` 只加 `provide(FRACTURED_FILTERS_KEY, () => props.stats)`。自寫 `filters/FilterModifierFractured.vue`(圓角膠囊 + 閃電圖示 +「破裂」,送破裂 id 時 = 金框 / 淡金底 / 金色粗體,`aria-pressed`;字串 `ppz.fractured_toggle.*`)與純邏輯 `filters/fractured-toggle.ts`:可見、來源全部是破裂詞綴的列才有鈕(PoE2 explicit 類來源會合併,混了一般詞綴不給);打開 = tradeId 換 `stat.trade.ids.fractured`、勾選、其他送同一組 fractured id 的列取消勾選;關閉 = 換回 explicit(pseudo 退路列回 pseudo id);切換時不改 tag。測試 `poe{1,2}/test/**/fractured-{toggle,visible}.test.ts`、`renderer/test-vue/fractured-toggle-mount.test.ts` |
 | 15 | `trade/pathofexile-trade.ts` `requestResults`(2026-10-02 第 19 步) | 浮窗詞綴 / 物品名照 fetch 回應顯示(國際服 = 英文) | `displayZhFor(ctx.realm)` 一行(code review 第 B 批起同步、不 await)+ `parseFetchResult` 之後套 `toZh(displayItem, result.item)` 一行;邏輯全在自寫的 `trade/display-zh.ts`(下方「物品浮窗繁中」)|
+| 19 | `trade/common.ts` `usesBarter`、`filters/create-item-filters.ts`、`assets/data/index.ts`(2026-12-24,只 PoE2) | 有兌換代碼就查「以物易物」(`/exchange`) | 還要官方通貨交易所買賣得到(`exchange-ids.json`)才查;其餘查「搜尋道具」,見「不查以物易物的物品」 |
 
 ## 行為修正(非耦合點,ee2-patched 同樣有這些問題、尚未回補)
 | 檔案 | 問題 | 修正 | 回歸 |
@@ -261,6 +262,20 @@ Tailwind 3.4 → 4.3 的批次改名,poe1 / poe2 / renderer 共約 49 個 `.vue`
 - 查到 0 筆而且有限制:`TradeListing.vue` 在掛單上方放 `ListingTimeHint.vue`,按「改查任何時間」→ `filters.trade.listed` 清掉 + 寫進記憶,CheckedItem 既有的 watch 重新查詢。
 - 判斷都走 `online-filter-memory.ts` `listedLimit`;PoE1 切離線自動帶的「至多 2 個月」不算使用者選的限制。
 - 測試 `renderer/test-vue/listing-time-limit-mount.test.ts`(掛真的 CheckedItem)。
+
+## 不查以物易物的物品(2026-12-24,使用者裁定,只 PoE2)
+
+使用者回報:交易市集「以物易物」分頁的價格和「搜尋道具」不一致,裁定「改這邊 搜尋道具 › 即刻購買,不查以物易物」。
+
+- **範圍**:有兌換代碼(`tradeTag`)、但官方通貨交易所買不到的物品 → 「搜尋道具」(`listingType` 預設即刻購買);規則判斷,不寫死名單(`usesBarter`)。
+  目前 12 種:胎贈 5 種、願力斷片、符文斷片、瑟薇拉的血石、艾斯祖太之偶、三種血禍碎片。胎贈以外的當天抽查 5 種,兩邊都沒有掛單。
+  通貨交易所買得到的照舊查以物易物(面板上方有交易所成交均價可對照)。
+- **實測**(國際服,2026-12-24)華麗之胎贈:以物易物 540 筆,不管哪種通貨幾乎都標 1 換 1,面板預設顯示「1 神聖石」;即刻購買 6,000 多筆,最便宜約 1 混沌石。
+  物品等級影響價格(70 級約 1 混沌石、82 級約 3–5 混沌石),以物易物分不出來。
+- 讀不到 `exchange-ids.json` → 照舊只看兌換代碼,`console.error` 一行 `[exchange]`。
+- `tradeTag()` 不動:符文塑形的自動查市集(`runeshape/trade-lookup.ts`)也用它組 `/exchange` 查詢。
+- **PoE1 不改**:60 種(譫妄玉、紋身等)同樣情形,但抽查 4 種本季聯盟兩邊都 0 筆,標準聯盟的石化之譫妄玉只有以物易物有掛單(5 筆)、即刻購買 0 筆,改了反而查不到。
+- 測試 `poe2/test/no-barter.test.ts`、`renderer/test-vue/no-barter-mount.test.ts`。
 
 ## 標題列聯盟 ↔ 掛單選單聯盟同步(2026-11-09,使用者回報兩處不同步,PoE1 / PoE2)
 - 上游的選單聯盟只是「這次搜尋」的覆寫(`filters.trade.league`,換物品時才從標題列 `leagues.selectedId` 抄一次),兩處各改各的。

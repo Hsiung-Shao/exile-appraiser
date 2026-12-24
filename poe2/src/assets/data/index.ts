@@ -104,6 +104,9 @@ export let GRANTED_SKILLS_BY_NAME = new Map<string, GrantedSkill[]>();
 // exile-appraiser(2026-12-24,賽季規則 P31):交易站還沒列出、物品資料沒有的傳奇名(`data/poe2/unique-names.json`;語言無關,init() 載一次)。
 // 鍵 = 英文或繁中名;值 = 英文名,同一個譯名對到兩個英文名 = null(判不準,不認)。
 export let UNLISTED_UNIQUES = new Map<string, string | null>();
+// exile-appraiser(2026-12-24):官方通貨交易所買賣得到的物品英文名(`data/poe2/exchange-ids.json`;語言無關,init() 載一次)。
+// 不在裡面的不查「以物易物」(`trade/common.ts` `usesBarter`);undefined = 沒讀到檔。
+export let CURRENCY_EXCHANGE_ITEMS: ReadonlySet<string> | undefined;
 
 export let STAT_BY_MATCH_STR: (
   name: string,
@@ -319,6 +322,7 @@ export async function init(lang: string) {
   await loadRuneshapeRecipes(); // exile-appraiser(WP-R2)
   await loadGrantedSkills(); // exile-appraiser(規則 P25)
   await loadUnlistedUniques(); // exile-appraiser(規則 P31)
+  await loadCurrencyExchangeItems(); // exile-appraiser(2026-12-24)
 
   let failed = false;
   const missing = [];
@@ -408,6 +412,18 @@ async function loadUnlistedUniques() {
     console.error("[uniques] 傳奇名稱表載入失敗,交易站還沒列出的傳奇會無法解析:", e);
   }
   UNLISTED_UNIQUES = byName;
+}
+
+/** exile-appraiser(2026-12-24):缺檔不擋啟動(有兌換代碼的全部照舊查「以物易物」),但要記錄。 */
+async function loadCurrencyExchangeItems() {
+  try {
+    const file = JSON.parse(await source().text("exchange-ids.json")) as { schema: number; ids: Record<string, string[]> };
+    if (file.schema !== 1) throw new Error(`不支援的 schema:${String(file.schema)}`);
+    CURRENCY_EXCHANGE_ITEMS = new Set(Object.keys(file.ids));
+  } catch (e) {
+    CURRENCY_EXCHANGE_ITEMS = undefined;
+    console.error("[exchange] 通貨交易所物品清單載入失敗,胎贈等物品會查「以物易物」:", e);
+  }
 }
 
 export async function loadForLang(lang: string) {

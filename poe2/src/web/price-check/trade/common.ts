@@ -7,6 +7,7 @@ import type { ItemFilters, StatFilter } from "../filters/interfaces";
 import { RateLimiter } from "./RateLimiter";
 import { Cache } from "./Cache";
 import { ParsedItem, ItemCategory } from "@/parser";
+import { CURRENCY_EXCHANGE_ITEMS } from "@/assets/data";
 import { REALMS, tradeWebUrl, type Realm } from "@exile-appraiser/core/realm";
 import type { TradeContext } from "@exile-appraiser/core/games/adapter";
 
@@ -63,11 +64,21 @@ export function apiToSatisfySearch(
     }
   }
 
-  return tradeTag(item) != null ? "bulk" : "trade";
+  return usesBarter(item) ? "bulk" : "trade";
 }
 
 export function tradeTag(item: ParsedItem): string | undefined {
   return item.info.tradeTag;
+}
+
+/**
+ * 查「以物易物」(/exchange);否則查「搜尋道具」(預設即刻購買)。
+ * exile-appraiser(2026-12-24,使用者裁定):上游只看有沒有兌換代碼;官方通貨交易所買不到的物品(胎贈等)改查「搜尋道具」——
+ * 它們沒有成交均價可對照,而「以物易物」的標價幾乎都是 1 換 1、不是買得到的價格
+ * (華麗之胎贈實測:以物易物 1 神聖石,即刻購買 1 混沌石)。
+ */
+export function usesBarter(item: ParsedItem): boolean {
+  return tradeTag(item) != null && (CURRENCY_EXCHANGE_ITEMS?.has(item.info.refName) ?? true);
 }
 
 // exile-appraiser: 上游是模組層單例 `RATE_LIMIT_RULES`(shallowReactive);改成每個 realm 一組。
