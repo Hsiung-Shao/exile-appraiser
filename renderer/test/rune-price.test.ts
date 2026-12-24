@@ -55,27 +55,35 @@ describe('符文徽章價格來源', () => {
     expect(runePriceOf('Y', cx(undefined, { hour: null, rates: null }), tw)).toEqual(tw)
     expect(runePriceOf('Y', cx(undefined, { hour: null, rates: null, pending: true }), tw)).toEqual({ status: 'loading' })
   })
+  it('poe.ninja 抓不到、交易所也沒有成交 → 無價格(改查市集),不一直停在讀取中', () => {
+    const wait: PriceOfResult = { status: 'loading' }
+    expect(runePriceOf('Y', cx([]), wait)).toEqual(wait)
+    for (const first of ['exchange', 'ninja'] as const) expect(runePriceOf('Y', cx([]), wait, { first, ninjaFailed: true })).toEqual(none)
+  })
   describe('設定改成先用 poe.ninja', () => {
     // 與交易所不同的匯率,才看得出有沒有換算
-    const nj = { rates: { exalted: 0.1, divine: 20 }, failed: false }
+    const nj = { first: 'ninja', ninjaRates: { exalted: 0.1, divine: 20 } } as const
     it('normRuneSource:只認 ninja,其他都是通貨交易所', () => {
       expect([undefined, null, '', 'x', 'exchange', 'ninja'].map(normRuneSource)).toEqual(['exchange', 'exchange', 'exchange', 'exchange', 'exchange', 'ninja'])
     })
     it('兩邊都有 → poe.ninja 原價(不換匯率)', () => {
       expect(runePriceOf('Greater Chaos Orb', cx(GREATER_CHAOS), ninja, nj)).toEqual({ ...ninja, source: 'ninja' })
     })
-    it('poe.ninja 沒有 → 交易所,崇高石價不變、換到 poe.ninja 的匯率', () => {
-      const own = cxPriceOf(hour, rates, 'Greater Chaos Orb', GREATER_CHAOS)!
+    it('poe.ninja 沒有 → 交易所成交價,用 poe.ninja 的匯率換算', () => {
       const f = runePriceOf('Greater Chaos Orb', cx(GREATER_CHAOS), none, nj) as PriceOfHit
-      expect(f).toMatchObject({ source: 'exchange', exalted: own.exalted })
+      expect(f).toMatchObject({ source: 'exchange', chaos: expect.closeTo(61818 / 21580, 6) })
       expect(f.chaos / f.exalted!).toBeCloseTo(0.1, 9)
       expect(f.chaos / f.divine!).toBeCloseTo(20, 9)
-      expect(runePriceOf('Greater Chaos Orb', cx(GREATER_CHAOS), none, { ...nj, rates: null })).toEqual(own)
     })
-    it('價格表還在讀 → 等它;抓不到 → 改用交易所;兩邊都沒有 → 無價格', () => {
+    // 失敗代表:poe.ninja 只有「通貨」類抓失敗時,1 神聖石顯示成幾百崇高石,「換算成神聖石」也全部偏掉
+    it('三種計價通貨退回交易所時照 poe.ninja 匯率:1 神聖石正好 1 神聖石', () => {
+      expect(runePriceOf('Divine Orb', cx(['Currency/CurrencyModValues']), none, nj)).toMatchObject({ source: 'exchange', divine: 1, chaos: 20 })
+      expect(runePriceOf('Exalted Orb', cx(['Currency/CurrencyAddModToRare']), none, nj)).toMatchObject({ exalted: 1, chaos: 0.1 })
+    })
+    it('價格表還在讀 → 先用交易所價(不等整輪);交易所也沒有才等', () => {
       const wait: PriceOfResult = { status: 'loading' }
-      expect(runePriceOf('Greater Chaos Orb', cx(GREATER_CHAOS), wait, nj)).toEqual(wait)
-      expect(runePriceOf('Greater Chaos Orb', cx(GREATER_CHAOS), wait, { rates: null, failed: true })).toMatchObject({ source: 'exchange' })
+      expect(runePriceOf('Greater Chaos Orb', cx(GREATER_CHAOS), wait, { first: 'ninja', ninjaRates: null })).toEqual(cxPriceOf(hour, rates, 'Greater Chaos Orb', GREATER_CHAOS))
+      expect(runePriceOf('Y', cx([]), wait, { first: 'ninja', ninjaRates: null })).toEqual(wait)
       expect(runePriceOf('Y', cx(undefined, { hour: null, rates: null, pending: true }), none, nj)).toEqual(wait)
       expect(runePriceOf('Y', cx([]), none, nj)).toEqual(none)
     })

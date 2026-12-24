@@ -209,7 +209,7 @@ export default defineComponent({
         rates: exRates.value,
         ids: cx.idsOf(refName),
         pending: cx.target.value != null && !cx.hour.value && !cx.failed.value
-      }, ninja.priceOf(refName, level), source.value === 'ninja' ? { rates: ninjaRates.value, failed: ninja.lastError.value != null } : undefined)
+      }, ninja.priceOf(refName, level), { first: source.value, ninjaRates: ninjaRates.value, ninjaFailed: ninja.lastError.value != null })
     }
     /** 指定的計價通貨;自動 / 快照沒有它的價格 → undefined(照自動) */
     const fixedUnit = computed<FixedUnit | undefined>(() => {
@@ -242,7 +242,7 @@ export default defineComponent({
     const cxNote = computed(() => {
       const bs = badges.value
       const start = cx.hour.value?.start
-      if (start == null || !exRates.value || !bs.some(b => b.source === 'exchange')) return null
+      if (start == null || !bs.some(b => b.source === 'exchange')) return null
       return { left: bs[0].left, top: Math.max(...bs.map(b => b.top)), from: hhmm(start), to: hhmm(start + CX_HOUR_MS) }
     })
     /** 每枚徽章的市集顯示(沒有 tradeKey = null) */

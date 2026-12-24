@@ -4,7 +4,7 @@
  * 2026-12-24(使用者要求):設定 `runeshapePriceSource` 可改成先用 poe.ninja,沒有才用交易所(徽章標「交易所」);台服沒有 poe.ninja,固定交易所。
  * 純函式,`renderer/test/rune-price.test.ts` 測。
  * - 一個物品可能同時有對神聖石 / 崇高石 / 混沌石的市場,取**成交總值最大**的那個(只成交一兩件的市場價格常常離譜)。
- * - 匯率取自先用的那一邊;另一邊的價格換到同一組匯率(以崇高石價為準),同一面板的數字才能互相比較。
+ * - 匯率取自先用的那一邊,同一面板的數字才能互相比較:poe.ninja 後援以崇高石價為準換過來,交易所後援直接用 poe.ninja 的匯率換算成交價。
  */
 import { CX_UNIT_ID, cxRows, type CxHour, type CxUnit } from '@exile-appraiser/core/exchange'
 import type { PriceOfHit, PriceOfResult } from '../background/price-of'
@@ -46,31 +46,24 @@ export function cxPriceOf (hour: CxHour, rates: RuneRates, refName: string, ids:
   return best ? hit(best.value, best.items) : null
 }
 
-/** 換到另一組匯率,崇高石價不變 */
-function rebase (hit: PriceOfHit, rates: RuneRates | null): PriceOfHit {
-  if (!rates || hit.exalted == null) return hit
-  const chaos = hit.exalted * rates.exalted
-  return { ...hit, chaos, divine: chaos / rates.divine }
-}
-
-/** `ninjaFirst` 有給 = 先用 poe.ninja(`failed` = 價格表抓不到,不再等它);沒給 = 先用交易所 */
+/** `first` = 先用哪一邊(預設交易所);`ninjaFailed` = poe.ninja 價格表抓不到,不再等它 */
 export function runePriceOf (
   refName: string,
   cx: { hour: CxHour | null, rates: RuneRates | null, ids: readonly string[] | undefined, pending: boolean },
   ninja: PriceOfResult,
-  ninjaFirst?: { rates: RuneRates | null, failed: boolean }
+  opts: { first?: RuneSource, ninjaRates?: RuneRates | null, ninjaFailed?: boolean } = {}
 ): PriceOfResult {
-  const cxHit = cx.hour && cx.rates && cx.ids ? cxPriceOf(cx.hour, cx.rates, refName, cx.ids) : null
-  const ninjaHit: PriceOfHit | null = ninja.status === 'ok' ? { ...ninja, source: 'ninja' } : null
-  if (ninjaFirst) {
-    if (ninjaHit) return ninjaHit
-    // 價格表還在路上:等它,不先閃一下交易所價
-    if (ninja.status === 'loading' && !ninjaFirst.failed) return ninja
-    if (cxHit) return rebase(cxHit, ninjaFirst.rates)
-  } else {
-    if (cxHit) return cxHit
-    if (ninjaHit) return rebase(ninjaHit, cx.rates)
+  const ninjaFirst = opts.first === 'ninja'
+  const rates = (ninjaFirst ? opts.ninjaRates : null) ?? cx.rates
+  const cxHit = cx.hour && rates && cx.ids ? cxPriceOf(cx.hour, rates, refName, cx.ids) : null
+  if (ninja.status === 'ok' && (ninjaFirst || !cxHit)) {
+    if (ninjaFirst || !cx.rates || ninja.exalted == null) return { ...ninja, source: 'ninja' }
+    const chaos = ninja.exalted * cx.rates.exalted
+    return { ...ninja, source: 'ninja', chaos, divine: chaos / cx.rates.divine }
   }
+  // 先用 poe.ninja 但價格表還在讀(整輪要十幾秒,連線掛住更久)→ 也先用交易所價並標出來源,讀好自動換掉
+  if (cxHit) return cxHit
   // 交易所資料還在路上:先不當成「沒有價格」,否則會白白排進市集查詢
-  return cx.pending ? { status: 'loading' } : ninja
+  if (cx.pending) return { status: 'loading' }
+  return ninja.status === 'loading' && opts.ninjaFailed ? { status: 'no-price' } : ninja
 }

@@ -110,36 +110,94 @@ it('價格來源改 poe.ninja:有價的立刻換成 ninja 價、不標來源;nin
   const { container, app } = show(RuneshapePrices)
   const notes = () => findAll(container, byAttr('data-runeshape', 'note'))
   const scan = (seq: number, names: string[]) => emit({ seq, ts: seq, reason: 'rows', client: { w: 1920, h: 1080 }, rows: names.map((t, i) => ({ text: t, x: 400, y: 20 + i * 56, w: 160, h: 20 })) })
-  scan(10, ['2x 高階混沌石', '1x 富豪石', '10x 神聖石'])
-  await settle()
-  const before = badges(container)
-  AppConfig().runeshapePriceSource = 'ninja'
-  await settle()
-  const b = badges(container)
-  const ex = usePoeninja().priceOf('Greater Chaos Orb') as PriceOfHit
-  expect(b[0]).toMatch(new RegExp(`^${formatAmount(ex.exalted! * 2)} ?崇高`))
-  expect(b[0]).not.toBe(before[0])
-  expect(b[2]).toMatch(/^10 ?神聖/)
-  expect(b.join()).not.toMatch(/ninja|交易所/)
-  expect(notes()).toHaveLength(0)
-
-  // poe.ninja 價格表拿掉高階混沌石 → 只有那一枚改用交易所
   const prices = toRaw(usePoeninja().snapshot.value!).prices as Record<string, unknown>
   const kept = prices['currency|Greater Chaos Orb']
-  delete prices['currency|Greater Chaos Orb']
-  scan(11, ['1x 富豪石', '2x 高階混沌石'])
-  await settle()
-  const c = badges(container)
-  expect(c[0]).not.toMatch(/ninja|交易所/)
-  expect(c[1]).toMatch(/^82 ?崇高.*交易所$/)
-  expect(text(notes()[0])).toMatch(/成交均價 · 非即時/)
-  prices['currency|Greater Chaos Orb'] = kept
+  try {
+    scan(10, ['2x 高階混沌石', '1x 富豪石', '10x 神聖石'])
+    await settle()
+    const before = badges(container)
+    AppConfig().runeshapePriceSource = 'ninja'
+    await settle()
+    const b = badges(container)
+    const ex = usePoeninja().priceOf('Greater Chaos Orb') as PriceOfHit
+    expect(b[0]).toMatch(new RegExp(`^${formatAmount(ex.exalted! * 2)} ?崇高`))
+    expect(b[0]).not.toBe(before[0])
+    expect(b[2]).toMatch(/^10 ?神聖/)
+    expect(b.join()).not.toMatch(/ninja|交易所/)
+    expect(notes()).toHaveLength(0)
 
-  AppConfig().runeshapePriceSource = 'exchange'
-  scan(12, ['2x 高階混沌石', '1x 富豪石', '10x 神聖石'])
-  await settle()
-  expect(badges(container)).toEqual(before)
-  app.unmount()
+    // poe.ninja 價格表拿掉高階混沌石 → 只有那一枚改用交易所
+    delete prices['currency|Greater Chaos Orb']
+    scan(11, ['1x 富豪石', '2x 高階混沌石'])
+    await settle()
+    const c = badges(container)
+    expect(c[0]).not.toMatch(/ninja|交易所/)
+    // 交易所 61818 / 21580 混沌,照 poe.ninja 的匯率換成崇高石
+    expect(c[1]).toMatch(new RegExp(`^${formatAmount(2 * 61818 / 21580 / usePoeninja().exaltedRate.value!)} ?崇高.*交易所$`))
+    expect(text(notes()[0])).toMatch(/成交均價 · 非即時/)
+    prices['currency|Greater Chaos Orb'] = kept
+
+    AppConfig().runeshapePriceSource = 'exchange'
+    scan(12, ['2x 高階混沌石', '1x 富豪石', '10x 神聖石'])
+    await settle()
+    expect(badges(container)).toEqual(before)
+  } finally {
+    app.unmount()
+    prices['currency|Greater Chaos Orb'] = kept
+    AppConfig().runeshapePriceSource = 'exchange'
+  }
+})
+
+it('價格來源 poe.ninja:指定計價通貨與市集價都用 poe.ninja 的匯率;價格表讀不到時先用交易所,失敗後才查市集', async () => {
+  const ninja = usePoeninja()
+  const prices = toRaw(ninja.snapshot.value!).prices as Record<string, unknown>
+  const kept = prices["currency|Artificer's Orb"]
+  delete prices["currency|Artificer's Orb"]
+  const listing = { id: 'a', listing: { indexed: '2026-12-22T00:00:00Z', offers: [{ exchange: { currency: 'divine', amount: 1 }, item: { currency: 'artificers', amount: 1, stock: 9 } }], account: { name: 'x', lastCharacterName: 'x', online: {} } } }
+  const prev = vi.mocked(Host.proxy).getMockImplementation()!
+  const spy = vi.spyOn(Host, 'proxy').mockImplementation(async (url, init) => {
+    if (url.includes('/api/trade2/exchange/')) return new Response(JSON.stringify({ id: 'q', total: 1, result: { a: listing } }))
+    if (url.includes('poe.ninja')) return await new Promise<Response>(() => {}) // 連線掛住
+    return await prev(url, init)
+  })
+  const config = AppConfig()
+  config.runeshapePriceSource = 'ninja'
+  config.runeshapePriceUnit = 'currency|Chaos Orb'
+  let emit: (e: RuneshapeScanEvent) => void = () => {}
+  Host.onRuneshapeScanResult = ((cb: typeof emit) => { emit = cb; return () => {} }) as never
+  const { container, app } = show(RuneshapePrices)
+  const scan = (seq: number, names: string[]) => emit({ seq, ts: seq, reason: 'rows', client: { w: 1920, h: 1080 }, rows: names.map((t, i) => ({ text: t, x: 400, y: 20 + i * 56, w: 160, h: 20 })) })
+  const refs = [ninja.snapshot, ninja.exaltedRate, ninja.xchgRate, ninja.lastError].map(r => toRaw(r) as { value: unknown })
+  const saved = refs.map(r => r.value)
+  try {
+    scan(20, ['10x 神聖石', '1x 巧匠石'])
+    await settle()
+    const div = ninja.xchgRate.value!
+    const b = badges(container)
+    expect(b[0]).toMatch(new RegExp(`^${formatAmount(10 * div)} ?混沌`))
+    expect(b[1]).toMatch(new RegExp(`^市 ?${formatAmount(div)} ?混沌`))
+
+    // 沒有快照(第一次用 / 剛換聯盟)且 poe.ninja 沒回應
+    config.runeshapePriceUnit = 'auto'
+    for (const r of refs) r.value = undefined
+    refs[3].value = null
+    scan(21, ['2x 高階混沌石', '1x 富豪石'])
+    await settle()
+    expect(badges(container)[0]).toMatch(/^82 ?崇高.*交易所$/)
+    expect(badges(container)[1]).toBe('…')
+    refs[3].value = 'timeout'
+    await settle()
+    expect(badges(container)[1]).toMatch(/^市/)
+  } finally {
+    // 斷言失敗也要收乾淨:掛住的假連線與沒卸載的元件會讓整個測試檔跑不完
+    app.unmount()
+    spy.mockImplementation(prev)
+    refs.forEach((r, i) => { r.value = saved[i] })
+    prices["currency|Artificer's Orb"] = kept
+    config.runeshapePriceSource = 'exchange'
+    config.runeshapePriceUnit = 'auto'
+    resetTradeSessions()
+  }
 })
 
 it('設定頁「價格來源」:點了就寫進設定;台服沒有 poe.ninja → 不顯示', async () => {
@@ -181,7 +239,7 @@ async function onTaiwan (rec: string | null, run: (urls: string[]) => Promise<vo
   await useLeagues().load()
   const listing = { id: 'a', listing: { indexed: '2026-12-22T00:00:00Z', offers: [{ exchange: { currency: 'divine', amount: 1 }, item: { currency: 'artificers', amount: 1, stock: 9 } }], account: { name: 'x', lastCharacterName: 'x', online: {} } } }
   const body = rec ? rec.replaceAll('瓦爾克拉斯征服者', config.leagueId!) : '{"markets":[]}'
-  const prev = Host.proxy.bind(Host)
+  const prev = vi.mocked(Host.proxy).getMockImplementation()! // 不可 bind:Host.proxy 已是假函式,會呼叫到自己
   const urls: string[] = []
   const spy = vi.spyOn(Host, 'proxy').mockImplementation(async (url, init) => {
     urls.push(url)
