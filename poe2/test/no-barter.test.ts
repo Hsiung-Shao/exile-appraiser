@@ -19,10 +19,10 @@ const read = (f: string) => fs.readFileSync(path.join(DATA, f), 'utf8')
 const wombgift = (name: string) => ['物品種類: 胎贈', '稀有度: 通貨', name, '--------', '物品等級: 70', '--------', '說明', ''].join('\r\n')
 const parse = (text: string): ParsedItem => parseClipboard(text)._unsafeUnwrap()
 
-function search (item: ParsedItem, realm: Realm) {
+function search (item: ParsedItem, realm: Realm, activateStockFilter = false) {
   const { presets, active } = createPresets(item, {
     league: 'Standard', realm, clientLanguage: 'cmn-Hant', searchStatRange: 10,
-    currency: null, collapseListings: 'api', activateStockFilter: false, merchantOnly: false
+    currency: null, collapseListings: 'api', activateStockFilter, merchantOnly: false
   } as never)
   const p = presets.find(x => x.id === active)!
   return { api: apiToSatisfySearch(item, p.stats, p.filters), filters: p.filters, query: createTradeRequest(p, item).query }
@@ -62,6 +62,21 @@ describe('有兌換代碼的物品要查哪一邊', () => {
     expect(rows.filter(r => bulk(r) !== exchange.has(r.refName)).map(r => r.refName)).toEqual([])
     expect(rows.filter(bulk).length).toBeGreaterThan(600)
     expect(new Set(rows.filter(r => !bulk(r)).map(r => r.refName)).size).toBeGreaterThan(0)
+  })
+
+  it('血禍碎片:剪貼簿稀有度是「中」(Normal)也不帶稀有度條件(交易站不算普通,帶了 0 筆)', () => {
+    const { api, query } = search(parse(['物品種類: 巔峰鑰匙', '稀有度: 中', '第一血禍碎片', '--------', '說明', ''].join('\r\n')), 'intl')
+    expect(api).toBe('trade')
+    expect(query.type).toBe('Primary Calamity Fragment')
+    expect((query.filters as any).type_filters?.filters.rarity?.option).not.toBe('normal')
+  })
+
+  it('可堆疊的(願力斷片):勾了「庫存」就送最低堆疊數量,沒勾不送', () => {
+    const item = parse(['物品種類: 可堆疊通貨', '稀有度: 通貨', '願力斷片', '--------', '堆疊數量: 50/300', '--------', '說明', ''].join('\r\n'))
+    const stack = (on: boolean) => (search(item, 'intl', on).query.filters as any).misc_filters?.filters.stack_size
+    expect(search(item, 'intl').api).toBe('trade')
+    expect(stack(true)).toEqual({ min: 50 })
+    expect(stack(false)).toBeUndefined()
   })
 
   it('讀不到通貨交易所清單 → 照舊依兌換代碼查以物易物,並留下記錄', async () => {

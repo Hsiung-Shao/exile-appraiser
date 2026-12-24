@@ -273,6 +273,9 @@ Tailwind 3.4 → 4.3 的批次改名,poe1 / poe2 / renderer 共約 49 個 `.vue`
 - **實測**(國際服,2026-12-24)華麗之胎贈:以物易物 540 筆,不管哪種通貨幾乎都標 1 換 1,面板預設顯示「1 神聖石」;即刻購買 6,000 多筆,最便宜約 1 混沌石。
   物品等級影響價格(70 級約 1 混沌石、82 級約 3–5 混沌石),以物易物分不出來。
 - 讀不到 `exchange-ids.json` → 照舊只看兌換代碼,`console.error` 一行 `[exchange]`。
+- 這些物品的查詢不帶「稀有度 = 普通」(交易站不算普通;實測遠古危機碎片帶了 392 → 0 筆)。同次修正:PoE2「搜尋道具」的「庫存」條件原本勾了沒送出去,
+  改送 `misc_filters.stack_size.min`(比照 PoE1,`pathofexile-trade.ts`)。
+- 掛單類型仍受「線上選單自動記住」影響:使用者自己選過別的類型時,沿用那個選擇。
 - `tradeTag()` 不動:符文塑形的自動查市集(`runeshape/trade-lookup.ts`)也用它組 `/exchange` 查詢。
 - **PoE1 不改**:60 種(譫妄玉、紋身等)同樣情形,但抽查 4 種本季聯盟兩邊都 0 筆,標準聯盟的石化之譫妄玉只有以物易物有掛單(5 筆)、即刻購買 0 筆,改了反而查不到。
 - 測試 `poe2/test/no-barter.test.ts`、`renderer/test-vue/no-barter-mount.test.ts`。

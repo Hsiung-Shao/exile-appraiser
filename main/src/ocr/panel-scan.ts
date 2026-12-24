@@ -427,8 +427,11 @@ export interface PanelDetector {
   activity: string
   /** 資料就緒(褻瀆要 tiers.json 的模板索引);回 false → 停止(`no-data`)。省略 = 不需要資料 */
   ready?: () => Promise<boolean>
-  /** 整個 client ×1 的 OCR 行裡找面板 → 外擴後的裁切框;找不到回 null */
-  locate: (lines: OcrTextLine[], bounds: Rect) => { crop: Rect, count: number } | null
+  /**
+   * 整個 client ×1 的 OCR 行裡找面板 → 外擴後的裁切框;找不到回 null。
+   * `weak` = 證據不足(可能是別的東西):已有框時不換掉;新框放大後不是面板就立刻放掉,並照沒找到計入定位退避
+   */
+  locate: (lines: OcrTextLine[], bounds: Rect) => { crop: Rect, count: number, weak?: boolean } | null
   /**
    * 區域 OCR 的結果:有沒有面板、面板命中數、要送給 renderer 的行(沒有面板 → []);
    * `veto` = 有像面板的行、但被偵測器的否決規則擋掉的原因(log 用;褻瀆的物品浮窗)
@@ -540,6 +543,8 @@ interface AutoRegion {
   client: { w: number, h: number }
   offset: { x: number, y: number }
   misses: number
+  /** 證據不足時框的(`PanelDetector.locate` 的 `weak`);確認是面板後清掉 */
+  weak?: boolean
 }
 
 const rectKey = (cap: { client: { w: number, h: number }, offset: { x: number, y: number } }, r: PhysRect) =>
@@ -855,13 +860,13 @@ export class PanelScan {
     const loc = this.detector.locate(lines, toRect(full))
     const ms = this.clock.now() - t
     const via = (shared ? '(共用另一個掃描剛跑的 ×1 結果)' : '') + small
-    if (!loc) {
+    if (!loc || (loc.weak && this.auto)) {
       this.stats.locateMisses++
       this.log(`${this.tag} 自動定位(${why}):整張 ${cap.size.w}x${cap.size.h} ×1 ${ms} ms${via},${lines.length} 行,沒找到面板`)
       return { rect: null, ms }
     }
     const rect = toPhys(loc.crop)
-    this.auto = { key: autoKey(cap), rect, client: cap.client, offset: cap.offset, misses: 0 }
+    this.auto = { key: autoKey(cap), rect, client: cap.client, offset: cap.offset, misses: 0, weak: loc.weak }
     this.log(`${this.tag} 自動定位(${why}):整張 ×1 ${ms} ms${via},${loc.count} 行面板 → 區域 (${rect.x},${rect.y} ${rect.width}x${rect.height})`)
     return { rect, ms }
   }
@@ -889,7 +894,10 @@ export class PanelScan {
   private autoMiss () {
     if (!this.auto) return
     this.auto.misses++
-    if (this.auto.misses >= AUTO_MISS_LIMIT) this.dropAuto(`連續 ${AUTO_MISS_LIMIT} 次找不到面板`)
+    if (this.auto.weak) {
+      this.locateMissStreak++
+      this.dropAuto('證據不足的框,放大後不是面板')
+    } else if (this.auto.misses >= AUTO_MISS_LIMIT) this.dropAuto(`連續 ${AUTO_MISS_LIMIT} 次找不到面板`)
   }
 
   /**
@@ -1146,7 +1154,7 @@ export class PanelScan {
           timings.locateMs = loc.ms
           this.locateFp = { key: ak, fp: fpFull }
           if (loc.rect) {
-            this.locateMissStreak = 0
+            if (!this.auto!.weak) this.locateMissStreak = 0
           } else {
             this.locateMissStreak++
             if (this.locateMissStreak >= 2) this.log(`${this.tag} 自動定位連續 ${this.locateMissStreak} 次沒找到,下一次至少隔 ${locateGapMs(this.locateMissStreak) / 1000} 秒(畫面大幅變化立即定位)`)
@@ -1252,7 +1260,11 @@ export class PanelScan {
       this.lastHadPanel = cls.found
       this.recheck = rows.length ? { key: newKey, lines: res.lines, step: 0, unread: [] } : null
       if (eff === 'auto') {
-        if (cls.found && this.auto) this.auto.misses = 0
+        if (cls.found && this.auto) {
+          this.auto.misses = 0
+          if (this.auto.weak) this.locateMissStreak = 0
+          this.auto.weak = false
+        }
         else if (!cls.found) this.autoMiss()
       } else {
         this.idleOcrs = rows.length ? 0 : this.idleOcrs + 1

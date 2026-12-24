@@ -636,6 +636,48 @@ describe('英文面板只有兩列(2026-12-24 使用者截圖:標題是手寫字
     expect(await h.scan.tick()).toMatchObject({ kind: 'ocr', mode: 'auto', rows: 2, sent: 'rows' })
     expect(h.events[0].rows).toHaveLength(2)
   })
+  /** 不是面板、但一行 `2x …` 旁邊剛好有右緣對齊的字 */
+  const FAKE: Line[] = [{ text: '2x Exalted Orb', x: 900, y: 700, w: 200, h: 20 }, { text: 'Orb of Alchemy', x: 900, y: 760, w: 200, h: 20 }]
+  it('框到別的東西 → 放大後不是面板就立刻放掉,之後的面板照樣找得到;一直是假的就照退避拉長', async () => {
+    const h = en({ region: null })
+    h.state.locateLines = FAKE
+    h.state.lines = FAKE
+    expect(await h.scan.tick()).toMatchObject({ kind: 'ocr', mode: 'auto', rows: 0 })
+    expect(h.scan.snapshot().autoRegion).toBeFalsy()
+    expect(await h.scan.tick()).toMatchObject({ kind: 'locate-wait' })
+    const before = h.state.ocrs
+    h.state.locateLines = FIX.locate.lines
+    h.state.lines = full
+    h.state.frame = fp(90)
+    await h.clk.advance(LOCATE_INTERVAL_MS)
+    expect(await h.scan.tick()).toMatchObject({ kind: 'ocr', rows: 2, sent: 'rows' })
+    expect(h.state.ocrs).toBeGreaterThan(before)
+  })
+  it('假目標一直在畫面上(背景一直在動)60 秒:辨識次數不會每秒一次', async () => {
+    const h = en({ region: null })
+    h.state.locateLines = FAKE
+    h.state.lines = FAKE
+    for (let i = 0; i < 60; i++) {
+      h.state.frame = fp(10 + (i % 2) * 3)
+      await h.scan.tick()
+      await h.clk.advance(1000)
+    }
+    expect(h.state.ocrs).toBeLessThan(40)
+    expect(h.events.every(e => e.kind !== 'rows')).toBe(true)
+  })
+  it('已經有框時,證據不足的重新定位不換掉原本的框', async () => {
+    const h = en({ region: null })
+    const three = [...full, { text: '1x Exalted Orb', x: 400, y: 260, w: 136, h: 20 }]
+    h.state.locateLines = [{ text: '1x Exalted Orb', x: 400, y: 260, w: 136, h: 20 }, ...FIX.locate.lines, { text: '1x Regal Orb', x: 400, y: 308, w: 136, h: 20 }]
+    h.state.lines = three
+    expect(await h.scan.tick()).toMatchObject({ kind: 'ocr', sent: 'rows' })
+    const region = h.scan.snapshot().autoRegion
+    h.state.locateLines = FIX.locate.lines
+    h.state.frame = fp(90)
+    await h.clk.advance(AUTO_REFRESH_MS)
+    expect(await h.scan.tick()).toMatchObject({ kind: 'ocr' })
+    expect(h.scan.snapshot().autoRegion).toEqual(region)
+  })
   it('同樣兩列但上方沒有標題 → 不是面板', async () => {
     const h = en({ region: { x: 0, y: 0, w: 1, h: 1 } })
     h.state.lines = full.filter(l => !l.text.startsWith('RGoeshape'))

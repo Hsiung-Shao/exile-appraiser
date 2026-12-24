@@ -341,6 +341,8 @@ export function createFilters(
   } else if (
     item.rarity === ItemRarity.Normal &&
     item.info.refName !== "Idol of Estazunti" &&
+    // exile-appraiser(2026-12-24): 有兌換代碼、改查搜尋道具的(血禍碎片等)交易站不算「普通」,帶了就 0 筆(實測遠古危機碎片 392 → 0)
+    (tradeTag(item) == null || usesBarter(item)) &&
     opts.exact
   ) {
     // Since chance orbs only work on normal items

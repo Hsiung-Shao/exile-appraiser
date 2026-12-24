@@ -58,7 +58,7 @@ const RUNESHAPE_DETECTOR_EN: PanelDetector = {
   ...RUNESHAPE_DETECTOR,
   locate: (lines, bounds) => {
     const loc = locateRunePanel(lines, bounds, 'en')
-    return loc ? { crop: loc.crop, count: loc.rows.length } : null
+    return loc ? { crop: loc.crop, count: loc.rows.length, weak: loc.weak } : null
   },
   classify: lines => classifyRunes(lines, 'en'),
   verticalRetry: (lines) => looksVertical(lines, 'en'),

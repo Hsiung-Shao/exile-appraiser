@@ -363,6 +363,7 @@ export interface TradeRequest {
           mirrored?: FilterBoolean;
           sanctified?: FilterBoolean;
           sanctum_gold?: FilterRange;
+          stack_size?: FilterRange;
           unidentified_tier?: FilterRange;
           veiled?: FilterBoolean;
           fractured_item?: FilterBoolean;
@@ -806,6 +807,15 @@ export function createTradeRequest(
         item.info.refName,
         filters.awardedAscendancyPoints.value,
       ),
+    );
+  }
+
+  // exile-appraiser(2026-12-24): 「庫存」條件要送出去(比照 PoE1;上游沒送,勾了沒作用)
+  if (filters.stackSize && !filters.stackSize.disabled) {
+    propSet(
+      query.filters,
+      "misc_filters.filters.stack_size.min",
+      filters.stackSize.value,
     );
   }
 

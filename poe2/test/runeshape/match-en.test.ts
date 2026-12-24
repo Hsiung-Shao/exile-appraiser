@@ -208,12 +208,18 @@ describe("真實英文截圖:runeshape-two-rows-en-08(遊戲中的面板,只有�
     expect(loc.crop.y).toBeLessThanOrEqual(163);
     expect(loc.crop.y + loc.crop.h).toBeGreaterThanOrEqual(231);
     expect(loc.crop.x + loc.crop.w).toBeLessThan(700);
+    expect(loc.weak).toBe(true); // 只有一列有前綴:放大後不是面板要立刻放掉
   });
   it.each([
-    "Ruweshape C00iwat10b6", "RGoeshape C00iwat10}'ß", "Rimeshape C00imt10b6", "Geshape ColWimt10b6", "Rwtæshape C00imt10Fß", "€uæshape CoiWiwa€10b6", "Rw,eshape CoJimt10%6", "Rlmeshape", "Runeshape Combinations",
+    "Ruweshape C00iwat10b6", "RGoeshape C00iwat10}'ß", "Rimeshape C00imt10b6", "Geshape ColWimt10b6", "Rwtæshape C00imt10Fß", "€uæshape CoiWiwa€10b6", "Rw,eshape CoJimt10%6", "Runeshape Combinations",
   ])("標題的實際讀法 %s → 認得", (t) => {
     expect(isRunePanelTitle(t, "en")).toBe(true);
     expect(isRunePanelTitle(t)).toBe(false); // 繁中規則不變
+  });
+  it.each(["Runestone", "Reshape", "Reshaped", "Unshare Weapon Set", "Runeshape Tome Unlocked."])("遊戲介面字串 %s 不是標題:底下只有一行也不當成面板", (t) => {
+    const at = (text: string, y: number) => ({ text, x: 100, y, w: 200, h: 20 });
+    expect(isRunePanelTitle(t, "en")).toBe(false);
+    expect(findRunePanel([at(t, 40), at("2x Exalted Orb", 120)], "en")!.sure).toBe(false);
   });
   it("遊戲裡的物品名都不像標題", () => {
     const names = [...ITEMS_ITERATOR('"namespace": "ITEM"'), ...ITEMS_ITERATOR('"namespace": "GEM"'), ...ITEMS_ITERATOR('"namespace": "UNIQUE"')].flatMap((i) => i.refName ?? []);
