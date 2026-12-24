@@ -17,7 +17,6 @@ import { format } from 'node:util'
 import type { ClientLogStatus, ConfigChangedEvent, GameId, GuideLogReplay, GuideLogRequest, HostConfigForMain, HostFetchInit, HotkeyRegistration, ItemTextEvent, PerfState, RegexPasteResult, RuneshapeUiState, SettingsTabId, TrackAreaOpts, WindowMode } from '@ipc/types'
 import { abortHostFetch, abortKeyOf, hostFetch, installCookiePatch } from './http'
 import { Shortcuts, normalizeHotkey } from './Shortcuts'
-import { Poe2GameConfig, poe2ConfigPaths } from './game-config'
 import { nextScanPaused, stashHotkeyAction } from './shortcut-actions'
 import { RegexPaster, regexToastMessage } from './regex-paste'
 import { scanConfigKey } from './scan-config'
@@ -1058,7 +1057,6 @@ if (!skipStartup) app.whenReady().then(() => {
     overlay,
     poeWindow,
     areaTracker,
-    gameConfig: new Poe2GameConfig(poe2ConfigPaths(process.platform, name => app.getPath(name))),
     // 第五輪 30.4:熱鍵查價讀剪貼簿前,被閒置隱藏的 overlay 先顯示(renderer 隱藏期間收不到視窗位置更新)
     beforeItemCopy: () => { overlayIdle?.wake('熱鍵查價') },
     onRegistration: (r) => { noteHotkeyRegistration(r) },

@@ -238,7 +238,7 @@ describe('接線守門(main.ts / preload / Shortcuts)', () => {
   })
   it('Shortcuts:兩個動作先放開熱鍵按鍵(走一般釋放路徑)再呼叫回呼', () => {
     const src = read('../src/Shortcuts.ts')
-    const release = src.indexOf("entry.shortcut.split(' + ').reverse().forEach")
+    const release = src.indexOf("releaseKeys(keys)")
     expect(release).toBeGreaterThan(0)
     expect(src.indexOf("action.type === 'regex-quick'")).toBeGreaterThan(release)
     expect(src.indexOf("action.type === 'regex-bookmark'")).toBeGreaterThan(release)

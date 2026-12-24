@@ -119,7 +119,7 @@
     },
     "desecration": {
       "inferred": "推定",
-      "inferred_title": "推定阶层:一般复制没有阶层,依 PoB2 词缀数据与数值范围推算(进阶复制 Ctrl+Alt+C 的阶层以游戏为准)",
+      "inferred_title": "推定阶层:一般复制没有阶层,依 PoB2 词缀数据与数值范围推算(进阶复制的阶层以游戏为准)",
       "candidate": "{tier} · {pool} · {range}",
       "pool_normal": "一般",
       "pool_exclusive": "亵渎专属",
@@ -1566,7 +1566,7 @@
       "empty": "没有项目。",
       "empty_stash_chat": "还没有仓库搜索。",
       "off_note": "功能关闭中,这个热键不会注册。",
-      "copy_note": "查价时会替你按游戏的复制键“Ctrl + 显示进阶词缀键 + C”(默认是 Ctrl + Alt + C)。如果别的程序也用这组键(例如截图软件),查价时会跟着被叫出来:改掉那个程序的快捷键,或在游戏“选项 › 输入”换掉“显示进阶词缀”的按键,本程序会自动跟着换。",
+      "copy_note": "查价时会替你按一次游戏的复制键 Ctrl + C。快速查价的按住键选 Alt 时,送出的会变成 Ctrl + Alt + C,可能叫出用同一组键的程序(例如截图软件、AI 助手);选 Ctrl 就不会。",
       "scan_note": "暂停 / 继续热键在该功能开着时才生效;框选区域热键在游戏中直接打开框选层;留空 = 不注册。",
       "window_only": "其他热键只在 overlay 模式提供。",
       "poedb": "在 poedb 开启物品",

@@ -119,7 +119,7 @@
     },
     "desecration": {
       "inferred": "推定",
-      "inferred_title": "推定階層:一般複製沒有階層,依 PoB2 詞綴資料與數值範圍推算(進階複製 Ctrl+Alt+C 的階層以遊戲為準)",
+      "inferred_title": "推定階層:一般複製沒有階層,依 PoB2 詞綴資料與數值範圍推算(進階複製的階層以遊戲為準)",
       "candidate": "{tier} · {pool} · {range}",
       "pool_normal": "一般",
       "pool_exclusive": "褻瀆專屬",
@@ -1622,7 +1622,7 @@
       "empty": "沒有項目。",
       "empty_stash_chat": "還沒有倉庫搜尋。",
       "off_note": "功能關閉中,這個熱鍵不會註冊。",
-      "copy_note": "查價時會替你按遊戲的複製鍵「Ctrl + 顯示進階詞綴鍵 + C」(預設是 Ctrl + Alt + C)。如果別的程式也用這組鍵(例如截圖軟體),查價時會跟著被叫出來:改掉那個程式的快捷鍵,或在遊戲「選項 › 輸入」換掉「顯示進階詞綴」的按鍵,本程式會自動跟著換。",
+      "copy_note": "查價時會替你按一次遊戲的複製鍵 Ctrl + C。快速查價的按住鍵選 Alt 時,送出的會變成 Ctrl + Alt + C,可能叫出用同一組鍵的程式(例如截圖軟體、AI 助理);選 Ctrl 就不會。",
       "scan_note": "暫停 / 繼續熱鍵在該功能開著時才生效;框選區域熱鍵在遊戲中直接打開框選層;留空 = 不註冊。",
       "window_only": "其他熱鍵只在 overlay 模式提供。",
       "poedb": "在 poedb 開啟物品",

@@ -9,7 +9,7 @@
 | 設定 | `renderer/src/web/Config.ts` | `commands: {text, hotkey, send}[]`(預設 APT 六條:`/hideout`=F5、`/exit`=F9、`@last ty`、`/invite @last`、`/tradewith @last`、`/hideout @last`,全部直接送出;APT 的 `hotkey: null` 讀檔時轉 `''`)、`stashSearch: {text, hotkey}[]`(預設空,text ≤ 250 字);各最多 50 條;兩者都送進 host-config |
 | 分頁 | `renderer/src/web/settings/tabs/Chat.vue`(聊天指令)+ `tabs/Stash.vue`(倉庫搜尋 / 倉庫頁籤捲動) | 2026-11-18 設定重整前是同一頁「倉庫與聊天」(`StashChat.vue`)。聊天指令熱鍵只在聊天指令頁編輯(2026-10-14 起總表不列);倉庫搜尋熱鍵在倉庫頁編輯、總表唯讀 + 跳轉:每列文字 / 直接送出 / 熱鍵 / 刪除、新增、還原預設;「倉庫搜尋」一區。每列顯示熱鍵問題(`hotkey-conflicts.ts`:遊戲保留鍵、與其他熱鍵重複〔先到先得,順序同 main〕、main 回報被其他程式佔用)。window 模式顯示「只在疊加模式註冊」 |
 | Poe Regex | `renderer/src/web/regex/RegexPanel.vue` | 「加到倉庫搜尋」:把目前字串加進 `stashSearch`(熱鍵空白,到聊天指令分頁設;同字串不重複、> 250 字不能加) |
-| 註冊 | `main/src/shortcut-actions.ts` | 動作 `paste-in-chat` / `stash-search`:**只在 overlay 模式**(熱鍵只在遊戲前景時註冊;window 模式熱鍵一律註冊,會把字打進別的程式),文字空白 / 熱鍵空白不註冊;遊戲保留鍵(`ipc/reserved-hotkeys.ts`:APT 的 Ctrl+C/V/A/F、Ctrl+Enter、Home、Delete、Enter、↑ → ← + PoE2 進階複製 `Ctrl + Alt + C`)對所有動作一律不註冊 |
+| 註冊 | `main/src/shortcut-actions.ts` | 動作 `paste-in-chat` / `stash-search`:**只在 overlay 模式**(熱鍵只在遊戲前景時註冊;window 模式熱鍵一律註冊,會把字打進別的程式),文字空白 / 熱鍵空白不註冊;遊戲保留鍵(`ipc/reserved-hotkeys.ts`:APT 的 Ctrl+C/V/A/F、Ctrl+Enter、Home、Delete、Enter、↑ → ← + `Ctrl + Alt + C`:按住鍵選 Alt 時實際送出的複製鍵)對所有動作一律不註冊 |
 | 觸發 | `main/src/Shortcuts.ts` | 照 APT 先放開熱鍵本身的按鍵(`keyToggle up`),再呼叫 `typeInChat` / `stashSearch`;log 只記指令類型不記內容(可能含玩家名) |
 | 按鍵序列 | `main/src/text-box.ts` | 純函式 `chatKeySequence` / `stashSearchSequence` + 注入式 `typeInChat` / `stashSearch`(`tap`、`clipboard` 由呼叫端給)。全部包在 `HostClipboard.restoreShortly`(120 ms 內不重入,防遊戲「Too many actions」;`restoreClipboard` 開著時之後還原剪貼簿) |
 

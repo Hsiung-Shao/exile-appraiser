@@ -155,7 +155,7 @@ Path of Exile 查價工具(Electron + TypeScript)。把 `apt-patched`(Awakened P
     `scripts/make-fake-update-feed.mjs` 預設版號 = package.json patch + 1(原本寫死 3.29.1)。
     **桌面捷徑(2026-11-16,v0.3.11)**:設定 › 一般「建立桌面捷徑」→ IPC `desktop-shortcut-create`(`main/src/desktop-shortcut.ts`,安裝版與可攜版都能用;同檔設 `APP_USER_MODEL_ID`);安裝檔每次安裝都建立桌面與開始功能表捷徑;釘選工作列 Windows 不給程式做,只有文字說明。
     **查價熱鍵延遲(2026-12-12,使用者要求叫出面板不能有延遲)**:① `HostClipboard` 送出複製鍵後前 100 ms 每 8 ms 讀剪貼簿(Windows 計時器實際約 16 ms),之後 48 ms(原本固定等 48 ms 才第一次讀);讀到就交出,還原剪貼簿在背景做。② `main/src/hotkey-priority.ts`:按住 Ctrl 的前 1.5 秒、查價進行中、讀到物品後 300 ms,三個掃描(`hotkeyHold`)不擷取 / 不 OCR,擷取與放大編碼之間讓一次事件迴圈(實機記錄:掃描撞上按鍵會讓複製鍵晚 62 ms)。**main 上新增同步的重工作(> 10 ms)時一律先看 `hotkeyHold`**。測試 `main/test/{hotkey-priority,host-clipboard}.test.ts`。
-    **聊天輸入框有游標時查價沒反應(2026-12-13,Discord 回報 + 實機記錄)**:遊戲這時不會複製游標下的物品(log `與按鍵前相同(遊戲沒有複製)`);視窗失焦再回來游標就消失。`main/src/copy-refocus.ts`:送出複製鍵 150 ms 沒讀到物品 → overlay 取得焦點 → 還給遊戲 → 重送複製鍵(最多兩輪,第二輪失焦停 150 ms:只停 50 ms 實機約一成游標沒消失;只在 Windows overlay 模式;程式分不出聊天游標與「游標下沒有物品」,兩者都會切換焦點)。重送後修飾鍵已放開 → 一律開鎖定面板。鎖定熱鍵的修飾鍵都在複製鍵裡(PoE2 Ctrl+Alt+D)→ 沿用使用者按住的、不放開重按(`heldCopyMods`;Alt 放開又按會讓浮窗在一般 / 進階格式之間閃)。**不可改送 Esc**(會關掉聊天視窗、物品浮窗跟著不見)。測試 `main/test/copy-refocus.test.ts`(假遊戲);使用者 2026-12-13 實機確認單輪版 8 次成功 7 次,第二輪是之後補的、**待實機確認**。重送時 Ctrl+D 的使用者可能還按著 Ctrl:`trackHeldKeys` 落空後才短暫開全域掛鉤讀真實修飾鍵狀態,還按著就不送放開(否則同一次按住的下一次查價、Ctrl + 點擊失效)。
+    **聊天輸入框有游標時查價沒反應(2026-12-13,Discord 回報 + 實機記錄)**:遊戲這時不會複製游標下的物品(log `與按鍵前相同(遊戲沒有複製)`);視窗失焦再回來游標就消失。`main/src/copy-refocus.ts`:送出複製鍵 150 ms 沒讀到物品 → overlay 取得焦點 → 還給遊戲 → 重送複製鍵(最多兩輪,第二輪失焦停 150 ms:只停 50 ms 實機約一成游標沒消失;只在 Windows overlay 模式;程式分不出聊天游標與「游標下沒有物品」,兩者都會切換焦點)。重送後修飾鍵已放開 → 一律開鎖定面板。鎖定熱鍵的修飾鍵一律先放開再送 Ctrl + C(2026-12-25 起不再送 Alt)。**不可改送 Esc**(會關掉聊天視窗、物品浮窗跟著不見)。測試 `main/test/copy-refocus.test.ts`(假遊戲);使用者 2026-12-13 實機確認單輪版 8 次成功 7 次,第二輪是之後補的、**待實機確認**。重送時 Ctrl+D 的使用者可能還按著 Ctrl:`trackHeldKeys` 落空後才短暫開全域掛鉤讀真實修飾鍵狀態,還按著就不送放開(否則同一次按住的下一次查價、Ctrl + 點擊失效)。
     **查價熱鍵偶爾沒反應(原因未明,只有診斷)**:`Shortcuts.ts` 在全域掛鉤開著時看到查價熱鍵的主鍵按下、300 ms 內全域熱鍵沒觸發 → app-log 一行 `[shortcuts] 按了 … 的按鍵但全域熱鍵沒觸發:多按 … 少按 …`;**不改行為、不另外持有掛鉤**(掛鉤沒開就沒有這行)。驗證參數(非 packaged):`--reminder-interval-ms=`、`--reminder-auto=later,skip`、`--toast-display=secondary`(docs/release-flow.md「更新提醒」)。
 13. **一鍵回報不含 accountName**(`feedback.ts` 也會遞迴剝掉 account/token/cookie 類鍵);只開預填網址,不自動上傳。
     **預填網址的長度要量「沒登入 GitHub 時被導去的登入網址」**(`issueUrlCost`:整個網址再編碼一次,中文每字 15 字元;超過約 7000 GitHub 回 500「Whoops」,2026-11-15 實測);放不下先拿掉查詢 JSON、再拿掉解析摘要,還是不行才走剪貼簿(網址仍帶不含原文的摘要:使用者常沒貼上)。
@@ -171,8 +171,8 @@ Path of Exile 查價工具(Electron + TypeScript)。把 `apt-patched`(Awakened P
     RPC 權限不得多於 Electron renderer(`http-fetch` 仍受 `ALLOWED_HOSTS`);`item-text` 不送預覽(避免重複查價)。
     **預覽端改遊戲 / 視窗標題 / overlayMode 不 relaunch**,只回 `needsRestart: true` 顯示「下次啟動才生效」(overlay 綁定只能在啟動時做)。
 19. **褻瀆 Tier:進階複製以遊戲給的為準(不動);一般複製是推定,UI 一律標「推定」**(候選多個就列候選、範圍外不硬給)。
-    **PoE2 的複製鍵是 `Ctrl + 遊戲的「顯示進階詞綴」鍵 + C`**(預設 Alt;`Shortcuts.ts` `copyItemHotkey`,鍵由 `main/src/game-config.ts` 讀 `poe2_production_Config.ini`,2026-12-13),PoE1 維持 `Ctrl + C`。
-    「改了查價熱鍵還是觸發別的程式(Discord 剪輯 `Alt + C`)」= 這組複製鍵造成的,見 `docs/desecration-tiers.md`「熱鍵」。
+    **複製鍵兩個遊戲都只送 `Ctrl + C`(2026-12-25 使用者裁定:QQ 截圖、AI 助理輸入列等被叫出來的問題儘量避免)**:PoE2 0.5.0 / PoE1 3.29 起遊戲複製一律是進階格式,**不要再加 Alt**;熱鍵含 Alt / Shift 時先放開(左右都放)再送,Ctrl 隔 10 ms 放開後才開面板。例外:快速查價「按住」鍵選 Alt 時手還按著(設定頁有說明)。測試 `main/test/copy-refocus.test.ts`。
+    v0.9.2 以前的版本回報「改了查價熱鍵還是觸發別的程式」= 當時送的 `Ctrl + Alt + C` 造成的,見 `docs/desecration-tiers.md`「熱鍵」。
 20. **PoB2 資料版本鎖 = `--git` 的 commit(逐檔驗 git blob sha1),或 portable `manifest.xml` 的逐檔 sha1**:`build-desecration-tiers.mjs` 驗證磁碟檔與 manifest 相符才產生(`--allow-mismatch` 只給本機實驗);
     輸出不含時間戳、可逐位元組重現;profile id(`p000…`)隨 PoB2 版本漂移,不得存到資料檔以外的地方。
 21. **揭露面板 OCR 不送任何輸入、不上傳**:自動辨識只截圖 + 本機 Windows OCR;`reveal-scan-result` 不進 `PREVIEW_EVENTS`;
@@ -314,9 +314,9 @@ Phase 2 / 3 / 4 各工作包的摘要與已知限制見 `docs/phase2-summary.md`
   **第 17 步擷取改 overlay `screenshot()`**:**待使用者實機確認**遊戲視窗化 / 無邊框 / 全螢幕(獨占時預期全黑 → 自動退回 desktopCapturer,log 有 `[capture] overlay screenshot 不可用(black)`)、遊戲在副螢幕、Wine(throw / 全黑都會退回)。
   **第 18 步遮掉自己的徽章**:**待使用者實機確認**開井後徽章不再「3 組 → 2 組 → 消失」循環、log 有「遮掉自己的徽章 N 塊」、徽章出現後不再每秒 OCR;符文徽章同時開著也不閃;自己的截圖 / 錄影仍拍得到徽章。
   **WP-S2 在遊戲畫面上框選辨識區域**已實作(`docs/reveal-ocr.md`「框選辨識區域」);**待使用者親測**真實 overlay 焦點切換、框選後自動試辨識、區域路徑耗時與退回整張提示。
-- **自訂「顯示進階詞綴」鍵(2026-12-13 已實作,使用者實機確認正常)**:遊戲改鍵後立刻寫檔,不必重開遊戲;改鍵後第一次查價仍送舊鍵,第二次起用新鍵。
+- **複製鍵改成只送 Ctrl + C(2026-12-25)待使用者實機確認**:繁中 / 台服 PoE2 查價仍有詞綴階層(log「詞綴標頭 N 個」大於 0)、QQ 截圖等不再被叫出來。
 - **poe.ninja Map 類沒有 `mapTier`**:地圖類價格無法依階級對上,目前不處理。
-- **待使用者親測(Phase 4)**:PoE2 `Ctrl + Alt + C` 是否讓 Alt 卡住;overlay 下預覽改遊戲不重啟(見 `docs/phase4-summary.md`)。拆粉排行 2026-09-30 移進設定視窗(停靠已移除),待使用者親測設定視窗內的觀感與「交易 ↗」開到已登入的系統瀏覽器。
+- **待使用者親測(Phase 4)**:overlay 下預覽改遊戲不重啟(見 `docs/phase4-summary.md`)。拆粉排行 2026-09-30 移進設定視窗(停靠已移除),待使用者親測設定視窗內的觀感與「交易 ↗」開到已登入的系統瀏覽器。
 - **待使用者實測**:Regex 商店頁插槽 `R-G-B` 在繁中客戶端的寫法、寶石等級行首錨定 `^等級`、商店頁屬性行分隔字元(`：` / `: ` / 空白)與「+」;地圖 / 換界石數值區第 35 步起依社群實用寫法,待實測的是階級改比對名稱「（階級 N）」(PoE1 T17 名稱無階級)、稀有度列、全勾超過 250 字;第 37 步物品詞綴數值頁:`^` / `$` 以行為單位已實測成立(2026-10-09),破裂行行尾有「空白 + 括號標記」→ 行尾改輸出 `($| \()`(`docs/regex-port.md`「行尾標記」),**待使用者實機確認**修正後破裂詞綴命中、固定 / 符文行是否同樣有標記;拆粉排行與單件拆粉在真實聯盟的觀感。
 - **正則書籤資料夾(第 36 步)待使用者實測**:真實 overlay 裡拖曳書籤 / 資料夾的手感(含拖到清單邊緣自動捲動)、遊戲前景叫出快速面板後 ← / → 收合展開、收合狀態在書籤列 / 快速面板 / 管理頁三處同步。
 - **正則萃取物(2026-11-13)待使用者實機確認**:「萃取物詞綴」頁產生的字串貼進倉庫搜尋能命中對的萃取物、不會每瓶都亮(避讓語料只依 GGPK 字串,沒有真實剪貼簿樣本);「物品基底」萃取物組同理。繁中 17 列有 8 列只差在數字兩側 → 無法單獨指定(頁說明導去物品詞綴數值頁)。

@@ -239,7 +239,7 @@ describe('接線守門', () => {
     expect(before).toBeGreaterThan(-1)
     const arm = shortcuts.indexOf('this.clipboard.armItemRead()')
     expect(arm).toBeGreaterThan(before)
-    expect(shortcuts.indexOf('pressKeysToCopyItemText(', arm)).toBeGreaterThan(arm)
+    expect(shortcuts.indexOf('this.sendCopy(', arm)).toBeGreaterThan(arm)
     const cursor = shortcuts.lastIndexOf('screen.getCursorScreenPoint()', before)
     expect(cursor).toBeGreaterThan(-1)
     expect(shortcuts.slice(cursor, before)).not.toMatch(/\bawait\b/)

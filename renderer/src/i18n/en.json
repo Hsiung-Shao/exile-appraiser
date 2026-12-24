@@ -119,7 +119,7 @@
     },
     "desecration": {
       "inferred": "est.",
-      "inferred_title": "Estimated tier: a plain copy has no tier, so it is derived from PoB2 mod data and the value range (tiers from an advanced copy, Ctrl+Alt+C, come from the game)",
+      "inferred_title": "Estimated tier: a plain copy has no tier, so it is derived from PoB2 mod data and the value range (tiers from an advanced copy come from the game)",
       "candidate": "{tier} · {pool} · {range}",
       "pool_normal": "Normal",
       "pool_exclusive": "Desecration-exclusive",
@@ -1634,7 +1634,7 @@
       "empty": "Nothing here.",
       "empty_stash_chat": "No stash searches yet.",
       "off_note": "The feature is off, so this hotkey is not registered.",
-      "copy_note": "A price check presses the game's copy keys for you: Ctrl + your \"show advanced mod descriptions\" key + C (Ctrl + Alt + C by default). If another program uses the same keys (a screenshot tool, for example), it will pop up too. Change that program's shortcut, or rebind the advanced mod key in the game's Options › Input; this app follows automatically.",
+      "copy_note": "A price check presses the game's copy key, Ctrl + C, for you. If the hold key for the quick price check is Alt, it becomes Ctrl + Alt + C and may open another program that uses the same keys (a screenshot tool or an AI assistant, for example). Choosing Ctrl avoids this.",
       "scan_note": "Pause / resume hotkeys only work while that feature is on; select-area hotkeys open the area picker in game; leave empty to not register.",
       "window_only": "Other hotkeys are only available in overlay mode.",
       "poedb": "Open item on poedb",

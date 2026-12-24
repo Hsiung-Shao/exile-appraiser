@@ -108,7 +108,7 @@ describe('S2 Shortcuts 查價熱鍵的錯誤路徑守門(bug 審查 2026-10-24)'
 
   it('arm(準備剪貼簿)失敗要放棄這次查價:arm 與送複製鍵之間必須 return', () => {
     const arm = shortcuts.indexOf('this.clipboard.armItemRead()')
-    const press = shortcuts.indexOf('pressKeysToCopyItemText(', arm)
+    const press = shortcuts.indexOf('this.sendCopy(', arm)
     expect(arm).toBeGreaterThan(-1)
     expect(press).toBeGreaterThan(arm)
     // 準備失敗仍送鍵:剪貼簿可能還是舊物品(被當成新複製)或 before 未知(結束時被寫成空字串)

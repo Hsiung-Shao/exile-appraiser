@@ -10,16 +10,16 @@ Phase 4 = 瀏覽器預覽 + 拆粉停靠 + PoE2 褻瀆詞綴 Tier,共三個實�
 | WP-T 收尾 | CLAUDE.md(佈局表、必守規則 18–20、指令、剩餘待辦)、README 功能段、本文件、兩份文件互相引用;NOTICE 補 Path of Building PoE2(MIT,`LICENSES/path-of-building.MIT`)與 poenavi 產生器移植;全量驗證、打包、正式包無輸入啟動檢查 | commit / push / 發版等使用者指示 |
 
 ## 待使用者親測(自動驗證不得合成鍵盤 / 滑鼠輸入)
-1. **PoE2 `Ctrl + Alt + C`**:遊戲內按查價熱鍵 → log 有 `送出複製鍵 Ctrl + Alt + C(poe2)`、稀有物品詞綴齊全、褻瀆 Tier 無「推定」;
+1. **PoE2 `Ctrl + Alt + C`**:遊戲內按查價熱鍵 → log 有 `送出複製鍵 Ctrl + Alt + C(poe2)`、稀有物品詞綴齊全、褻瀆 Tier 無「推定」;(2026-12-25 作廢:改成只送 `Ctrl + C`,見 `docs/desecration-tiers.md`「熱鍵」)
    **Alt 是否卡住**(PoE2 按住 Alt 會切換地上物品標籤)。
-2. **PoE2 一般複製推定**:遊戲內 `Ctrl + C` → 視窗模式貼上框 → 有詞綴,褻瀆 Tier 標「推定」(或列候選)。
+2. **PoE2 一般複製推定**:遊戲內 `Ctrl + C` → 視窗模式貼上框 → 有詞綴,褻瀆 Tier 標「推定」(或列候選)。(2026-12-25 作廢:改成只送 `Ctrl + C`,見 `docs/desecration-tiers.md`「熱鍵」)
 3. **瀏覽器預覽同步**:托盤「在瀏覽器開啟設定」→ 瀏覽器改主題,overlay 同步。
 4. **拆粉停靠**:標題列 ⚖ 開停靠 + 真實拖曳分隔條,重開後比例保留。
 5. **overlay 下預覽改遊戲**:顯示「下次啟動才生效」提示,不自動重啟;之後在 overlay 裡改成別的值照舊重啟。
 
 ## 剩餘待辦
 - ~~OCR 三選一揭露面板(WP-S,階段 2)~~:已在 Phase 5 實作,見 [phase5-summary.md](phase5-summary.md)、[reveal-ocr.md](reveal-ocr.md)。
-- 照 EE2 讀 `poe2_production_Config.ini` 的 `show_advanced_item_descriptions`,支援自訂進階鍵。
+- 照 EE2 讀 `poe2_production_Config.ini` 的 `show_advanced_item_descriptions`,支援自訂進階鍵。(2026-12-25 作廢:改成只送 `Ctrl + C`,見 `docs/desecration-tiers.md`「熱鍵」)
 - poe.ninja Map 類沒有 `mapTier`,地圖價格無法依階級對上。
 - 設定 › 關於 的授權清單(`About.vue`)尚未列入 `path-of-building.MIT`(檔案已在 `LICENSES/` 與 `renderer/public/licenses/`)。
 

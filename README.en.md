@@ -149,9 +149,7 @@ The desecration select-area, runeshape, stash prices and regex quick panel hotke
 
 Steps:
 
-1. With the game window in front, hover an item and press the price-check hotkey. The app sends the copy keys for you to read the item text:
-   - **PoE1**: sends `Ctrl + C`.
-   - **PoE2**: sends `Ctrl + Alt + C` (advanced copy), which is needed to get the desecrated mod tiers from the game. The game's default `Alt` is assumed as the "show advanced description" key; a remapped key is not supported yet.
+1. With the game window in front, hover an item and press the price-check hotkey. The app sends the game's copy key, `Ctrl + C`, for you to read the item text (same for PoE1 and PoE2). If you change the quick price check's hold key to `Alt`, it becomes `Ctrl + Alt + C` and may open another program that uses the same keys.
 2. The panel lists the item's mod filters: **tick** the mods to include in the search and adjust value ranges (the default tolerance is in Settings › Price check). Magic / rare weapons, armour, jewellery and quivers search for the same base type by default; click the item name to widen it to the whole category.
 3. Uniques, currency and similar items are searched immediately; for other items, adjust the filters and click **Search**.
 4. To see the full results on the web, click **Trade** to open the same search in your system browser.

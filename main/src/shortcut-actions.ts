@@ -66,7 +66,7 @@ type ActionCfg = Pick<HostConfigForMain, 'hotkey' | 'hotkeyHold' | 'hotkeyLocked
 
 /**
  * 依設定組出要註冊的熱鍵(先到先得;空字串 / 重複 / 遊戲保留的不註冊)。
- * - 遊戲保留鍵(`ipc/reserved-hotkeys.ts`:Ctrl+C/V/A/F、Ctrl+Enter、Home、Delete、Enter、方向鍵、PoE2 的 Ctrl+Alt+C)一律不註冊
+ * - 遊戲保留鍵(`ipc/reserved-hotkeys.ts`:Ctrl+C/V/A/F、Ctrl+Enter、Home、Delete、Enter、方向鍵、Ctrl+Alt+C)一律不註冊
  *   (APT 同規則;聊天指令會送出這些鍵,註冊了會觸發自己)。
  * - 聊天指令(`paste-in-chat`)與倉庫搜尋(`stash-search`):兩個遊戲都有,**只在 overlay 模式**(熱鍵只在遊戲前景時註冊;
  *   window 模式熱鍵一律註冊,會把字打進別的程式)。文字空白的不註冊。
@@ -201,20 +201,6 @@ export function reservedShortcuts (cfg: ActionCfg): string[] {
     cfg.hotkeyTimerPause ?? '', cfg.hotkeyTimerUndo ?? '', cfg.hotkeyTimerSkip ?? '', cfg.hotkeyGuidePrev ?? '', cfg.hotkeyGuideNext ?? '', cfg.hotkeyGuideToggle ?? ''
   ]
   return [...new Set(all.filter(Boolean).map(k => normalizeHotkey(k)).filter(isGameReservedHotkey))]
-}
-
-/**
- * 依序按下複製鍵 `combo` 時會不會湊成已註冊的熱鍵(`heldMods` = 使用者仍按著的修飾鍵)。回傳被湊成的熱鍵,沒有 → null。
- * 例:遊戲的顯示進階詞綴鍵設成 F8,而 Ctrl + F8 是本程式的熱鍵。
- */
-export function ownShortcutHitBy (combo: string, heldMods: string[], actions: ShortcutAction[]): string | null {
-  const keys = combo.split(' + ')
-  const mods = [...heldMods, ...keys.filter(isModKey)]
-  for (const key of keys.filter(k => !isModKey(k))) {
-    const pressed = hotkeyToString([...mods, key])
-    if (actions.some(a => a.shortcut === pressed)) return pressed
-  }
-  return null
 }
 
 /** 兩份動作清單(熱鍵字串 + 動作內容 + keepModKeys)完全相同 → true。設定頁每打一個字都會送 host-config,相同就不必重註冊全域熱鍵。 */

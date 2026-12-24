@@ -1,7 +1,7 @@
 # PoE2 褻瀆詞綴 Tier(WP-R,階段 1:資料表 + 剪貼簿顯示)
 
-進階複製(Ctrl+Alt+C)的褻瀆詞綴,遊戲會在 `{ 已褻瀆 後綴 "烏拉曼之"(階層：1) — … }` 標頭給 Tier,parser 原本就讀得到。
-一般複製(Ctrl+C)只剩 `+16%閃電和混沌抗性 (desecrated)`,沒有 Tier 與範圍 —— 這裡用 PoB2 的詞綴資料**推定** Tier,
+進階複製(PoE2 0.5.0 起遊戲複製一律是這種格式)的褻瀆詞綴,遊戲會在 `{ 已褻瀆 後綴 "烏拉曼之"(階層：1) — … }` 標頭給 Tier,parser 原本就讀得到。
+一般複製(舊版遊戲、別人貼來的文字)只剩 `+16%閃電和混沌抗性 (desecrated)`,沒有 Tier 與範圍 —— 這裡用 PoB2 的詞綴資料**推定** Tier,
 UI 一律標「推定」。階段 2(三選一揭露面板 OCR)沿用同一份資料表與比對引擎,見文末前置清單。
 
 ## 資料
@@ -102,27 +102,28 @@ MANIFEST 前綴 `data/poe2/desecration`,`commit` 欄 = `--git` 產生時的 PoB2
 只剩符文一行)。為了讓推定有東西可推,加了 `parsePlainModifiers`(沿用上游既有但沒掛上的 `parseModifiersPoe2`,逐行一個 mod),防護:
 段落不得有 `{…}` 標頭,且**每一行都必須能單獨翻成 stat**(或是未揭露的 Veiled 行),否則整段略過。
 
-## 熱鍵:PoE2 送 Ctrl+Alt+C
+## 熱鍵:兩個遊戲都只送 Ctrl+C
 
-EE2(`main/src/shortcuts/Shortcuts.ts` 的 `pressKeysToCopyItemText`)送的是 `mergeTwoHotkeys("Ctrl + C", showModsKey)`,
-`showModsKey` 讀 `poe2_production_Config.ini` 的 `show_advanced_item_descriptions`,預設 `Alt`(`host-files/GameConfig.ts`)——
-**PoE2 的 Ctrl+C 只給一般格式,進階格式要 Ctrl+Alt+C**。本專案原本固定 Ctrl+C(PoE1 3.29 規則),PoE2 因此只拿到一般格式,
-連一般詞綴都解析不到(見上節)。
+2026-12-25 起(`main/src/Shortcuts.ts` `pressKeysToCopyItemText`)。依據:
 
-現況(2026-12-13 起同 EE2):`main/src/Shortcuts.ts` 的 `copyItemHotkey(game, showModsKey)`:PoE1 `Ctrl + C`、PoE2 `Ctrl + <顯示進階詞綴鍵> + C`(預設 Alt)。
-鍵由 `main/src/game-config.ts` 讀遊戲設定檔(只讀):`last_selected_KBM_input_mode=wasd` 時看 `[WASD_ACTION_KEYS]`,否則 `[ACTION_KEYS]`;
-設定送到、遊戲回到前景、每次查價後各看一次檔案有沒有變。沒綁鍵 / 綁滑鼠鍵 → 只送 `Ctrl + C`(一般格式,走推定);找不到檔案 → Alt。
-這組鍵會湊成本程式自己的熱鍵時(例:進階鍵 F8 + 熱鍵 Ctrl + F8)也改送 `Ctrl + C`(`ownShortcutHitBy`),否則會一直觸發自己。
-**查價會觸發別的程式的快捷鍵**就是這組鍵造成的(系統層級的模擬按鍵,Discord 剪輯預設 `Alt + C`;EE2 FAQ 同),與使用者設定的查價熱鍵無關:
-改那個程式的快捷鍵,或在遊戲裡把「顯示進階詞綴」改成別的鍵。
-`updateActions` 與每次觸發都在 log 印出
-`[shortcuts] 複製鍵(poe2):Ctrl + Alt + C` / `[shortcuts] 送出複製鍵 …`。
+- 官方改版說明 PoE2 0.5.0(2026-05)、PoE1 3.29.0(2026-07):「Copying an item's text now always copies the advanced description format.」
+  → `Ctrl + C` 就有 `{ 前綴 …(階層：N) }` 標頭,不必再按「顯示進階詞綴」鍵(預設 Alt)。
+- Exiled Exchange 2 v0.16.5(2026-12-11,commit `133d9fc8`)同一改法。
 
-**待使用者親測**(自動驗證不得合成鍵盤輸入):
-1. PoE2 遊戲中按查價熱鍵 → log 出現 `送出複製鍵 Ctrl + Alt + C(poe2)`,查價面板的稀有物品詞綴齊全、褻瀆詞綴 Tier 沒有「推定」字樣(遊戲給的)。
-2. 按住 Alt 在 PoE2 會切換地上物品標籤顯示 —— 確認查價時不會留下 Alt 卡住(EE2 同一做法)。
-3. 在遊戲裡把「顯示進階詞綴」改成別的鍵 → log 有 `[game-config] PoE2 顯示進階詞綴鍵:…`、送出的複製鍵跟著變、仍拿到進階格式。
-   **2026-12-13 使用者實機確認正常**(改成 F10 → 送 `Ctrl + F10 + C`):遊戲改鍵後立刻寫進設定檔,不必重開遊戲;改鍵後第一次查價仍送舊鍵(查價後才重讀),第二次起用新鍵。
+之前(2026-10 起)PoE2 送 `Ctrl + <顯示進階詞綴鍵> + C`,是照舊版 EE2 寫的;這組系統層級的模擬按鍵會叫出用同一組鍵的程式
+(QQ 截圖 = GitHub issue #174、AI 助理的輸入列、Discord 剪輯 `Alt + C`),與使用者設定的查價熱鍵無關。讀遊戲按鍵設定的 `game-config.ts` 隨之刪除。
+
+細節:
+
+- 熱鍵本身含 Alt / Shift(例:鎖定查價 `Ctrl + Alt + D`)→ 先放開(左右兩邊都放)再送 `Ctrl + C`,不重按。
+  按住 Alt 時遊戲浮窗是進階格式,放開後變回一般格式一次。
+- Ctrl 按下後隔 10 ms 才放開(`RELEASE_DELAY_MS`;EE2 issue #124:立刻放開時 PoE2 會漏收),放開後才打開會拿走焦點的面板。
+- **例外**:快速查價的「按住」鍵選 Alt 時,手還按著 Alt → 系統看到的仍是 `Ctrl + Alt + C`。不替使用者放開:「按住鍵」是用來決定面板何時收起的。
+  設定 › 熱鍵「查價」旁的「?」有說明;log 標「(Alt 仍按著)」。
+- log:`[shortcuts] 送出複製鍵 Ctrl + C(poe2)` → `[shortcuts] 讀到物品文字 N 字元(詞綴標頭 M 個)`。稀有裝備 M = 0 代表遊戲給的是一般格式。
+
+**待使用者實機確認**(自動驗證不得合成鍵盤輸入):PoE2 稀有裝備查價後 log 的詞綴標頭數大於 0、褻瀆詞綴 Tier 沒有「推定」字樣(繁中客戶端、台服);
+用 `Ctrl + Alt + C` 的程式開著時不會被叫出來;查價後 Alt / Ctrl 沒有卡住。
 
 ## 限制
 
