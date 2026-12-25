@@ -104,6 +104,7 @@
 - **v0.9.1**(2026-12-24):PoE2 1.0.1.1(GGPK / 交易站 / 褻瀆階級表)、issue #184–#201、符文效果整張由 GGPK 重建 + 插槽辨識(規則 P37)、其他新規則 P30 / P31 / P34–P36、台服通貨交易所均價(`webtw.poecdn.com`)、條件列照物品上印的字顯示(兩代);#186–#192 #196 #199–#201 只補樣本測試
 - **v0.9.2**(2026-12-25):任何查價都不查以物易物(兩代 + 符文自動查市集,一律 `/search` 即刻購買;通貨交易所物品掛單區說明原因 / 線上賣家提醒假低價,`price-panel/listing-hint.ts`)、符文徽章價格來源可選通貨交易所或 poe.ninja(`runeshapePriceSource`)、英文符文面板只有兩列也認得、PoE2「庫存」條件送出 `misc_filters.stack_size`。更新說明 `docs/release-notes/v0.9.2.md`。
 - **v0.9.3**(2026-12-25):PoE2 查價只送 `Ctrl + C`(不再送 Alt,不撞 QQ 截圖等的 `Ctrl + Alt + C`;`Shortcuts.ts` `COPY_KEYS`)、查價條件可選稀有度(issue #210,`RarityPicker.vue`);#203–#206 #208 #209 #211 只補樣本測試。含小型新功能,版號由使用者指定。更新說明 `docs/release-notes/v0.9.3.md`。
+- **v0.9.4**(2026-12-25):缺 Windows OCR 語言包時提示、設定 › 自動辨識一鍵安裝(`main/src/ocr/install-pack.ts`)、自己執行安裝檔時詢問安裝(`main/build/ocr-pack.ps1`)。發版時還沒在缺語言包的電腦實測過安裝。更新說明 `docs/release-notes/v0.9.4.md`。
 - **v0.4.0**(2026-11-26):PoE1 倉庫價格偵測改成格子擬合(不再 OCR 子頁按鈕列,搜尋區域取代 OCR 區域)、設定 › 記錄「匯出記錄檔」與查價 / 倉庫診斷記錄、issue #75 #76 #77(史記 / 探險日誌地區等級照原值、寶石匠的稜鏡已儲存經驗、純才 3.30 單職業寫法(規則 34))、地圖不再送更多聖甲蟲、正則地圖數值區改輿圖掉落物;含新功能,升 minor。更新說明 `docs/release-notes/v0.4.0.md`。
 - **v0.3.7**(2026-11-14):PoE1 資料更新到 3.30 並改由本專案維護(`scripts/poe1-season/update.mjs`:詞綴新寫法 224 條、交易站失效 id 換新 128 / 移除 236、新詞綴 32、通貨改名 5、新通貨 23;舊寫法標 `superseded`)、查價顯示改用現行寫法、聯盟自動跟上新賽季(`pickLeagueOnLoad` + 查價時每小時重抓清單)。使用者指定版號 0.3.7。更新說明 `docs/release-notes/v0.3.7.md`。
 
