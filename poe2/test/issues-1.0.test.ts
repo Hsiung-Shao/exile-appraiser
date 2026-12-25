@@ -371,3 +371,8 @@ describe('PoE2 GitHub issue #184–#201(1.0.1.1)', () => {
     expect(requestOf(item).query).toMatchObject({ name: 'Deathrattle', type: 'Runeforged Twig Focus' })
   })
 })
+
+it('#210 稀有度選單:硬幣只有魔法,不列普通 / 稀有(選了一定 0 筆)', () => {
+  const { presets, active } = createPresets(read(130), opts)
+  expect(presets.find(p => p.id === active)!.filters.rarity).toEqual({ value: 'magic', choices: ['nonunique', 'magic'] })
+})

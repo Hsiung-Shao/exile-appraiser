@@ -94,6 +94,11 @@ describe('稀有度選單', () => {
     expect(open('poe1', FLASK1).options()).toEqual(['稀有度不限', '普通', '魔法'])
   })
 
+  it('聖物、硬幣只有魔法 → 只列不限 / 魔法', () => {
+    expect(open('poe1', 'Item Class: Relics\nRarity: Magic\nUrn Relic\n--------\nItem Level: 80\n--------\nUnidentified\n').options()).toEqual(['稀有度不限', '魔法'])
+    expect(open('poe2', 'Item Class: Relics\nRarity: Magic\nUrn Relic\n--------\nItem Level: 80\n--------\nUnidentified\n').options()).toEqual(['稀有度不限', '魔法'])
+  })
+
   it('傳奇、通貨不畫選單', () => {
     expect(open('poe2', read('poe2/test/zhTW/fixtures/en/jewel-unique-controlled-metamorphosis-01.txt')).picker()).toBeUndefined()
     expect(open('poe1', 'Item Class: Stackable Currency\nRarity: Currency\nChaos Orb\n--------\nStack Size: 1/20\n').picker()).toBeUndefined()

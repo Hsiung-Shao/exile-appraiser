@@ -25,7 +25,7 @@ import { applyRules as applyMissingFracturedRules } from "./pseudo/missing-fract
 import { filterItemProp, filterBasePercentile } from "./pseudo/item-property";
 import { decodeOils, applyAnointmentRules } from "./pseudo/anointments";
 import { StatBetter, CLIENT_STRINGS, CATALYST_TYPES } from "@/assets/data";
-import { explicitModifierCount, maxUsefulItemLevel } from "./common";
+import { explicitModifierCount } from "./common";
 import { getMaxSockets } from "@/parser/Parser";
 
 export interface FiltersCreationContext {

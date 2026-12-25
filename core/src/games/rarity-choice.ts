@@ -12,9 +12,10 @@ export interface RarityFilter {
   choices?: readonly RarityValue[]
 }
 
-/** 不會有稀有版本的種類(藥劑、護符、聖物…)不列「稀有」:選了一定 0 筆 */
-export function rarityChoices (canBeRare: boolean): readonly RarityValue[] {
-  return canBeRare ? RARITY_VALUES : RARITY_VALUES.filter(v => v !== 'rare')
+/** 選了一定 0 筆的不列(國際服實測):藥劑 / 護符 / 萃取物沒有稀有;聖物 / 硬幣(`magic-only`)連普通也沒有 */
+export function rarityChoices (kind: 'any' | 'no-rare' | 'magic-only'): readonly RarityValue[] {
+  if (kind === 'any') return RARITY_VALUES
+  return RARITY_VALUES.filter(v => v !== 'rare' && (kind === 'no-rare' || v !== 'normal'))
 }
 
 /** 目前實際送出的稀有度 */

@@ -379,7 +379,11 @@ function createFiltersInner (
   }
 
   // exile-appraiser: 2026-12-25 GitHub issue #210:稀有度可改選(預設值照上游)
-  if (filters.rarity) filters.rarity.choices = rarityChoices(!MAGIC_ONLY_OR_UNIQUE_ITEM.has(item.category!))
+  if (filters.rarity) {
+    filters.rarity.choices = rarityChoices(
+      item.category === ItemCategory.SanctumRelic ? 'magic-only'
+        : MAGIC_ONLY_OR_UNIQUE_ITEM.has(item.category!) ? 'no-rare' : 'any')
+  }
 
   if (item.isMirrored) {
     filters.mirrored = { disabled: false, hidden: false }

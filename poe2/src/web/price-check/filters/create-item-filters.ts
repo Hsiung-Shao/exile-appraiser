@@ -370,7 +370,14 @@ export function createFilters(
     filters.rarity &&
     (item.rarity !== ItemRarity.Normal || filters.rarity.value === "normal")
   ) {
-    filters.rarity.choices = rarityChoices(!NEVER_RARE.has(item.category));
+    filters.rarity.choices = rarityChoices(
+      item.category === ItemCategory.Relic ||
+        item.category === ItemCategory.AssassinCoin
+        ? "magic-only"
+        : NEVER_RARE.has(item.category)
+          ? "no-rare"
+          : "any",
+    );
   }
 
   if (item.isMirrored) {
