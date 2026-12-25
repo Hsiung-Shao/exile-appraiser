@@ -23,6 +23,7 @@ PoE2 靈魂之井的「三選一」揭露面板無法複製文字。擷取遊戲
 - **必要檢查**(使用者要求):每次啟動檢查一次(`main.ts` `checkOcrPackAtStartup`,條件 `needsOcrPack`:PoE2 + overlay + 褻瀆或符文至少開一種;PoE1 倉庫價格不用 OCR)。等啟動提示收掉才查;缺語言包就在右下角提示(`ocrLangMissingToastMessage`),**遊戲在前景時先不跳,切出遊戲才顯示**。關掉「啟動提示」的人不做這個檢查。
 - **操作後的提示**:按熱鍵繼續褻瀆 / 符文辨識、或框了新的區域(`ocrRegionPicked`)後再查一次,缺就提示。每次掃描失敗不提示。
 - **安裝步驟**:設定 › 自動辨識 › 共用設定(`OcrInstallGuide.vue`,只 PoE2)依辨識語言列出要裝的語言、「開啟 Windows 語言設定」(IPC `open-language-settings`,固定開 `ms-settings:regionlanguage`,`preview: false`)、可複製的安裝指令(`ocrInstallCommand`)。缺語言包時直接展開,已安裝時收在「語言包安裝方式」。另有一句:遊戲畫面是另一種語言的人改「辨識語言」就好,不用安裝。
+- **一鍵安裝**(使用者要求;`main/src/ocr/install-pack.ts`,IPC `ocr-install-pack`):跳一次 UAC,使用者按「是」後執行 `Add-WindowsCapability`(從 Windows Update 下載,只裝 OCR)。UAC 省不掉:安裝 Windows 功能一定要系統管理員權限。裝哪一個由 main 依辨識語言決定,指令寫死、不收 renderer 參數。結果用結束碼傳回:裝好 → 自動重新檢查並恢復掃描;按「否」、要重新開機、失敗(附 Windows 錯誤碼,例 `0x800f0954` = 公司的更新政策擋住)各有說明。有一鍵安裝時手動步驟收起來。
 - **重新檢查**不沿用 30 秒內的缺包結果(`WinOcr.available({ fresh: true })`),剛裝好按下去就有結果。
 - **記錄**寫明需要哪一個:`無法啟動:lang-missing 需要 zh-Hant-TW,已安裝 en-GB`。
 - **英文地區不挑**:本機實測 Windows 只裝 `en-US` 時要 `en-GB` 會給 `en-US` 引擎;`win-ocr.ps1` 另有退路,要英文而建不出引擎時用任何已安裝的 `en-*`。中文不退(簡中引擎讀不了繁中)。`ready.lang` 是實際用的語言包。

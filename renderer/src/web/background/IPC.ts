@@ -10,7 +10,7 @@
  */
 import type { HostApi, ItemTextEvent, HostConfigForMain, FocusChangeEvent, TrackAreaOpts, WindowMode, GameId, ClientLogStatus, GameAreaEvent, GuideAction, GuideLogReplay, GuideLogRequest, TimerAction } from '@ipc/types'
 import type { GuideLogEvent } from '../../../../core/src/campaign/todo'
-import type { ConfigChangedEvent, HotkeyRegistration, OcrAvailability, OcrRegionPickTarget, RevealScanEvent, SettingsTabId, LegacySettingsTabId, UpdaterInfo } from '@ipc/types'
+import type { ConfigChangedEvent, HotkeyRegistration, OcrAvailability, OcrInstallResult, OcrRegionPickTarget, RevealScanEvent, SettingsTabId, LegacySettingsTabId, UpdaterInfo } from '@ipc/types'
 import type { GamepadRecordEvent, LogEntry, LogSnapshot, PerfRendererReport, PerfState, PerfStateEvent, RuneshapeScanEvent, RuneshapeStats, RuneshapeUiState, ScanMaskReport, OverlayContentState, StashCursorEvent, StashDumpResult, StashScanEvent, StashStats } from '@ipc/types'
 import type { FilterSyncActionResult, FilterSyncView } from '@ipc/types'
 import type { RegexBookmarkRunEvent, RegexPasteRequest, RegexPasteResult, RegexShareRequest } from '@ipc/types'
@@ -372,6 +372,11 @@ class HostTransport {
     if (!window.host?.ocrRevealAvailable) return undefined
     return await window.host.ocrRevealAvailable()
   }
+
+  get canInstallOcrPack (): boolean { return !this.isPreview && typeof window.host?.ocrInstallPack === 'function' }
+
+  /** 一鍵安裝目前辨識語言的 OCR 語言包(跳 UAC,裝完才回) */
+  async ocrInstallPack (): Promise<OcrInstallResult> { return await window.host?.ocrInstallPack?.() ?? { kind: 'failed' } }
 
   get canOpenLanguageSettings (): boolean { return !this.isPreview && typeof window.host?.openLanguageSettings === 'function' }
 

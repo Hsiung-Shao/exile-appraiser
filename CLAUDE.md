@@ -178,7 +178,7 @@ Path of Exile 查價工具(Electron + TypeScript)。把 `apt-patched`(Awakened P
 21. **揭露面板 OCR 不送任何輸入、不上傳**:自動辨識只截圖 + 本機 Windows OCR;`reveal-scan-result` 不進 `PREVIEW_EVENTS`;
     **OCR 語言包預設跟著客戶端語言**(第 22 步,`main/src/ocr/ocr-lang.ts`:PoE2 `language === 'en'` → `en-US`,其他 → `zh-Hant-TW`;換語言 `WinOcr.setLang` 重啟行程、兩個掃描 `ocrLangChanged()`);
     **第 25 步起辨識語言獨立**:`ocrLang`(`follow` / `cmn-Hant` / `en`,預設 follow)與介面語言、客戶端語言三者獨立,**有效辨識語言**(`effectiveOcrLang`,main / renderer 各一份純函式、測試對照)決定 OCR 語言包與比對索引;`ocrLang` 在 `HOST_CONFIG_IMMEDIATE_KEYS`;符文塑形辨識語言 ≠ 客戶端語言時 `ensureRuneshapeIndex` 另讀那個語言的 `items.ndjson`(輸出 `name` 仍是客戶端語言;`docs/runeshape.md`「辨識語言獨立設定」),褻瀆 `matchRevealLines(rows,{lang})`;UI 只放一處(設定 › 自動辨識 › 共用卡片,兩者共用;第 39 步前在褻瀆卡片);
-    **語言包是必要檢查**(2026-12-25 使用者要求):啟動時與使用者操作辨識後檢查,缺就提示;設定 › 自動辨識依辨識語言顯示安裝步驟(`OcrInstallGuide.vue`);遊戲在前景時啟動檢查不跳提示(docs/reveal-ocr.md「缺 OCR 語言包」);
+    **語言包是必要檢查**(2026-12-25 使用者要求):啟動時與使用者操作辨識後檢查,缺就提示;設定 › 自動辨識依辨識語言顯示一鍵安裝(`main/src/ocr/install-pack.ts`,跳 UAC;指令寫死不收參數)與手動步驟(`OcrInstallGuide.vue`);遊戲在前景時啟動檢查不跳提示(docs/reveal-ocr.md「缺 OCR 語言包」);
     英文比對另走 `normalizeOcrTextEn` / `EN_FUZZY` / 英文否決關鍵字,**繁中函式省略 `lang` = 改版前行為,不得改動繁中路徑**(docs/reveal-ocr.md「英文客戶端」、docs/runeshape.md「英文客戶端」);
     OCR 腳本只有 `main/src/ocr/win-ocr.ps1` 一份(runtime 內嵌、fixture 工具讀同檔);比對結果一律標出 profile 不精確(「?」)與模糊命中(「≈」),對不上的行顯示原文。
     **框選區域(WP-S2)只在 overlay 的無頭頁面 / 假 host 驗證**(CDP `Input.dispatch*` 只作用於無頭頁面);`ocrRegion` 一律存 client 比例,main 以 client 尺寸換算再減擷取偏移;

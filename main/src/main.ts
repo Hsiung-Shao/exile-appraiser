@@ -52,6 +52,7 @@ import {
   reminderMessage, type ReminderAction, type ReminderButton, type ReminderMessage, type ReminderTarget
 } from './update-reminder'
 import { ConfigFile, writeFileAtomic } from './config-file'
+import { createOcrPackInstaller } from './ocr/install-pack'
 import { APP_USER_MODEL_ID, createDesktopShortcut } from './desktop-shortcut'
 import { FilterSyncService } from './filter-sync/service'
 import { filterSyncBaseFrom } from './filter-sync/core'
@@ -890,6 +891,7 @@ if (!skipStartup) app.whenReady().then(() => {
   // WP-S:OCR 常駐 PowerShell 行程(第一次辨識才啟動,閒置 10 分鐘自動結束);褻瀆與符文塑形兩個掃描共用
   // 第 22 步:語言包跟著設定的客戶端語言(`ocr-lang.ts`;PoE2 英文 → en-US、其他 → zh-Hant-TW);host-config 到了才知道,之前掃描本來就不跑
   const winOcr = process.platform === 'darwin' ? new MacOcr(MAC_OCR_SCRIPT, { idleMs: 10 * 60_000 }) : new WinOcr(WIN_OCR_SCRIPT, { idleMs: 10 * 60_000 })
+  const installOcrPack = createOcrPackInstaller()
   // macOS 擷取要螢幕錄製權限,啟動時記一行狀態
   macScreenPermissionLog()
   /** 兩個掃描的偵測器語言 = WinOcr 目前的語言包(換語言時兩者一起換) */
@@ -2314,6 +2316,21 @@ if (!skipStartup) app.whenReady().then(() => {
     // WP-S:設定頁顯示 OCR 語言包狀態;預覽端不開放(shim 回 undefined)
     'ocr-available': { kind: 'invoke', preview: false, fn: () => winOcr.available({ fresh: true }) },
     // 設定 › 自動辨識的安裝步驟:開 Windows 語言設定(固定位址,不收參數)
+    // 一鍵安裝:裝哪一個由 main 依目前的辨識語言決定
+    'ocr-install-pack': {
+      kind: 'invoke',
+      preview: false,
+      fn: async () => {
+        if (process.platform !== 'win32') return { kind: 'failed' }
+        const r = await installOcrPack(textLangFor(winOcr.lang) === 'en' ? 'en-US' : 'zh-TW')
+        if (r.kind !== 'done') return r
+        const a = await winOcr.available({ fresh: true })
+        if (!a.ok && a.error === 'lang-missing') return { kind: 'missing' }
+        revealScan.poke()
+        runeshapeScan.poke()
+        return r
+      }
+    },
     'open-language-settings': {
       kind: 'invoke',
       preview: false,

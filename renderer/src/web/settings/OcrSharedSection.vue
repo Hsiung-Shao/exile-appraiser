@@ -28,7 +28,7 @@
     </div>
     <!-- 語言包只有 PoE2 的褻瀆 / 符文辨識需要(PoE1 倉庫價格不用) -->
     <template v-if="config.game === 'poe2'">
-      <ocr-install-guide v-if="langMissing" :english="ocrWantsEn" />
+      <ocr-install-guide v-if="langMissing" :english="ocrWantsEn" missing @installed="checkOcr" />
       <details v-else-if="isWindows" class="ocr-install-more" data-setting="ocr-install-more">
         <summary>{{ t('ppz.ocr.install.more') }}</summary>
         <ocr-install-guide :english="ocrWantsEn" />

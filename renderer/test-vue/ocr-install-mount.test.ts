@@ -46,6 +46,23 @@ it('缺英文 → 英文的步驟與指令;三種介面語言都沒有漏翻的�
   }
 })
 
+it('一鍵安裝:按否 → 說明原因可再試;裝好 → 自動重新檢查並收起', async () => {
+  vi.spyOn(Host, 'canInstallOcrPack', 'get').mockReturnValue(true)
+  const install = vi.spyOn(Host, 'ocrInstallPack').mockResolvedValueOnce({ kind: 'cancelled' }).mockResolvedValueOnce({ kind: 'failed', code: '0x800f0954' }).mockResolvedValueOnce({ kind: 'done' })
+  const c = await show({ ok: false, error: 'lang-missing', lang: 'zh-Hant-TW', langs: ['en-GB'] })
+  const press = async () => { (findAll(c, byAttr('data-action', 'ocr-install'))[0].attrs.onClick as () => void)(); await settle() }
+  const msg = () => text(findAll(c, byAttr('data-setting', 'ocr-install-result'))[0])
+  await press()
+  expect(msg()).toContain('系統管理員權限')
+  await press()
+  expect(msg()).toContain('0x800f0954')
+  vi.spyOn(Host, 'ocrRevealAvailable').mockResolvedValue({ ok: true, lang: 'zh-Hant-TW', langs: ['zh-Hant-TW'] })
+  await press()
+  expect(install).toHaveBeenCalledTimes(3)
+  expect(findAll(c, byAttr('data-action', 'ocr-install'))).toHaveLength(0)
+  expect(text(findAll(c, byAttr('data-setting', 'ocr-status'))[0])).toContain('可用')
+})
+
 it('PoE1 倉庫價格不用語言包 → 不叫使用者安裝', async () => {
   AppConfig().game = 'poe1'
   const c = await show({ ok: false, error: 'lang-missing', lang: 'zh-Hant-TW', langs: [] })

@@ -166,8 +166,8 @@ export function scanToastMessage (lang: ToastLang, items: Array<{ kind: ScanToas
 /** 2026-12-25 使用者按了繼續辨識 / 改了辨識區域,但 Windows 沒裝要用的 OCR 語言包(原本只顯示「已啟動」,看不出為什麼沒反應) */
 export function ocrLangMissingToastMessage (lang: ToastLang, wantsEnglish: boolean): ToastMessage {
   return lang === 'en'
-    ? { lang, title: `Detection unavailable: ${wantsEnglish ? 'English' : 'Traditional Chinese'} OCR pack missing`, hint: 'Install steps are in Settings › Auto recognition' }
-    : { lang, title: `無法辨識:Windows 沒有安裝${wantsEnglish ? '英文' : '繁體中文'} OCR 語言包`, hint: '安裝步驟在 設定 › 自動辨識' }
+    ? { lang, title: `Detection unavailable: ${wantsEnglish ? 'English' : 'Traditional Chinese'} OCR pack missing`, hint: 'Install it with one click in Settings › Auto recognition' }
+    : { lang, title: `無法辨識:Windows 沒有安裝${wantsEnglish ? '英文' : '繁體中文'} OCR 語言包`, hint: '可到 設定 › 自動辨識 一鍵安裝' }
 }
 
 /** 啟動時的必要檢查:目前的設定會不會用到 Windows OCR 語言包(PoE1 倉庫價格不用) */
