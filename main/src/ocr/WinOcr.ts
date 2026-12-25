@@ -258,7 +258,7 @@ export class WinOcr {
             clearTimeout(startTimer)
             const err = new OcrError(msg.error === 'lang-missing' ? 'lang-missing' : 'spawn-failed', String(msg.error), msg.langs)
             if (err.kind === 'lang-missing') this.langMissing = { at: Date.now(), error: err }
-            this.opts.log(`[ocr] 無法啟動:${msg.error} 已安裝 ${(msg.langs ?? []).join(',') || '(無)'}`)
+            this.opts.log(`[ocr] 無法啟動:${msg.error} 需要 ${msg.lang ?? this.opts.lang},已安裝 ${(msg.langs ?? []).join(',') || '(無)'}`)
             reject(err)
             continue
           }
@@ -322,9 +322,10 @@ export class WinOcr {
     this.onExit(reason)
   }
 
-  /** 語言包是否可用(會視需要啟動行程)。 */
-  async available (): Promise<{ ok: true, lang: string, langs: string[] } | { ok: false, error: OcrErrorKind, lang: string, langs?: string[], message: string }> {
+  /** 語言包是否可用(會視需要啟動行程)。`fresh` = 不沿用 30 秒內的缺包結果(使用者剛裝好、按重新檢查)。 */
+  async available (opts: { fresh?: boolean } = {}): Promise<{ ok: true, lang: string, langs: string[] } | { ok: false, error: OcrErrorKind, lang: string, langs?: string[], message: string }> {
     const lang = this.opts.lang
+    if (opts.fresh) this.langMissing = null
     try {
       const r = await this.start()
       this.armIdle()

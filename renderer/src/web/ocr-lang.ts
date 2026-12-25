@@ -24,6 +24,11 @@ export function ocrWantsEnglish (a: OcrAvailability | null | undefined, language
   return effectiveOcrLang(ocrLang, language) === 'en'
 }
 
+/** 以系統管理員執行的安裝指令(只裝 OCR,不加輸入法、不改 Windows 顯示語言) */
+export function ocrInstallCommand (english: boolean): string {
+  return `Add-WindowsCapability -Online -Name "Language.OCR~~~${english ? 'en-US' : 'zh-TW'}~0.0.1.0"`
+}
+
 const CJK_RE = /[㐀-鿿]/
 
 /**

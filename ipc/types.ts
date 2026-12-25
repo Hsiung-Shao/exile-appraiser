@@ -703,6 +703,8 @@ export interface HostApi {
   revealStats?: () => Promise<RuneshapeStats | undefined>
   /** WP-S:Windows OCR 繁中語言包是否可用(會視需要啟動 OCR 行程;瀏覽器預覽端回 undefined)。 */
   ocrRevealAvailable: () => Promise<OcrAvailability | undefined>
+  /** 開 Windows 設定 › 語言與地區(固定位址);預覽端沒有 */
+  openLanguageSettings?: () => Promise<void>
   /** WP-S2:overlay 取得焦點(可點擊;main `assertOverlayActive`)。框選層開啟時呼叫;預覽端 no-op。 */
   overlayActivate: () => Promise<void>
   /** WP-S2:框選確認後請褻瀆自動辨識立刻重看一次(丟掉差分基準 / 退回狀態)。沒有遊戲視窗 / 不是 PoE2 overlay 時回 false;預覽端 no-op。 */

@@ -1,7 +1,8 @@
 // 啟動時「已在背景執行」提示的純邏輯(main/src/startup-toast.ts):是否顯示、更新後首次、訊息組字、HTML、位置。
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
-  STARTUP_ATTACH_GRACE_MS, TOAST_MARGIN, TOAST_SIZE, compareVersions, escapeHtml, isFirstRunAfterUpdate, parseLastRun, priceCheckHotkeyLabel,
+  STARTUP_ATTACH_GRACE_MS, TOAST_MARGIN, TOAST_SIZE, compareVersions, escapeHtml, isFirstRunAfterUpdate, needsOcrPack, ocrLangMissingToastMessage, ocrRegionPicked, parseLastRun, priceCheckHotkeyLabel,
   scanToastMessage, serializeLastRun, shouldShowGameAttachToast, shouldShowStartupToast, toastBounds, toastHtml, toastLang, toastMessage,
   toastWorkArea, type GameAttachToastEnv, type ToastStartupEnv
 } from '../src/startup-toast'
@@ -163,6 +164,38 @@ describe('shouldShowGameAttachToast', () => {
     expect(shouldShowGameAttachToast({ ...later, controlRequest: true })).toBe(false)
     expect(shouldShowGameAttachToast({ ...later, relaunching: true })).toBe(false)
     expect(shouldShowGameAttachToast({ ...later, enabled: undefined })).toBe(true)
+  })
+})
+
+describe('缺 OCR 語言包的提示(使用者操作辨識時)', () => {
+  it('寫明缺哪一種語言(兩語)', () => {
+    expect(ocrLangMissingToastMessage('cmn-Hant', false).title).toContain('繁體中文')
+    expect(ocrLangMissingToastMessage('cmn-Hant', true).title).toContain('英文')
+    expect(ocrLangMissingToastMessage('en', false).title).toContain('Traditional Chinese')
+  })
+  it('開 Windows 語言設定的 IPC:位址寫死、不收參數、預覽端不開放', () => {
+    const src = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8')
+    const m = /'open-language-settings': \{[\s\S]*?\n    \},/.exec(src)?.[0] ?? ''
+    expect(m).toContain('preview: false')
+    expect(m).toContain('fn: async () =>')
+    expect(m).toContain("'ms-settings:regionlanguage'")
+  })
+  it('啟動檢查只在會用到辨識時做:PoE2 + overlay + 至少開一種', () => {
+    const on = { game: 'poe2', revealAutoEnabled: true, runeshapeEnabled: false } as const
+    expect(needsOcrPack(on, 'overlay')).toBe(true)
+    expect(needsOcrPack({ ...on, revealAutoEnabled: false, runeshapeEnabled: true }, 'overlay')).toBe(true)
+    expect(needsOcrPack({ ...on, revealAutoEnabled: false }, 'overlay')).toBe(false)
+    expect(needsOcrPack(on, 'window')).toBe(false)
+    expect(needsOcrPack({ ...on, game: 'poe1' }, 'overlay')).toBe(false)
+  })
+  it('只有框了新的區域才算;啟動第一份設定、其他設定變動、清除區域都不算', () => {
+    const a = { x: 0, y: 0, w: 0.3, h: 0.5 }
+    const b = { ...a, w: 0.4 }
+    expect(ocrRegionPicked(null, { ocrRegion: null, runeshapeRegion: a })).toBe(false)
+    expect(ocrRegionPicked({ ocrRegion: null, runeshapeRegion: a }, { ocrRegion: null, runeshapeRegion: { ...a } })).toBe(false)
+    expect(ocrRegionPicked({ ocrRegion: null, runeshapeRegion: a }, { ocrRegion: null, runeshapeRegion: b })).toBe(true)
+    expect(ocrRegionPicked({}, { ocrRegion: a, runeshapeRegion: null })).toBe(true)
+    expect(ocrRegionPicked({ ocrRegion: a, runeshapeRegion: b }, { ocrRegion: null, runeshapeRegion: null })).toBe(false)
   })
 })
 

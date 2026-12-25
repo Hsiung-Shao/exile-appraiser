@@ -11,6 +11,7 @@
  * - 頁面:`toastHtml` 產生自足的 HTML(內嵌 CSS、無腳本、CSP `default-src 'none'`),以 data URL 載入。
  */
 import { mergeTwoHotkeys } from '@ipc/KeyToCode'
+import type { HostConfigForMain } from '@ipc/types'
 import { normalizeHotkey } from './shortcut-actions'
 import { pickDisplayIndex, type PhysRect } from './ocr/overlay-shot'
 
@@ -142,6 +143,8 @@ export interface ToastMessage {
   kind?: 'startup' | 'scan'
 }
 
+type OcrRegionConfig = Pick<HostConfigForMain, 'ocrRegion' | 'runeshapeRegion'>
+
 export type ScanToastKind = 'reveal' | 'rune' | 'stash'
 
 const SCAN_TOAST_STRINGS: Readonly<Record<ToastLang, { reveal: string, rune: string, stash: string, on: string, paused: string, sep: string }>> = {
@@ -158,6 +161,24 @@ export function scanToastMessage (lang: ToastLang, items: Array<{ kind: ScanToas
   const lines = [...items].sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind))
     .map(it => `${S[it.kind]}${S.sep}${it.paused ? S.paused : S.on}`)
   return { lang, kind: 'scan', title: lines[0] ?? '', hint: lines.slice(1).join(' / ') }
+}
+
+/** 2026-12-25 使用者按了繼續辨識 / 改了辨識區域,但 Windows 沒裝要用的 OCR 語言包(原本只顯示「已啟動」,看不出為什麼沒反應) */
+export function ocrLangMissingToastMessage (lang: ToastLang, wantsEnglish: boolean): ToastMessage {
+  return lang === 'en'
+    ? { lang, title: `Detection unavailable: ${wantsEnglish ? 'English' : 'Traditional Chinese'} OCR pack missing`, hint: 'Install steps are in Settings › Auto recognition' }
+    : { lang, title: `無法辨識:Windows 沒有安裝${wantsEnglish ? '英文' : '繁體中文'} OCR 語言包`, hint: '安裝步驟在 設定 › 自動辨識' }
+}
+
+/** 啟動時的必要檢查:目前的設定會不會用到 Windows OCR 語言包(PoE1 倉庫價格不用) */
+export function needsOcrPack (cfg: Pick<HostConfigForMain, 'game' | 'revealAutoEnabled' | 'runeshapeEnabled'>, mode: 'overlay' | 'window'): boolean {
+  return mode === 'overlay' && cfg.game === 'poe2' && (cfg.revealAutoEnabled !== false || cfg.runeshapeEnabled === true)
+}
+
+/** 辨識區域(褻瀆 / 符文)有沒有改成新的框;第一次收到設定、清除區域都不算 */
+export function ocrRegionPicked (prev: OcrRegionConfig | null, next: OcrRegionConfig): boolean {
+  if (!prev) return false
+  return (['ocrRegion', 'runeshapeRegion'] as const).some(k => next[k] != null && JSON.stringify(next[k]) !== JSON.stringify(prev[k] ?? null))
 }
 
 /** 2026-10-15 倉庫價格熱鍵顯示模式:按熱鍵後連續幾次沒偵測到倉庫 → 已停止偵測(提示一次) */

@@ -74,7 +74,7 @@ import { AppLog, LogFileWriter, buildLogExport, captureConsole, consoleMethodFor
 import os from 'node:os'
 import { PerfMonitor, RendererPerfAccumulator, bgActiveFromConfigText, formatPerfSummary, isPerfFile, perfFileName, perfSummarySections, scanSnapshotOf, stashSnapshotOf, type ScenarioInput } from './perf/perf-monitor'
 import {
-  TOAST_FADE_MS, TOAST_VISIBLE_MS, configRecoveredToastMessage, diskShortageToastMessage, hotkeyTakenToastMessage, isFirstRunAfterUpdate, parseLastRun, priceCheckHotkeyLabel, scanToastMessage, serializeLastRun,
+  TOAST_FADE_MS, TOAST_VISIBLE_MS, configRecoveredToastMessage, diskShortageToastMessage, hotkeyTakenToastMessage, isFirstRunAfterUpdate, needsOcrPack, ocrLangMissingToastMessage, ocrRegionPicked, parseLastRun, priceCheckHotkeyLabel, scanToastMessage, serializeLastRun,
   shouldShowGameAttachToast, shouldShowStartupToast, startupInstallToastMessage, stashArmMissToastMessage, toastBounds, toastHtml, toastLang, toastMessage, toastWorkArea, type ScanToastKind, type ToastMessage
 } from './startup-toast'
 
@@ -689,7 +689,9 @@ async function runToastSelftest (out: string): Promise<number> {
   const scanItems = (scanArg ?? '').split(',').map(x => x.trim().split(':'))
     .filter(([k]) => k === 'reveal' || k === 'rune' || k === 'stash')
     .map(([k, v]) => ({ kind: k as ScanToastKind, paused: v === 'paused' }))
-  const msg = scanArg != null ? scanToastMessage(toastLang(argValue('--toast-lang=')), scanItems) : toastMessage({
+  // `--toast-ocr-missing=zh|en` → 缺 OCR 語言包的提示
+  const missingArg = argValue('--toast-ocr-missing=')
+  const msg = missingArg != null ? ocrLangMissingToastMessage(toastLang(argValue('--toast-lang=')), missingArg === 'en') : scanArg != null ? scanToastMessage(toastLang(argValue('--toast-lang=')), scanItems) : toastMessage({
     lang: toastLang(argValue('--toast-lang=')),
     version: app.getVersion(),
     // 預設 = 設定預設值(按住 Ctrl + D)
@@ -1527,6 +1529,38 @@ if (!skipStartup) app.whenReady().then(() => {
   /** 第 16 步:辨識暫停 / 繼續的通知(語言跟 `uiLanguage`;熱鍵只在收到 host-config 後才註冊,hostCfg 一定有值) */
   function notifyScan (items: Array<{ kind: ScanToastKind, paused: boolean }>): void {
     presentToast(scanToastMessage(toastLang(hostCfg?.uiLanguage), items), gameToastArea())
+    // 倉庫價格不用 OCR 語言包
+    if (items.some(it => !it.paused && it.kind !== 'stash')) void notifyOcrLangMissing()
+  }
+
+  /**
+   * 必要檢查(每次啟動一次):會用到辨識而語言包沒裝 → 提示。等啟動提示收掉才查;遊戲在前景時先不跳,切出遊戲才顯示。
+   * 啟動提示關著的人只看設定頁與操作後的提示。
+   */
+  let ocrStartupChecked = false
+  let ocrMissingPending = false
+  function checkOcrPackAtStartup (cfg: HostConfigForMain): void {
+    if (ocrStartupChecked || process.platform !== 'win32' || PREVIEW_ON_START || cfg.startupToast === false || !needsOcrPack(cfg, windowMode)) return
+    ocrStartupChecked = true
+    setTimeout(() => {
+      void winOcr.available().then((r) => {
+        if (r.ok || r.error !== 'lang-missing') return
+        if (poeWindow?.isActive) ocrMissingPending = true
+        else void notifyOcrLangMissing()
+      })
+    }, TOAST_VISIBLE_MS + TOAST_FADE_MS + 1500)
+  }
+  poeWindow?.on('active-change', () => {
+    if (!ocrMissingPending || poeWindow?.isActive) return
+    ocrMissingPending = false
+    void notifyOcrLangMissing()
+  })
+
+  /** 語言包沒裝 → 提示(啟動檢查、使用者按繼續 / 框區域後);每次掃描失敗不提示 */
+  async function notifyOcrLangMissing (): Promise<void> {
+    const r = await winOcr.available({ fresh: true })
+    if (r.ok || r.error !== 'lang-missing') return
+    presentToast(ocrLangMissingToastMessage(toastLang(hostCfg?.uiLanguage), textLangFor(r.lang) === 'en'), gameToastArea())
   }
 
   // 第 16 步:遊戲視窗從「不在」變成「附著到」→ 再顯示一次「已在背景執行」(startup-toast.ts `shouldShowGameAttachToast`)
@@ -1667,6 +1701,7 @@ if (!skipStartup) app.whenReady().then(() => {
   const onHostConfig = (ctx: HandlerCtx, cfg: HostConfigForMain): HotkeyRegistration => {
     const result = shortcuts.updateActions(cfg)
     gamepad?.setBindings(cfg.gamepad)
+    const regionPicked = cfg.game === 'poe2' && ocrRegionPicked(hostCfg, cfg)
     hostCfg = cfg
     syncGameLog()
     // 第 15 步:倉庫頁籤捲動(舊 renderer / 缺欄位 → 開;只在 overlay 模式有物件)
@@ -1677,6 +1712,7 @@ if (!skipStartup) app.whenReady().then(() => {
       revealScan.ocrLangChanged()
       runeshapeScan.ocrLangChanged()
     }
+    if (regionPicked) void notifyOcrLangMissing()
     // 開關 / 區域 / 間隔改了 → 立刻重新判斷(停用時即時清徽章;區域改了差分基準的鍵就不同,自然重看)
     // 只在影響掃描的欄位(開關 / 遊戲 / 區域 / 間隔)變了或第一次才 poke;設定頁每打一個字都會來,poke 會清計時器立刻 tick
     const scanKey = scanConfigKey(cfg)
@@ -1754,6 +1790,7 @@ if (!skipStartup) app.whenReady().then(() => {
       }
     }
     applyDetector(cfg)
+    checkOcrPackAtStartup(cfg)
     return result
   }
 
@@ -2275,7 +2312,13 @@ if (!skipStartup) app.whenReady().then(() => {
     // 第 11 步:系統已安裝字體(設定 › 徽章外觀的字體下拉);唯讀,預覽端可用;失敗回 []
     'list-fonts': { kind: 'invoke', fn: async () => await fontLister.list() },
     // WP-S:設定頁顯示 OCR 語言包狀態;預覽端不開放(shim 回 undefined)
-    'ocr-available': { kind: 'invoke', preview: false, fn: () => winOcr.available() },
+    'ocr-available': { kind: 'invoke', preview: false, fn: () => winOcr.available({ fresh: true }) },
+    // 設定 › 自動辨識的安裝步驟:開 Windows 語言設定(固定位址,不收參數)
+    'open-language-settings': {
+      kind: 'invoke',
+      preview: false,
+      fn: async () => { if (process.platform === 'win32') await shell.openExternal('ms-settings:regionlanguage') }
+    },
     // WP-S2:框選層開啟時讓 overlay 取得焦點(可點擊);預覽端不開放
     'overlay-activate': { kind: 'invoke', preview: false, fn: () => { overlay?.assertOverlayActive() } },
     // 一鍵從 PobTools 送正則分享碼:Electron renderer 掛好 `regex-share` 監聽後拿走啟動時留著的那一筆(之後的直接送事件);

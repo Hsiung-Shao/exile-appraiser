@@ -373,6 +373,11 @@ class HostTransport {
     return await window.host.ocrRevealAvailable()
   }
 
+  get canOpenLanguageSettings (): boolean { return !this.isPreview && typeof window.host?.openLanguageSettings === 'function' }
+
+  /** 開 Windows 設定 › 語言與地區(裝 OCR 語言包) */
+  async openLanguageSettings (): Promise<void> { await window.host?.openLanguageSettings?.() }
+
   // ---- WP-S2:在遊戲畫面上框選 OCR 區域(overlay 限定;預覽端 / 純瀏覽器 no-op) ----
   /** overlay 取得焦點(可點擊),框選層開啟時呼叫 */
   async overlayActivate (): Promise<void> { await window.host?.overlayActivate?.() }

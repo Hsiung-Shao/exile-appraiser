@@ -75,6 +75,7 @@ const api: HostApi = {
   onRevealScanResult: (cb: (e: RevealScanEvent) => void) => subscribe('reveal-scan-result', cb),
   revealStats: () => ipcRenderer.invoke('reveal-stats'),
   ocrRevealAvailable: () => ipcRenderer.invoke('ocr-available'),
+  openLanguageSettings: () => ipcRenderer.invoke('open-language-settings'),
   // WP-S2:在遊戲畫面上框選 OCR 區域
   overlayActivate: () => ipcRenderer.invoke('overlay-activate'),
   ocrRevealNow: () => ipcRenderer.invoke('ocr-reveal-now'),

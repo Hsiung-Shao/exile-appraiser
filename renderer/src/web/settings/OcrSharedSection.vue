@@ -26,7 +26,14 @@
         <button v-if="canCheck" class="btn ghost sm" data-action="ocr-check" :disabled="checking" @click="checkOcr">{{ t('ppz.ocr.check') }}</button>
       </div>
     </div>
-    <p v-if="ocrStatus.kind === 'bad' && ocrAvail && !ocrAvail.ok && ocrAvail.error === 'lang-missing'" class="err-line" data-setting="ocr-lang-missing">{{ t(ocrWantsEn ? 'ppz.ocr.err_lang_missing_en' : 'ppz.ocr.err_lang_missing') }}</p>
+    <!-- 語言包只有 PoE2 的褻瀆 / 符文辨識需要(PoE1 倉庫價格不用) -->
+    <template v-if="config.game === 'poe2'">
+      <ocr-install-guide v-if="langMissing" :english="ocrWantsEn" />
+      <details v-else-if="isWindows" class="ocr-install-more" data-setting="ocr-install-more">
+        <summary>{{ t('ppz.ocr.install.more') }}</summary>
+        <ocr-install-guide :english="ocrWantsEn" />
+      </details>
+    </template>
   </section>
 </template>
 
@@ -39,9 +46,10 @@ import { afterHostConfigApplied } from '@/web/host-config-sync'
 import { ocrWantsEnglish } from '@/web/ocr-lang'
 import { Host } from '@/web/background/IPC'
 import HelpTip from './HelpTip.vue'
+import OcrInstallGuide from './OcrInstallGuide.vue'
 
 export default defineComponent({
-  components: { HelpTip },
+  components: { HelpTip, OcrInstallGuide },
   setup () {
     const { t } = useI18n()
     const config = AppConfig()
@@ -78,7 +86,13 @@ export default defineComponent({
       return { kind: 'bad', text: t('ppz.ocr.status_error', { error: a.message ?? a.error }) }
     })
 
-    return { t, config, ocrAvail, ocrStatus, ocrWantsEn, checking, canCheck, checkOcr }
+    const langMissing = computed(() => {
+      const a = ocrAvail.value
+      return a != null && !a.ok && a.error === 'lang-missing'
+    })
+    const isWindows = /Windows/.test(globalThis.navigator?.userAgent ?? '')
+
+    return { t, config, langMissing, isWindows, ocrStatus, ocrWantsEn, checking, canCheck, checkOcr }
   }
 })
 </script>

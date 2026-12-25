@@ -16,7 +16,7 @@
 # 輸入 JSON 不用 ConvertFrom-Json:PS 5.1 的 JavaScriptSerializer 預設上限 2 MB,放大後的整張截圖 base64 會超過。
 # 座標是送進來那張圖的像素(呼叫端自己換算回 client 比例座標)。
 # WinRT 會在 CJK 字與字之間插空白(`+86 護 甲 值`),由比對端(poe2/src/desecration/ocr-match.ts)統一去掉。
-# 語言:環境變數 EXILE_OCR_LANG(預設 zh-Hant-TW)。
+# 語言:環境變數 EXILE_OCR_LANG(預設 zh-Hant-TW);ready 回的 lang = 實際用的語言包。
 
 $ErrorActionPreference = 'Stop'
 # 不設的話 stdout 被導向時 PowerShell 會在 stderr 印 `#< CLIXML` 進度記錄
@@ -74,11 +74,16 @@ $engine = $null
 if ([Windows.Media.Ocr.OcrEngine]::IsLanguageSupported($lang)) {
   $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromLanguage($lang)
 }
+# 要英文而系統只裝別的英文地區(en-GB 等):同樣的字母,用哪個都行。中文不這樣退(簡中引擎讀不了繁中)
+if ($null -eq $engine -and $wanted -match '^en(-|$)') {
+  $alt = $langs | Where-Object { $_ -match '^en(-|$)' } | Select-Object -First 1
+  if ($alt) { $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromLanguage((New-Object Windows.Globalization.Language($alt))) }
+}
 if ($null -eq $engine) {
   Emit ('{"error":"lang-missing","lang":"' + (Esc $wanted) + '","langs":[' + $langsJson + ']}')
   exit 3
 }
-Emit ('{"ready":true,"lang":"' + (Esc $wanted) + '","langs":[' + $langsJson + '],"maxDim":' + [Windows.Media.Ocr.OcrEngine]::MaxImageDimension + '}')
+Emit ('{"ready":true,"lang":"' + (Esc $engine.RecognizerLanguage.LanguageTag) + '","langs":[' + $langsJson + '],"maxDim":' + [Windows.Media.Ocr.OcrEngine]::MaxImageDimension + '}')
 
 $reId = [regex]'"id"\s*:\s*"([^"]*)"'
 $rePng = [regex]'"image"\s*:\s*"([A-Za-z0-9+/=]*)"'

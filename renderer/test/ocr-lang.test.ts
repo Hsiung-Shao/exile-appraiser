@@ -22,13 +22,11 @@ describe('設定頁:缺的是哪個語言包', () => {
     expect(ocrWantsEnglish(undefined, 'cmn-Hant')).toBe(false)
     expect(ocrWantsEnglish({ ok: true, lang: 'en-US', langs: ['en-US'] }, 'cmn-Hant')).toBe(false)
   })
-  it('兩種介面語言都有英文語言包的狀態與安裝說明', () => {
+  it('兩種介面語言都有英文語言包的狀態', () => {
     for (const lang of ['cmn-Hant', 'en']) {
       const s = ocrStrings(lang)
       expect(s.status_missing_en, lang).toContain('{langs}')
-      expect(s.err_lang_missing_en, lang).toMatch(/en|英文/i)
       expect(s.status_missing, lang).toBeTruthy()
-      expect(s.err_lang_missing, lang).toBeTruthy()
     }
   })
 })

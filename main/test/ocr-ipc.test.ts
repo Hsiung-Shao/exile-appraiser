@@ -287,11 +287,22 @@ describe('WinOcr.setLang(第 22 步:語言包跟著客戶端語言)', () => {
       setImmediate(() => p.reply({ error: 'lang-missing', lang: 'en-US', langs: ['zh-Hant-TW'] }))
       return p
     })
-    const ocr = new WinOcr('# script', { tmpDir, lang: 'en-US', log: () => {} })
+    const logs: string[] = []
+    const ocr = new WinOcr('# script', { tmpDir, lang: 'en-US', log: (m) => { logs.push(m) } })
     expect(await ocr.available()).toMatchObject({ ok: false, error: 'lang-missing', lang: 'en-US', langs: ['zh-Hant-TW'] })
+    // 使用者只貼記錄時要看得出缺哪一個
+    expect(logs).toContain('[ocr] 無法啟動:lang-missing 需要 en-US,已安裝 zh-Hant-TW')
     // 30 秒內同語言不再 spawn
     expect(await ocr.available()).toMatchObject({ ok: false, error: 'lang-missing' })
     expect(spawnMock).toHaveBeenCalledTimes(1)
+    // 使用者剛裝好、按「重新檢查」→ 不等 30 秒
+    spawnMock.mockImplementation(() => {
+      proc = new FakeProc()
+      const p = proc
+      setImmediate(() => p.reply({ ready: true, lang: 'en-US', langs: ['en-US', 'zh-Hant-TW'], maxDim: 10000 }))
+      return p
+    })
+    expect(await ocr.available({ fresh: true })).toMatchObject({ ok: true, lang: 'en-US' })
     spawnMock.mockImplementation(() => {
       proc = new FakeProc()
       const p = proc
@@ -300,7 +311,7 @@ describe('WinOcr.setLang(第 22 步:語言包跟著客戶端語言)', () => {
     })
     expect(ocr.setLang('zh-Hant-TW')).toBe(true)
     expect(await ocr.available()).toEqual({ ok: true, lang: 'zh-Hant-TW', langs: ['zh-Hant-TW'] })
-    expect(spawnMock).toHaveBeenCalledTimes(2)
+    expect(spawnMock).toHaveBeenCalledTimes(3)
     ocr.close()
   })
 })

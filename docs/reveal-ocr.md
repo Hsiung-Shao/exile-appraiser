@@ -16,6 +16,19 @@ PoE2 靈魂之井的「三選一」揭露面板無法複製文字。擷取遊戲
 - **符文塑形**:見 `docs/runeshape.md`「辨識語言獨立設定」。
 - 台服不受影響(只有繁中客戶端、預設 follow = 繁中);使用者手動選 English 辨識也照做。
 
+## 缺 OCR 語言包(2026-12-25)
+
+使用者回報(記錄截圖:`[ocr] 無法啟動:lang-missing 已安裝 en-GB` 一直重複):英文 Windows 沒有繁中 OCR 語言包,辨識完全不會動;遊戲裡沒有任何說明,按繼續熱鍵還顯示「已啟動」,重框區域也沒用。
+
+- **必要檢查**(使用者要求):每次啟動檢查一次(`main.ts` `checkOcrPackAtStartup`,條件 `needsOcrPack`:PoE2 + overlay + 褻瀆或符文至少開一種;PoE1 倉庫價格不用 OCR)。等啟動提示收掉才查;缺語言包就在右下角提示(`ocrLangMissingToastMessage`),**遊戲在前景時先不跳,切出遊戲才顯示**。關掉「啟動提示」的人不做這個檢查。
+- **操作後的提示**:按熱鍵繼續褻瀆 / 符文辨識、或框了新的區域(`ocrRegionPicked`)後再查一次,缺就提示。每次掃描失敗不提示。
+- **安裝步驟**:設定 › 自動辨識 › 共用設定(`OcrInstallGuide.vue`,只 PoE2)依辨識語言列出要裝的語言、「開啟 Windows 語言設定」(IPC `open-language-settings`,固定開 `ms-settings:regionlanguage`,`preview: false`)、可複製的安裝指令(`ocrInstallCommand`)。缺語言包時直接展開,已安裝時收在「語言包安裝方式」。另有一句:遊戲畫面是另一種語言的人改「辨識語言」就好,不用安裝。
+- **重新檢查**不沿用 30 秒內的缺包結果(`WinOcr.available({ fresh: true })`),剛裝好按下去就有結果。
+- **記錄**寫明需要哪一個:`無法啟動:lang-missing 需要 zh-Hant-TW,已安裝 en-GB`。
+- **英文地區不挑**:本機實測 Windows 只裝 `en-US` 時要 `en-GB` 會給 `en-US` 引擎;`win-ocr.ps1` 另有退路,要英文而建不出引擎時用任何已安裝的 `en-*`。中文不退(簡中引擎讀不了繁中)。`ready.lang` 是實際用的語言包。
+- 系統管理員 PowerShell 也能裝:`Add-WindowsCapability -Online -Name "Language.OCR~~~zh-TW~0.0.1.0"`(英文 `en-US`)。
+- 提示截圖:`--toast-selftest <png> --toast-ocr-missing=zh|en [--toast-lang=en]`。
+
 ## 英文客戶端(第 22 步,2026-10-02)
 
 使用者裁定:辨識只做 PoE2,要支援英文客戶端;本機 Windows OCR 已有 `en-US` 與 `zh-Hant-TW`。褻瀆(本文件)與符文塑形(`docs/runeshape.md`「英文客戶端」)共用同一套語言切換。
