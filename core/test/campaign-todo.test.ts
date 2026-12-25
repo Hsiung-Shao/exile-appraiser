@@ -71,6 +71,30 @@ describe('PoE2 自動打勾', () => {
     const r = s.run([...areas('G1_1 G1_town G1_2 G1_4 G1_5 G1_6 G1_7'), { k: 'line', text: normLine(g2.lines!.BitterGuyDeath.zh!), pos: 0, at: at() }])
     expect(r.names).toEqual(expect.arrayContaining(['政務官．德雷文', '配偶．阿席妮雅', '守墓者：拿戒指']))
   })
+  // 第四章 1.0(2026-12-25 使用者回報;順序與台詞照使用者 12/12 的 Client.txt)
+  it('第四章:武器部件照「第幾個」說話、不分島 → 只勾人所在的那一區;先去過的阿拉塔斯 / 尼加卡努不算做完', () => {
+    const say = (id: string): GuideLogEvent => ({ k: 'line', text: normLine(g2.lines![id].zh!), pos: clock, at: at() })
+    const piece = (n: string) => say(`SinA4_Wild_${n}PieceAfterConvo`)
+    const act4 = (r: { done: Set<string> }) => [...r.done].filter(k => k.startsWith('4:')).map(k => { const it = s.items.find(x => x.key === k)!; return `${s.steps[it.idx].step.area} ${it.text!.zh}` })
+    const toSiren = [
+      ...areas('G4_town G4_1_1 G4_1_2'), say('Matiki_Wild_Krutog_OpenCage_Random'), ...areas('G4_town G4_4_1 G4_4_2 G4_4_3 G4_4_1 G4_8a G4_town G4_11_1a G4_3_1 G4_3_2'),
+      say('SirenBoss_Death_01'), piece('First')
+    ]
+    const siren = act4(s.run(toSiren))
+    expect(siren).toEqual(expect.arrayContaining(['G4_1_2 克魯托克', 'G4_1_2 打開牢籠救出馬提奇', 'G4_1_2 回城跟馬提奇講話', 'G4_3_2 海妖．黛莫拉', 'G4_3_2 武器部件交給黑衣幽魂']))
+    for (const x of ['G4_5_2 囚犯，武器部件交給黑衣幽魂', 'G4_7 天之禍殃，武器部件交給黑衣幽魂', 'G4_7 回城跟黑衣幽魂、瑪寇魯講話', 'G4_8a 跟著傳道士進教堂', 'G4_10 回家前往尼加卡努']) expect(siren).not.toContain(x)
+    // 走去伯勞鳥之島 ≠ 監獄打完
+    expect(act4(s.run([...toSiren, ...areas('G4_town G4_5_1 G4_5_2 G4_town G4_7')]))).not.toContain('G4_5_2 囚犯，武器部件交給黑衣幽魂')
+    const all = act4(s.run([
+      ...toSiren, ...areas('G4_town G4_5_1 G4_5_2'), piece('Second'), ...areas('G4_town G4_7'), piece('Third'),
+      ...areas('G4_town G4_8b'), say('Lorandis_Wild_Church_One'), ...areas('G4_10'), say('TwilightOverlordBoss_Death'), ...areas('G4_town G4_11_1b'), say('RhodriA4_Wild_NgakanuHostile')
+    ]))
+    expect(all).toEqual(expect.arrayContaining(['G4_5_2 囚犯，武器部件交給黑衣幽魂', 'G4_7 天之禍殃，武器部件交給黑衣幽魂', 'G4_7 回城跟黑衣幽魂、瑪寇魯講話', 'G4_8a 跟著傳道士進教堂', 'G4_10 回家前往尼加卡努']))
+    // 換順序跑也一樣:第一個部件在伯勞鳥之島拿
+    const shrike = act4(s.run([...areas('G4_town G4_2_1 G4_2_2 G4_town G4_7'), piece('First')]))
+    expect(shrike).toContain('G4_7 天之禍殃，武器部件交給黑衣幽魂')
+    expect(shrike).not.toContain('G4_3_2 武器部件交給黑衣幽魂')
+  })
   it('終局地圖裡得到的點數不算', () => {
     expect(s.run([...areas(act1 + ' MapHiddenGrotto'), ...pair()]).names.filter(n => /天賦點/.test(n))).toEqual([])
   })

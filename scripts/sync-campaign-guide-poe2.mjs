@@ -143,13 +143,13 @@ fs.readFileSync(ROUTE, 'utf8').split(/\r?\n/).forEach((raw, n) => {
     /** @type {string[]} */
     const d = []
     for (const sig of (m[3] ?? '').split(/\s+/).filter(Boolean)) {
-      const s = /^(points|xp|stat:(?:cold|fire|lightning|life|spirit|mana|draught)|area:(\S+)|line:([A-Za-z0-9_]+)(\*?))$/.exec(sig)
+      const s = /^(points|xp|stat:(?:cold|fire|lightning|life|spirit|mana|draught)|area:(\S+)|(?:line|here):([A-Za-z0-9_]+)(\*?))$/.exec(sig)
       if (!s) { errors.push(`${at} 看不懂的訊號 ${sig}`); continue }
       if (s[2] && !ggpk.has(s[2])) errors.push(`${at} GGPK 沒有區域 ${s[2]}`)
       if (!s[3]) { d.push(sig); continue }
       const ids = s[4] ? [...npcLines.keys()].filter(id => id.startsWith(s[3])) : npcLines.has(s[3]) ? [s[3]] : []
       if (!ids.length) errors.push(`${at} GGPK npctextaudio 沒有 ${s[3]}${s[4]}`)
-      d.push(...ids.map(id => `line:${id}`))
+      d.push(...ids.map(id => `${sig.slice(0, 5)}${id}`))
     }
     // 永久獎勵只能靠「拿到了」的訊息:打贏頭目 / 走到下一區不代表已經拿
     if (td.k === 'perm' && d.some(x => !/^(points|stat:)/.test(x))) errors.push(`${at} 永久獎勵只能用 points / stat 訊號`)
@@ -183,7 +183,7 @@ for (const a of acts) if (!a.steps.length) errors.push(`第 ${a.act} 章沒有�
 if (errors.length) { console.error(errors.join('\n')); process.exit(1) }
 
 // 用到的台詞文字。同一句話還有別的代號(「啊!」這種共用台詞)→ 分不出是誰說的,不收
-const usedLines = new Set(acts.flatMap(a => a.steps.flatMap(s => (s.todo ?? []).flatMap(t => (t.d ?? []).filter(x => x.startsWith('line:')).map(x => x.slice(5))))))
+const usedLines = new Set(acts.flatMap(a => a.steps.flatMap(s => (s.todo ?? []).flatMap(t => (t.d ?? []).filter(x => /^(line|here):/.test(x)).map(x => x.slice(5))))))
 /** @type {Record<string, { en: string, zh: string | null }>} */
 const lines = {}
 const lineNorm = (/** @type {string} */ s) => s.replace(/\s+/g, '')
@@ -203,7 +203,7 @@ for (const id of [...usedLines].sort()) {
 for (const a of acts) {
   for (const s of a.steps) {
     for (const t of s.todo ?? []) {
-      const d = (t.d ?? []).filter(x => !x.startsWith('line:') || lines[x.slice(5)])
+      const d = (t.d ?? []).filter(x => !/^(line|here):/.test(x) || lines[x.slice(5)])
       if (d.length) t.d = d
       else delete t.d
     }

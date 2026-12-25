@@ -3,6 +3,7 @@
 // 訊號(待辦的 `d`,出現任一個就算完成):
 //   area:<區域 id>   進入該區(這件事做完才進得去)
 //   line:<代號>      NPC / 頭目台詞
+//   here:<代號>      同上,但人要在這個待辦的區域(同一句在好幾區都可能出現:第四章武器部件的台詞照「第幾個」、不分島)
 //   points           獲得天賦點(訊息不帶任務名 → 依目前走到哪裡配對,見 claim)
 //   stat:<種類>      「<角色>已獲得 …」
 //   craft            工藝配方已解鎖
@@ -162,7 +163,7 @@ export function createTodoFolder (g: GuideData, steps: FlatStep[], items: TodoIt
   const st: TodoFold = { done: new Set(seed.done), ptr: seed.ptr }
   const byLine = new Map<string, string[]>()
   for (const [id, t] of Object.entries(g.lines ?? {})) {
-    for (const s of [t.en, t.zh]) if (s) byLine.set(normLine(s), [...(byLine.get(normLine(s)) ?? []), `line:${id}`])
+    for (const s of [t.en, t.zh]) if (s) byLine.set(normLine(s), [...(byLine.get(normLine(s)) ?? []), id])
   }
   let area = start
   /** 人在路線上離記錄位置很遠的地方(跳著玩、角色還沒認出來)→ 獎勵不配對,免得勾到前面的 */
@@ -229,7 +230,10 @@ export function createTodoFolder (g: GuideData, steps: FlatStep[], items: TodoIt
         break
       case 'line': {
         const ids = byLine.get(e.text)
-        if (ids) for (const it of items) if (it.d.some(d => ids.includes(d))) tick(it)
+        if (!ids) break
+        for (const it of items) {
+          if (it.d.some(d => ids.includes(d.slice(5)) && (d.startsWith('line:') || (d.startsWith('here:') && steps[it.idx].step.area === area)))) tick(it)
+        }
         break
       }
     }

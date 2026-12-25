@@ -472,7 +472,7 @@ describe('PoE2 路線(真資料 data/poe2/campaign/guide.json)', () => {
     expect(lv).toBeTruthy()
     // 第 1–4 章路線上試算表沒有建議等級的(資料更新時看過再改)
     const noRec = d2.acts.filter(a => a.act <= 4).flatMap(a => a.steps.map(s => s.area)).filter(a => !d2.towns!.includes(a) && areaLevel(d2, a)?.rec == null)
-    expect([...new Set(noRec)]).toEqual(['G2_11', 'G4_4_3']) // 無畏隊的軌跡:試算表沒列;祖靈的試煉:沒有建議等級
+    expect([...new Set(noRec)]).toEqual(['G2_11', 'G4_4_3', 'G4_13']) // 無畏隊的軌跡、掠奪者之角:試算表沒列;祖靈的試煉:沒有建議等級
     expect(lv.G1_1).toEqual({ lv: 1, min: 1, rec: 1 })
     expect(lv.G2_13).toEqual({ lv: 22, min: 18, rec: 19 }) // 試算表寫「絲克馬試煉」,GGPK 是「絲克瑪試煉」
     expect(areaLevel(d2, 'G2_3a')).toEqual(areaLevel(d2, 'G2_3'))
