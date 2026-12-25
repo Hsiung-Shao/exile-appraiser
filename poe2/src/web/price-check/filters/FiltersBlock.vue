@@ -43,17 +43,9 @@
           :filter="{ disabled: false }"
           :text="filters.mapBlighted.value"
         />
-        <filter-btn-logical
-          v-if="filters.rarity?.value === 'magic'"
-          readonly
-          :filter="{ disabled: false }"
-          text="Magic"
-        />
-        <filter-btn-logical
-          v-if="filters.rarity?.value === 'normal'"
-          readonly
-          :filter="{ disabled: false }"
-          text="Normal"
+        <rarity-picker
+          v-if="filters.rarity?.choices"
+          :filter="filters.rarity"
         />
         <filter-btn-logical
           v-if="filters.discriminator?.value"
@@ -373,6 +365,7 @@ import ItemEditorV2 from "@/web/price-check/item-editor/ItemEditorV2.vue";
 import FilterModifier from "./FilterModifier.vue";
 import FilterBtnNumeric from "./FilterBtnNumeric.vue";
 import FilterBtnLogical from "./FilterBtnLogical.vue";
+import RarityPicker from "@/web/price-panel/RarityPicker.vue"; // exile-appraiser: GitHub issue #210
 import UnknownModifier from "./UnknownModifier.vue";
 // exile-appraiser: 就地回報(2026-10-08):有未解析詞綴時在清單最上方顯示條數 +「回報問題」(沒有宿主注入時不畫)
 import ReportInline from "@/web/ui/ReportInline.vue";
@@ -403,6 +396,7 @@ export default defineComponent({
     FilterModifier,
     FilterBtnNumeric,
     FilterBtnLogical,
+    RarityPicker,
     FilterBtnDropdown,
     ItemEditorV2,
     UnknownModifier,

@@ -816,22 +816,7 @@ export function finalFilterTweaks(ctx: FiltersCreationContext) {
     }
   }
 
-  if (
-    item.rarity === ItemRarity.Magic &&
-    itemIsModifiable(item) &&
-    item.itemLevel &&
-    maxUsefulItemLevel(item.category) - 3 > item.itemLevel
-  ) {
-    ctx.filters.push({
-      tradeId: ["item.rarity_magic"],
-      text: "Rarity: Magic",
-      statRef: "Rarity: Magic",
-      disabled: true,
-      hidden: "filters.hide_low_ilvl",
-      tag: FilterTag.Pseudo,
-      sources: [],
-    });
-  }
+  // exile-appraiser: 2026-12-25 上游低等魔法物品的隱藏列「Rarity: Magic」已由稀有度選單取代(GitHub issue #210)
 
   if (
     item.rarity === ItemRarity.Unique ||

@@ -1142,9 +1142,6 @@ export function createTradeRequest(
           typeof input.max === "number" ? input.max : undefined,
         );
         break;
-      case "item.rarity_magic":
-        propSet(query.filters, "type_filters.filters.rarity.option", "magic");
-        break;
 
       // FIXME: should also 100% include *.max here
       case "item.map_revives":

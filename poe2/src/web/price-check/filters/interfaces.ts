@@ -2,6 +2,7 @@ import { BaseType } from "@/assets/data";
 import type { ItemInfluence, ItemCategory } from "@/parser";
 import type { StatCalculated } from "@/parser/modifiers";
 import type { ParsedItem } from "@/parser/ParsedItem";
+import type { RarityFilter } from "@exile-appraiser/core/games/rarity-choice";
 
 export interface FilterPreset {
   id: string;
@@ -31,9 +32,8 @@ export interface ItemFilters {
     value?: string;
     trade: string;
   };
-  rarity?: {
-    value: string;
-  };
+  // exile-appraiser: 2026-12-25 GitHub issue #210:可改選稀有度(`choices` = 選單的選項)
+  rarity?: RarityFilter;
   socketNumber?: FilterNumeric;
   linkedSockets?: FilterNumeric;
   whiteSockets?: FilterNumeric;
@@ -187,7 +187,6 @@ export const _INTERNAL_TRADE_IDS = [
   "item.has_elemental_lightning_affix",
   // KEEP above in order and as 12-15
   "item.reload_time",
-  "item.rarity_magic",
   "item.map_revives",
   "item.map_pack_size",
   "item.map_drop_chance",

@@ -9,6 +9,7 @@ import { ARMOUR, GEM, WEAPON } from "@/parser/meta";
 import { ACCESSORY } from "@/parser/meta";
 import { maxUsefulItemLevel } from "./common";
 import { itemAllowsMechanism } from "./mechanism-toggle";
+import { rarityChoices } from "@exile-appraiser/core/games/rarity-choice";
 
 export const SPECIAL_SUPPORT_GEM = [
   "Empower Support",
@@ -24,8 +25,8 @@ const CATEGORIES_WITH_USEFUL_QUALITY = new Set([
   ...ARMOUR,
 ]);
 
-/** 只有魔法 / 傳奇的種類不會有破裂(破裂石要稀有物品) */
-const NEVER_FRACTURED = new Set<ItemCategory | undefined>([
+/** 只有魔法 / 傳奇的種類:沒有稀有版本,也不會有破裂(破裂石要稀有物品) */
+const NEVER_RARE = new Set<ItemCategory | undefined>([
   ItemCategory.Flask,
   ItemCategory.Charm,
   ItemCategory.Relic,
@@ -364,6 +365,14 @@ export function createFilters(
     };
   }
 
+  // exile-appraiser: 2026-12-25 GitHub issue #210:稀有度可改選(預設值照上游);有兌換代碼的「普通」物品(碎片等)沒有稀有度可選
+  if (
+    filters.rarity &&
+    (item.rarity !== ItemRarity.Normal || filters.rarity.value === "normal")
+  ) {
+    filters.rarity.choices = rarityChoices(!NEVER_RARE.has(item.category));
+  }
+
   if (item.isMirrored) {
     filters.mirrored = { disabled: false };
   }
@@ -376,7 +385,7 @@ export function createFilters(
   const canFracture =
     itemAllowsMechanism(item) &&
     item.info.craftable != null &&
-    !NEVER_FRACTURED.has(item.category);
+    !NEVER_RARE.has(item.category);
   if (!item.isFractured && opts.exact) {
     filters.fractured = { value: false, selectable: canFracture };
   } else if (canFracture) {

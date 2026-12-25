@@ -32,8 +32,7 @@
         <filter-btn-logical v-for="influence of filters.influences" :key="influence.value"
           :filter="influence" :text="influence.value" :img="`/images/influence-${influence.value}.png`" />
       </template>
-      <filter-btn-logical v-if="filters.rarity?.value === 'magic'"
-        :filter="filters.rarity" text="Magic" />
+      <rarity-picker v-if="filters.rarity?.choices" :filter="filters.rarity" />
       <filter-btn-logical v-if="filters.unidentified"
         :filter="filters.unidentified" :text="t('item.unidentified')" />
       <filter-btn-numeric v-if="filters.unidentifiedTier"
@@ -151,6 +150,7 @@ import FilterModifier from './FilterModifier.vue'
 import FilterGroup from './FilterGroup.vue'
 import FilterBtnNumeric from './FilterBtnNumeric.vue'
 import FilterBtnLogical from './FilterBtnLogical.vue'
+import RarityPicker from '@/web/price-panel/RarityPicker.vue' // exile-appraiser: GitHub issue #210
 import UnknownModifier from './UnknownModifier.vue'
 // exile-appraiser: 就地回報(2026-10-08):有未解析詞綴時在清單最上方顯示條數 +「回報問題」(沒有宿主注入時不畫)
 import ReportInline from '@/web/ui/ReportInline.vue'
@@ -170,6 +170,7 @@ export default defineComponent({
     FilterGroup,
     FilterBtnNumeric,
     FilterBtnLogical,
+    RarityPicker,
     UnknownModifier,
     ReportInline,
     ModCard,

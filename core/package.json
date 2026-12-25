@@ -13,6 +13,7 @@
     "./realm/item-language": "./src/realm/item-language.ts",
     "./games/adapter": "./src/games/adapter.ts",
     "./games/related-items": "./src/games/related-items.ts",
+    "./games/rarity-choice": "./src/games/rarity-choice.ts",
     "./ninja": "./src/ninja/index.ts",
     "./exchange": "./src/exchange/index.ts",
     "./dust": "./src/dust/index.ts",

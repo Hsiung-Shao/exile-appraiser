@@ -7,6 +7,7 @@ import { ModifierType } from '@/parser/modifiers'
 import { BaseType, ITEM_BY_REF, ITEM_BY_TRANSLATED } from '@/assets/data'
 import { CATEGORY_TO_TRADE_ID } from '../trade/pathofexile-trade'
 import { PERMANENT_SC } from '../../background/Leagues'
+import { rarityChoices } from '@exile-appraiser/core/games/rarity-choice'
 
 export const SPECIAL_SUPPORT_GEM = ['Empower Support', 'Enlighten Support', 'Enhance Support']
 
@@ -376,6 +377,9 @@ function createFiltersInner (
       disabled: false
     }
   }
+
+  // exile-appraiser: 2026-12-25 GitHub issue #210:稀有度可改選(預設值照上游)
+  if (filters.rarity) filters.rarity.choices = rarityChoices(!MAGIC_ONLY_OR_UNIQUE_ITEM.has(item.category!))
 
   if (item.isMirrored) {
     filters.mirrored = { disabled: false, hidden: false }

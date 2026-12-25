@@ -324,9 +324,23 @@ describe('PoE2 GitHub issue #184–#201(1.0.1.1)', () => {
   it('#186 蒼白君主的號令:三條親和各送自己的等階與名稱', () => {
     const sent = (n: number) => Object.keys(valuesSent(read(n))).filter(k => k.includes('|')).length
     expect([sent(186), sent(190), sent(192)]).toEqual([3, 3, 2])
+    // #205 #206 #208(回報版本 0.9.0,v0.9.1 起正常):另外幾種親和名稱
+    expect([205, 206, 208].map(n => [unknownOf(read(n)), sent(n)])).toEqual([[[], 3], [[], 2], [[], 2]])
   })
 
-  it.each([193, 194, 195, 197, 201])('#%i 破門者:認得出傳奇與底材', n => {
+  it('#209 勝者之冠:「全部技能等級+1」認得、送得出去(v0.9.1 起正常)', () => {
+    expect(unknownOf(read(209))).toEqual([])
+    expect(valuesSent(read(209))).toHaveProperty(['explicit.stat_4283407333'])
+  })
+
+  it('#211 未鑑定魔法神聖長劍:認得出底材與固定詞綴(回報版本 0.6.2)', () => {
+    const item = read(211)
+    expect(unknownOf(item)).toEqual([])
+    expect(requestOf(item).query).toMatchObject({ type: 'Holy Longsword' })
+    expect(valuesSent(item)).toHaveProperty(['implicit.stat_824444452'])
+  })
+
+  it.each([193, 194, 195, 197, 201, 203, 204])('#%i 破門者:認得出傳奇與底材', n => {
     const item = read(n)
     expect(unknownOf(item)).toEqual([])
     expect(requestOf(item).query).toMatchObject({ name: 'Gatecrasher', type: 'Sturdy Crossbow' })

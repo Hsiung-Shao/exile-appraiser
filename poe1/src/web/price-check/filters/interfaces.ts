@@ -1,5 +1,6 @@
 import type { ItemInfluence, ItemCategory } from '@/parser'
 import type { StatCalculated } from '@/parser/modifiers'
+import type { RarityFilter } from '@exile-appraiser/core/games/rarity-choice'
 
 export interface FilterPreset {
   id: string
@@ -23,10 +24,8 @@ interface SearchFilterSub extends SearchFilter {
 export interface ItemFilters {
   searchExact: SearchFilterSub
   searchRelaxed?: SearchFilterSub & { disabled: boolean }
-  rarity?: {
-    value: string
-    disabled: boolean
-  }
+  // exile-appraiser: 2026-12-25 GitHub issue #210:可改選稀有度(`choices` = 選單的選項)
+  rarity?: RarityFilter & { disabled: boolean }
   linkedSockets?: FilterNumeric
   whiteSockets?: FilterNumeric
   corrupted?: {
