@@ -27,13 +27,7 @@
       </div>
     </div>
     <!-- 語言包只有 PoE2 的褻瀆 / 符文辨識需要(PoE1 倉庫價格不用) -->
-    <template v-if="config.game === 'poe2'">
-      <ocr-install-guide v-if="langMissing" :english="ocrWantsEn" missing @installed="checkOcr" />
-      <details v-else-if="isWindows" class="ocr-install-more" data-setting="ocr-install-more">
-        <summary>{{ t('ppz.ocr.install.more') }}</summary>
-        <ocr-install-guide :english="ocrWantsEn" />
-      </details>
-    </template>
+    <ocr-install-row v-if="config.game === 'poe2' && langMissing" :english="ocrWantsEn" @installed="checkOcr" />
   </section>
 </template>
 
@@ -46,10 +40,10 @@ import { afterHostConfigApplied } from '@/web/host-config-sync'
 import { ocrWantsEnglish } from '@/web/ocr-lang'
 import { Host } from '@/web/background/IPC'
 import HelpTip from './HelpTip.vue'
-import OcrInstallGuide from './OcrInstallGuide.vue'
+import OcrInstallRow from './OcrInstallRow.vue'
 
 export default defineComponent({
-  components: { HelpTip, OcrInstallGuide },
+  components: { HelpTip, OcrInstallRow },
   setup () {
     const { t } = useI18n()
     const config = AppConfig()
@@ -90,9 +84,8 @@ export default defineComponent({
       const a = ocrAvail.value
       return a != null && !a.ok && a.error === 'lang-missing'
     })
-    const isWindows = /Windows/.test(globalThis.navigator?.userAgent ?? '')
 
-    return { t, config, langMissing, isWindows, ocrStatus, ocrWantsEn, checking, canCheck, checkOcr }
+    return { t, config, langMissing, ocrStatus, ocrWantsEn, checking, canCheck, checkOcr }
   }
 })
 </script>

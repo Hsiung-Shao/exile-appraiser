@@ -1,4 +1,4 @@
-/** 設定 › 自動辨識:缺 OCR 語言包時顯示對應語言的安裝步驟(真掛載,假 host)。 */
+/** 設定 › 自動辨識:缺 OCR 語言包時一鍵安裝對應的語言(真掛載,假 host)。 */
 import * as fs from 'node:fs'
 import * as path from 'node:path'
 import { afterEach, beforeAll, expect, it, vi } from 'vitest'
@@ -25,23 +25,21 @@ async function show (avail: object, locale = 'cmn-Hant') {
 beforeAll(async () => { await initConfig(); AppConfig().game = 'poe2' })
 afterEach(() => { vi.restoreAllMocks(); AppConfig().game = 'poe2' })
 
-it('缺繁中(用戶回報:只裝 en-GB)→ 直接展開繁中的步驟與指令', async () => {
+it('缺繁中(用戶回報:只裝 en-GB)→ 只有一鍵安裝與一句說明,沒有手動步驟', async () => {
+  vi.spyOn(Host, 'canInstallOcrPack', 'get').mockReturnValue(true)
   const c = await show({ ok: false, error: 'lang-missing', lang: 'zh-Hant-TW', langs: ['en-GB'] })
-  const guide = findAll(c, byAttr('data-setting', 'ocr-install'))
-  expect(guide).toHaveLength(1)
-  expect(text(guide[0])).toContain('中文(台灣)')
-  expect(text(guide[0])).toContain('Language.OCR~~~zh-TW~0.0.1.0')
-  // 遊戲其實是英文 → 換辨識語言就好,不必安裝
-  expect(text(guide[0])).toContain('改成 English')
-  expect(findAll(c, byAttr('data-setting', 'ocr-install-more'))).toHaveLength(0)
+  const row = findAll(c, byAttr('data-setting', 'ocr-install'))
+  expect(row).toHaveLength(1)
+  expect(text(row[0])).toBe('一鍵安裝繁體中文語言包 Windows 會請你確認權限,按「是」即可。')
   expect(text(findAll(c, byAttr('data-setting', 'ocr-status'))[0])).toContain('en-GB')
 })
 
-it('缺英文 → 英文的步驟與指令;三種介面語言都沒有漏翻的鍵', async () => {
+it('缺英文 → 裝英文;三種介面語言都沒有漏翻的鍵', async () => {
+  vi.spyOn(Host, 'canInstallOcrPack', 'get').mockReturnValue(true)
   for (const locale of ['cmn-Hant', 'cmn-Hans', 'en']) {
     const c = await show({ ok: false, error: 'lang-missing', lang: 'en-US', langs: [] }, locale)
     const s = text(findAll(c, byAttr('data-setting', 'ocr-install'))[0])
-    expect(s, locale).toContain('Language.OCR~~~en-US~0.0.1.0')
+    expect(s, locale).toContain('English')
     expect(s, locale).not.toContain('ppz.')
   }
 })
@@ -53,7 +51,7 @@ it('一鍵安裝:按否 → 說明原因可再試;裝好 → 自動重新檢查�
   const press = async () => { (findAll(c, byAttr('data-action', 'ocr-install'))[0].attrs.onClick as () => void)(); await settle() }
   const msg = () => text(findAll(c, byAttr('data-setting', 'ocr-install-result'))[0])
   await press()
-  expect(msg()).toContain('系統管理員權限')
+  expect(msg()).toContain('沒有取得權限')
   await press()
   expect(msg()).toContain('0x800f0954')
   vi.spyOn(Host, 'ocrRevealAvailable').mockResolvedValue({ ok: true, lang: 'zh-Hant-TW', langs: ['zh-Hant-TW'] })
@@ -69,8 +67,7 @@ it('PoE1 倉庫價格不用語言包 → 不叫使用者安裝', async () => {
   expect(findAll(c, byAttr('data-setting', 'ocr-install'))).toHaveLength(0)
 })
 
-it('已安裝 → 不直接展開', async () => {
+it('已安裝 → 什麼都不多顯示', async () => {
   const c = await show({ ok: true, lang: 'zh-Hant-TW', langs: ['zh-Hant-TW'] })
-  const open = findAll(c, byAttr('data-setting', 'ocr-install')).length
-  expect(open).toBe(findAll(c, byAttr('data-setting', 'ocr-install-more')).length)
+  expect(findAll(c, byAttr('data-setting', 'ocr-install'))).toHaveLength(0)
 })

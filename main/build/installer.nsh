@@ -7,6 +7,8 @@
 ; 2. 磁碟空間不夠:解壓失敗不會被檢查,舊版卻已經移走 → 動手之前先檢查,不夠就不裝、舊版照常可用。
 ; 3. 靜默安裝(自動更新)期間畫面上沒有東西,使用者會再點一次捷徑 → 看到「捷徑指向的項目已變更」:全程顯示一個小視窗。
 ;    遊戲開著時不顯示;沒開遊戲時放右下角、焦點還給原本的視窗(2026-12-23 使用者:不要影響正在遊玩)。
+; 4. Windows OCR 語言包(2026-12-25,使用者要求):自己執行安裝檔時,缺辨識要用的語言包就問一次,按「是」由 Windows 下載安裝。
+;    語言包是 Windows 的元件、跟著系統版本,不能直接包進安裝檔。靜默安裝(自動更新)完全不檢查,由程式自己提示。
 ; 只涵蓋「只為目前使用者安裝」(預設);所有使用者安裝在提升權限的行程裡執行,不會走到 CHECK_APP_RUNNING。
 ; 測試:main/test/installer-nsh.test.ts;真安裝檔驗證見 docs/release-flow.md「安裝中斷的復原」。
 
@@ -137,6 +139,43 @@ Var pid
   ClearErrors
 !macroend
 
+!macro eaOcrPack
+  File "/oname=$PLUGINSDIR\ocr-pack.ps1" "${BUILD_RESOURCES_DIR}\ocr-pack.ps1"
+  StrCpy $R6 '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$PLUGINSDIR\ocr-pack.ps1"'
+  nsExec::Exec '$R6'
+  Pop $R7
+  StrCpy $R8 ""
+  ${if} $R7 == 20
+    StrCpy $R8 "zh-TW"
+  ${elseIf} $R7 == 21
+    StrCpy $R8 "en-US"
+  ${endIf}
+  ${if} $R8 != ""
+    ${if} $LANGUAGE == 1028
+      StrCpy $R7 "Windows 缺少遊戲畫面辨識要用的語言包($R8)。$\r$\n要現在安裝嗎?Windows 會請你確認權限,下載約需幾分鐘。$\r$\n$\r$\n只影響 PoE2 褻瀆與符文的自動辨識,之後也能在 設定 › 自動辨識 安裝。"
+    ${else}
+      StrCpy $R7 "Windows is missing the language pack used to read the game screen ($R8).$\r$\nInstall it now? Windows asks for permission, then downloads it (a few minutes).$\r$\n$\r$\nOnly PoE2 auto recognition needs it. You can also install it later in Settings › Auto recognition."
+    ${endIf}
+    ${if} ${Cmd} `MessageBox MB_YESNO|MB_ICONQUESTION "$R7" IDYES`
+      ${if} $LANGUAGE == 1028
+        Banner::show /set 76 "正在安裝辨識語言包" "由 Windows 下載,請稍候"
+      ${else}
+        Banner::show /set 76 "Installing language pack" "Windows is downloading it"
+      ${endIf}
+      nsExec::Exec '$R6 -Install $R8'
+      Pop $R7
+      Banner::destroy
+      ${if} $R7 != 0
+        ${if} $LANGUAGE == 1028
+          MessageBox MB_OK|MB_ICONINFORMATION "語言包還沒裝好,ExileAppraiser 本身已安裝完成。$\r$\n之後可到 設定 › 自動辨識 再安裝。"
+        ${else}
+          MessageBox MB_OK|MB_ICONINFORMATION "The language pack is not installed yet. ExileAppraiser itself is installed.$\r$\nYou can try again in Settings › Auto recognition."
+        ${endIf}
+      ${endIf}
+    ${endIf}
+  ${endIf}
+!macroend
+
 ; 新版檔案已複製完、捷徑已處理
 !macro customInstall
   ${if} $eaBanner == "1"
@@ -145,6 +184,9 @@ Var pid
   ${if} ${FileExists} "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
   ${andIf} ${FileExists} "$INSTDIR\resources\app.asar"
     DeleteRegValue HKCU "${EA_RUNONCE_KEY}" "${EA_RUNONCE_NAME}"
+  ${endIf}
+  ${ifNot} ${Silent}
+    !insertmacro eaOcrPack
   ${endIf}
   ClearErrors
 !macroend
