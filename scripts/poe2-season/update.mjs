@@ -1,5 +1,5 @@
 // @ts-check
-// PoE2 賽季資料更新:依規則更新 data/poe2/{en,cmn-Hant}/stats.ndjson、items.ndjson 與繁中 app_i18n.json(規則見 lib.mjs 與 CLAUDE.md 規則 1)。
+// PoE2 賽季資料更新:依規則更新 data/poe2/{en,cmn-Hant}/stats.ndjson、items.ndjson 與繁中 app_i18n.json(規則見 lib.mjs 與 docs/dev/season-poe2.md)。
 // 2026-11-18 起 data/poe2 由本專案維護(底 = ee2-patched fc7de73),不再從 ee2-patched 同步。
 //
 //   node scripts/poe2-season/update.mjs                       → 只印摘要(不寫任何檔)

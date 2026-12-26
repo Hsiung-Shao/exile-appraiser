@@ -393,7 +393,7 @@ describe('樣式守門:預先模糊(效能修正第 10 步)', () => {
     expect(vue).toMatch(/URL\.revokeObjectURL/)
     expect(vue).toMatch(/crossOrigin = 'anonymous'/)
   })
-  it('文字光暈維持三層(量測:減層後最差對比下降,見 CLAUDE.md)', () => {
+  it('文字光暈維持三層(量測:減層後最差對比下降,見 docs/dev/settings-theme.md)', () => {
     expect(css).toMatch(/text-shadow: 0 0 1px var\(--halo\), 0 0 3px var\(--halo\), 0 0 6px var\(--halo\);/)
   })
 })

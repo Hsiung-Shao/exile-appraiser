@@ -56,7 +56,7 @@ renderer 工作集(cold-general 後):dpr 1 約 263–274 → 198–254 MB;dpr 1.
    同樣的重畫在關於分頁(沒有原圖預覽)載入只要 1 ms、繪製 3–10 ms。renderer CPU 每次開設定多 200–240 ms(dpr 1)。
 2. **一般分頁的縮圖 + 兩個位置預覽框**各自用 4K 原圖(縮圖還套 CSS 即時 blur、預覽框各 `new Image().decode()` 一次):本身在快取命中時成本小
    (same-size general vs about 差 5–20 ms CPU),但與第 1 點同時發生時把原圖的解碼拉長,是第 1 點只在一般分頁嚴重的原因。
-3. **PNG 編碼 / 解碼**:每次重畫 20–95 ms / 7–24 ms(dpr 1.5 約翻倍),非同步、沒有造成 longtask;本輪不改(不能把 canvas 放進 DOM,見 CLAUDE.md)。
+3. **PNG 編碼 / 解碼**:每次重畫 20–95 ms / 7–24 ms(dpr 1.5 約翻倍),非同步、沒有造成 longtask;本輪不改(不能把 canvas 放進 DOM,見 docs/dev/settings-theme.md)。
 4. **繪製本身(縮放 + 模糊)**:來源圖已解碼時只有 2–10 ms(Skia 的大半徑模糊很快)→ 降解析度模糊沒有收益,評估後不採用(見下)。
 5. **設定視窗 v-if 每次重掛**(App.vue,本輪不改):same-size 再開沒有任何背景圖工作時 renderer CPU 仍 70–120 ms(含 harness 輪詢底),
    cold 時另有 55–86 ms 的 longtask 也出現在沒有背景重畫的關於分頁 → 屬於設定頁本身的掛載成本。若要再降,建議評估設定層改 v-show / KeepAlive(需另案,App.vue 由他人負責)。

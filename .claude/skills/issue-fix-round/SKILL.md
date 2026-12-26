@@ -5,11 +5,11 @@ description: ExileAppraiser 一輪 GitHub issue 回報修正(詞綴未解析、�
 
 # 一輪 issue 修正(到備好發版)
 
-依據:v0.3.16 → v0.3.17(commit `7cb953b`…`d737ee8`,issue #45 #57–#70)與前幾輪的做法。細節規則仍以 CLAUDE.md 規則 1 為準,本檔只講**順序與檢查點**。
+依據:v0.3.16 → v0.3.17(commit `7cb953b`…`d737ee8`,issue #45 #57–#70)與前幾輪的做法。細節規則以 CLAUDE.md 規則 1 與 `docs/dev/season-poe1.md` / `season-poe2.md` 為準,本檔只講**順序與檢查點**。
 
 ## 開季 / 小改版:先主動掃描,再等回報
 
-新版 GGPK 出來時不等 issue(使用者 2026-11-24 裁定),照 CLAUDE.md 規則 1「開季主動掃描」:
+新版 GGPK 出來時不等 issue(使用者 2026-11-24 裁定),照 `docs/dev/season-poe1.md`「開季主動掃描」:
 
 1. 請 PobTools 對話抽 GGPK 並匯入本機 Supabase(同一個 version_id 要有 `ggpk_stat` / `ggpk_cell` / `ggpk_row` / `rel_*`);本專案不自己匯入。抽取前確認遊戲沒開(開著會靜默沿用舊 cache)。
 2. `node scripts/season.mjs --game poe1 --from D:/codeproject/Pob2/pob-zh-engine`(先不帶 `--write` 看前置檢查與摘要)→ 帶 `--write` 跑完整流程:資料重跑到不再變、差異掃描、正則、物品種類、連網快照、npm test、正則鎖定數字差異(PoE2 換 `--game poe2`)。
@@ -50,7 +50,7 @@ gh issue view <N> --repo Hsiung-Shao/exile-appraiser
 
 詞綴修正的四層(決策 2026-11-20),由上往下找第一個能修的:
 
-1. **產生**:`scripts/poe1-season/lib.mjs` 新增或放寬規則(規則 28 永恆珠寶、29 只差大小寫、16 例外…),寫進 CLAUDE.md 規則 1 一段。
+1. **產生**:`scripts/poe1-season/lib.mjs` 新增或放寬規則(規則 28 永恆珠寶、29 只差大小寫、16 例外…),寫進 `docs/dev/season-poe1.md` 一段(PoE2 寫 `season-poe2.md`;不要加回 CLAUDE.md)。
 2. **容錯**:解析器(「(...)」、英文名退回)— 只有一整類句子都受影響才動。
 3. **交易站 id**:同文另一個 id 實測有物品 → `LIVE_TWIN_IDS`;交易站快照 `poe1/test/docs/trade-stats.json` 換成 `--save-trade` 存下的最新 `stats.json`(id 由它推出)。
 4. **例外**:`EXTRA_ZH_MATCHERS` 逐條列依據(GGPK 找不到時帶 `verified`)。
@@ -98,5 +98,5 @@ git diff --shortstat
 - **Git Bash `sed -i` 會把 CRLF 檔轉成 LF**(7b78f00 整檔 2972 行 diff)。測試檔、產生器、ndjson 一律用 Edit;commit 前 `git diff --stat` 看到整檔重寫就是行尾壞了。
 - 放寬規則的條件要**一次寫完整**(英文與繁中那組都要相同、正負相同),否則審查會抓到誤掛。
 - 計數類提醒(傭兵條件數)只算**啟用群組裡沒停用的條件**,沒勾的不算。
-- 交易站門檻、同文 id 是否有物品,都要**實測**才寫進規則(匿名查詢,見 CLAUDE.md 規則 1 `LIVE_TWIN_IDS` / `MERCENARY_FILTER_LIMIT`),不要用推的。
+- 交易站門檻、同文 id 是否有物品,都要**實測**才寫進規則(匿名查詢,見 `docs/dev/season-poe1.md` `LIVE_TWIN_IDS` / `MERCENARY_FILTER_LIMIT`),不要用推的。
 - 遊戲內 GUI 行為不得用合成輸入驗證(規則 14);要實機確認的寫進收尾的「還剩什麼」。

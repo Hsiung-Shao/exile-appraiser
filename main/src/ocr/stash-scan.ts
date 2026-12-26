@@ -636,7 +636,7 @@ export class StashScan {
     if (++this.armMisses < STASH_ARM_MISS_LIMIT) return
     const shownBefore = this.shownSinceArm
     this.disarm()
-    // 這次按熱鍵後顯示過倉庫 = 倉庫關掉了:安靜解除(CLAUDE.md「倉庫關掉 hide() 自動解除」);從沒顯示過才提示
+    // 這次按熱鍵後顯示過倉庫 = 倉庫關掉了:安靜解除(docs/dev/ocr.md「倉庫關掉 hide() 自動解除」);從沒顯示過才提示
     if (shownBefore) { this.deps.log?.('[stash] 熱鍵:倉庫已關閉,停止偵測'); return }
     this.deps.log?.(`[stash] 熱鍵:連續 ${STASH_ARM_MISS_LIMIT} 次沒有偵測到倉庫,停止偵測`)
     this.deps.onArmMiss?.()
