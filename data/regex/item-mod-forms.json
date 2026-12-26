@@ -341,6 +341,14 @@
    "stat_947072590|You cannot be Ignited for # second after being Ignited": [
     "You cannot be Ignited for # seconds after being Ignited"
    ]
+  },
+  "printed": {
+   "stat_691932474|+# to Accuracy Rating": [
+    "# 點命中"
+   ],
+   "stat_803737631|+# to Accuracy Rating": [
+    "# 點命中"
+   ]
   }
  },
  "poe2": {
@@ -956,6 +964,36 @@
    "stat_944630113|Abysses in Map spawn #% increased Monsters": [
     "Abysses spawn #% increased Monsters",
     "Abysses in Map spawn #% increased Monsters"
+   ]
+  },
+  "printed": {
+   "stat_1263695895|#% increased Light Radius": [
+    "照亮範圍增加#%"
+   ],
+   "stat_1640965354|Map contains #% increased number of Runic Monster Markers": [
+    "增加 #% 地圖中含有的符文怪物印記的數量"
+   ],
+   "stat_1852872083|#% increased Damage with Hits against Rare and Unique Enemies": [
+    "擊中對稀有和傳奇敵人增加#%傷害"
+   ],
+   "stat_2017682521|#% increased Pack Size in Map": [
+    "增加 #% 地圖內的怪物群大小"
+   ],
+   "stat_2321178454|#% chance to Pierce an Enemy": [
+    "有+#%滿溢機率穿透一個目標"
+   ],
+   "stat_2523260499|#% chance to double Projectiles of Merging Skills": [
+    "融合技能有#%機率會使投射物數量變為兩倍",
+    "有#%機率會使融合技能的投射物數量變為兩倍"
+   ],
+   "stat_2777224821|#% increased Quantity of Waystones found in Map": [
+    "增加 #% 地圖中找到的換界石數量"
+   ],
+   "stat_3742865955|Minions deal #% increased Damage with Command Skills": [
+    "召喚物的號令技能增加#%造成的傷害"
+   ],
+   "stat_588512487|Map has # additional random Modifier": [
+    "地圖有#個額外隨機詞綴"
    ]
   }
  }

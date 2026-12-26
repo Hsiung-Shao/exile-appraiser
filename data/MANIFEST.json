@@ -124,7 +124,7 @@
       "repo": "poe2db.tw / poedb.tw 仲裁(regex/scripts/data/item-mod-forms-arb.json → regex/scripts/gen-item-mod-forms.mjs 產生;產出檔 arbSha256 = 原始結果檔雜湊)",
       "path": "regex/scripts/data/item-mod-forms-arb.json",
       "fetchedAt": "2026-10-10",
-      "generatedAt": "2026-12-24T03:11:02.627Z"
+      "generatedAt": "2026-12-26T04:52:44.885Z"
     },
     "data/regex/labels.poe1.json": {
       "repo": "clientstrings(pob-zh-engine tools/ggpk_zh/out/poe1/tables/clientstrings.json(clientstrings,欄 Text;meta game_version 3.30.0d);regex/scripts/gen-labels.mjs 產生)",
@@ -515,8 +515,8 @@
       "bytes": 62736
     },
     "data/regex/item-mod-forms.json": {
-      "sha256": "122c8817cf2ab694fb020c06d0d8b1fb49a3f51b9d00e87ec5247bfac8eb7a75",
-      "bytes": 45549
+      "sha256": "3bb39a9891d93e745296d610b8b84dff78808c07177e7c5202d187e225ff6e09",
+      "bytes": 46886
     },
     "data/regex/labels.poe1.json": {
       "sha256": "76a14597ca43b9ed471277b4467aedac3baa55b9f86f1b17389cd112c4f7c7a5",

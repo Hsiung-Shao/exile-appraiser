@@ -238,7 +238,7 @@ describe('多種寫法仲裁(item-mod-forms.json)', () => {
     }
     expect(fails.slice(0, 30)).toEqual([])
     // 確認真的有檢查到(舊版仲裁鍵幾乎全是 multi_form → 0 筆);2026-10-10 實作後鎖收錄數(資料或仲裁檔變了要看過再改)
-    const EXPECT_CHECKED: Record<string, number> = { 'poe1.zh': 33, 'poe1.en': 64, 'poe2.zh': 91, 'poe2.en': 35 } // 2026-12-24 祭壇貢禮改列 multi_form → 兩語各 −1
+    const EXPECT_CHECKED: Record<string, number> = { 'poe1.zh': 33, 'poe1.en': 64, 'poe2.zh': 92, 'poe2.en': 35 } // 2026-12-26 符文怪物印記改為收錄 +1; 2026-12-24 祭壇貢禮改列 multi_form → 兩語各 −1
     for (const g of GAMES) for (const l of LANGS) {
       const total = Object.keys(FORMS[g][l]).length
       expect(checked[`${g}.${l}`], `${g}.${l} 收錄的仲裁鍵 / 全部 ${total}`).toBe(EXPECT_CHECKED[`${g}.${l}`])
@@ -288,8 +288,8 @@ describe('多種寫法仲裁(item-mod-forms.json)', () => {
 
   it('T9 收錄統計', () => {
     // 2026-10-10 仲裁後(舊值:poe2 entries 1198 / multi_form 135;poe1 entries 4785 / multi_form 87)
-    expect(DATA.poe2.entries.length).toBe(1580) // 2026-12-24 GGPK 1.0.1.1 重抓交易站 +9(P10 新詞綴 +10;祭壇貢禮 GGPK 換句後與輿圖寫法並存 → multi_form −1); 2026-12-20 規則 P27 偏斜擊中那條不再誤標負號 +1; 2026-12-17 GGPK 1.0.0.5 重抓交易站 +3; 2026-12-14 再抓交易站 +1(Gain # Darkness); 2026-12-14 1.0.0.3 重抓交易站 +13; 2026-12-13 重抓交易站 +24; 2026-12-12 第四次查交易站 +32; 2026-12-12 第三次查交易站 +105; 2026-12-12 再查交易站 P10 +115; 2026-12-12 1.0.0.2 P10 +8; 2026-12-11 交易站重新調查 P10 +5; 2026-12-11 同日 1.0 改字新寫法並存 18 條改列 multi_form → 1264; 2026-12-11 PoE2 1.0.0.1:交易站拿掉 44 個 id(規則 P4)→ 物品詞綴 1847 → 1825、收錄 1294 → 1280
-    expect(DATA.poe2.excluded.multi_form).toBe(57) // 2026-12-24 1.0.1.1 祭壇貢禮 +1; 2026-12-16 GGPK 1.0.0.4.2 Sigil of Power 新繁中 +1; 2026-12-12 第三次 +1; 2026-12-12 再查交易站 +3; 2026-12-11 1.0 改字新寫法並存 +18
+    expect(DATA.poe2.entries.length).toBe(1582) // 2026-12-26 GitHub issue #213:有實機剪貼簿的寫法(printed)也命中,滿溢穿透 / 符文怪物印記由 multi_form 改為收錄 +2; 2026-12-24 GGPK 1.0.1.1 重抓交易站 +9(P10 新詞綴 +10;祭壇貢禮 GGPK 換句後與輿圖寫法並存 → multi_form −1); 2026-12-20 規則 P27 偏斜擊中那條不再誤標負號 +1; 2026-12-17 GGPK 1.0.0.5 重抓交易站 +3; 2026-12-14 再抓交易站 +1(Gain # Darkness); 2026-12-14 1.0.0.3 重抓交易站 +13; 2026-12-13 重抓交易站 +24; 2026-12-12 第四次查交易站 +32; 2026-12-12 第三次查交易站 +105; 2026-12-12 再查交易站 P10 +115; 2026-12-12 1.0.0.2 P10 +8; 2026-12-11 交易站重新調查 P10 +5; 2026-12-11 同日 1.0 改字新寫法並存 18 條改列 multi_form → 1264; 2026-12-11 PoE2 1.0.0.1:交易站拿掉 44 個 id(規則 P4)→ 物品詞綴 1847 → 1825、收錄 1294 → 1280
+    expect(DATA.poe2.excluded.multi_form).toBe(55) // 2026-12-26 同上 −2; 2026-12-24 1.0.1.1 祭壇貢禮 +1; 2026-12-16 GGPK 1.0.0.4.2 Sigil of Power 新繁中 +1; 2026-12-12 第三次 +1; 2026-12-12 再查交易站 +3; 2026-12-11 1.0 改字新寫法並存 +18
     expect(DATA.poe1.entries.length).toBe(5338) // 2026-12-17 3.30.0.9:交易站新列 Gain # Rage on Hit with Axes or Swords +1、瑪文邀請 / 祭壇鑰匙兩條固定詞綴交易站拿掉 id(只解析)−2; 2026-12-06 交易站新列「Socketed Gems are Supported by Level # Cull the Weak Support」+1(#92); 2026-11-27 規則 35 刪掉 Life Regeneration 錯掛的「生命恢復率」→ 只剩一種寫法、改為可選 +1; 2026-11-24 交易站新列湮滅輔助 +1; 2026-11-24 規則 32 新增「全部 連結：秘能 寶石等級」+1; 2026-11-24 規則 30 擴充(同 ref 重複群組、(Random Support Gem) 配對)再併 9 列 -9; 2026-11-24 規則 30 併掉 76 列固定 / 隨機輔助同句的重複列 -76; 2026-11-22 交易站新列聖潔守望輔助 +1; 2026-11-20 3.30.0c 新列 +5; 2026-11-15 交易站新列「# Prefix Modifier cannot be changed」+1; 2026-11-14 資料更新到 3.30(見 item-mods.test.ts 的說明)
     expect(DATA.poe1.excluded.multi_form).toBe(29) // 2026-11-27 規則 35 Life Regeneration -1
     for (const g of GAMES) {

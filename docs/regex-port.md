@@ -426,6 +426,11 @@ PoE1 地圖詞綴 3 條 + 階級 ≥16 + 物品數量 ≥80 + 6L → `"成凋| �
 - 唯一性:整段後文的衝突另加「本行文字 + ` (`…」的模板(`conflictsOf`、`afterMatches` exact);錨點挑選與 `cost` 仍以 `$` 一字計 → 收錄與排除統計不變。
 - 測試:`regex/test/item-mods-marker.test.ts`(破裂行重現、一般行不變、非標記尾巴不放行、兩遊戲 × 兩語全量「自身加四種標記要中 / 他行與其加標記版 0 命中」、英文)。
 
+### 實機印的另一種寫法(2026-12-26,GitHub issue #213)
+- 問題:實機回報補的繁中寫法在 stats.ndjson 標 `superseded`(現行寫法仍是 GGPK 那句),本頁不拿它當模板 → 搜尋不到,產生的正則也不會命中那件物品;遊戲同一條詞綴兩種寫法都會印(照亮範圍 #127 對 #122),不能只換一種。
+- 兩代 `scripts/poe{1,2}-season/lib.mjs` 的 `EXTRA_ZH_MATCHERS` 有實機剪貼簿的列標 `printed: true` → `gen-item-mod-forms.mjs` 寫進 `item-mod-forms.json` 每代的 `printed`(鍵同仲裁檔)→ `item-mods.ts` 把該條做成整行二選一 `^(寫法一|寫法二)($| \()`(`ModAnchor.or`),清單搜尋也比對那種寫法(`hiddenZh`)。**推論出來的句子不標。改完要重跑 `gen-item-mod-forms.mjs`。**
+- 測試:`regex/test/item-mods.test.ts`「實機印的寫法與現行寫法並存」。
+
 ### 多種寫法仲裁(2026-10-10,`data/regex/item-mod-forms.json`)
 - 問題:同一 stat 有多種單一 `#` 寫法、且沒有一種被其他每一種包含時,原本一律排除(`multi_form`;PoE2 135 條、PoE1 87 條),例如 PoE2「增加#%施法速度 / 增加#%施放速度」、「增加#%格擋率 / 增加#%格擋機率」。
 - 仲裁檔:`regex/scripts/gen-item-mod-forms.mjs` 由 `regex/scripts/data/item-mod-forms-arb.json`(poe2db / poedb tw / us 抓取的原始結果)產生(不手改,MANIFEST 有一項);格式 `{schema:1, fetchedAt, sources, arbSha256, note, poe1:{zh:{…}, en:{…}}, poe2:{…}}`,

@@ -112,9 +112,10 @@ describe('排除統計(資料同步後數字變了要看過再改)', () => {
       // 2026-10-10:同上仲裁(1198 → 1294、multi_form 135 → 33、too_long 6 → 12)
       // 2026-12-11 同日:PoE1 規則 A / B 與 P9 補 1.0 改字的新寫法(舊句 superseded),遊戲兩種寫法並存的 18 條改列 multi_form(1280 → 1264)
       // 2026-12-24 GGPK 1.0.1.1 重抓交易站:收錄 +10;祭壇貢禮 GGPK 換句後與輿圖寫法並存 → multi_form(−1)
-      entries: 1580,
+      // 2026-12-26 GitHub issue #213:有實機剪貼簿的寫法(printed)也命中,滿溢穿透 / 符文怪物印記由 multi_form 改為收錄 +2
+      entries: 1582,
       merged: 0,
-      excluded: { decimal: 29, multi_value: 659, multi_form: 57, multiline: 43, missing_lang: 2, no_unique: 1, too_long: 13 } // 2026-12-16 GGPK 1.0.0.4.2「Grants Skill: Sigil of Power」繁中改成「賦予技能：」(遊戲譯文漏技能名)→ 兩種寫法 multi_value → multi_form
+      excluded: { decimal: 29, multi_value: 659, multi_form: 55, multiline: 43, missing_lang: 2, no_unique: 1, too_long: 13 } // 2026-12-16 GGPK 1.0.0.4.2「Grants Skill: Sigil of Power」繁中改成「賦予技能：」(遊戲譯文漏技能名)→ 兩種寫法 multi_value → multi_form
     })
     for (const g of GAMES) {
       const d = DATA[g]
@@ -339,6 +340,49 @@ describe('PoE2 實機寫法(GitHub issue #198 審查:新舊標記反了,正則�
   ])('%s:剛好一條詞綴的正則命中', line => {
     const hits = DATA.poe2.entries.filter(e => new RegExp(itemModFragment(e.anchors.zh, { min: 1 })!).test(line))
     expect(hits).toHaveLength(1)
+  })
+})
+
+describe('實機印的寫法與現行寫法並存(GitHub issue #213:賽季腳本 EXTRA_ZH_MATCHERS 的 printed)', () => {
+  const hitsOf = (g: 'poe1' | 'poe2', line: string, v = { min: 1 }) =>
+    DATA[g].entries.filter(e => new RegExp(itemModFragment(e.anchors.zh, v)!).test(line)).map(e => e.ref)
+  it.each([
+    ['poe2', 'Minions deal #% increased Damage with Command Skills', ['召喚物的號令技能增加42%造成的傷害', '增加42%召喚物的號令技能造成的傷害']],
+    ['poe2', '#% increased Light Radius', ['照亮範圍增加15%', '增加15%照亮範圍']],
+    ['poe2', '#% increased Damage with Hits against Rare and Unique Enemies', ['擊中對稀有和傳奇敵人增加20%傷害', '擊中對稀有和傳奇增加20%傷害']],
+    ['poe2', '#% chance to double Projectiles of Merging Skills', ['有19%機率會使融合技能的投射物數量變為兩倍', '融合技能有19%機率會使投射物數量變為兩倍']],
+    ['poe2', '#% chance to Pierce an Enemy', ['有+20%滿溢機率穿透一個目標']],
+    ['poe2', 'Map has # additional random Modifier', ['地圖有12個額外隨機詞綴']],
+    ['poe2', '#% increased Quantity of Waystones found in Map', ['增加 32% 地圖中找到的換界石數量', '增加32%地圖內找到的換界石數量']],
+    ['poe1', '+# to Accuracy Rating', ['+587 點命中', '+587 命中值']]
+  ] as const)('%s %s:每種寫法都剛好中這一條', (g, ref, lines) => {
+    for (const line of lines) {
+      expect(hitsOf(g, line), line).toEqual([ref])
+      expect(hitsOf(g, line + ' (fractured)'), line).toEqual([ref])
+    }
+  })
+  it('數值條件對每種寫法都有效(#213:≥ 40、20–41、≤ 41)', () => {
+    const e = DATA.poe2.entries.find(x => x.ref === 'Minions deal #% increased Damage with Command Skills')!
+    for (const at of [(n: number) => `召喚物的號令技能增加${n}%造成的傷害`, (n: number) => `增加${n}%召喚物的號令技能造成的傷害`]) {
+      for (const [v, ok] of [[{ min: 40 }, (n: number) => n >= 40], [{ min: 20, max: 41 }, (n: number) => n >= 20 && n <= 41], [{ max: 41 }, (n: number) => n <= 41]] as const) {
+        const re = new RegExp(itemModFragment(e.anchors.zh, v)!)
+        for (let n = 0; n <= 999; n++) expect(re.test(at(n)), at(n)).toBe(ok(n))
+      }
+    }
+  })
+  it('仲裁檔的 printed = 兩代賽季腳本標 printed 的寫法(改了清單要重跑 gen-item-mod-forms.mjs),每一種都有條目命中', async () => {
+    const forms = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'regex/item-mod-forms.json'), 'utf8'))
+    for (const g of GAMES) {
+      const { EXTRA_ZH_MATCHERS } = await import(`../../scripts/${g}-season/lib.mjs`) as { EXTRA_ZH_MATCHERS: Array<{ ref: string, zh: string, printed?: boolean }> }
+      const listed = EXTRA_ZH_MATCHERS.filter(x => x.printed).map(x => x.zh)
+      expect([...new Set(Object.values(forms[g].printed as Record<string, string[]>).flat())].sort()).toEqual([...listed].sort())
+      for (const s of listed) expect(hitsOf(g, s.replace('#', '12')), s).toHaveLength(1)
+    }
+  })
+  it('清單搜尋打遊戲上看到的字也找得到', () => {
+    const p = itemModPage('poe2', DATA.poe2)
+    const r = filterItemMods(p, [], { search: '召喚物的號令技能增加', group: -1, pickedOnly: false }, 50)
+    expect(r.rows.map(i => p.entries[i].en[0])).toContain('Minions deal #% increased Damage with Command Skills')
   })
 })
 

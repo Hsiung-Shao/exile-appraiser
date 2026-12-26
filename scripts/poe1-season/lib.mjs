@@ -1080,6 +1080,7 @@ export function planCitadel ({ enStats, zhStats, ggpkNew }) {
 /**
  * 同一條詞綴在遊戲裡的另一種繁中寫法。寫入前仍要在 GGPK 新版找得到這句(英文相同),找不到就不加。
  * - 沒有 `current`:兩種寫法遊戲裡都有(另一句在別的描述檔)→ 新句標 superseded(正則頁不拿它當模板)。
+ *   `printed: true` = 有實機剪貼簿 → 正則頁兩種寫法都要命中(同 PoE2 那份清單,gen-item-mod-forms.mjs 讀)。
  *   `# 點命中`:3.30 手套後綴「獅眼之」顯示「+587 點命中」(GitHub issue #9),資料只有「# 命中值」。
  * - `current: true`:專案原句在 GGPK 任何描述檔都找不到(APT 留下的舊句 / 錯字 / 沒翻)→ 新句是現行寫法,舊句標 superseded。
  *   同旗標的舊 matcher 不只一條時用 `old` 指名要標的那一句(祭祀神壇:另一句「你地圖中的…」是輿圖天賦的現行寫法)。
@@ -1089,7 +1090,7 @@ export function planCitadel ({ enStats, zhStats, ggpkNew }) {
  * 加新條目前先確認新句在 GGPK 屬於同一個 stat(同一句英文可能對到好幾個 stat,繁中各不相同)。
  */
 export const EXTRA_ZH_MATCHERS = [
-  { ref: '+# to Accuracy Rating', zh: '# 點命中' },
+  { ref: '+# to Accuracy Rating', zh: '# 點命中', printed: true },
   { ref: '+#% to Critical Strike Multiplier with One Handed Melee Weapons', zh: '#% 單手近戰武器暴擊加成', current: true },
   { ref: '+#% to Critical Strike Multiplier with Axes', zh: '#% 斧暴擊加成', current: true },
   { ref: '+#% to Critical Strike Multiplier with Bows', zh: '#% 弓暴擊加成', current: true },

@@ -279,6 +279,11 @@ export interface ModAnchor {
    * (= 第一種寫法的差異段 `opts[0]`)換成 `(opts…)` 交替。沒有 = 單一寫法(舊行為)。
    */
   alt?: { side: 'p' | 's', at: number, len: number, opts: string[] }
+  /**
+   * 同一條詞綴遊戲另外印的整行寫法(數字位置不同,`alt` 表示不了;item-mod-forms.json `printed`)→ 整行交替
+   * `^(寫法一|寫法二)($| \()`。有這個欄位時 caret / dollar 一定是 true。
+   */
+  or?: Array<{ p: string, s: string }>
 }
 
 /** 大區間(例如 S = 「%」)不逐一走,改試更長的 S */
@@ -473,6 +478,10 @@ export function itemModFragment (a: ModAnchor, v: AlgoValue): string | null {
   let p = sideText(a, 'p')
   // 片段開頭的 `!` = 遊戲的排除語法,要跳脫
   if (!a.caret && p.startsWith('!')) p = '\\' + p
+  if (a.or) {
+    const lines = [`${p}\\+?${num}${sideText(a, 's')}`, ...a.or.map(o => `${escapeFragText(o.p)}\\+?${num}${escapeFragText(o.s)}`)]
+    return `^(${lines.join('|')})${LINE_END}`
+  }
   return `${a.caret ? '^' : ''}${p}${left}${a.plus ? '\\+?' : ''}${num}${sideText(a, 's')}${right}${a.dollar ? LINE_END : ''}`
 }
 
@@ -500,6 +509,8 @@ function sideText (a: ModAnchor, side: 'p' | 's'): string {
 export interface ItemModForms {
   zh: Record<string, string[]>
   en: Record<string, string[]>
+  /** 有實機剪貼簿、與現行寫法並存的繁中寫法(現行寫法之外,這幾種也要命中) */
+  printed?: Record<string, string[]>
 }
 
 /** 解析仲裁檔(schema 1)取一個遊戲;格式不對 = null(呼叫端退回沒有仲裁 = 舊行為) */
@@ -516,7 +527,7 @@ export function parseItemModForms (text: string, game: RegexGame): ItemModForms 
     }
     return out
   }
-  return { zh: lang(g.zh), en: lang(g.en) }
+  return { zh: lang(g.zh), en: lang(g.en), printed: lang(g.printed) }
 }
 
 /** 多種寫法 → 共同前綴 / 後綴 + 差異段;差異段含 `#` 或任一寫法多行 = null */
@@ -560,6 +571,25 @@ function altAnchor (
   return a.cost > limit ? null : a
 }
 
+/**
+ * 現行寫法的錨點 + 實機印的另外幾種寫法 `more` → 全部都命中的錨點。差異段不含數字的用 `alt`(短),否則整行交替(`or`)。
+ * 每種寫法都要能整行唯一;做不到(要縮短 / 撞到別條)就維持只中現行寫法,不因此少收一條。
+ */
+function withPrinted (
+  idx: ModIndex, base: ModAnchor, tpl: { t: string, alts?: string[] }, more: readonly string[], plusHint: boolean, limit: number, same: readonly string[]
+): ModAnchor {
+  if (!base.caret || !base.dollar) return base
+  const alt = tpl.alts ? null : altAnchor(idx, [tpl.t, ...more], plusHint, limit, same)
+  if (alt) return alt
+  const or: NonNullable<ModAnchor['or']> = []
+  for (const f of more) {
+    const a = chooseAnchor(idx, f, plusHint, limit, same)
+    if (!a || !a.caret || !a.dollar) return base
+    or.push({ p: a.p, s: a.s })
+  }
+  return { ...base, plus: true, or }
+}
+
 // ---- 建頁 ----
 
 export type ItemModExcludeReason =
@@ -581,6 +611,8 @@ export interface ItemModEntryData {
   id: string
   ref: string
   zh: string
+  /** 遊戲也會印的其他繁中寫法(清單搜尋比對得到) */
+  zhMore: string[]
   en: string
   cat: ItemModCategory
   percent: boolean
@@ -597,7 +629,7 @@ function coreForm (forms: readonly string[]): string | undefined {
 }
 
 /** `arb` = 模板取自仲裁檔(用來讓舊條目先挑 id,見 buildItemModData) */
-type Template = { t: string, alts?: string[], arb?: boolean } | { reason: ItemModExcludeReason }
+type Template = { t: string, alts?: string[], more?: string[], arb?: boolean } | { reason: ItemModExcludeReason }
 
 /**
  * 該語言的模板:恰好一條非 negate、非固定值的 matcher,且恰好一個 `#`、單行。
@@ -636,10 +668,30 @@ function templateOf (s: StatLite, arb?: readonly string[]): Template {
   return { t, ...(alts ? { alts } : {}), ...(viaArb ? { arb: true } : {}) }
 }
 
+/**
+ * 加上實機印的寫法(`printed`):有現行模板 → 另外掛 `more`;原本因為「多種寫法分不出來」排除的 → 改用實機那種收錄,
+ * 仲裁查得到的寫法(`arb`)也一起命中(`arb`:新收的條目後挑 id,不動舊條目的鍵)。其他排除原因不變。
+ */
+function withPrintedForms (tpl: Template, printed: readonly string[] = [], arb: readonly string[] = []): Template {
+  const same = (a: string, b: string): boolean => stripPlus(a).trim() === stripPlus(b).trim()
+  const usable = (list: readonly string[]): string[] => list.filter(f => (f.match(/#/g) ?? []).length === 1 && !f.includes('\n'))
+  const forms = usable(printed)
+  if (!forms.length) return tpl
+  if ('reason' in tpl) {
+    if (tpl.reason !== 'multi_form') return tpl
+    const more = [...forms.slice(1), ...usable(arb).filter(f => !forms.some(x => same(x, f)))]
+    return { t: forms[0], ...(more.length ? { more } : {}), arb: true }
+  }
+  const more = forms.filter(f => ![tpl.t, ...(tpl.alts ?? [])].some(x => same(x, f)))
+  return more.length ? { ...tpl, more } : tpl
+}
+
 /** 模板 → 錨點(單一寫法走 chooseAnchor;交替走 altAnchor) */
-function anchorOf (idx: ModIndex, tpl: { t: string, alts?: string[] }, plusHint: boolean, limit: number, same: readonly string[]): ModAnchor | null {
-  if (tpl.alts) return altAnchor(idx, tpl.alts, plusHint || tpl.alts.some(f => /\+#/.test(f)), limit, same)
-  return chooseAnchor(idx, tpl.t, plusHint || /\+#/.test(tpl.t), limit, same)
+function anchorOf (idx: ModIndex, tpl: { t: string, alts?: string[], more?: string[] }, plusHint: boolean, limit: number, same: readonly string[]): ModAnchor | null {
+  const base = tpl.alts
+    ? altAnchor(idx, tpl.alts, plusHint || tpl.alts.some(f => /\+#/.test(f)), limit, same)
+    : chooseAnchor(idx, tpl.t, plusHint || /\+#/.test(tpl.t), limit, same)
+  return base && tpl.more ? withPrinted(idx, base, tpl, tpl.more, plusHint, limit, same) : base
 }
 
 const EMPTY_COUNTS = (): Record<ItemModExcludeReason, number> => ({
@@ -679,7 +731,7 @@ export function buildItemModData (
     itemStats++
     const es = enByKey.get(key)
     if (!es) { exclude('missing_lang', zs.ref); continue }
-    const zt = templateOf(zs, forms?.zh[key])
+    const zt = withPrintedForms(templateOf(zs, forms?.zh[key]), forms?.printed?.[key], forms?.zh[key])
     if ('reason' in zt) { exclude(zt.reason, zs.ref); continue }
     const et = templateOf(es, forms?.en[key])
     if ('reason' in et) { exclude(et.reason, zs.ref); continue }
@@ -702,6 +754,7 @@ export function buildItemModData (
       e: {
         ref: zs.ref,
         zh: zt.t,
+        zhMore: zt.more ?? [],
         en: et.t,
         cat: itemModCategory(zs.ref),
         percent: zt.t.includes('#%') || et.t.includes('#%'),
@@ -741,8 +794,8 @@ export function itemModPage (game: RegexGame, data: ItemModData | null): AlgoPag
     affixZh: '',
     zh: [d.zh],
     en: [d.ref],
-    // 英文客戶端顯示的模板(搜尋也比對它)
-    hiddenZh: [],
+    // 英文客戶端顯示的模板、繁中的其他寫法(搜尋也比對它)
+    hiddenZh: d.zhMore,
     hiddenEn: [d.en],
     input: { kind: 'range', digits: 3, percent: d.percent, ops: ALL_OPS, lo: 0, hi: 999, def: { min: 1 } },
     fragment: (v: AlgoValue, lang: RegexLang) => itemModFragment(d.anchors[lang], v),
@@ -773,7 +826,7 @@ export function itemModPage (game: RegexGame, data: ItemModData | null): AlgoPag
 // ---- 清單篩選(UI 用的純函式) ----
 
 export interface ItemModFilter {
-  /** 空白分隔的關鍵字,全部都要出現(繁中模板 / 英文 ref / 英文模板,不分大小寫) */
+  /** 空白分隔的關鍵字,全部都要出現(繁中模板與其他寫法 / 英文 ref / 英文模板,不分大小寫) */
   search: string
   /** 分類索引(= ITEM_MOD_CATEGORIES 的位置);-1 = 全部 */
   group: number
@@ -794,7 +847,7 @@ export function filterItemMods (
     const e = page.entries[i]
     if (f.group >= 0 && e.g !== f.group) return false
     if (!words.length) return true
-    const hay = [...e.zh, ...e.en, ...e.hiddenEn].join('\n').toLowerCase()
+    const hay = [...e.zh, ...e.en, ...e.hiddenZh, ...e.hiddenEn].join('\n').toLowerCase()
     return words.every(w => hay.includes(w))
   }
   const rows = [...pickedSet].filter(i => i >= 0 && i < page.entries.length).sort((a, b) => a - b)

@@ -41,25 +41,28 @@ export function planLeadingNumber ({ zhStats }) {
 
 /**
  * 同一條詞綴的另一種繁中寫法,逐條列出依據。`current: true` = 新句是現行寫法、`old` 那句標 superseded;`negate: true` = 「減少」寫法,數值取負。
+ * `printed: true` = 有實機剪貼簿、而且 GGPK 的現行寫法也還會出現(同一條詞綴遊戲印兩種,#127 對 #122)→ 正則「物品詞綴數值」頁兩種都要命中:
+ *   `regex/scripts/gen-item-mod-forms.mjs` 讀這個欄位寫進 `data/regex/item-mod-forms.json` 的 `printed`(改完要重跑)。推論出來的句子不標。
  * - 賦予技能: 舉盾(GitHub issue #3 史瓦林):同一技能帶等級的寫法資料裡已是「賦予技能: 等級 # 舉盾」,不帶等級的還是舊譯名「展開護盾」
  */
 export const EXTRA_ZH_MATCHERS = [
   { ref: 'Grants Skill: Raise Shield', zh: '賦予技能: 舉盾', current: true, old: '賦予技能: 展開護盾', evidence: 'GitHub issue #3 + 資料「賦予技能: 等級 # 舉盾」' },
-  { ref: '#% increased Light Radius', zh: '照亮範圍增加#%', evidence: 'GitHub issue #122 實機剪貼簿(1.0.0.3 的 GGPK 仍是「增加#%照亮範圍」,沒有這個寫法)' },
-  { ref: '#% chance to double Projectiles of Merging Skills', zh: '融合技能有#%機率會使投射物數量變為兩倍', evidence: 'GitHub issue #129 實機剪貼簿(秘傳十字弓固定詞綴;#114 等的「有#%機率會使融合技能的…」也是實機寫法,兩種並存)' },
-  { ref: '#% chance to Pierce an Enemy', zh: '有+#%滿溢機率穿透一個目標', evidence: 'GitHub issue #131 #133 #141 實機剪貼簿(1.0 箭袋後綴;資料原本是「有#%滿溢機率穿透一名敵人」)' },
+  { ref: '#% increased Light Radius', zh: '照亮範圍增加#%', printed: true, evidence: 'GitHub issue #122 實機剪貼簿(1.0.0.3 的 GGPK 仍是「增加#%照亮範圍」,沒有這個寫法)' },
+  { ref: '#% chance to double Projectiles of Merging Skills', zh: '融合技能有#%機率會使投射物數量變為兩倍', printed: true, evidence: 'GitHub issue #129 實機剪貼簿(秘傳十字弓固定詞綴;#114 等的「有#%機率會使融合技能的…」也是實機寫法,兩種並存)' },
+  { ref: '#% chance to double Projectiles of Merging Skills', zh: '有#%機率會使融合技能的投射物數量變為兩倍', printed: true, evidence: 'GitHub issue #114 #116 #118 實機剪貼簿(規則 P18 已補,這裡只標 printed)' },
+  { ref: '#% chance to Pierce an Enemy', zh: '有+#%滿溢機率穿透一個目標', printed: true, evidence: 'GitHub issue #131 #133 #141 實機剪貼簿(1.0 箭袋後綴;資料原本是「有#%滿溢機率穿透一名敵人」)' },
   { ref: '#% of Damage taken during effect Recouped as Life', zh: '效果期間內#%的承受傷害會補償為生命', evidence: 'GitHub issue #138 實機剪貼簿(戰士之血)' },
   // 1.0.0.5 碑牌:遊戲印的寫法在 GGPK 描述檔(含 tablet_stat_descriptions)都找不到(資料是「增加#%地圖內的怪物群大小」等)
-  { ref: '#% increased Pack Size in Map', zh: '增加 #% 地圖內的怪物群大小', evidence: 'GitHub issue #151 實機剪貼簿(探險碑牌,數字兩側有空白)' },
-  { ref: 'Map contains #% increased number of Runic Monster Markers', zh: '增加 #% 地圖中含有的符文怪物印記的數量', evidence: 'GitHub issue #151 實機剪貼簿(探險碑牌)' },
-  { ref: 'Map has # additional random Modifier', zh: '地圖有#個額外隨機詞綴', evidence: 'GitHub issue #158 實機剪貼簿(輻照碑牌;資料是「地圖有#個額外詞綴」「…額外變動詞綴」)' },
+  { ref: '#% increased Pack Size in Map', zh: '增加 #% 地圖內的怪物群大小', printed: true, evidence: 'GitHub issue #151 實機剪貼簿(探險碑牌,數字兩側有空白)' },
+  { ref: 'Map contains #% increased number of Runic Monster Markers', zh: '增加 #% 地圖中含有的符文怪物印記的數量', printed: true, evidence: 'GitHub issue #151 實機剪貼簿(探險碑牌)' },
+  { ref: 'Map has # additional random Modifier', zh: '地圖有#個額外隨機詞綴', printed: true, evidence: 'GitHub issue #158 實機剪貼簿(輻照碑牌;資料是「地圖有#個額外詞綴」「…額外變動詞綴」)' },
   // 2026-12-23:以下三條在 1.0.0.5.3 客戶端的 GGPK 描述檔與台服交易站都沒有這種寫法,只有實機剪貼簿;「減少 / 增加」的另一句是推論
-  { ref: '#% increased Quantity of Waystones found in Map', zh: '增加 #% 地圖中找到的換界石數量', evidence: 'GitHub issue #178 實機剪貼簿(探險碑牌,數字兩側有空白)' },
+  { ref: '#% increased Quantity of Waystones found in Map', zh: '增加 #% 地圖中找到的換界石數量', printed: true, evidence: 'GitHub issue #178 實機剪貼簿(探險碑牌,數字兩側有空白)' },
   { ref: '#% reduced Magnitude of Ignite on you', zh: '減少#%你身上的點燃幅度', negate: true, evidence: 'GitHub issue #180 實機剪貼簿(銅鬚;資料是「減少#%你身上的點燃效果」)' },
   { ref: '#% reduced Magnitude of Ignite on you', zh: '增加#%你身上的點燃幅度', evidence: '由 #180 同一條詞綴推論' },
-  { ref: '#% increased Damage with Hits against Rare and Unique Enemies', zh: '擊中對稀有和傳奇敵人增加#%傷害', evidence: 'GitHub issue #182 實機剪貼簿(普洛斯彼羅之幣;資料是「擊中對稀有和傳奇增加#%傷害」)' },
+  { ref: '#% increased Damage with Hits against Rare and Unique Enemies', zh: '擊中對稀有和傳奇敵人增加#%傷害', printed: true, evidence: 'GitHub issue #182 實機剪貼簿(普洛斯彼羅之幣;資料是「擊中對稀有和傳奇增加#%傷害」)' },
   { ref: '#% increased Damage with Hits against Rare and Unique Enemies', zh: '擊中對稀有和傳奇敵人減少#%傷害', negate: true, evidence: '由 #182 同一條詞綴推論' },
-  { ref: 'Minions deal #% increased Damage with Command Skills', zh: '召喚物的號令技能增加#%造成的傷害', evidence: 'GitHub issue #213 實機剪貼簿(精良腰帶前綴;1.0.1.2 的 GGPK 與台服交易站仍是「增加#%召喚物的號令技能造成的傷害」)' },
+  { ref: 'Minions deal #% increased Damage with Command Skills', zh: '召喚物的號令技能增加#%造成的傷害', printed: true, evidence: 'GitHub issue #213 實機剪貼簿(精良腰帶前綴;1.0.1.2 的 GGPK 與台服交易站仍是「增加#%召喚物的號令技能造成的傷害」)' },
   { ref: 'Minions deal #% increased Damage with Command Skills', zh: '召喚物的號令技能減少#%造成的傷害', negate: true, evidence: '由 #213 同一條詞綴推論' }
 ]
 
