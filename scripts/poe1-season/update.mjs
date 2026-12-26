@@ -1,6 +1,6 @@
 // @ts-check
 // PoE1 賽季資料更新:依 GGPK 新舊兩版 + 國際服交易站現況,更新 data/poe1/{en,cmn-Hant}/{stats,items}.ndjson。
-// 2026-11-14 起 PoE1 資料由本專案自己維護(不再從 apt-patched 同步)。規則見 lib.mjs 與 CLAUDE.md 規則 1。
+// 2026-11-14 起 PoE1 資料由本專案自己維護(不再從 apt-patched 同步)。規則見 lib.mjs 與 docs/dev/season-poe1.md。
 //
 //   node scripts/poe1-season/update.mjs --from <pob-zh-engine 絕對路徑>            → 只印摘要(不寫任何檔)
 //   node scripts/poe1-season/update.mjs --from <...> --report docs/poe1-season/3.30-report.md
