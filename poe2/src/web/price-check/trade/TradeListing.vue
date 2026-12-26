@@ -43,7 +43,6 @@
         @any-time="clearTimeLimit"
         @include-online="includeOnline"
       />
-      <listing-cap-note v-if="capState" :state="capState" />
       <listing-mods-hint
         v-if="modCount"
         :count="modCount"
@@ -229,7 +228,6 @@ import { listingHint } from "@/web/price-panel/listing-hint";
 import { useCurrencyExchange } from "@/web/background/currency-exchange";
 // exile-appraiser: 2026-12-23 價格帶了幾條詞綴條件 + 一鍵不看詞綴再查(GitHub issue #181;查詢組法不動,只換傳進去的條件)
 import ListingModsHint from "@/web/price-panel/ListingModsHint.vue";
-import ListingCapNote from "@/web/price-panel/ListingCapNote.vue";
 import {
   activeModCount,
   carryIgnoreMods,
@@ -257,7 +255,6 @@ export default defineComponent({
     ListingLayoutToggle,
     ListingTimeHint,
     ListingModsHint,
-    ListingCapNote,
     ListingCurrencyPair,
   },
   props: {
@@ -285,16 +282,8 @@ export default defineComponent({
     );
 
     const { pair, setPair, keeps } = useListingCurrencyPair("poe2");
-    const {
-      error,
-      searchResult,
-      capState,
-      groupedResults,
-      search,
-      scanned,
-      kept,
-      refill,
-    } = useTradeApi(keeps);
+    const { error, searchResult, groupedResults, search, scanned, kept, refill } =
+      useTradeApi(keeps);
     watch(pair, () => {
       refill();
     });
@@ -361,7 +350,6 @@ export default defineComponent({
           : null;
       }),
       list: searchResult,
-      capState,
       timeLimit: computed(() => listedLimit(props.filters.trade, "poe2")),
       // exile-appraiser: GitHub issue #111 #120 與通貨交易所的提示,規則在 listing-hint.ts
       hint: computed(() =>

@@ -24,7 +24,6 @@
     </div>
     <div class="listing-body">
       <listing-time-hint v-if="hint" :kind="hint" :limit="timeLimit" @any-time="clearTimeLimit" @include-online="includeOnline" />
-      <listing-cap-note v-if="capState" :state="capState" />
       <listing-mods-hint v-if="modCount" :count="modCount" :ignored="ignoreMods" @toggle="toggleMods" />
       <div v-if="layout === 'grid'" class="listing-grid" data-listing-layout="grid">
         <template v-for="(result, idx) in groupedResults">
@@ -98,12 +97,7 @@ import ReportInline from '@/web/ui/ReportInline.vue'
 // exile-appraiser: 限流 / Cloudflare / 交易站故障 / 網路不通改成一般說明(2026-12-19)
 import TradeErrorText from '@/web/ui/TradeErrorText.vue'
 import { requestTradeResultList, requestResults, createTradeRequest, PricingResult, SearchResult } from './pathofexile-trade'
-import { activeTradeContext, getTradeEndpoint, tradeSession } from './common'
-// exile-appraiser: 2026-12-26 符合超過 1 萬筆 → 自動加價格上限再查,找出真正最便宜的
-import { setProperty } from 'dot-prop'
-import { canSearchNow, findCheapest, firstCap, type CapState } from '@exile-appraiser/core/price/cheapest'
-import { usePoeninja } from '@/web/background/Prices'
-import ListingCapNote from '@/web/price-panel/ListingCapNote.vue'
+import { activeTradeContext, getTradeEndpoint } from './common'
 import { AppConfig } from '@/web/Config'
 import { PriceCheckWidget } from '@/web/overlay/interfaces'
 import { ItemFilters, FilterOrGroup } from '../filters/interfaces'
@@ -142,7 +136,6 @@ function useTradeApi (keeps: (currency: string) => boolean) {
   const error = shallowRef<string | null>(null)
   const searchResult = shallowRef<SearchResult | null>(null)
   const fetchResults = shallowRef<PricingResult[]>([])
-  const capState = shallowRef<CapState | null>(null)
 
   const groupedResults = computed(() => {
     const out: Array<PricingResult & { listedTimes: number }> = []
@@ -185,37 +178,15 @@ function useTradeApi (keeps: (currency: string) => boolean) {
       more = null
       error.value = null
       searchResult.value = null
-      capState.value = null
       const _fetchResults: PricingResult[] = shallowReactive([])
       fetchResults.value = _fetchResults
 
       const request = createTradeRequest(filters, stats)
-      let _searchResult = await requestTradeResultList(activeTradeContext(), request, filters.trade.league)
+      const _searchResult = await requestTradeResultList(activeTradeContext(), request, filters.trade.league)
       if (_searchId !== searchId) {
         return
       }
       searchResult.value = _searchResult
-      if (_searchResult.inexact && _searchResult.result.length) {
-        const ctx = activeTradeContext()
-        const cap = firstCap(await requestResults(ctx, _searchResult.id, _searchResult.result.slice(0, 10)), 'poe1', filters.trade.currency, usePoeninja().xchgRate.value)
-        if (_searchId !== searchId) return
-        const found = cap == null
-          ? { result: _searchResult, state: 'unsure' as const }
-          : await findCheapest(_searchResult, {
-            cap,
-            canSearch: () => _searchId === searchId && canSearchNow(tradeSession(ctx.realm).limits.SEARCH),
-            search: (max) => {
-              const capped = createTradeRequest(filters, stats) // 重新組一份,不能複製(台服的條件過濾認物件身分)
-              setProperty(capped.query.filters, 'trade_filters.filters.price.max', max)
-              return requestTradeResultList(ctx, capped, filters.trade.league)
-            },
-            log: line => { console.log(line) }
-          })
-        if (_searchId !== searchId) return
-        _searchResult = found.result
-        searchResult.value = _searchResult
-        capState.value = found.state
-      }
       collapseMerchant = filters.trade.collapseMerchant
 
       // first two req are parallel, then sequential on demand
@@ -271,7 +242,6 @@ function useTradeApi (keeps: (currency: string) => boolean) {
   return {
     error,
     searchResult,
-    capState,
     groupedResults,
     search,
     /** 已抓回的掛單數 / 其中標價通貨符合的筆數(過濾說明用) */
@@ -289,7 +259,7 @@ function useTradeApi (keeps: (currency: string) => boolean) {
 }
 
 export default defineComponent({
-  components: { ListingCapNote, OnlineFilter, TradeLinks, UiErrorBox, ReportInline, TradeErrorText, ListingLayoutToggle, TradeItem, ListingTimeHint, ListingModsHint, ListingCurrencyPair },
+  components: { OnlineFilter, TradeLinks, UiErrorBox, ReportInline, TradeErrorText, ListingLayoutToggle, TradeItem, ListingTimeHint, ListingModsHint, ListingCurrencyPair },
   emits: ['reset'],
   props: {
     filters: {
@@ -313,7 +283,7 @@ export default defineComponent({
     }, { immediate: true })
 
     const { pair, setPair, keeps } = useListingCurrencyPair('poe1')
-    const { error, searchResult, capState, groupedResults, search, scanned, kept, refill } = useTradeApi(keeps)
+    const { error, searchResult, groupedResults, search, scanned, kept, refill } = useTradeApi(keeps)
     watch(pair, () => { refill() })
 
     const showBrowser = inject<(url: string) => void>('builtin-browser')!
@@ -346,7 +316,6 @@ export default defineComponent({
         return (slowdown.isReady.value && first) ? `${first.priceAmount} ${first.priceCurrency}` : null
       }),
       list: searchResult,
-      capState,
       timeLimit: computed(() => listedLimit(props.filters.trade, 'poe1')),
       // exile-appraiser: GitHub issue #111 #120 與通貨交易所的提示,規則在 listing-hint.ts
       hint: computed(() => listingHint({

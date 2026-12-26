@@ -1,15 +1,6 @@
 import { ParsedItem } from "@/parser";
 // exile-appraiser: 交易層 request 函式改帶 TradeContext(activeTradeContext(),shell 注入);accountName 在 ctx 裡
-import { activeTradeContext, tradeSession } from "./common";
-// exile-appraiser: 2026-12-26 符合超過 1 萬筆 → 自動加價格上限再查,找出真正最便宜的
-import { setProperty } from "dot-prop";
-import {
-  canSearchNow,
-  findCheapest,
-  firstCap,
-  type CapState,
-} from "@exile-appraiser/core/price/cheapest";
-import { usePoeninja } from "@/web/background/Prices";
+import { activeTradeContext } from "./common";
 import { shallowRef, computed, shallowReactive } from "vue";
 import { ItemFilters, StatFilter } from "../filters/interfaces";
 import {
@@ -33,7 +24,6 @@ export function useTradeApi(keeps: (currency: string) => boolean = () => true) {
   const error = shallowRef<string | null>(null);
   const searchResult = shallowRef<SearchResult | null>(null);
   const fetchResults = shallowRef<PricingResult[]>([]);
-  const capState = shallowRef<CapState | null>(null);
 
   const groupedResults = computed(() => {
     const out: Array<PricingResult & { listedTimes: number }> = [];
@@ -77,12 +67,11 @@ export function useTradeApi(keeps: (currency: string) => boolean = () => true) {
       more = null;
       error.value = null;
       searchResult.value = null;
-      capState.value = null;
       const _fetchResults: PricingResult[] = shallowReactive([]);
       fetchResults.value = _fetchResults;
 
       request = createTradeRequest(filters, stats, item);
-      let _searchResult = await requestTradeResultList(
+      const _searchResult = await requestTradeResultList(
         activeTradeContext(),
         request,
         filters.trade.league,
@@ -91,49 +80,6 @@ export function useTradeApi(keeps: (currency: string) => boolean = () => true) {
         return;
       }
       searchResult.value = _searchResult;
-      if (_searchResult.inexact && _searchResult.result.length) {
-        const ctx = activeTradeContext();
-        const cap = firstCap(
-          await requestResults(
-            ctx,
-            _searchResult.id,
-            _searchResult.result.slice(0, 10),
-          ),
-          "poe2",
-          filters.trade.currency,
-          usePoeninja().xchgRate.value,
-        );
-        if (_searchId !== searchId) return;
-        const found =
-          cap == null
-            ? { result: _searchResult, state: "unsure" as const }
-            : await findCheapest(_searchResult, {
-                cap,
-                canSearch: () =>
-                  _searchId === searchId &&
-                  canSearchNow(tradeSession(ctx.realm).limits.SEARCH),
-                search: (max) => {
-                  const capped = createTradeRequest(filters, stats, item);
-                  setProperty(
-                    capped.query.filters,
-                    "trade_filters.filters.price.max",
-                    max,
-                  );
-                  return requestTradeResultList(
-                    ctx,
-                    capped,
-                    filters.trade.league,
-                  );
-                },
-                log: (line) => {
-                  console.log(line);
-                },
-              });
-        if (_searchId !== searchId) return;
-        _searchResult = found.result;
-        searchResult.value = _searchResult;
-        capState.value = found.state;
-      }
 
       // first two req are parallel, then sequential on demand
       {
@@ -224,7 +170,6 @@ export function useTradeApi(keeps: (currency: string) => boolean = () => true) {
   return {
     error,
     searchResult,
-    capState,
     groupedResults,
     search,
     /** 已抓回的掛單數 / 其中標價通貨符合的筆數(過濾說明用) */
