@@ -1,8 +1,8 @@
 // 啟動時「已在背景執行」提示的純邏輯(main/src/startup-toast.ts):是否顯示、更新後首次、訊息組字、HTML、位置。
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
-  STARTUP_ATTACH_GRACE_MS, TOAST_MARGIN, TOAST_SIZE, compareVersions, escapeHtml, isFirstRunAfterUpdate, needsOcrPack, ocrLangMissingToastMessage, ocrRegionPicked, parseLastRun, priceCheckHotkeyLabel,
+  STARTUP_ATTACH_GRACE_MS, TOAST_MARGIN, TOAST_SIZE, compareVersions, escapeHtml, gameNoAccessToastMessage, isFirstRunAfterUpdate, needsOcrPack, ocrLangMissingToastMessage, ocrRegionPicked, parseLastRun, priceCheckHotkeyLabel,
   scanToastMessage, serializeLastRun, shouldShowGameAttachToast, shouldShowStartupToast, toastBounds, toastHtml, toastLang, toastMessage,
   toastWorkArea, type GameAttachToastEnv, type ToastStartupEnv
 } from '../src/startup-toast'
@@ -227,5 +227,21 @@ describe('scanToastMessage', () => {
     expect(two).toContain('lang="en"')
     // 啟動提示照舊是 startup 樣式
     expect(toastHtml(toastMessage({ lang: 'en', version: '1.0.0', hotkey: null, updated: false }), null)).toContain('data-toast="startup"')
+  })
+})
+
+// 使用者回報:裝好後熱鍵與系統匣的「在瀏覽器開啟設定」都沒反應。同步的錯誤框沒關之前整個 main 停住,又常被遊戲蓋住
+describe('遊戲以系統管理員身分執行', () => {
+  it('提示兩語都說明原因與處理方式', () => {
+    expect(gameNoAccessToastMessage('cmn-Hant').title).toContain('系統管理員')
+    expect(gameNoAccessToastMessage('cmn-Hant').hint).toContain('系統管理員')
+    expect(gameNoAccessToastMessage('en').title).toContain('administrator')
+  })
+  it('main 不使用會停住整個行程的同步對話框', () => {
+    const dir = new URL('../src/', import.meta.url)
+    const files = (readdirSync(dir, { recursive: true }) as string[]).filter(f => f.endsWith('.ts'))
+    expect(files.length).toBeGreaterThan(20)
+    const bad = files.filter(f => /dialog\.(showErrorBox|show\w+Sync)\s*\(/.test(readFileSync(new URL(f.replace(/\\/g, '/'), dir), 'utf8')))
+    expect(bad).toEqual([])
   })
 })

@@ -175,18 +175,26 @@ export class OverlayWindow {
     }
   }
 
+  private noAccessBoxOpen = false
+  /**
+   * 遊戲以系統管理員身分執行、本程式沒有:Windows 不讓低權限程式送鍵 / 操作它,熱鍵一定沒用 → 說明怎麼處理。
+   * ⚠ 不可用 dialog.showErrorBox:它是同步的,框沒關之前整個 main 停住(實測計時器、本機 HTTP 都不動),
+   * 而框常被全螢幕的遊戲蓋住 → 使用者看到的是「熱鍵和系統匣的『在瀏覽器開啟設定』都沒反應」。遊戲上另有提示(main.ts onAttach)。
+   */
   private handleOverlayAttached = (hasAccess?: boolean) => {
-    if (hasAccess === false) {
-      console.error('[overlay] 遊戲以系統管理員身分執行,overlay 無法存取')
-      dialog.showErrorBox(
-        'PoE window - No access',
-        'Path of Exile 以系統管理員身分執行。\n' +
-        'Path of Exile is running with administrator rights.\n' +
-        '\n' +
-        '請以系統管理員身分重新啟動 ExileAppraiser。\n' +
-        'You need to restart ExileAppraiser with administrator rights.'
-      )
-    }
+    if (hasAccess !== false) return
+    console.error('[overlay] 遊戲以系統管理員身分執行,overlay 無法存取')
+    if (this.noAccessBoxOpen) return
+    this.noAccessBoxOpen = true
+    dialog.showMessageBox({
+      type: 'error',
+      title: 'ExileAppraiser',
+      message: 'Path of Exile 以系統管理員身分執行,熱鍵無法使用。\n' +
+        'Path of Exile is running with administrator rights, so hotkeys cannot work.',
+      detail: '請從系統匣結束 ExileAppraiser,再對捷徑按右鍵 →「以系統管理員身分執行」。\n' +
+        'Quit ExileAppraiser from the tray, then right-click its shortcut and choose "Run as administrator".'
+    }).catch((e: unknown) => { console.warn('[overlay] 權限說明顯示失敗', e) })
+      .finally(() => { this.noAccessBoxOpen = false })
   }
 
   private handlePoeWindowActiveChange = (isActive: boolean) => {

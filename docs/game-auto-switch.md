@@ -53,3 +53,8 @@
 ## 同名視窗未附著診斷(2026-10-15)
 目前遊戲標題的視窗出現在視窗清單、但 overlay 持續 60 秒(`UNATTACHED_LOG_AFTER_MS`)沒附著 → 記一次 `[detect] 找到標題「…」的視窗但 overlay 沒附著(可能是同名的其他視窗)`。
 這種情況下偵測器會認為遊戲在、不退避(每 2 秒列舉)。遊戲剛啟動到附著的空檔(數秒)不記;附著後重設;window 模式不做。只記錄、不改行為。
+
+## 遊戲以系統管理員身分執行(2026-12-26)
+附著時 `hasAccess=false` = 遊戲是系統管理員、本程式不是,Windows 不讓熱鍵的按鍵送進遊戲。處理:遊戲所在螢幕右下角提示(`gameNoAccessToastMessage`)+ 說明對話框(`OverlayWindow.handleOverlayAttached`)。
+⚠ main 不可用同步對話框(`dialog.showErrorBox` / `show*Sync`):框沒關之前整個 main 停住,熱鍵、系統匣選單、瀏覽器設定頁全部沒反應,而框常被遊戲蓋住(v0.9.5 以前就是這樣)。守門 `main/test/startup-toast.test.ts`。
+記錄判讀:`[overlay] attach hasAccess=false` = 這個狀況;沒有任何 `attach` 行 = 沒找到遊戲視窗(標題不符、或還沒切到那款遊戲)。

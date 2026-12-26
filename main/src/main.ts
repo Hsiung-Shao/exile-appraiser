@@ -75,7 +75,7 @@ import { AppLog, LogFileWriter, buildLogExport, captureConsole, consoleMethodFor
 import os from 'node:os'
 import { PerfMonitor, RendererPerfAccumulator, bgActiveFromConfigText, formatPerfSummary, isPerfFile, perfFileName, perfSummarySections, scanSnapshotOf, stashSnapshotOf, type ScenarioInput } from './perf/perf-monitor'
 import {
-  TOAST_FADE_MS, TOAST_VISIBLE_MS, configRecoveredToastMessage, diskShortageToastMessage, hotkeyTakenToastMessage, isFirstRunAfterUpdate, needsOcrPack, ocrLangMissingToastMessage, ocrRegionPicked, parseLastRun, priceCheckHotkeyLabel, scanToastMessage, serializeLastRun,
+  TOAST_FADE_MS, TOAST_VISIBLE_MS, configRecoveredToastMessage, diskShortageToastMessage, gameNoAccessToastMessage, hotkeyTakenToastMessage, isFirstRunAfterUpdate, needsOcrPack, ocrLangMissingToastMessage, ocrRegionPicked, parseLastRun, priceCheckHotkeyLabel, scanToastMessage, serializeLastRun,
   shouldShowGameAttachToast, shouldShowStartupToast, startupInstallToastMessage, stashArmMissToastMessage, toastBounds, toastHtml, toastLang, toastMessage, toastWorkArea, type ScanToastKind, type ToastMessage
 } from './startup-toast'
 
@@ -1570,7 +1570,7 @@ if (!skipStartup) app.whenReady().then(() => {
   let attachCount = 0
   let trackingSince: number | null = null
   if (poeWindow) {
-    poeWindow.onAttach(() => {
+    poeWindow.onAttach((hasAccess) => {
       regexShareGate.settle('遊戲 attach')
       // code review 第 B 批:重新 attach → overlay screenshot 的鎖存作廢,下一次擷取重新試原生路徑
       clientCapture.reset()
@@ -1579,6 +1579,11 @@ if (!skipStartup) app.whenReady().then(() => {
       const wasAttached = gameAttached
       gameAttached = true
       attachCount++
+      if (hasAccess === false) {
+        // 熱鍵一定沒用:不顯示「已在背景執行,按 … 查價」;這是錯誤,不看 startupToast 開關
+        presentToast(gameNoAccessToastMessage(toastLang(hostCfg?.uiLanguage)), gameToastArea())
+        return
+      }
       const cfg = hostCfg
       if (!cfg) return
       const show = shouldShowGameAttachToast({

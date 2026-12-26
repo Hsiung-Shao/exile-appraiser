@@ -342,6 +342,8 @@ Stash search and tab scrolling are in **Settings › Stash**; chat commands are 
 
 - Run the game in **windowed** or **borderless windowed** mode. In exclusive fullscreen the overlay may not show on top, and OCR may capture a black screen.
 - The overlay only works while the game window is in front. Check that "PoE1 / PoE2 game window title" in Settings › Game matches the game window title (defaults: `Path of Exile` / `Path of Exile 2`).
+- Hotkeys only work inside the game window; pressing them on the desktop or on the settings page in a browser does nothing.
+- If the game runs **as administrator**, this app must too: quit it from the tray, then right-click its shortcut and choose "Run as administrator".
 - If another program already uses the hotkey, Settings › Hotkeys shows it in red; pick a different combination.
 - If you prefer not to use the overlay, untick "Overlay on the game" in Settings › Game to use a standalone window (the app restarts automatically).
 - If you open the other game (one that needs an automatic switch), it can take up to about 12 seconds to switch; the game currently set is attached right away.

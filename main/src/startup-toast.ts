@@ -203,6 +203,13 @@ export function hotkeyTakenToastMessage (lang: ToastLang, keys: readonly string[
     : { lang, title: `熱鍵被其他程式佔用:${keys.slice(0, 3).join('、')}${more ? ' 等' : ''}`, hint: '關掉那個程式,或到 設定 › 熱鍵 換一組;放開後會自動恢復' }
 }
 
+/** 遊戲以系統管理員身分執行、本程式沒有 → 熱鍵送不進遊戲(顯示在遊戲所在螢幕;完整說明在 OverlayWindow 的對話框) */
+export function gameNoAccessToastMessage (lang: ToastLang): ToastMessage {
+  return lang === 'en'
+    ? { lang, title: 'Hotkeys unavailable: the game runs as administrator', hint: 'Quit ExileAppraiser, then run it as administrator' }
+    : { lang, title: '熱鍵無法使用:遊戲以系統管理員身分執行', hint: '請結束本程式,再以系統管理員身分執行' }
+}
+
 /** 啟動時發現設定檔損毀 */
 export function configRecoveredToastMessage (lang: ToastLang, restored: boolean): ToastMessage {
   if (lang === 'en') {
