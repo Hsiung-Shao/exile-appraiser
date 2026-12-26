@@ -73,6 +73,7 @@ import { BG_DIR_NAME, SHEET_DIR_NAME, SOUND_DIR_NAME, bgContentType, bgCorsHeade
 import { createFontLister } from './system-fonts'
 import { AppLog, LogFileWriter, buildLogExport, captureConsole, consoleMethodForLevel, dateStamp, formatLogEntry, maskHomeDir, pickExportLogFiles, timeStamp, type LogEntry } from './app-log'
 import os from 'node:os'
+import { knownFolder, type KnownFolder } from './known-folder'
 import { PerfMonitor, RendererPerfAccumulator, bgActiveFromConfigText, formatPerfSummary, isPerfFile, perfFileName, perfSummarySections, scanSnapshotOf, stashSnapshotOf, type ScenarioInput } from './perf/perf-monitor'
 import {
   TOAST_FADE_MS, TOAST_VISIBLE_MS, configRecoveredToastMessage, diskShortageToastMessage, gameNoAccessToastMessage, hotkeyTakenToastMessage, isFirstRunAfterUpdate, needsOcrPack, ocrLangMissingToastMessage, ocrRegionPicked, parseLastRun, priceCheckHotkeyLabel, scanToastMessage, serializeLastRun,
@@ -254,6 +255,7 @@ function denyNewWindows (wc: WebContents, source: string) {
   })
 }
 
+const systemFolder = (name: KnownFolder) => knownFolder(name, n => app.getPath(n), os.homedir())
 const CONFIG_PATH = () => path.join(app.getPath('userData'), 'config.json')
 const DEFAULT_SIZE = { width: 480, height: 720 }
 
@@ -1264,7 +1266,7 @@ if (!skipStartup) app.whenReady().then(() => {
         isPackaged: app.isPackaged,
         env: process.env,
         execPath: process.execPath,
-        desktopDir: app.getPath('desktop'),
+        desktopDir: systemFolder('desktop'),
         appDataDir: app.getPath('appData'),
         exists: p => fsSync.existsSync(p),
         list: dir => fsSync.readdirSync(dir),
@@ -1950,7 +1952,7 @@ if (!skipStartup) app.whenReady().then(() => {
   const filterSync = new FilterSyncService({
     baseUrl: filterSyncBaseFrom(process.argv, app.isPackaged),
     dataDir: path.join(app.getPath('userData'), 'filter-sync'),
-    documentsDir: app.getPath('documents'),
+    documentsDir: systemFolder('documents'),
     fetch: filterSyncFetch,
     crypt: {
       available: () => safeStorage.isEncryptionAvailable(),
@@ -2261,7 +2263,7 @@ if (!skipStartup) app.whenReady().then(() => {
         const now = Date.now()
         const opts = {
           title: 'Export log',
-          defaultPath: path.join(app.getPath('desktop'), `exile-appraiser-log-${dateStamp(now)}-${timeStamp(now).slice(0, 8).replace(/:/g, '')}.txt`),
+          defaultPath: path.join(systemFolder('desktop'), `exile-appraiser-log-${dateStamp(now)}-${timeStamp(now).slice(0, 8).replace(/:/g, '')}.txt`),
           filters: [{ name: 'Text', extensions: ['txt'] }]
         }
         const res = win && !win.isDestroyed() ? await dialog.showSaveDialog(win, opts) : await dialog.showSaveDialog(opts)
@@ -2306,7 +2308,7 @@ if (!skipStartup) app.whenReady().then(() => {
           isPackaged: app.isPackaged,
           env: process.env,
           execPath: process.execPath,
-          desktopDir: app.getPath('desktop'),
+          desktopDir: systemFolder('desktop'),
           exists: p => fsSync.existsSync(p),
           write: (p, op, o) => shell.writeShortcutLink(p, op, o)
         })
@@ -2471,4 +2473,15 @@ if (!skipStartup) app.whenReady().then(() => {
 
   // 備援視窗模式的開發版直接顯示視窗方便看;正式版等熱鍵或托盤。overlay 由 OverlayController 控制顯示。
   if (DEV_URL && windowMode === 'window') win.show()
+}).catch(async (e: unknown) => {
+  // 啟動流程中途出錯 = 後面的熱鍵 / IPC / 設定都沒接上,留著只會是一個按什麼都沒反應的系統匣圖示 → 說明後結束
+  console.error('[main] 啟動失敗', e)
+  await dialog.showMessageBox({
+    type: 'error',
+    title: 'ExileAppraiser',
+    message: 'ExileAppraiser 啟動失敗\nExileAppraiser failed to start',
+    detail: `${e instanceof Error ? e.message : String(e)}\n\n回報時請附上記錄檔 / Please attach the log when reporting:\n${LOG_DIR()}`
+  })
+  quitting = true
+  app.quit()
 })

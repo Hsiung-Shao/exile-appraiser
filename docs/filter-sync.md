@@ -50,3 +50,7 @@
 - `safeStorage` 在使用者電腦上可用、重新啟動後憑證還在。
 - overlay 模式遊戲啟動時的檢查、右下角通知出現在遊戲螢幕。
 - 設定頁「更改…」資料夾對話框。
+
+## 「文件」資料夾讀不到(2026-12-26 使用者回報)
+
+Windows 的「文件」指到不存在的位置時 `app.getPath('documents')` 會丟例外。v0.8.0–v0.9.5 在啟動流程直接呼叫,main 停在半路:IPC 沒登錄,熱鍵、設定、瀏覽器設定全部沒反應(記錄:`Failed to get 'documents' path` → `No handler registered for 'config-load'`)。現在一律走 `main/src/known-folder.ts` `knownFolder`(文件 / 桌面),讀不到就用使用者資料夾底下的預設位置;過濾器資料夾不對時玩家可在設定頁自己選。啟動流程其他錯誤改成說明後結束程式。
