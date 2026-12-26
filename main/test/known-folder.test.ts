@@ -25,6 +25,9 @@ describe('啟動流程守門', () => {
     expect(files.length).toBeGreaterThan(20)
     expect(files.filter(f => /getPath\(\s*['"](documents|desktop)['"]/.test(read(f)))).toEqual([])
   })
+  it('過濾器同步用到時才讀「文件」(啟動時不讀)', () => {
+    expect(read('main.ts')).toContain("documentsDir: () => systemFolder('documents')")
+  })
   it('啟動流程出錯會說明並結束,不留下沒反應的系統匣圖示', () => {
     expect(read('main.ts')).toMatch(/\}\)\.catch\(async \(e: unknown\) => \{[\s\S]*?\[main\] 啟動失敗[\s\S]*?showMessageBox[\s\S]*?app\.quit\(\)/)
   })

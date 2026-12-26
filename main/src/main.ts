@@ -1952,7 +1952,7 @@ if (!skipStartup) app.whenReady().then(() => {
   const filterSync = new FilterSyncService({
     baseUrl: filterSyncBaseFrom(process.argv, app.isPackaged),
     dataDir: path.join(app.getPath('userData'), 'filter-sync'),
-    documentsDir: systemFolder('documents'),
+    documentsDir: () => systemFolder('documents'),
     fetch: filterSyncFetch,
     crypt: {
       available: () => safeStorage.isEncryptionAvailable(),
