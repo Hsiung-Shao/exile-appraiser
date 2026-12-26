@@ -99,6 +99,20 @@ it.each(['poe1', 'poe2'] as const)('%s 神聖石(通貨交易所買賣的物品)
   expect(shown).toContain('在遊戲內的通貨交易所買賣')
 })
 
+// 2026-12-26 使用者回報:設了即刻購買卻列出面對面的掛單(命運卡沒有兌換代碼,上游強制改查含面對面)
+it('PoE1 命運卡:設定即刻購買就只查即刻購買,0 筆時說明是通貨交易所的物品;關掉才含面對面', async () => {
+  const card = ['物品種類: 命運卡', '稀有度: 命運卡', '瘋醫', '--------', '堆疊數量: 1/8', '--------', '說明', '']
+  empty = true
+  const { hints } = await check(card, 'poe1').finally(() => { empty = false })
+  expect(sent).toEqual([{ api: 'search', status: 'securable' }])
+  expect(hints).toEqual(['exchange'])
+  sent.length = 0
+  poe1Reset()
+  widget().merchantOnly = false
+  await check(card, 'poe1').finally(() => { widget().merchantOnly = true })
+  expect(sent).toEqual([{ api: 'search', status: 'available' }])
+})
+
 it.each(['poe1', 'poe2'] as const)('%s 神聖石:記住過「1 週內」也說明是通貨交易所的物品,不引導去清掉上架時間', async (game) => {
   empty = true
   widget().onlineFilterMemory![game].listed = '1week'

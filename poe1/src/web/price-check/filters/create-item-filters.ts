@@ -56,10 +56,9 @@ function createFiltersInner (
     searchExact: {},
     trade: {
       offline: false,
-      merchantOnly: opts.merchantOnly &&
-        // these are Divination Cards, and some items at start of league
-        // that are on Currency Exchange but was not added to Bulk section of site yet
-        !(item.info.exchangeable && !item.info.tradeTag),
+      // exile-appraiser(2026-12-26): 一律照使用者的設定。上游對命運卡等(在通貨交易所買賣、沒有兌換代碼)強制改成含面對面交易,
+      // 結果設了「即刻購買」仍列出面對面的掛單;這類物品 0 筆時掛單卡會說明原因(price-panel/listing-hint.ts)
+      merchantOnly: opts.merchantOnly,
       listed: null,
       currency: opts.currency,
       league: opts.league,
