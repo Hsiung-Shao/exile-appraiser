@@ -106,7 +106,7 @@
 - **v0.9.3**(2026-12-25):PoE2 查價只送 `Ctrl + C`(不再送 Alt,不撞 QQ 截圖等的 `Ctrl + Alt + C`;`Shortcuts.ts` `COPY_KEYS`)、查價條件可選稀有度(issue #210,`RarityPicker.vue`);#203–#206 #208 #209 #211 只補樣本測試。含小型新功能,版號由使用者指定。更新說明 `docs/release-notes/v0.9.3.md`。
 - **v0.9.4**(2026-12-25):缺 Windows OCR 語言包時提示、設定 › 自動辨識一鍵安裝(`main/src/ocr/install-pack.ts`)、自己執行安裝檔時詢問安裝(`main/build/ocr-pack.ps1`)。發版時還沒在缺語言包的電腦實測過安裝。更新說明 `docs/release-notes/v0.9.4.md`。
 - **v0.9.5**(2026-12-26 備妥):通貨查價面板 poe.ninja 與通貨交易所並排(`price-panel/CurrencyPrices.vue`)、PoE2 章節助手第三、四章、GGPK 1.0.1.2、issue #213 #214(規則 P38、三個以上數值取平均)、issue #215 #216(碑牌寫法容錯 `looseChineseForms`)、第五章逸樂之窟第二個入口(訊號 `been:`)、碑牌正則頁三句過時(`TABLET_LINES`)、正則有實機剪貼簿的寫法也命中(`printed`);#212 只補樣本測試。使用者指定版號。更新說明 `docs/release-notes/v0.9.5.md`。
-- **v0.9.6**(2026-12-26 備妥):緊急修正 —— PoE1 命運卡等照「僅限商人」設定查、讀不到「文件 / 桌面」資料夾時照常啟動、遊戲以系統管理員執行時不再卡住。更新說明 `docs/release-notes/v0.9.6.md`。
+- **v0.9.6**(2026-12-26 備妥):緊急修正 —— PoE1 命運卡等照「僅限商人」設定查、讀不到「文件 / 桌面」資料夾時照常啟動、遊戲以系統管理員執行時不再卡住;另含符合超過 1 萬筆自動加價格上限(core `price/cheapest.ts`)。更新說明 `docs/release-notes/v0.9.6.md`。
 - **v0.4.0**(2026-11-26):PoE1 倉庫價格偵測改成格子擬合(不再 OCR 子頁按鈕列,搜尋區域取代 OCR 區域)、設定 › 記錄「匯出記錄檔」與查價 / 倉庫診斷記錄、issue #75 #76 #77(史記 / 探險日誌地區等級照原值、寶石匠的稜鏡已儲存經驗、純才 3.30 單職業寫法(規則 34))、地圖不再送更多聖甲蟲、正則地圖數值區改輿圖掉落物;含新功能,升 minor。更新說明 `docs/release-notes/v0.4.0.md`。
 - **v0.3.7**(2026-11-14):PoE1 資料更新到 3.30 並改由本專案維護(`scripts/poe1-season/update.mjs`:詞綴新寫法 224 條、交易站失效 id 換新 128 / 移除 236、新詞綴 32、通貨改名 5、新通貨 23;舊寫法標 `superseded`)、查價顯示改用現行寫法、聯盟自動跟上新賽季(`pickLeagueOnLoad` + 查價時每小時重抓清單)。使用者指定版號 0.3.7。更新說明 `docs/release-notes/v0.3.7.md`。
 
