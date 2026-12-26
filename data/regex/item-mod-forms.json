@@ -992,6 +992,9 @@
    "stat_3742865955|Minions deal #% increased Damage with Command Skills": [
     "召喚物的號令技能增加#%造成的傷害"
    ],
+   "stat_3917489142|#% increased Rarity of Items found": [
+    "增加 #% 地圖內找到的物品稀有度"
+   ],
    "stat_588512487|Map has # additional random Modifier": [
     "地圖有#個額外隨機詞綴"
    ]

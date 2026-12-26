@@ -116,6 +116,17 @@ function value<T extends string | number | boolean> (j: Json, key: string, def: 
 }
 
 /** regex_data.cpp:92 `RegexDataset::LoadOne`(不含讀檔):解析一個遊戲的清單檔。失敗丟例外。 */
+/**
+ * PoE2 碑牌頁有三條的句子不是遊戲現在印的(資料仍是 0.5.5;產生器在 1.0 的碑牌資料停下,不能重產)→ 換成實機剪貼簿那句
+ * (GitHub issue #132、#191 #196 #199、#158;前兩條的舊句 GGPK 1.0.1.2 也已經沒有)。舊句留在 hidden,別條的片段仍會避開它。
+ * 重產 regex_poe2.json 之後,這裡的句子與資料相同就可以刪。
+ */
+const TABLET_LINES: Record<string, string> = {
+  TowerExpeditionLogbookIncrease: '增加#%地圖中的符文怪物所掉落的探險日誌數量',
+  TowerRitualTributeIncrease: '增加#%區域中被獻祭至祭祀神壇的怪物所賦予的貢禮',
+  TowerMapAdditionalModifier: '地圖有#個額外隨機詞綴'
+}
+
 export function parseRegexCatalogue (input: string | unknown, game: RegexGame): RegexCatalogue {
   const doc: unknown = typeof input === 'string' ? JSON.parse(input) : input
   if (!isObj(doc)) throw new Error(`regex_${game}.json 不是 JSON 物件`)
@@ -158,6 +169,8 @@ export function parseRegexCatalogue (input: string | unknown, game: RegexGame): 
       }
       const altZh = stringArray(e, 'altZh')
       const altEn = stringArray(e, 'altEn')
+      const now = game === 'poe2' && page.id === 'tablet_mods' ? TABLET_LINES[d.id] : undefined
+      if (now && !d.zh.includes(now)) { d.hiddenZh.push(...d.zh); d.zh = [now] }
       if (altZh.length) d.altZh = altZh
       if (altEn.length) d.altEn = altEn
       if (typeof e.key === 'string' && e.key) d.key = e.key

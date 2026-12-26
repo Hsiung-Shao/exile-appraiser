@@ -143,7 +143,7 @@ fs.readFileSync(ROUTE, 'utf8').split(/\r?\n/).forEach((raw, n) => {
     /** @type {string[]} */
     const d = []
     for (const sig of (m[3] ?? '').split(/\s+/).filter(Boolean)) {
-      const s = /^(points|xp|stat:(?:cold|fire|lightning|life|spirit|mana|draught)|area:(\S+)|(?:line|here):([A-Za-z0-9_]+)(\*?))$/.exec(sig)
+      const s = /^(points|xp|stat:(?:cold|fire|lightning|life|spirit|mana|draught)|(?:area|been):(\S+)|(?:line|here):([A-Za-z0-9_]+)(\*?))$/.exec(sig)
       if (!s) { errors.push(`${at} 看不懂的訊號 ${sig}`); continue }
       if (s[2] && !ggpk.has(s[2])) errors.push(`${at} GGPK 沒有區域 ${s[2]}`)
       if (!s[3]) { d.push(sig); continue }

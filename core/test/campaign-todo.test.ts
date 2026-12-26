@@ -24,6 +24,21 @@ const areas = (s: string) => s.split(' ').map(area)
 const pair = (): GuideLogEvent[] => { const t = at(); return [{ k: 'points', set: false, pos: 0, at: t }, { k: 'points', set: true, pos: 0, at: t }] }
 const pre = '2026/12/12 04:50:14 1169567156 3ef23181 [INFO Client 43208] '
 
+describe('同一張支線圖有兩個入口(第 5 章逸樂之窟)', () => {
+  const { run } = setup(g2)
+  const door = '側門進逸樂之窟：2 點武器套裝天賦點'; const later = '逸樂之窟的入口：2 點武器套裝天賦點'
+  // 失敗代表:側門打過的人走到地窖迴廊,還會看到一條叫他再去一次的待辦
+  it('從側門打過 → 地窖迴廊那條也算完成', () => {
+    expect(run(areas('G5_9 G5_10 G5_4 G5_10 G5_11 G5_12')).names).toEqual(expect.arrayContaining([door, later]))
+  })
+  it('從地窖迴廊進去 → 打勾;兩邊都沒進去 → 都不打勾', () => {
+    expect(run(areas('G5_9 G5_10 G5_11 G5_12 G5_4')).names).toContain(later)
+    const none = run(areas('G5_9 G5_10 G5_11 G5_12 G5_13')).names
+    expect(none).not.toContain(later)
+    expect(none).not.toContain(door)
+  })
+})
+
 describe('Client.txt 句型', () => {
   const p = (s: string) => parseTodoLine(pre + s, t => t === normLine('終於……團聚了……'))
   it('獎勵訊息(兩語)', () => {

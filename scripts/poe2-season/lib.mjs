@@ -56,6 +56,9 @@ export const EXTRA_ZH_MATCHERS = [
   { ref: '#% increased Pack Size in Map', zh: '增加 #% 地圖內的怪物群大小', printed: true, evidence: 'GitHub issue #151 實機剪貼簿(探險碑牌,數字兩側有空白)' },
   { ref: 'Map contains #% increased number of Runic Monster Markers', zh: '增加 #% 地圖中含有的符文怪物印記的數量', printed: true, evidence: 'GitHub issue #151 實機剪貼簿(探險碑牌)' },
   { ref: 'Map has # additional random Modifier', zh: '地圖有#個額外隨機詞綴', printed: true, evidence: 'GitHub issue #158 實機剪貼簿(輻照碑牌;資料是「地圖有#個額外詞綴」「…額外變動詞綴」)' },
+  // 2026-12-26:解析器已容忍數字旁的空白與「地圖中 / 地圖內」(stat-translations.ts looseChineseForms),#215 是給正則頁用的(遊戲搜尋要逐字);#216 不標 printed:英文句太長,物品詞綴數值頁本來就沒收這條(碑牌頁搜得到)
+  { ref: '#% increased Rarity of Items found', zh: '增加 #% 地圖內找到的物品稀有度', printed: true, evidence: 'GitHub issue #215 實機剪貼簿(神廟碑牌,數字兩側有空白)' },
+  { ref: '#% increased Stack size of Simulacrum Splinters found in Map', zh: '增加#%地圖中掉落的幻像斷片數量', evidence: 'GitHub issue #216 實機剪貼簿(譫妄碑牌;GGPK 1.0.1.2 是「地圖內掉落」)' },
   // 2026-12-23:以下三條在 1.0.0.5.3 客戶端的 GGPK 描述檔與台服交易站都沒有這種寫法,只有實機剪貼簿;「減少 / 增加」的另一句是推論
   { ref: '#% increased Quantity of Waystones found in Map', zh: '增加 #% 地圖中找到的換界石數量', printed: true, evidence: 'GitHub issue #178 實機剪貼簿(探險碑牌,數字兩側有空白)' },
   { ref: '#% reduced Magnitude of Ignite on you', zh: '減少#%你身上的點燃幅度', negate: true, evidence: 'GitHub issue #180 實機剪貼簿(銅鬚;資料是「減少#%你身上的點燃效果」)' },

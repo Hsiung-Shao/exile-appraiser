@@ -623,6 +623,12 @@ export function calculatedStatToFilter(
       goodness,
     };
 
+    // exile-appraiser: 單一來源才有「各 # 的數值」;句子的 # 數要對得上(別種寫法只有一個 #)
+    const parts = sources.length === 1 ? sources[0].stat.roll?.parts : undefined;
+    if (parts && filter.text.split("#").length - 1 === parts.length) {
+      filter.roll.parts = parts.map((v) => (translation.negate ? -v : v));
+    }
+
     let usedBetter = calc.stat.better;
     if (
       stat.trade.ids.pseudo?.length === 1 &&

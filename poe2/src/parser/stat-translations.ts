@@ -29,6 +29,8 @@ export interface ParsedStat {
     min: number;
     max: number;
     option?: number;
+    /** exile-appraiser: 三個以上數值的詞綴,各 # 自己的數值(只給顯示用;查詢比的是平均 `value`) */
+    parts?: number[];
   };
   /** exile-appraiser: 符文詞綴「附加#至#」的下限(roll 只有平均;認插槽裡是哪顆符文時兩端都要對) */
   augmentFrom?: number;
@@ -246,7 +248,36 @@ function* _statPlaceholderGenerator(stat: string) {
   }
 }
 
+/**
+ * exile-appraiser(GitHub issue #151 #178 #215 #216):碑牌實機印的繁中與 GGPK 描述檔、台服交易站都不同,差別只有兩種:
+ * 數字兩側多空白(「增加 9(8-12)% 地圖內…」)、「地圖中」與「地圖內」互換。都換成另一種再比,不必逐條補 matcher。
+ * 只在其他方法都認不出來時才用,換完仍要逐字對得上。
+ */
+function* looseChineseForms(s: string): Generator<string> {
+  const tight = s
+    .replace(/(?<=[\u3400-\u9fff]) +(?=[+-]?\d)/g, "")
+    .replace(/(?<=[\d)%]) +(?=[\u3400-\u9fff])/g, "");
+  if (tight !== s) yield tight;
+  const swapped = tight.replace(/地圖([中內])/g, (_, c) =>
+    c === "中" ? "地圖內" : "地圖中",
+  );
+  if (swapped !== tight) yield swapped;
+}
+
 export function tryParseTranslation(
+  stat: StatString,
+  modType: ModifierType,
+  itemCategory: ItemCategory | undefined,
+): ParsedStat | undefined {
+  const found = parseTranslation(stat, modType, itemCategory);
+  if (found) return found;
+  for (const string of looseChineseForms(stat.string)) {
+    const loose = parseTranslation({ ...stat, string }, modType, itemCategory);
+    if (loose) return loose;
+  }
+}
+
+function parseTranslation(
   stat: StatString,
   modType: ModifierType,
   itemCategory: ItemCategory | undefined,
@@ -301,7 +332,7 @@ export function tryParseTranslation(
     const plain = stat.string.replace(/ ?\((?:\.\.\.)?\)/g, "");
     // 先查帶標記的進階寫法(索引的 \0 鍵;隨機基石「Vaal Pact(...)」不會落到獨立基石),再當成一般句
     for (const string of [`\0${plain}`, plain]) {
-      const found = tryParseTranslation(
+      const found = parseTranslation(
         { ...stat, string },
         modType,
         itemCategory,
@@ -466,6 +497,7 @@ function parseRoll(
     min: number;
     max: number;
     option?: number;
+    parts?: number[];
   } = {
     unscalable: stat.unscalable,
     legacy: legacyStatRolls || undefined,
@@ -478,6 +510,9 @@ function parseRoll(
       combination.values.map((stat) => stat.bounds?.max ?? stat.roll),
     ),
     option: found.matcher.value,
+    ...(combination.values.length > 2 && {
+      parts: combination.values.map((stat) => stat.roll),
+    }),
   };
   return roll;
 }

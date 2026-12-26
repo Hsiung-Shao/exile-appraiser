@@ -5,7 +5,7 @@
 //      必須同時命中主寫法與每一種其他寫法。
 //   ② `default` 標籤的詞綴每種碑牌都會出 → 歸「通用」(原本精髓 / 保險箱 / 神殿被歸到總督)。
 // 資料同步後數字變了要看過再改(新賽季、GGPK 重抽)。
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import type { Mode } from '../src/gen'
@@ -166,5 +166,33 @@ describe('物品類型條件:碑牌頁輸出多一段「碑牌」(只會亮碑�
 
   it('其他頁沒有物品類型條件', () => {
     for (const p of pages) if (p.id !== 'tablet_mods') expect(classTermOf(p, 'zh'), p.id).toBeNull()
+  })
+})
+
+/**
+ * 實機碑牌(poe2/test/docs 的 GitHub issue 剪貼簿)每條詞綴:單獨勾選該列 → 字串要命中遊戲印的那一句。
+ * 失敗代表:勾了條件、貼進倉庫搜尋卻一張都不亮(2026-12-26 量到祭祀貢禮、探險日誌、額外隨機詞綴三條)。
+ * 新的碑牌樣本放進 poe2/test/docs 就自動受檢。
+ */
+describe('實機碑牌的詞綴,碑牌頁單選都搜得到', () => {
+  const dir = join(__dirname, '../../poe2/test/docs')
+  const p = page('tablet_mods')
+  const corpus = buildCorpus(p, 'zh')
+  const cases: Array<[string, string, number]> = []
+  for (const file of readdirSync(dir).filter(f => /cmn-Hant\.txt$/.test(f))) {
+    const lines = readFileSync(join(dir, file), 'utf8').replace(/[\u200b-\u200d\ufeff]/g, '').split(/\r?\n/)
+    if (!lines.some(l => l.includes('碑牌'))) continue
+    lines.forEach((l, i) => {
+      const affix = /^\{ .*(?:前綴|後綴).*? "([^"]+)"/.exec(l)?.[1]
+      if (!affix) return
+      const printed = lines[i + 1].replace(/\([\d.-]+\)/g, '')
+      p.entries.forEach((e, n) => { if (e.affixZh === affix) cases.push([file, printed, n]) })
+    })
+  }
+  it('有讀到樣本(守門不是空轉)', () => { expect(cases.length).toBeGreaterThanOrEqual(32) })
+  it.each(cases)('%s %s', (_file, printed, n) => {
+    const r = corpus.build([n], 'any')
+    expect(r.unresolved).toEqual([])
+    expect(hits(r.usedTokens, printed), `${r.query} 要命中「${printed}」`).toBe(true)
   })
 })

@@ -416,3 +416,45 @@ describe('PoE2 GitHub issue #212–#214(1.0.1.2)', () => {
     expect(getRollOrMinmaxAvg([10, 20])).toBe(15)
   })
 })
+
+describe('PoE2 GitHub issue #215 #216(碑牌的另一種繁中寫法)', () => {
+  it('#215 神廟碑牌:「增加 9% 地圖內找到的物品稀有度」認得,送物品稀有度', () => {
+    expect(unknownOf(read(215))).toEqual([])
+    expect(valuesOf(read(215), '#% increased Rarity of Items found')).toEqual([9])
+  })
+  it('#216 譫妄碑牌:「增加22%地圖中掉落的幻像斷片數量」認得', () => {
+    expect(unknownOf(read(216))).toEqual([])
+    expect(valuesOf(read(216), '#% increased Stack size of Simulacrum Splinters found in Map')).toEqual([22])
+  })
+
+  // 失敗代表:下一條碑牌詞綴印成「數字旁有空白」或「地圖中 / 地圖內」互換時又變成未解析,只能再等回報
+  it('同類:碑牌詞綴不論數字旁有沒有空白、印「地圖中」或「地圖內」都認得同一條', () => {
+    const parseLine = (string: string) => __testExports.tryParseTranslation({ string, unscalable: false }, ModifierType.Explicit, undefined)
+    for (const [ref, line] of [
+      ['#% increased Quantity of Items found in Map', '增加9(8-12)%地圖內找到的物品數量'],
+      ['#% increased Gold found in Map', '增加9(8-12)%地圖內所獲取的金幣數量'],
+      ['#% increased Quantity of Hiveblood found in Map', '增加9(8-12)%地圖內找到的巢裔之血數量'],
+      ['#% increased Stack size of Simulacrum Splinters found in Map', '增加9(8-12)%地圖內掉落的幻像斷片數量']
+    ]) {
+      const spaced = line.replace('9(8-12)%', ' 9(8-12)% ')
+      for (const s of [line, spaced, line.replace('地圖內', '地圖中'), spaced.replace('地圖內', '地圖中')]) {
+        const r = parseLine(s)
+        expect([s, r?.stat.ref, r?.roll?.value, r?.roll?.min, r?.roll?.max]).toEqual([s, ref, 9, 8, 12])
+      }
+    }
+    // 反例:字不同就是不認得,不會湊到別條
+    expect(parseLine('增加 9(8-12)% 地圖中不存在的東西數量')).toBeUndefined()
+  })
+
+  it('三個數值的條件列各 # 顯示自己的數值,送出的仍是平均', () => {
+    const item = read(214)
+    const all = createPresets(item, opts).presets.flatMap(p => p.stats).filter(s => s.tradeId.includes('explicit.stat_1555892157'))
+    expect(all.length).toBeGreaterThan(0)
+    for (const s of all) {
+      expect(s.roll?.parts).toEqual([49, 41, 36])
+      expect(s.roll?.value).toBe(42)
+    }
+    // 兩個以下數值照舊
+    expect(createPresets(read(216), opts).presets.flatMap(p => p.stats).every(s => s.roll?.parts === undefined)).toBe(true)
+  })
+})

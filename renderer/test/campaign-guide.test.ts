@@ -314,7 +314,9 @@ describe('PoE2 路線(真資料 data/poe2/campaign/guide.json)', () => {
     }
     // 第 5、6 章的永久獎勵都在支線上,漏了要回頭拿 → 一定要列出來
     const late = d2.acts.filter(a => a.act >= 5).flatMap(a => a.steps.map(s => stepText(d2, s, 'cmn-Hant')))
-    expect(late.filter(t => /2 點武器套裝天賦點/.test(t))).toHaveLength(4)
+    // 四個獎勵 + 逸樂之窟的兩個入口(神主莊園側門、地窖迴廊)各提一次
+    expect(late.filter(t => /2 點武器套裝天賦點/.test(t))).toHaveLength(6)
+    expect(d2.acts.flatMap(a => a.steps).filter(s => s.todo?.some(t => /逸樂之窟.*：2 點武器套裝天賦點/.test(t.zh))).map(s => s.area)).toEqual(['G5_10', 'G5_12'])
     expect(late.some(t => t.includes('精魂 +40')) && late.some(t => t.includes('最大生命 +5%'))).toBe(true)
     // 城鎮不放進路線:中途回城時小卡會跳回那一塊
     expect(d2.acts.flatMap(a => a.steps).some(s => d2.towns!.includes(s.area))).toBe(false)

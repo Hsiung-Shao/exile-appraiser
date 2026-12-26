@@ -122,6 +122,8 @@ export interface FilterDropdown {
 
 export interface StatFilterRoll {
   value: number;
+  /** exile-appraiser: 三個以上數值的詞綴,條件列各 # 顯示自己的數值(查詢與輸入框仍是平均 `value`) */
+  parts?: number[];
   min: number | "" | undefined; // NOTE: mutable in UI
   max: number | "" | undefined; // NOTE: mutable in UI
   default: { min: number; max: number };

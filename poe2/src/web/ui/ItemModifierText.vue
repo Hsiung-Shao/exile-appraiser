@@ -19,6 +19,8 @@ import { computed } from "vue";
 const props = defineProps<{
   text: string;
   roll?: number;
+  /** exile-appraiser: 各 # 自己的數值(三個以上數值的詞綴);沒有就每個 # 都用 roll */
+  parts?: number[];
 }>();
 
 const parts = computed(() => {
@@ -33,7 +35,7 @@ const parts = computed(() => {
         res.push({ text: "#" });
       } else {
         res.push({
-          text: String(props.roll),
+          text: String(props.parts?.[idx] ?? props.roll),
           placeholder: true,
         });
       }

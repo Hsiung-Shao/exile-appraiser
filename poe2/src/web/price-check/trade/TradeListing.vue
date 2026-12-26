@@ -135,12 +135,12 @@
       >
         <div class="flex text-gray-400 leading-none">
           <div class="mt-1">
-            {{ t(":likely_price_fixed") }}
+            {{ t("ppz.listing.mostly_other_currency") }}
           </div>
           <div class="flex-1" />
           <div class="pl-2">
             <button class="btn" @click="execFilterExaltDivine">
-              {{ t(":filter_exalt_divine") }}
+              {{ t("ppz.listing.only_exalt_divine") }}
               <i class="fas fa-history text-xs" />
             </button>
           </div>
