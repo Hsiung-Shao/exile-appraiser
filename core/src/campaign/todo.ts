@@ -194,12 +194,12 @@ export function createTodoFolder (g: GuideData, steps: FlatStep[], items: TodoIt
         const was = area
         area = routeArea(g, e.area)
         const at = st.ptr == null ? steps.findIndex(s => s.step.area === area) : locate(steps, st.ptr, area)
+        for (const it of items) if (it.d.some(d => d.startsWith('been:') && routeArea(g, d.slice(5)) === area)) tick(it)
         if (st.ptr != null) {
           // 進入這一區之前的步驟:目前這塊,加上往前走時跳過的(沒回城直接走、章節交界同一區分成兩塊)
           const passed = Math.max(blockEnd(steps, blockStart(steps, st.ptr)), (at ?? 0) - 1)
           for (const it of items) {
-            if (it.d.some(d => d.startsWith('been:') && routeArea(g, d.slice(5)) === area)) tick(it)
-            if (it.idx > passed) continue
+            if (it.idx > passed) break
             if (it.d.some(d => d.startsWith('area:') && routeArea(g, d.slice(5)) === area)) tick(it)
           }
         }

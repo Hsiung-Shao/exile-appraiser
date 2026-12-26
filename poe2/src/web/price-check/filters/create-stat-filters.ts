@@ -623,8 +623,9 @@ export function calculatedStatToFilter(
       goodness,
     };
 
-    // exile-appraiser: 單一來源才有「各 # 的數值」;句子的 # 數要對得上(別種寫法只有一個 #)
-    const parts = sources.length === 1 ? sources[0].stat.roll?.parts : undefined;
+    // exile-appraiser: 單一來源、數值沒被「增加 X%」放大過才有「各 # 的數值」;句子的 # 數要對得上(別種寫法只有一個 #)
+    const own = sources.length === 1 ? sources[0].stat.roll : undefined;
+    const parts = own?.value === roll.value ? own.parts : undefined;
     if (parts && filter.text.split("#").length - 1 === parts.length) {
       filter.roll.parts = parts.map((v) => (translation.negate ? -v : v));
     }

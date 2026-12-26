@@ -454,6 +454,11 @@ describe('PoE2 GitHub issue #215 #216(碑牌的另一種繁中寫法)', () => {
       expect(s.roll?.parts).toEqual([49, 41, 36])
       expect(s.roll?.value).toBe(42)
     }
+    // 詞綴標頭有「增加 20%」→ 比對的是放大後的平均;放大前的三個數值不可當成現在的數值顯示
+    const boosted = parse(file(214).replace(/ \}(?=\r?\n可以被元素地面強化)/, ' — 增加 20% }'))
+    const row = createPresets(boosted, opts).presets.flatMap(p => p.stats).find(s => s.tradeId.includes('explicit.stat_1555892157'))
+    expect(row?.roll?.value).toBeGreaterThan(42)
+    expect(row?.roll?.parts).toBeUndefined()
     // 兩個以下數值照舊
     expect(createPresets(read(216), opts).presets.flatMap(p => p.stats).every(s => s.roll?.parts === undefined)).toBe(true)
   })

@@ -31,6 +31,9 @@ describe('同一張支線圖有兩個入口(第 5 章逸樂之窟)', () => {
   it('從側門打過 → 地窖迴廊那條也算完成', () => {
     expect(run(areas('G5_9 G5_10 G5_4 G5_10 G5_11 G5_12')).names).toEqual(expect.arrayContaining([door, later]))
   })
+  it('進度未知時第一個進的就是逸樂之窟 → 後面那條也算完成', () => {
+    expect(run(areas('G5_4 G5_10 G5_11 G5_12')).names).toContain(later)
+  })
   it('從地窖迴廊進去 → 打勾;兩邊都沒進去 → 都不打勾', () => {
     expect(run(areas('G5_9 G5_10 G5_11 G5_12 G5_4')).names).toContain(later)
     const none = run(areas('G5_9 G5_10 G5_11 G5_12 G5_13')).names
