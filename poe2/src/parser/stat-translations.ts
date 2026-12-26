@@ -483,14 +483,10 @@ function parseRoll(
 }
 
 export function getRollOrMinmaxAvg(values: number[]): number {
-  if (values.length === 4) {
-    return (values[0] + values[1] + values[2] + values[3]) / 4;
-  }
-  if (values.length === 2) {
-    return (values[0] + values[1]) / 2;
-  } else {
-    return values[0];
-  }
+  // exile-appraiser(2026-12-26,GitHub issue #214):上游三個數值只取第一個;交易站比的是全部的平均
+  // (匿名實測:元素之章 min 47 max 48 回的 10 件平均都在區間內;奧爾羅斯決心 50 / 200 / 10 在 85–88)
+  if (values.length < 2) return values[0];
+  return values.reduce((sum, value) => sum + value, 0) / values.length;
 }
 
 function trySecondaryParseTranslation(stat: string): ParsedStat | undefined {

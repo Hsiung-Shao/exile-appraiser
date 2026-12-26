@@ -7,6 +7,8 @@ import { parseClipboard } from '@/parser'
 import type { ParsedItem } from '@/parser/ParsedItem'
 import { createPresets, createTradeRequest } from '../src/index'
 import { mergeMultiIdGroups } from '@/web/price-check/trade/pathofexile-trade'
+import { __testExports, getRollOrMinmaxAvg } from '@/parser/stat-translations'
+import { ModifierType } from '@/parser/modifiers'
 import { setupTests } from './vitest.setup'
 
 /** GitHub issue #150–#160 的 PoE2 實機剪貼簿(繁中客戶端,1.0.0.5)。 */
@@ -375,4 +377,42 @@ describe('PoE2 GitHub issue #184–#201(1.0.1.1)', () => {
 it('#210 稀有度選單:硬幣只有魔法,不列普通 / 稀有(選了一定 0 筆)', () => {
   const { presets, active } = createPresets(read(130), opts)
   expect(presets.find(p => p.id === active)!.filters.rarity).toEqual({ value: 'magic', choices: ['nonunique', 'magic'] })
+})
+
+describe('PoE2 GitHub issue #212–#214(1.0.1.2)', () => {
+  it('#212 魔法紅寶石:「增加#%劍的傷害」認得(回報版本 0.6.2,之後的版本已修)', () => {
+    expect(unknownOf(read(212))).toEqual([])
+    expect(valuesOf(read(212), '#% increased Damage with Swords')).toEqual([12])
+  })
+
+  // 失敗代表:只有實機會印的寫法(1.0.1.2 的 GGPK 與台服交易站都是「增加#%召喚物的號令技能造成的傷害」)認不得
+  it('#213 精良腰帶:「召喚物的號令技能增加42%造成的傷害」與原寫法是同一條;減少送負值', () => {
+    const ref = 'Minions deal #% increased Damage with Command Skills'
+    expect(unknownOf(read(213))).toEqual([])
+    expect(valuesOf(read(213), ref)).toEqual([42])
+    expect(valuesSent(read(213))['explicit.stat_3742865955']).toBeDefined()
+    const as = (line: string) => parse(file(213).replace('召喚物的號令技能增加42(37-44)%造成的傷害', line))
+    expect(valuesOf(as('增加42(37-44)%召喚物的號令技能造成的傷害'), ref)).toEqual([42])
+    expect(valuesOf(as('召喚物的號令技能減少42(37-44)%造成的傷害'), ref)).toEqual([-42])
+  })
+
+  // 失敗代表:GGPK 同一組 stat 依哪幾種地面有數值印不同句子,資料只有單一地面那句 → 四行都未解析。
+  // 交易站比的是三個數值的平均(2026-12-26 匿名實測:min 47 max 48 的 10 件,平均都在 47–47.7,第一個數值是 44–52)
+  it('#214 元素之章:三種地面各自的機率認成一條,送三個數值的平均', () => {
+    const ref = 'Wind Skills which can be boosted by Elemental Ground Surfaces have #% chance\nto count as being boosted by Ignited Ground'
+    const item = read(214)
+    expect(unknownOf(item)).toEqual([])
+    expect(valuesOf(item, ref)).toEqual([(49 + 41 + 36) / 3])
+    const sent = valuesSent(item)['explicit.stat_1555892157'] as { min: number }
+    expect(sent.min).toBeGreaterThan(36)
+    expect(sent.min).toBeLessThanOrEqual(42)
+  })
+
+  // 失敗代表:三個數值只取第一個 → 奧爾羅斯決心送 50 上下,交易站以平均 86.7 比對(實測 max 60 = 0 筆、85–88 = 1167 筆)
+  it('三個數值的詞綴一律取平均(奧爾羅斯決心 50 / 200 / 10)', () => {
+    const roll = __testExports.tryParseTranslation({ string: '當效果結束時，失去等同於當前符文保護的50%，\n以獲得等同於該數值200%的守護，持續10秒', unscalable: false }, ModifierType.Explicit, undefined)?.roll
+    expect(roll?.value).toBeCloseTo(260 / 3)
+    expect(getRollOrMinmaxAvg([7])).toBe(7)
+    expect(getRollOrMinmaxAvg([10, 20])).toBe(15)
+  })
 })

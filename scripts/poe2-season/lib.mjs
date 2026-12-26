@@ -58,7 +58,9 @@ export const EXTRA_ZH_MATCHERS = [
   { ref: '#% reduced Magnitude of Ignite on you', zh: '減少#%你身上的點燃幅度', negate: true, evidence: 'GitHub issue #180 實機剪貼簿(銅鬚;資料是「減少#%你身上的點燃效果」)' },
   { ref: '#% reduced Magnitude of Ignite on you', zh: '增加#%你身上的點燃幅度', evidence: '由 #180 同一條詞綴推論' },
   { ref: '#% increased Damage with Hits against Rare and Unique Enemies', zh: '擊中對稀有和傳奇敵人增加#%傷害', evidence: 'GitHub issue #182 實機剪貼簿(普洛斯彼羅之幣;資料是「擊中對稀有和傳奇增加#%傷害」)' },
-  { ref: '#% increased Damage with Hits against Rare and Unique Enemies', zh: '擊中對稀有和傳奇敵人減少#%傷害', negate: true, evidence: '由 #182 同一條詞綴推論' }
+  { ref: '#% increased Damage with Hits against Rare and Unique Enemies', zh: '擊中對稀有和傳奇敵人減少#%傷害', negate: true, evidence: '由 #182 同一條詞綴推論' },
+  { ref: 'Minions deal #% increased Damage with Command Skills', zh: '召喚物的號令技能增加#%造成的傷害', evidence: 'GitHub issue #213 實機剪貼簿(精良腰帶前綴;1.0.1.2 的 GGPK 與台服交易站仍是「增加#%召喚物的號令技能造成的傷害」)' },
+  { ref: 'Minions deal #% increased Damage with Command Skills', zh: '召喚物的號令技能減少#%造成的傷害', negate: true, evidence: '由 #213 同一條詞綴推論' }
 ]
 
 /** 規則 P2:`EXTRA_ZH_MATCHERS` → 繁中多一個 matcher @returns {{ adds: any[] }} */
@@ -1662,6 +1664,42 @@ export function planRadiusForms ({ enStats, zhStats }) {
     }
   }
   return adds
+}
+
+/**
+ * 規則 P38(2026-12-26,GitHub issue #214 元素之章):一條詞綴由好幾個 stat 組成,GGPK 依「哪幾個有數值」印不同句子
+ * (只有點燃 / 只有感電 / 三種都有…),交易站只有一個 id、只列其中一句 → 其餘句子掛到同一列(標 superseded)。
+ * 規則 P12 對這種「用到的數值不同」一律拒收(同一個 id 的數值怎麼算看不出來),所以只收實測過的組:
+ * 元素地面那組的交易站數值 = 印出來的數值平均(匿名搜尋 min 47 max 48 的 10 件核對)。
+ */
+export const SLOT_FORM_STATS = [
+  'wind_skills_count_as_empowered_by_ignited_ground_chance_% wind_skills_count_as_empowered_by_shocked_ground_chance_% wind_skills_count_as_empowered_by_chilled_ground_chance_%'
+]
+/** @param {{ enStats: any[], zhStats: any[], ggpkNew: any[], toMatcherText: (t: string) => string, keys?: string[] }} o @returns {{ adds: any[], rejects: string[] }} */
+export function planSlotForms ({ enStats, zhStats, ggpkNew, toMatcherText, keys = SLOT_FORM_STATS }) {
+  /** @type {any[]} */ const adds = []; /** @type {string[]} */ const rejects = []
+  const owners = (/** @type {any[]} */ stats) => {
+    /** @type {Map<string, Set<string>>} */ const m = new Map()
+    for (const s of stats) for (const x of s.matchers ?? []) m.set(x.string, (m.get(x.string) ?? new Set()).add(s.ref))
+    return m
+  }
+  const en = owners(enStats); const zh = owners(zhStats)
+  for (const key of keys) {
+    const forms = ggpkNew.filter(r => r.en && r.key.startsWith(`${key}|`) && r.key.includes('|stat_descriptions.csd|'))
+      .map(r => ({ en: toMatcherText(r.en).trim(), zh: r.zh && toMatcherText(r.zh).trim() }))
+    const refs = new Set(forms.flatMap(f => [...(en.get(f.en) ?? [])]))
+    // 掛哪一列:資料裡 ref 就是其中一句的那列,要唯一
+    const own = [...refs].filter(ref => forms.some(f => f.en === ref))
+    if (own.length !== 1 || (en.get(own[0])?.size ?? 0) !== 1) { rejects.push(`${key}:資料裡對到 ${own.length} 列`); continue }
+    const [ref] = own
+    for (const f of forms) {
+      const other = [...(en.get(f.en) ?? []), ...(f.zh ? zh.get(f.zh) ?? [] : [])].find(r => r !== ref)
+      if (!f.zh || other) { rejects.push(`${f.en}:${f.zh ? `已是「${other}」的寫法` : '沒有繁中'}`); continue }
+      if (!en.has(f.en)) adds.push({ lang: 'en', ref, matcher: { string: f.en, superseded: true } })
+      if (!zh.has(f.zh)) adds.push({ lang: 'cmn-Hant', ref, matcher: { string: f.zh, superseded: true } })
+    }
+  }
+  return { adds, rejects }
 }
 
 /** 組合句的前綴:GGPK 只有後面那句(命定、範圍內天賦) */

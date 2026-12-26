@@ -2,7 +2,7 @@ import * as fs from 'node:fs'
 import * as path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { DATA_DIR } from './vitest.setup'
-import { planItemNames, planNewItems, forgedBases, exchangeOnlyItems, siblingIcon, applyItemPlan, renameItemDropIds, applyAllocates, planAllocates, planSameHashIds, stripGgpkMarkup, planGeneric, pyDumps, planPrefixedTexts, planNewTradeStats, applyNewTradeStats, applyZhStatFixes, ggpkForSharedRules, planUntranslated, planTwTexts, withNameRange, planTradeStatic, planParseOnly, applyAffinities, promoteTranslated, applyHomonyms, planRadiusForms, applyMissingNegate, applyPassiveOptions, applyMonsterMods, planRuneOverrides, uniqueNamesText, applyAugments, applyMissingZhStats, applyCurrentMarks, applyFixedValues, applyRandomKeystones } from '../../scripts/poe2-season/lib.mjs'
+import { planItemNames, planNewItems, forgedBases, exchangeOnlyItems, siblingIcon, applyItemPlan, renameItemDropIds, applyAllocates, planAllocates, planSameHashIds, stripGgpkMarkup, planGeneric, pyDumps, planPrefixedTexts, planNewTradeStats, applyNewTradeStats, applyZhStatFixes, ggpkForSharedRules, planUntranslated, planTwTexts, withNameRange, planTradeStatic, planParseOnly, applyAffinities, promoteTranslated, applyHomonyms, planRadiusForms, applyMissingNegate, applyPassiveOptions, applyMonsterMods, planRuneOverrides, uniqueNamesText, applyAugments, applyMissingZhStats, applyCurrentMarks, applyFixedValues, applyRandomKeystones, planSlotForms } from '../../scripts/poe2-season/lib.mjs'
 import { toMatcherText, cmpKey, betterOf, planNewStats } from '../../scripts/poe1-season/lib.mjs'
 
 /** 2026-12-11 PoE2 1.0.0.1 開季加的賽季規則(P6 / P7 / P8、同雜湊補 id、GGPK 標記、相關物品改名),合成輸入。 */
@@ -771,5 +771,32 @@ describe('規則 P35 / P36(GitHub issue #198 審查:新舊寫法的標記)', () 
     // 已有現行中文:舊譯名排在前面也不改回舊的
     const both = { ...stat, matchers: [{ string: '舊譯名', value: 37, superseded: true }, { string: '現譯名', advanced: '現譯名(...)', value: 37 }] }
     expect(applyRandomKeystones(lines(both), 'cmn-Hant', o).added).toBe(0)
+  })
+})
+
+describe('planSlotForms(規則 P38:同一組 stat 依哪幾個有數值印不同句子,GitHub issue #214)', () => {
+  const key = 'a_chance_% b_chance_%'
+  const g = (cond: string, en: string, z: string | null, k = key) => ({ key: `${k}|${cond}|stat_descriptions.csd|0`, en, zh: z, handlers: [] })
+  const ggpkNew = [g('!0 0', 'Has {0}% chance of A', '有{0}%機率甲'), g('0 !0', 'Has {1}% chance of B', '有{1}%機率乙'), g('!0 !0', 'Has:\\n{0}% chance of [Aa|A],\\n{1}% chance of B', '有：\\n{0}%機率[Aa|甲]、\\n{1}%機率乙')]
+  const row = (ref: string, string: string) => ({ ref, better: 1, matchers: [{ string }], trade: { ids: { explicit: ['explicit.x'] } } })
+  const base = { enStats: [row('Has #% chance of A', 'Has #% chance of A')], zhStats: [row('Has #% chance of A', '有#%機率甲')], ggpkNew, toMatcherText, keys: [key] }
+  it('資料只有其中一句 → 其餘的句子兩語都掛到同一列(標 superseded)', () => {
+    const m = (string: string) => ({ string, superseded: true })
+    expect(planSlotForms(base)).toEqual({ rejects: [], adds: [
+      { lang: 'en', ref: 'Has #% chance of A', matcher: m('Has #% chance of B') },
+      { lang: 'cmn-Hant', ref: 'Has #% chance of A', matcher: m('有#%機率乙') },
+      { lang: 'en', ref: 'Has #% chance of A', matcher: m('Has:\n#% chance of A,\n#% chance of B') },
+      { lang: 'cmn-Hant', ref: 'Has #% chance of A', matcher: m('有：\n#%機率甲、\n#%機率乙') }
+    ] })
+  })
+  // 失敗代表:把別條詞綴的句子搶走、或猜一列來掛
+  it('判不準就不加:句子已屬於別列、資料沒有這組、有兩列都像、繁中缺句、不在清單的組', () => {
+    const taken = planSlotForms({ ...base, enStats: [...base.enStats, row('Other', 'Has #% chance of B')] })
+    expect(taken.adds.map((a: any) => a.matcher.string)).toEqual(['Has:\n#% chance of A,\n#% chance of B', '有：\n#%機率甲、\n#%機率乙'])
+    expect(taken.rejects).toHaveLength(1)
+    expect(planSlotForms({ ...base, enStats: [row('Z', 'Z')] })).toMatchObject({ adds: [], rejects: [expect.any(String)] })
+    expect(planSlotForms({ ...base, enStats: [...base.enStats, row('Has #% chance of B', 'Has #% chance of B'), row('Dup', 'Has #% chance of A')] }).adds).toEqual([])
+    expect(planSlotForms({ ...base, ggpkNew: [ggpkNew[0], g('0 !0', 'Has {1}% chance of B', null)] })).toMatchObject({ adds: [], rejects: [expect.any(String)] })
+    expect(planSlotForms({ ...base, keys: [] })).toEqual({ adds: [], rejects: [] })
   })
 })
