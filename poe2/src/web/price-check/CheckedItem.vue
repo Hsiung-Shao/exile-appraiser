@@ -1,21 +1,13 @@
 <!--
   移植自 Exiled Exchange 2(Kvan7,MIT)經繁中 fork Exiled-Exchange-2-zh-TW(Hsiung-Shao,MIT)`renderer/src/web/price-check/CheckedItem.vue`。
-  2026-10-14 B 改版:本檔呈現層已重寫 —— 頂端價格區 = renderer `price-panel/PriceHero.vue`(通貨:PriceTrend 的「市價」卡 +
-  StackValue「你的這一疊」卡,移到篩選器上方)。一般物品的「建議售價」價格區使用者看過實機後移除(2026-10-14),
+  2026-10-14 B 改版:本檔呈現層已重寫 —— 頂端價格區 = renderer `price-panel/CurrencyPrices.vue`(通貨:PriceTrend 掛的「市價」卡,
+  2026-12-26 起 poe.ninja / 通貨交易所 / 你的這一疊同一張)。一般物品的「建議售價」價格區使用者看過實機後移除(2026-10-14),
   一般物品只看掛單卡(標題列「最低」)。查詢組法、搜尋時機不變。
 -->
 <template>
   <div v-if="noUniqueSelection" class="p-4 layout-column min-h-0">
     <filter-name :filters="itemFilters" :item="item" />
     <price-trend :item="item" :filters="itemFilters" />
-    <stack-value :filters="itemFilters" :item="item" />
-    <!-- exile-appraiser: 官方通貨交易所每小時成交(2026-12-19) -->
-    <exchange-card
-      game="poe2"
-      :ref-name="item.info.refName"
-      :item-icon="item.info.icon"
-      :item-name="item.info.name"
-    />
     <filters-block
       ref="filtersComponent"
       :filters="itemFilters"
@@ -64,8 +56,6 @@ import FiltersBlock from "./filters/FiltersBlock.vue";
 import { createPresets } from "./filters/create-presets";
 import FilterName from "./filters/FilterName.vue";
 import PriceTrend from "./trends/PriceTrend.vue";
-import ExchangeCard from "@/web/price-panel/ExchangeCard.vue";
-import StackValue from "./stack-value/StackValue.vue";
 import {
   CATEGORY_TO_TRADE_ID,
   createTradeRequest,
@@ -75,8 +65,8 @@ import { FilterPreset } from "./filters/interfaces";
 import { PriceCheckWidget } from "@/web/overlay/interfaces";
 import { applyPoe2Memory } from "@/web/price-panel/online-filter-memory";
 import { useLeagues } from "@/web/background/Leagues";
-// exile-appraiser(第 24 步):PriceTrend(通貨價格區)/ StackValue 加回(價格源 = renderer 的 poe.ninja 價格表,web/background/Prices.ts 轉接;
-// 只對 exchange 類顯示,台服 / 沒有 ninja 價整塊不顯示)
+// exile-appraiser(第 24 步):PriceTrend(通貨價格區)加回(價格源 = renderer 的 poe.ninja 價格表,web/background/Prices.ts 轉接);
+// 哪些物品顯示由元件內判斷
 // exile-appraiser: 移除 PricePrediction(預測價)、Tip 與贊助區塊;
 // useEn 改由 realm 模型推導(AppConfig().useIntlSite);overlay 型別改 @/web alias;交易站網址的聯盟與 ?q= 改 encodeURIComponent
 
@@ -89,8 +79,6 @@ export default defineComponent({
     FiltersBlock,
     FilterName,
     PriceTrend,
-    ExchangeCard,
-    StackValue,
   },
   props: {
     item: {

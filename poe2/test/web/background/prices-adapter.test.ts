@@ -53,6 +53,7 @@ function sourceOf(s: NinjaSnapshot, revision = "poe2|Forbidden Rites|1"): PriceS
       const hit = lookupPrice(s, query);
       if (!hit) return null;
       return {
+        prices: {},
         primaryValue: hit.entry.c / s.divineRate!,
         ...(hit.entry.v !== undefined ? { volumePrimaryValue: hit.entry.v / s.divineRate! } : {}),
         maxVolumeCurrency: hit.entry.mv,

@@ -1,6 +1,6 @@
-/* 2026-10-14 查價面板 B 改版:價格區 / 你的這一疊 共用樣式(設計稿 PricePanelB / PricePanelBCurrency)。
-   顏色全用主題 token(四主題 + 背景模式 .bg-host 會重算 --surface-*);尺寸用 em(跟查價面板字級走)。
-   類名一律 ph- 開頭(全域樣式,避免和移植檔的 class 撞名)。 */
+/* 查價面板通貨價格卡(CurrencyPrices.vue)的樣式。顏色全用主題 token(四主題 + 背景模式 .bg-host 會重算 --surface-*);
+   尺寸用 em(跟查價面板字級走)。類名一律 ph- / cp- / cx- 開頭(全域樣式,避免和移植檔的 class 撞名)。
+   兩個來源的數字一律同一個 .cp-num(同字級、同顏色):不要為任何一邊另外寫樣式。 */
 .ph-card {
   display: flex;
   flex-direction: column;
@@ -11,9 +11,6 @@
   background: var(--surface-2);
   border: 1px solid var(--edge-0);
   color: var(--ink-0);
-}
-.ph-hero {
-  background: linear-gradient(180deg, var(--surface-3), var(--surface-2));
 }
 .ph-h {
   display: flex;
@@ -32,118 +29,23 @@
   font-size: 0.85em;
   color: var(--ink-2);
 }
-.ph-row {
-  display: flex;
-  align-items: center;
-  gap: 0.9em;
-  min-width: 0;
-}
-.ph-big {
-  display: flex;
-  align-items: center;
-  gap: 0.2em;
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-weight: 700;
-  font-size: 2.3em;
-  line-height: 1;
-  color: var(--ink-0);
+.cp-card .ph-h { flex-wrap: wrap; row-gap: 0.25em; }
+.cx-tag {
+  padding: 0.1em 0.55em;
+  border: 1px solid color-mix(in srgb, var(--warn) 55%, transparent);
+  border-radius: 1em;
+  color: var(--warn);
+  font-size: 0.9em;
+  letter-spacing: 0;
   white-space: nowrap;
 }
-.ph-big img {
-  width: 1em;
-  height: 1em;
-  object-fit: contain;
-}
-.ph-big .ph-unit {
-  font-size: 0.45em;
-  font-weight: 400;
-  color: var(--ink-1);
-  align-self: flex-end;
-  padding-bottom: 0.2em;
-}
-.ph-status {
-  display: flex;
-  align-items: center;
-  gap: 0.6em;
-  min-height: 2.6em;
-  color: var(--ink-2);
-}
-.ph-from {
-  display: flex;
-  align-items: center;
-  gap: 0.2em;
-  font-family: var(--font-mono);
-  font-weight: 700;
-  font-size: 1.38em;
-  color: var(--ink-1);
-  white-space: nowrap;
-}
-.ph-from img {
-  width: 1.65em;
-  height: 1.65em;
-  object-fit: contain;
-}
-.ph-arrow {
-  width: 1.4em;
-  height: 1.4em;
-  flex: none;
-  fill: none;
-  stroke: var(--ink-3);
-  stroke-width: 2;
-  stroke-linecap: round;
-}
-.ph-change {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0.15em;
-  padding: 0.2em 0.3em;
-  margin: -0.2em -0.3em;
-  border: 0;
-  border-radius: var(--radius-m);
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-  --tone: var(--ink-3);
-}
-.ph-change:hover {
-  background: var(--surface-hover);
-}
-.ph-change[data-tone="up"] { --tone: var(--ok); }
-.ph-change[data-tone="down"] { --tone: var(--bad); }
-.ph-pct {
-  font-family: var(--font-mono);
-  font-weight: 700;
-  font-size: 1.08em;
-  color: var(--tone);
-  white-space: nowrap;
-}
-.ph-spark {
-  display: block;
-  width: 6.9em;
-  height: 2.3em;
-}
-.ph-stats {
-  display: grid;
-  gap: 0.45em;
-}
-.ph-stat {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15em;
-  min-width: 0;
-  padding: 0.6em 0.75em;
-  border-radius: 0.7em;
-  background: var(--surface-1);
-  border: 1px solid var(--edge-0);
-}
-.ph-stat > span {
-  font-size: 0.85em;
-  color: var(--ink-2);
-}
-.ph-stat > b {
+.cp-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.cp-table th, .cp-table td { padding: 0.45em 0.5em; border-top: 1px solid var(--edge-0); text-align: left; vertical-align: top; font-weight: 400; }
+.cp-table thead th, .cp-table thead td { padding-top: 0; border-top: 0; font-weight: 700; color: var(--ink-0); }
+/* 列標題欄固定寬,兩個來源平分剩下的寬度 */
+.cp-table tr > :first-child { width: 6.4em; padding-left: 0; color: var(--ink-1); }
+.cp-sub { display: block; font-size: 0.8em; font-weight: 400; line-height: 1.35; color: var(--ink-2); }
+.cp-num {
   display: flex;
   align-items: center;
   gap: 0.3em;
@@ -151,18 +53,38 @@
   font-variant-numeric: tabular-nums;
   font-weight: 700;
   font-size: 1.15em;
-  color: var(--ink-0);
+  line-height: 1.4;
   white-space: nowrap;
-  overflow: hidden;
 }
-.ph-stat > b img {
-  width: 1.1em;
-  height: 1.1em;
-  object-fit: contain;
-}
-.ph-stat.ph-click {
+.cp-table tbody td .cp-num { color: var(--ink-0); }
+.cp-card img { display: inline-block; flex: none; width: 1.3em; height: 1.3em; object-fit: contain; vertical-align: middle; }
+.cp-name { font-family: var(--font-ui, inherit); font-size: 0.8em; font-weight: 400; white-space: normal; }
+.cp-label { font-size: 0.85em; line-height: 1.9; white-space: nowrap; }
+.cp-none { color: var(--ink-3); }
+.cp-status { display: table-cell; }
+.cp-stack tr:first-child > * { border-top: 1px solid var(--edge-1, var(--edge-0)); }
+.cp-link { padding: 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.cp-link:hover { text-decoration: underline; }
+.cp-extra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3em 0.9em;
+  padding: 0.4em 0.5em;
+  margin: 0 -0.5em;
+  border: 0;
+  border-radius: var(--radius-m);
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 0.85em;
+  text-align: left;
   cursor: pointer;
 }
-.ph-stat.ph-click:hover {
-  background: var(--surface-hover);
-}
+.cp-extra:hover { background: var(--surface-hover); }
+.cp-extra-src { color: var(--ink-1); }
+.cp-pair, .cp-mini { display: inline-flex; align-items: center; gap: 0.3em; white-space: nowrap; }
+.cp-mini { font-family: var(--font-mono); color: var(--ink-1); }
+.cp-spark { display: block; width: 5em; height: 1.6em; --tone: var(--ink-3); }
+[data-tone="up"] > .cp-spark { --tone: var(--ok); }
+[data-tone="down"] > .cp-spark { --tone: var(--bad); }

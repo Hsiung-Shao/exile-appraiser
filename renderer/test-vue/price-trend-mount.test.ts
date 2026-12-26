@@ -89,7 +89,7 @@ async function card (game: Game, refName: string) {
   expect(rate, `${refName} 市價卡`).toHaveLength(1)
   const change = findAll(container, byAttr('data-price-change'))[0] as MiniNode | undefined
   const out = {
-    unitIcon: findAll(rate[0], n => n.tag === 'img')[0].attrs.src,
+    unitIcon: findAll(change ?? rate[0], n => n.tag === 'img' && !!n.attrs.src && n.attrs.src !== 'x.png').at(change ? 0 : -1)?.attrs.src,
     tone: change?.attrs['data-tone'],
     text: change && text(change),
     line: change && findAll(change, n => n.tag === 'path').map(n => n.attrs.d)
@@ -150,8 +150,10 @@ describe('PoE1 市價卡走勢', () => {
     expect(mirror.text).toContain('▼ 1.7%')
     expectTrend(mirror, track('poe1', 'Mirror of Kalandra', 'div'))
   })
-  it('混沌石以混沌石計價 = 持平(原始 −1.01 是對神聖石)', async () => {
-    expect((await card('poe1', 'Chaos Orb')).tone).toBe('const')
+  it('混沌石沒有對自己的價格 → 改用神聖石計價', async () => {
+    const c = await card('poe1', 'Chaos Orb')
+    expect(c.unitIcon).toBe('/images/divine.png')
+    expectTrend(c, track('poe1', 'Chaos Orb', 'div'))
   })
   it('沒有走勢資料:有價格、不畫漲跌', async () => {
     const c = await card('poe1', NO_TREND)

@@ -1,4 +1,4 @@
-/** 通貨交易所卡片真掛載:一定看得出是 1 小時內的成交、不是即時價格;時段取自資料本身 */
+/** 通貨價格卡(CurrencyPrices)的通貨交易所那一欄真掛載:一定看得出是 1 小時內的成交、不是即時價格;時段取自資料本身 */
 import * as fs from 'node:fs'
 import * as path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -7,7 +7,7 @@ import { createI18n } from 'vue-i18n'
 import { AppConfig, initConfig } from '@/web/Config'
 import { Host } from '@/web/background/IPC'
 import { useLeagues } from '@/web/background/Leagues'
-import ExchangeCard from '../src/web/price-panel/ExchangeCard.vue'
+import CurrencyPrices from '../src/web/price-panel/CurrencyPrices.vue'
 import { byAttr, findAll, mount, text } from './mini-dom'
 
 const ROOT = path.resolve(__dirname, '../..')
@@ -27,11 +27,11 @@ async function settle () { for (let i = 0; i < 30; i++) { await Promise.resolve(
 function show (refName = 'Greater Chaos Orb') {
   const load = (l: string) => JSON.parse(fs.readFileSync(path.join(ROOT, `renderer/src/i18n/${l}.json`), 'utf8'))
   const i18n = createI18n({ legacy: false, locale: 'cmn-Hant', fallbackLocale: 'en', messages: { en: load('en'), 'cmn-Hant': load('cmn-Hant') } })
-  const Root = defineComponent({ setup: () => () => h(ExchangeCard, { game: 'poe2', refName, itemIcon: '/x.png', itemName: '高階混沌石' }) })
+  const Root = defineComponent({ setup: () => () => h(CurrencyPrices, { game: 'poe2', refName, itemIcon: '/x.png', itemName: '高階混沌石' }) })
   return mount(Root, [i18n])
 }
 
-describe('ExchangeCard', () => {
+describe('通貨價格卡:通貨交易所那一欄', () => {
   beforeEach(async () => {
     vi.spyOn(Date, 'now').mockImplementation(() => now)
     await initConfig()
@@ -63,6 +63,7 @@ describe('ExchangeCard', () => {
     const div = findAll(a.container, n => n.attrs?.['data-exchange-row'] === 'div')
     expect(text(div[0])).toContain('6.7')
     expect(text(div[0])).toContain('6 – 7')
+    expect(findAll(a.container, byAttr('data-source')).map(n => n.attrs['data-source'])).toEqual(['exchange'])
     expect(text(div[0])).toContain('11,668')
     expect(text(div[0])).toContain('神聖石')
     a.app.unmount()
@@ -130,7 +131,7 @@ describe('ExchangeCard', () => {
   it('不能在交易所買賣的物品:整塊不畫、不連線', async () => {
     now += 5 * H
     const a = show('Headhunter'); await settle()
-    expect(findAll(a.container, byAttr('data-exchange-card'))).toHaveLength(0)
+    expect(findAll(a.container, byAttr('data-currency-prices'))).toHaveLength(0)
     expect(asked).toEqual([])
   })
 })

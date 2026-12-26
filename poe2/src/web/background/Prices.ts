@@ -65,6 +65,8 @@ export interface PriceTrend {
 export interface PriceSourceEntry {
   /** 價格(divine) */
   primaryValue: number;
+  /** exile-appraiser: 1 個物品 = 幾個神聖石 / 崇高石 / 混沌石(通貨價格卡並排對照用) */
+  prices: Partial<Record<CurrencyValue["currency"], number>>;
   /** 每小時成交量(divine);只有 exchange 類 */
   volumePrimaryValue?: number;
   /** 成交量最大的對手通貨 id(`divine` / `exalted` / `chaos`…);只有 exchange 類 */

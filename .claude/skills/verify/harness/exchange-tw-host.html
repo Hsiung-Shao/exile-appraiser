@@ -7,20 +7,24 @@
     <script>
       // 設定每次重設:?game=poe1|poe2(預設 poe2)、?realm=intl|tw(預設 tw)
       var q = new URLSearchParams(location.search)
-      localStorage.setItem('zz.config', JSON.stringify({ configVersion: 999, game: q.get('game') || 'poe2', realm: q.get('realm') || 'tw', language: 'cmn-Hant', uiLanguage: 'cmn-Hant', overlayMode: true }))
+      localStorage.setItem('zz.config', JSON.stringify({ configVersion: 999, game: q.get('game') || 'poe2', realm: q.get('realm') || 'tw', language: 'cmn-Hant', uiLanguage: 'cmn-Hant', overlayMode: true, theme: q.get('theme') || 'slate' }))
             window.__cbs = {}
       window.__picks = []
       var real = {
         version: 'verify',
         fetch: function (url, init) {
-          (window.__urls = window.__urls || []).push(url)
-          var one = !/poe2|trade2/.test(url)
-          var f = /data\/leagues|api\/leagues/.test(url) ? 'leagues' + (one ? 1 : 2) : /currency-exchange/.test(url) && /^https:\/\/webtw\./.test(url) ? 'cx' + (one ? 1 : 2) : null
-          if (!f) return Promise.resolve({ ok: false, status: 404, statusText: '', headers: [], body: '{"error":{"message":"verify: no data"}}' })
-          return fetch('/zz-verify/' + f + '.json').then(function (r) { return r.text() }).then(function (b) { return { ok: true, status: 200, statusText: 'OK', headers: [['content-type', 'application/json']], body: b } })
-        }, windowMode: 'overlay', isPreview: false,
+  (window.__urls = window.__urls || []).push(url)
+  var n = (q.get('game') || 'poe2') === 'poe2' ? 2 : 1, f = null
+  if (/data\/leagues|api\/leagues/.test(url)) f = 'leagues' + n
+  else if (/currency-exchange/.test(url)) f = 'cx' + n
+  else if (/poe\.ninja/.test(url)) return new Promise(function () {})
+  else if (q.get('realm') === 'intl' && /\/search\//.test(url)) return Promise.resolve({ ok: true, status: 200, statusText: 'OK', headers: [['content-type', 'application/json']], body: '{"id":"x","complexity":8,"result":[],"total":0}' })
+  if (!f) return Promise.resolve({ ok: false, status: 404, statusText: '', headers: [], body: '{"error":{"message":"verify: no data"}}' })
+  return fetch('/zz-verify/' + f + '.json').then(function (r) { return r.text() }).then(function (b) { return { ok: true, status: 200, statusText: 'OK', headers: [['content-type', 'application/json']], body: b } })
+}, windowMode: 'overlay', isPreview: false,
         loadConfig: function () { return Promise.resolve(localStorage.getItem('zz.config')) },
         saveConfig: function (c) { localStorage.setItem('zz.config', c); return Promise.resolve() },
+        ninjaCacheLoad: function (g) { return q.get('ninja') !== '1' ? Promise.resolve(null) : fetch('/zz-verify/ninja' + (g === 'poe2' ? 2 : 1) + '.json').then(function (r) { return r.text() }) },
         regexStateLoad: function () { return Promise.resolve(null) },
         updateHostConfig: function () { return Promise.resolve({ ok: true }) },
         sheetPick: function (keep) { window.__lastKeep = keep; return Promise.resolve(window.__picks) }
@@ -35,6 +39,7 @@
         has: function () { return true }
       })
     </script>
+    <script>window.__send=function(name,have,max){window.__cbs.onItemText({ clipboard: ['物品種類: 可堆疊通貨','稀有度: 通貨',name,'--------','堆疊數量: '+have+' / '+max,'--------','右鍵點擊此物品，再左鍵點擊一件物品來使用。'].join('\n'), position: { x: 100, y: 300 }, focusOverlay: true })}</script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

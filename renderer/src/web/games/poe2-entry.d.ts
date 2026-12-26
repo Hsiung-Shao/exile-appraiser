@@ -90,6 +90,8 @@ export interface Poe2ReportFns {
 
 // ---- 第 24 步:查價面板「通貨價格區」的價格源(poe2/src/web/background/Prices.ts `PriceSource`;實作 renderer/src/web/background/poe2-price-source.ts) ----
 export interface Poe2PriceSourceEntry {
+  /** 1 個物品 = 幾個神聖石 / 崇高石 / 混沌石 */
+  prices: Partial<Record<'div' | 'exalted' | 'chaos', number>>
   /** 價格(divine) */
   primaryValue: number
   /** 每小時成交量(divine);只有 exchange 類 */

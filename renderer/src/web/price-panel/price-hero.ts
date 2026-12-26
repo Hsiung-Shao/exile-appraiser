@@ -1,9 +1,9 @@
 /**
- * 2026-10-14 查價面板 B 改版:價格區(`PriceHero.vue` 通貨市價卡)與「你的這一疊」(`StackCard.vue`)的純邏輯
- * (只用相對路徑 import;renderer 的 node vitest 沒有別名)。
- * - 通貨:poe.ninja 兌換價(兩代 `trends/PriceTrend.vue` 算好)→ `rateSides`(1 X → N Y;可堆疊且不到 1 單位時反寫)。
- * - 一般物品的「建議售價」摘要使用者看過實機後移除(2026-10-14)。
+ * 查價面板「通貨價格卡」(`CurrencyPrices.vue`)的純邏輯(只用相對路徑 import;renderer 的 node vitest 沒有別名)。
+ * 2026-12-26 起 poe.ninja(兩代 `trends/PriceTrend.vue` 算好的 `MarketView`)與通貨交易所並排對照:`compareRows` / `compareStack`
+ * 決定每一列的換算方向與單位,兩邊一定用同一個。
  */
+import type { CxRow, CxUnit } from '@exile-appraiser/core/exchange'
 import type { TrackTrend } from '../overlay/price-track'
 import { currencyIcon, type CurrencyIconKey } from './currency-icon'
 
@@ -47,42 +47,23 @@ export function unitIconFor (game: Game, unit: string): string | undefined {
   return key ? currencyIcon(game, key) : undefined
 }
 
-/** 單位的短字(圖示旁 / 小字用) */
-export function unitShort (unit: string): string {
-  switch (unit) {
-    case 'chaos': return 'c'
-    case 'div':
-    case 'divine': return 'div'
-    case 'exalted': return 'ex'
-    default: return unit
-  }
+export interface PriceChange {
+  forecast: 'up' | 'down' | 'const'
+  text: string
+  graph: { points: number[], drawMin: number, drawMax: number }
 }
 
-/** 通貨兌換比的兩邊文字:一般「1 → 價格」;可堆疊(fraction)且不到 1 單位 → 「1 / 價格 → 1」 */
-export function rateSides (rate: { min: number, max: number, currency: string }, fraction: boolean): { left: string, right: string } {
-  if (fraction && rate.min > 0 && rate.max < 1) {
-    return { left: fmtAmount(1 / rate.min), right: '1' }
-  }
-  const f = (v: number) => fmtAmount(v, rate.currency)
-  const right = rate.min === rate.max ? f(rate.min) : `${f(rate.min)} ~ ${f(rate.max)}`
-  return { left: '1', right }
-}
+/** 1 個物品 = 幾個單位;物品自己就是那個單位的不列 */
+export type UnitPrices = Partial<Record<CxUnit, number>>
 
-/** 通貨模式(poe.ninja exchange 類)的資料;兩代 `trends/PriceTrend.vue` 組好傳給 PriceHero */
+/** poe.ninja(exchange 類)那一欄的資料;兩代 `trends/PriceTrend.vue` 組好傳給 CurrencyPrices */
 export interface MarketView {
   /** 上游 artificialSlowdown 還沒到(顯示讀取中) */
   loading: boolean
-  itemIcon: string
-  itemName: string
-  /** 1 個物品的價格(autoCurrency 結果) */
-  rate: { min: number, max: number, currency: string }
-  /** 可堆疊(不到 1 單位時反寫 N X → 1 Y) */
-  fraction: boolean
-  change?: {
-    forecast: 'up' | 'down' | 'const'
-    text: string
-    graph: { points: number[], drawMin: number, drawMax: number }
-  }
+  prices: UnitPrices
+  /** 7 天漲跌以哪個單位計價 */
+  trendUnit: CxUnit
+  change?: PriceChange
   /** 每小時成交額(已格式化的數字 + 單位) */
   volumeValue?: { amount: string, unit: string }
   /** 每小時成交件數 */
@@ -97,7 +78,7 @@ export interface MarketView {
  * 走勢(已換成價格的單位)→ 市價卡的漲跌:方向與 % 都是 7 天首尾漲跌,與懸浮選單市況 / 物價追蹤相同
  * (% 不帶正負號,方向由箭頭表示)。沒有走勢 → undefined(不畫)。
  */
-export function marketChangeOf (tr: TrackTrend): MarketView['change'] {
+export function marketChangeOf (tr: TrackTrend): PriceChange | undefined {
   if (tr.change == null || !tr.points.length) return undefined
   return {
     forecast: tr.tone,
@@ -106,22 +87,53 @@ export function marketChangeOf (tr: TrackTrend): MarketView['change'] {
   }
 }
 
-/** 「你的這一疊」:數量 × 單價 */
-export interface StackView {
-  have: { count: number, value: Money }
-  oneStack?: { count: number, value: Money } | null
+/** 7 天漲跌用原本自動選的單位 `auto`;物品自己就是那個單位(沒有價格)時改用有價格的第一個 */
+export function marketTrend (prices: UnitPrices, auto: CxUnit, trendIn: (u: CxUnit) => TrackTrend): Pick<MarketView, 'trendUnit' | 'change'> {
+  const trendUnit = prices[auto] !== undefined ? auto : UNITS.find(u => prices[u] !== undefined) ?? auto
+  return { trendUnit, change: marketChangeOf(trendIn(trendUnit)) }
 }
 
-/** 通貨交易所一列的文字:不到 1 單位時反寫(「6.7 X = 1 div」),範圍跟著同一個方向 */
-export function exchangeRowText (r: { unit: string, price: number, low: number, high: number, items: number }): { left: string, right: string, range: string, items: string } {
-  const inverse = r.price < 1
+const UNITS: readonly CxUnit[] = ['div', 'exalted', 'chaos']
+
+export interface CompareRow {
+  unit: CxUnit
+  /** true = 「1 個單位 = N 個物品」;false = 「1 個物品 = N 個單位」。兩邊共用,數字才能直接比 */
+  inverse: boolean
+  ninja?: string
+  cx?: { value: string, range: string, items: string }
+}
+
+/** 兩個來源 × 神聖石 / 崇高石 / 混沌石。PoE1 平常不用崇高石計價 → 交易所有成交才列 */
+export function compareRows (game: Game, ninja: UnitPrices | undefined, cx: readonly CxRow[]): CompareRow[] {
   const f = (v: number) => fmtAmount(v, 'div')
-  const [avg, lo, hi] = inverse ? [1 / r.price, 1 / r.high, 1 / r.low] : [r.price, r.low, r.high]
-  const [a, b] = [f(lo), f(hi)]
-  return {
-    left: inverse ? f(avg) : '1',
-    right: inverse ? '1' : f(avg),
-    range: a === b ? a : `${a} – ${b}`,
-    items: r.items.toLocaleString('en-US')
-  }
+  return UNITS.flatMap(unit => {
+    const c = cx.find(r => r.unit === unit)
+    const n = ninja?.[unit]
+    if (!c && (n === undefined || (game === 'poe1' && unit === 'exalted'))) return []
+    // 兩邊剛好落在 1 的兩側時取中間,不偏向任一邊
+    const inverse = (n ?? c!.price) * (c?.price ?? n!) < 1
+    const show = (v: number) => f(inverse ? 1 / v : v)
+    const row: CompareRow = { unit, inverse }
+    if (n !== undefined) row.ninja = show(n)
+    if (c) {
+      const [a, b] = inverse ? [show(c.high), show(c.low)] : [show(c.low), show(c.high)]
+      row.cx = { value: show(c.price), range: a === b ? a : `${a} – ${b}`, items: c.items.toLocaleString('en-US') }
+    }
+    return [row]
+  })
+}
+
+/** 一疊 `count` 個值多少:兩邊同一個單位。任一邊 ≥ 1 神聖石用神聖石,否則 PoE1 混沌石 / PoE2 崇高石;優先挑兩邊都有價格的單位 */
+export function compareStack (game: Game, count: number, ninja: UnitPrices | undefined, cx: readonly CxRow[]): { unit: CxUnit, ninja?: string, cx?: string } | null {
+  const of = (u: CxUnit) => [ninja?.[u], cx.find(r => r.unit === u)?.price] as const
+  const low: CxUnit = game === 'poe1' ? 'chaos' : 'exalted'
+  const big = of('div').some(v => v !== undefined && v * count >= 1)
+  const order = big ? (['div', low, 'chaos', 'exalted'] as const) : ([low, 'chaos', 'exalted', 'div'] as const)
+  const has = (u: CxUnit) => of(u).filter(v => v !== undefined).length
+  const most = Math.max(...order.map(has))
+  if (!most) return null
+  const unit = order.find(u => has(u) === most)!
+  const [n, c] = of(unit)
+  const f = (v: number) => fmtAmount(v * count, 'div')
+  return { unit, ...(n !== undefined ? { ninja: f(n) } : {}), ...(c !== undefined ? { cx: f(c) } : {}) }
 }

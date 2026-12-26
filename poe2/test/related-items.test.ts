@@ -37,7 +37,7 @@ const fakeSource: PriceSource = {
   rates: () => ({ divineRate: 400, exaltedRate: 1 }),
   find: (q) =>
     q.ns === "ITEM" && q.name === "Primary Calamity Fragment"
-      ? { primaryValue: 0.5, trendIn: () => ({ points: [], change: null, tone: "const", drawMin: 0, drawMax: 0 }), detailsId: "x", url: "", cx: true }
+      ? { prices: {}, primaryValue: 0.5, trendIn: () => ({ points: [], change: null, tone: "const", drawMin: 0, drawMax: 0 }), detailsId: "x", url: "", cx: true }
       : null,
   queuePricesFetch: () => {},
   initialLoading: () => false,

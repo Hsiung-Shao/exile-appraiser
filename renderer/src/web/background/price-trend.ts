@@ -9,9 +9,12 @@
  * - `sparklineGeometry`:走勢圖(手繪 SVG,不用 apexcharts)的折線 / 面積路徑。
  */
 import type { NinjaLookupHit, NinjaSnapshot } from '@exile-appraiser/core/ninja'
+import type { UnitPrices } from '../price-panel/price-hero'
 import { trackTrendIn, type TrackCurrency, type TrackTrend } from '../overlay/price-track'
 
 export interface PriceTrendFields {
+  /** 1 個物品 = 幾個神聖石 / 崇高石 / 混沌石(poe.ninja 自己的匯率);物品自己就是那個單位、或沒有匯率的不列 */
+  prices: UnitPrices
   /**
    * 7 天走勢,換成以 `cur` 計價(與懸浮選單 / 物價追蹤同一支 `trackTrendIn`);沒有走勢 → points []。
    * 不提供 poe.ninja 原始走勢:它的計價基準逐列不同(PoE2 神聖石對混沌石、其他對神聖石),直接畫會與顯示的價格反向。
@@ -25,8 +28,19 @@ export interface PriceTrendFields {
   maxVolumeCurrency?: string
 }
 
-export function priceHitFields (snap: Pick<NinjaSnapshot, 'game' | 'prices'>, { key, entry }: NinjaLookupHit): PriceTrendFields {
+const UNIT_KEY = { div: 'currency|Divine Orb', exalted: 'currency|Exalted Orb', chaos: 'currency|Chaos Orb' } as const
+
+export function priceHitFields (
+  snap: Pick<NinjaSnapshot, 'game' | 'prices'> & Partial<Pick<NinjaSnapshot, 'divineRate' | 'exaltedRate'>>, { key, entry }: NinjaLookupHit
+): PriceTrendFields {
+  const chaosOf = { div: snap.divineRate, exalted: snap.exaltedRate ?? snap.prices[UNIT_KEY.exalted]?.c, chaos: 1 }
+  const prices: UnitPrices = {}
+  for (const u of ['div', 'exalted', 'chaos'] as const) {
+    const rate = chaosOf[u]
+    if (key !== UNIT_KEY[u] && rate && rate > 0 && entry.c > 0) prices[u] = entry.c / rate
+  }
   const out: PriceTrendFields = {
+    prices,
     trendIn: (cur) => trackTrendIn(snap.game, snap.prices, key, cur),
     exchange: key.startsWith('currency|') || key.startsWith('card|')
   }
@@ -37,6 +51,7 @@ export function priceHitFields (snap: Pick<NinjaSnapshot, 'game' | 'prices'>, { 
 
 /** EE2 `findPriceByQuery` 的回傳形狀(與 `poe2/src/web/background/Prices.ts` 的 `PriceSourceEntry` 相同) */
 export interface Poe2PriceEntry {
+  prices: UnitPrices
   primaryValue: number
   volumePrimaryValue?: number
   maxVolumeCurrency?: string
@@ -54,6 +69,7 @@ export function toPoe2Entry (
   if (!divineRate || !(divineRate > 0) || !(hit.chaos > 0)) return null
   const e: Poe2PriceEntry = {
     primaryValue: hit.chaos / divineRate,
+    prices: hit.prices,
     trendIn: hit.trendIn,
     detailsId: hit.detailsId,
     url: hit.url,

@@ -71,10 +71,10 @@ describe('priceHitFields(快照命中 → 走勢 / 成交量欄位)', () => {
   it('快照沒有走勢 → trendIn 沒有點、市價卡不畫漲跌', () => {
     const fields = (key: string, entry: NinjaSnapshotEntry) => priceHitFields({ game: 'poe1', prices: { [key]: entry } }, { key, entry })
     const cur = fields('currency|X', { c: 1, n: 0, lc: false, t: 'Currency' })
-    expect(cur).toEqual({ exchange: true, trendIn: expect.any(Function) })
+    expect(cur).toEqual({ exchange: true, prices: expect.any(Object), trendIn: expect.any(Function) })
     expect(cur.trendIn('chaos').points).toEqual([])
     expect(marketChangeOf(cur.trendIn('chaos'))).toBeUndefined()
-    expect(fields('unique|X|Y', { c: 1, n: 0, lc: false, t: 'UniqueArmour', v: -1 })).toEqual({ exchange: false, trendIn: expect.any(Function) })
+    expect(fields('unique|X|Y', { c: 1, n: 0, lc: false, t: 'UniqueArmour', v: -1 })).toEqual({ exchange: false, prices: { chaos: 1 }, trendIn: expect.any(Function) })
   })
 })
 
@@ -214,33 +214,31 @@ describe('成交量設定 / 圖示 / 走勢圖', () => {
 })
 
 describe('接線守門', () => {
-  it('兩代 CheckedItem 都掛 PriceTrend / StackValue', () => {
+  it('兩代 CheckedItem 都無條件掛 PriceTrend(沒有 poe.ninja 價格時仍要畫通貨交易所)', () => {
     for (const f of ['poe1/src/web/price-check/CheckedItem.vue', 'poe2/src/web/price-check/CheckedItem.vue']) {
       const src = read(f)
-      expect(src, f).toMatch(/<price-trend\s/)
-      expect(src, f).toMatch(/<stack-value\s/)
+      expect(src, f).toMatch(/<price-trend\s+:item/)
+      expect(src, f).not.toMatch(/<stack-value|<exchange-card/)
     }
+    for (const g of ['poe1', 'poe2']) expect(read(`${g}/src/web/price-check/trends/PriceTrend.vue`)).not.toMatch(/<currency-prices[^>]*v-if/)
   })
-  it('B 改版:市價卡走 PriceHero、你的這一疊走 StackCard,遊戲各帶自己的 game;一般物品價格區接在 CheckedItem', () => {
-    for (const [game, trend, stack, checked] of [
-      ['poe1', 'poe1/src/web/price-check/trends/PriceTrend.vue', 'poe1/src/web/price-check/expected-value/StackValue.vue', 'poe1/src/web/price-check/CheckedItem.vue'],
-      ['poe2', 'poe2/src/web/price-check/trends/PriceTrend.vue', 'poe2/src/web/price-check/stack-value/StackValue.vue', 'poe2/src/web/price-check/CheckedItem.vue']
+  it('B 改版:市價卡走 CurrencyPrices(含你的這一疊),遊戲各帶自己的 game;一般物品沒有「建議售價」', () => {
+    for (const [game, trend, checked] of [
+      ['poe1', 'poe1/src/web/price-check/trends/PriceTrend.vue', 'poe1/src/web/price-check/CheckedItem.vue'],
+      ['poe2', 'poe2/src/web/price-check/trends/PriceTrend.vue', 'poe2/src/web/price-check/CheckedItem.vue']
     ] as const) {
-      expect(read(trend), trend).toMatch(new RegExp(`<price-hero [^>]*game="${game}" mode="currency"`))
-      expect(read(stack), stack).toMatch(new RegExp(`<stack-card v-if="show" game="${game}"`))
+      expect(read(trend), trend).toMatch(new RegExp(`<currency-prices\\s[^>]*game="${game}"`))
       // 2026-10-14 使用者看過實機:一般物品頂端「建議售價」價格區整塊移除(連同換算 adapter)
       expect(read(checked), checked).not.toMatch(/<price-hero|itemHero|buildItemHero|price-hero-adapter|TradeListingState/)
       expect(fs.existsSync(path.join(root, `${game}/src/web/price-check/price-hero-adapter.ts`)), `${game} price-hero-adapter`).toBe(false)
-      for (const f of [trend, stack, checked]) expect(read(f), f).toContain('2026-10-14 B 改版:本檔呈現層已重寫')
+      for (const f of [trend, checked]) expect(read(f), f).toContain('2026-10-14 B 改版:本檔呈現層已重寫')
       expect(read(trend), `${trend} 底材標示`).toMatch(/baseItem: valuableBasetype\.value/)
     }
   })
-  it('PriceTrend / StackValue 只對 exchange 類顯示;不用 apexcharts;檔頭有 MIT 出處', () => {
+  it('PriceTrend 只對 exchange 類顯示;不用 apexcharts;檔頭有 MIT 出處', () => {
     const files = {
       'poe1/src/web/price-check/trends/PriceTrend.vue': /if \(!trend\.exchange\) return/,
       'poe2/src/web/price-check/trends/PriceTrend.vue': /if \(!entry\.cx\) return/,
-      'poe1/src/web/price-check/expected-value/StackValue.vue': /findPriceByQuery\(id\)\?\.exchange/,
-      'poe2/src/web/price-check/stack-value/StackValue.vue': /findPriceByQuery\(id\)\?\.cx/
     }
     for (const [f, re] of Object.entries(files)) {
       const src = read(f)
