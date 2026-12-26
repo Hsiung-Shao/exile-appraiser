@@ -1,0 +1,321 @@
+/**
+ * PoE2 祭祀面板(恩賜之物)自動查價:找到獎勵格 → 用圖示認出每件物品(core `ritual/`)→ 送位置與物品給 renderer 畫價格。
+ * 不用 OCR、不送任何輸入;只看畫面。
+ * - 沒開面板:每 `RITUAL_IDLE_MS` 擷取一次找格線(畫面沒變就不找)。
+ * - 顯示中:每 `RITUAL_SHOWN_MS` 確認格線還在。內容變了(重擲、延後、貢禮變少)→ 先請 renderer 收起徽章(`peek`),
+ *   用沒有被自己徽章蓋住的畫面重讀;連續重讀都一樣就越隔越久才再讀,避免徽章一直閃。
+ * - 游標停在某件獎勵上:遊戲說明框會蓋住別的格子 → 只留那一件的徽章,而且不重讀。
+ */
+import type { RitualScanEvent, RuneshapeUiState } from '@ipc/types'
+import { cellRect, findRitualGrid, gridShare, panelChanged, panelPrint, ritualSearchRect, type Pixels, type RitualGrid } from '../../../core/src/ritual/grid'
+import type { RitualMatcher, RitualReading } from '../../../core/src/ritual/read'
+import { HOTKEY_HOLD_RETRY_MS, yieldToEvents } from '../hotkey-priority'
+import { BLOCKED_FALLBACK_MS, frameDiff, isChanged, isLargeChange, type Fingerprint, type ScanCapture, type ScanClock, type ScanEnv } from './panel-scan'
+import { MASK_LINGER_MS } from './scan-mask'
+import type { PhysRect } from './strategy'
+
+export const RITUAL_IDLE_MS = 3000
+export const RITUAL_SHOWN_MS = 800
+export const RITUAL_CURSOR_MS = 100
+/** 顯示中:看得到的格線少於這個比例 = 面板關了(說明框蓋住一大塊時仍高於此) */
+export const RITUAL_MIN_SHARE = 0.15
+export const RITUAL_MISS_LIMIT = 2
+/** 面板剛開還在淡入 → 有認不出的格子就再讀幾次才顯示 */
+const FIRST_READ_TRIES = 3
+const FIRST_READ_RETRY_MS = 300
+/** 重讀結果相同時,下次重讀至少隔多久(每次加倍) */
+const REREAD_MIN_MS = 1000
+const REREAD_MAX_MS = 30_000
+
+export type RitualBlock = 'disabled' | 'not-poe2' | 'not-intl' | 'not-overlay' | 'no-window' | 'game-inactive' | 'ui-open' | 'capture-black'
+/** 停用 / 不是 PoE2 / 台服(沒有 poe.ninja 價格)→ 不排計時器,等設定改變 */
+const IDLE_STOP: ReadonlySet<RitualBlock> = new Set<RitualBlock>(['disabled', 'not-poe2', 'not-intl'])
+const CLEARING: ReadonlySet<RitualBlock> = new Set<RitualBlock>(['disabled', 'not-poe2', 'not-intl', 'not-overlay', 'no-window'])
+
+export interface RitualScanConfig { enabled: boolean, game: string, realm: 'intl' | 'tw' }
+
+export function ritualBlock (cfg: RitualScanConfig, env: ScanEnv, ui: RuneshapeUiState): RitualBlock | null {
+  if (!cfg.enabled) return 'disabled'
+  if (cfg.game !== 'poe2') return 'not-poe2'
+  if (cfg.realm === 'tw') return 'not-intl'
+  if (!env.overlay) return 'not-overlay'
+  if (!env.bounds || !(env.bounds.width > 0 && env.bounds.height > 0)) return 'no-window'
+  if (!env.gameActive) return 'game-inactive'
+  if (ui.panel || ui.settings || ui.picker) return 'ui-open'
+  return null
+}
+
+export interface RitualScanDeps {
+  clock?: ScanClock
+  config: () => RitualScanConfig
+  env: () => ScanEnv
+  capture: (bounds: PhysRect) => Promise<ScanCapture>
+  /** 擷取全黑(獨占全螢幕)還要等幾毫秒 */
+  captureBlackMs?: () => number
+  hotkeyHold?: () => boolean
+  /** renderer 還沒畫完上一個事件 */
+  drawPending?: () => boolean
+  /** 圖示庫(第一次找到面板才讀;讀不到 = null) */
+  matcher: () => RitualMatcher | null
+  /** 游標(螢幕實體像素) */
+  cursor: () => { x: number, y: number }
+  send: (ev: RitualScanEvent) => void
+  log?: (msg: string) => void
+}
+
+const REAL_CLOCK: ScanClock = {
+  now: () => Date.now(),
+  setTimeout: (fn, ms) => setTimeout(fn, ms),
+  clearTimeout: (h) => { clearTimeout(h as ReturnType<typeof setTimeout>) }
+}
+
+interface Shown {
+  grid: RitualGrid
+  client: { w: number, h: number }
+  rewards: RitualScanEvent['rewards']
+  hover: number | null
+  /** 讀這次內容時每格的顏色(當時沒有自己的徽章) */
+  print: Float32Array
+  /** 已請 renderer 收起徽章,等重讀;值 = 送出時間 */
+  peekAt: number | null
+  /** 最早何時可以再重讀 */
+  rereadAt: number
+  sameReads: number
+}
+
+export type RitualTickResult = 'overlap' | 'blocked' | 'waiting' | 'unchanged' | 'none' | 'retry' | 'shown' | 'kept' | 'peek' | 'miss' | 'hidden' | 'error'
+
+export class RitualScan {
+  private readonly clock: ScanClock
+  private timer: unknown = null
+  private cursorTimer: unknown = null
+  private running = false
+  private ticking = false
+  private ui: RuneshapeUiState = { panel: false, settings: false, picker: false }
+  private block: RitualBlock | null = null
+  private blackMs = 0
+  private shown: Shown | null = null
+  private idlePrint: { key: string, print: Fingerprint } | null = null
+  private misses = 0
+  private tries = 0
+  private seq = 0
+
+  constructor (private readonly deps: RitualScanDeps) {
+    this.clock = deps.clock ?? REAL_CLOCK
+  }
+
+  get showing (): boolean { return this.shown != null }
+
+  start (firstDelayMs = 0): void {
+    if (this.running) return
+    this.running = true
+    this.schedule(firstDelayMs)
+  }
+
+  stop (): void {
+    this.running = false
+    if (this.timer != null) this.clock.clearTimeout(this.timer)
+    this.timer = null
+    this.stopCursor()
+  }
+
+  /** 會改變 `ritualBlock` 結果的事情發生了 → 立刻重看 */
+  poke (): void {
+    if (this.running && !this.ticking) this.schedule(0)
+  }
+
+  /** 視窗事件:只在被擋下時才重看 */
+  wake (): void { if (this.block) this.poke() }
+
+  setUiState (s: RuneshapeUiState): void {
+    this.ui = { panel: s.panel === true, settings: s.settings === true, picker: s.picker === true }
+    this.poke()
+  }
+
+  private schedule (ms: number): void {
+    if (this.timer != null) this.clock.clearTimeout(this.timer)
+    this.timer = this.clock.setTimeout(() => {
+      this.timer = null
+      void this.tick().then(r => {
+        if (!this.running || this.timer != null) return
+        if (r === 'blocked') {
+          if (this.block && IDLE_STOP.has(this.block)) return
+          this.schedule(this.block === 'capture-black' ? Math.min(BLOCKED_FALLBACK_MS, this.blackMs) : BLOCKED_FALLBACK_MS)
+        } else if (r === 'waiting') this.schedule(HOTKEY_HOLD_RETRY_MS)
+        else if (r === 'retry') this.schedule(FIRST_READ_RETRY_MS)
+        else if (r === 'peek') this.schedule(MASK_LINGER_MS + 50)
+        else this.schedule(this.shown ? RITUAL_SHOWN_MS : RITUAL_IDLE_MS)
+      })
+    }, ms)
+  }
+
+  /** 一次掃描(測試直接呼叫) */
+  async tick (): Promise<RitualTickResult> {
+    if (this.ticking) return 'overlap'
+    this.ticking = true
+    try {
+      return await this.run()
+    } catch (e) {
+      this.deps.log?.(`[ritual] 掃描失敗:${e instanceof Error ? e.message : String(e)}`)
+      return 'error'
+    } finally {
+      this.ticking = false
+    }
+  }
+
+  private async run (): Promise<RitualTickResult> {
+    const env = this.deps.env()
+    this.blackMs = this.deps.captureBlackMs?.() ?? 0
+    const block = ritualBlock(this.deps.config(), env, this.ui) ?? (this.blackMs > 0 ? 'capture-black' : null)
+    if (block) {
+      if (block !== this.block) this.deps.log?.(`[ritual] 暫停:${block}`)
+      this.block = block
+      this.idlePrint = null
+      if (CLEARING.has(block)) this.hide(`停止:${block}`)
+      return 'blocked'
+    }
+    if (this.block) { this.block = null; this.deps.log?.('[ritual] 繼續掃描') }
+    if (this.deps.hotkeyHold?.() || this.deps.drawPending?.()) return 'waiting'
+
+    const cap = await this.deps.capture(env.bounds!)
+    if (!cap.pixels) return 'error'
+    if (this.deps.hotkeyHold) {
+      await yieldToEvents()
+      if (this.deps.hotkeyHold()) return 'waiting'
+    }
+    if (this.shown && (this.shown.client.w !== cap.client.w || this.shown.client.h !== cap.client.h)) this.hide('遊戲視窗大小改變')
+    return this.shown ? this.watch(cap, this.shown) : this.find(cap)
+  }
+
+  /** 沒顯示:找面板 */
+  private find (cap: ScanCapture): RitualTickResult {
+    const area = searchArea(cap)
+    const key = `${cap.client.w}x${cap.client.h}@${cap.offset.x},${cap.offset.y}`
+    const print = cap.fingerprint(area)
+    const prev = this.idlePrint?.key === key ? this.idlePrint.print : null
+    this.idlePrint = { key, print }
+    if (prev && !differs(prev, print)) return 'unchanged'
+    const p = grab(cap, area)
+    const grid = findRitualGrid(p, cap.client.h)
+    if (!grid) { this.tries = 0; return 'none' }
+    const matcher = this.deps.matcher()
+    if (!matcher) return 'none'
+    const t0 = performance.now()
+    const reading = matcher.read(p, grid, cap.client.h)
+    if (!reading.rewards.length || reading.unknownCells > 0) {
+      if (++this.tries < FIRST_READ_TRIES) { this.idlePrint = null; return 'retry' }
+    }
+    this.tries = 0
+    if (!reading.rewards.length) return 'none'
+    this.misses = 0
+    this.shown = {
+      grid, client: { ...cap.client }, rewards: toRewards(grid, reading), hover: null,
+      print: panelPrint(p, grid), peekAt: null, rereadAt: 0, sameReads: 0
+    }
+    this.shown.hover = this.hoverIndex()
+    this.logReading('找到祭祀面板', cap, grid, reading, performance.now() - t0)
+    this.emit()
+    this.startCursor()
+    return 'shown'
+  }
+
+  /** 顯示中:面板還在嗎、內容變了嗎 */
+  private watch (cap: ScanCapture, sh: Shown): RitualTickResult {
+    const p = grab(cap, searchArea(cap))
+    const skip = (cap.maskRects ?? []).map(m => ({ x: m.x + cap.offset.x, y: m.y + cap.offset.y, w: m.w, h: m.h }))
+    if (gridShare(p, sh.grid, cap.client.h, skip) < RITUAL_MIN_SHARE) {
+      if (++this.misses < RITUAL_MISS_LIMIT) return 'miss'
+      this.hide('面板關閉')
+      return 'hidden'
+    }
+    this.misses = 0
+    const print = panelPrint(p, sh.grid)
+    const now = this.clock.now()
+    if (sh.peekAt != null) {
+      // 游標剛移上去(說明框)就先不讀,下一輪再說
+      const matcher = sh.hover == null ? this.deps.matcher() : null
+      sh.peekAt = null
+      if (matcher) {
+        const t0 = performance.now()
+        const reading = matcher.read(p, sh.grid, cap.client.h)
+        const rewards = toRewards(sh.grid, reading)
+        const same = JSON.stringify(rewards) === JSON.stringify(sh.rewards)
+        sh.sameReads = same ? sh.sameReads + 1 : 0
+        sh.rewards = rewards
+        sh.print = print
+        if (!same) this.logReading('內容改變', cap, sh.grid, reading, performance.now() - t0)
+      }
+      sh.rereadAt = now + Math.min(REREAD_MAX_MS, REREAD_MIN_MS * 2 ** sh.sameReads)
+      this.emit()
+      return 'shown'
+    }
+    if (sh.hover != null || now < sh.rereadAt || !panelChanged(sh.print, print, sh.grid, skip)) return 'kept'
+    sh.peekAt = now
+    this.emit()
+    return 'peek'
+  }
+
+  private hide (why: string): void {
+    if (!this.shown) return
+    const client = this.shown.client
+    this.shown = null
+    this.misses = 0
+    this.idlePrint = null
+    this.stopCursor()
+    this.deps.log?.(`[ritual] 收起祭祀價格(${why})`)
+    this.deps.send({ seq: ++this.seq, ts: this.clock.now(), reason: 'hide', client, rewards: [], hover: null })
+  }
+
+  private emit (): void {
+    const sh = this.shown!
+    this.deps.send({ seq: ++this.seq, ts: this.clock.now(), reason: 'show', client: sh.client, rewards: sh.rewards, hover: sh.hover, ...(sh.peekAt != null ? { peek: true } : {}) })
+  }
+
+  private hoverIndex (): number | null {
+    const b = this.deps.env().bounds
+    if (!this.shown || !b) return null
+    const c = this.deps.cursor()
+    const i = this.shown.rewards.findIndex(r => c.x - b.x >= r.x && c.x - b.x < r.x + r.w && c.y - b.y >= r.y && c.y - b.y < r.y + r.h)
+    return i < 0 ? null : i
+  }
+
+  private startCursor (): void {
+    this.stopCursor()
+    this.cursorTimer = this.clock.setTimeout(() => {
+      this.cursorTimer = null
+      const sh = this.shown
+      if (!sh || !this.running) return
+      const hover = this.block ? sh.hover : this.hoverIndex()
+      if (hover !== sh.hover) { sh.hover = hover; this.emit() }
+      this.startCursor()
+    }, RITUAL_CURSOR_MS)
+  }
+
+  private stopCursor (): void {
+    if (this.cursorTimer != null) this.clock.clearTimeout(this.cursorTimer)
+    this.cursorTimer = null
+  }
+
+  private logReading (what: string, cap: ScanCapture, g: RitualGrid, r: RitualReading, ms: number): void {
+    const list = r.rewards.map(x => `${x.col},${x.row} ${x.items.join(' / ')} ${x.score.toFixed(2)}${x.grey ? ' 灰' : ''}`).join(';')
+    this.deps.log?.(`[ritual] ${what}(client ${cap.client.w}×${cap.client.h},第一格 ${Math.round(g.x)},${Math.round(g.y)},格長 ${g.pitch.toFixed(1)},${Math.round(ms)} ms):${r.rewards.length} 件${r.unknownCells ? `、認不出 ${r.unknownCells} 格` : ''}:${list}`)
+  }
+}
+
+const differs = (a: Fingerprint, b: Fingerprint): boolean => isChanged(frameDiff(a, b)) || isLargeChange(a, b)
+
+/** client 範圍 → 擷取影像範圍 */
+function toImage (cap: ScanCapture, r: { x: number, y: number, w: number, h: number }): PhysRect {
+  const x = Math.max(0, Math.floor(r.x - cap.offset.x)); const y = Math.max(0, Math.floor(r.y - cap.offset.y))
+  return { x, y, width: Math.min(cap.size.w, Math.ceil(r.x - cap.offset.x + r.w)) - x, height: Math.min(cap.size.h, Math.ceil(r.y - cap.offset.y + r.h)) - y }
+}
+const searchArea = (cap: ScanCapture): PhysRect => toImage(cap, ritualSearchRect(cap.client))
+
+function grab (cap: ScanCapture, area: PhysRect): Pixels {
+  const p = cap.pixels!(area)
+  return { data: p.data, width: p.width, height: p.height, channels: p.channels, bgr: true, x: p.x + cap.offset.x, y: p.y + cap.offset.y }
+}
+
+function toRewards (g: RitualGrid, r: RitualReading): RitualScanEvent['rewards'] {
+  return r.rewards.map(x => ({ ...cellRect(g, x.col, x.row, x.w, x.h), items: x.items, unique: x.unique }))
+}

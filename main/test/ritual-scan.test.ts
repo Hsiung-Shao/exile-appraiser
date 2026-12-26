@@ -1,0 +1,219 @@
+/**
+ * PoE2 祭祀面板掃描:假時鐘 + 真實截圖(core/test/ritual/fixtures)+ 假游標;不碰 Electron、不送輸入。
+ * 徽章會畫進「畫面」裡(像真的 overlay 一樣被擷取到),驗證重讀時一定是乾淨的畫面。
+ */
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import sharp from 'sharp'
+import { beforeAll, describe, expect, it } from 'vitest'
+import type { RitualScanEvent } from '@ipc/types'
+import { parseRitualIcons } from '../../core/src/ritual/icons'
+import { RitualMatcher } from '../../core/src/ritual/read'
+import { PREVIEW_EVENTS } from '../src/host-handlers'
+import { bgraToGray, type Fingerprint, type ScanCapture, type ScanClock, type ScanEnv } from '../src/ocr/panel-scan'
+import { RITUAL_CURSOR_MS, RITUAL_IDLE_MS, RITUAL_SHOWN_MS, RitualScan, ritualBlock, type RitualScanConfig } from '../src/ocr/ritual-scan'
+import { sanitizeMaskReport } from '../src/ocr/scan-mask'
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
+const read = (f: string) => readFileSync(path.join(ROOT, f), 'utf8')
+const W = 2560; const H = 1440
+let matcher: RitualMatcher
+let panel: Buffer
+let blank: Buffer
+
+beforeAll(async () => {
+  matcher = new RitualMatcher(parseRitualIcons(JSON.parse(read('data/poe2/ritual/icons.json'))))
+  const base = sharp({ create: { width: W, height: H, channels: 3, background: { r: 12, g: 11, b: 10 } } })
+  const bgra = async (b: Buffer) => {
+    const out = await sharp(b).ensureAlpha().raw().toBuffer()
+    for (let i = 0; i < out.length; i += 4) { const t = out[i]; out[i] = out[i + 2]; out[i + 2] = t }
+    return out
+  }
+  const png = await base.png().toBuffer()
+  blank = await bgra(png)
+  panel = await bgra(await sharp(png).composite([{ input: path.join(ROOT, 'core/test/ritual/fixtures/favours-1440p-01.webp'), left: 700, top: 216 }]).png().toBuffer())
+})
+
+function fakeClock () {
+  let t = 0; let id = 0
+  const timers = new Map<number, { at: number, fn: () => void }>()
+  const clock: ScanClock = {
+    now: () => t,
+    setTimeout: (fn, ms) => { timers.set(++id, { at: t + ms, fn }); return id },
+    clearTimeout: (h) => { timers.delete(h as number) }
+  }
+  const flush = async () => { for (let i = 0; i < 30; i++) await Promise.resolve() }
+  return {
+    clock,
+    pending: () => timers.size,
+    async advance (ms: number) {
+      const end = t + ms
+      for (;;) {
+        const next = [...timers].filter(([, v]) => v.at <= end).sort((a, b) => a[1].at - b[1].at)[0]
+        if (!next) break
+        timers.delete(next[0]); t = next[1].at; next[1].fn(); await flush()
+      }
+      t = end
+    }
+  }
+}
+
+interface Box { x: number, y: number, w: number, h: number }
+function harness () {
+  const clk = fakeClock()
+  const cfg: RitualScanConfig = { enabled: true, game: 'poe2', realm: 'intl' }
+  const env: ScanEnv = { overlay: true, gameActive: true, bounds: { x: 100, y: 50, width: W, height: H } }
+  const s = { screen: blank, patches: [] as Array<Box & { v: number }>, cursor: { x: 0, y: 0 }, captures: 0, badges: [] as Box[] }
+  const events: RitualScanEvent[] = []
+  const logs: string[] = []
+  const capture = async (): Promise<ScanCapture> => {
+    s.captures++
+    const img = Buffer.from(s.screen)
+    const fill = (b: Box, v: number) => { for (let y = Math.round(b.y); y < b.y + b.h; y++) img.fill(v, (y * W + Math.round(b.x)) * 4, (y * W + Math.round(b.x + b.w)) * 4) }
+    for (const p of s.patches) fill(p, p.v)
+    for (const b of s.badges) fill(b, 200)
+    const masks = s.badges
+    const crop = (r: { x: number, y: number, width: number, height: number }) => {
+      const out = Buffer.alloc(r.width * r.height * 4)
+      for (let y = 0; y < r.height; y++) img.copy(out, y * r.width * 4, ((y + r.y) * W + r.x) * 4, ((y + r.y) * W + r.x + r.width) * 4)
+      return out
+    }
+    return {
+      size: { w: W, h: H }, client: { w: W, h: H }, offset: { x: 0, y: 0 }, maskRects: masks,
+      recognize: async () => { throw new Error('不該用 OCR') },
+      pixels: (r) => ({ data: crop(r), width: r.width, height: r.height, channels: 4, x: r.x, y: r.y }),
+      fingerprint: (r): Fingerprint => {
+        const w = 64; const h = Math.max(1, Math.round(64 * r.height / r.width))
+        const small = Buffer.alloc(w * h * 4); const ignore = new Uint8Array(w * h)
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            const sx = r.x + Math.floor((x + 0.5) * r.width / w); const sy = r.y + Math.floor((y + 0.5) * r.height / h)
+            img.copy(small, (y * w + x) * 4, (sy * W + sx) * 4, (sy * W + sx) * 4 + 4)
+            if (masks.some(m => sx >= m.x - 14 && sx < m.x + m.w + 14 && sy >= m.y - 14 && sy < m.y + m.h + 14)) ignore[y * w + x] = 1
+          }
+        }
+        return { ...bgraToGray(small, w, h), ignore }
+      }
+    }
+  }
+  const scan = new RitualScan({
+    clock: clk.clock, config: () => cfg, env: () => env, capture, matcher: () => matcher,
+    cursor: () => ({ x: s.cursor.x + 100, y: s.cursor.y + 50 }), log: m => logs.push(m),
+    send: (e) => {
+      events.push(e)
+      // 假 renderer:立刻畫 / 收徽章(每件下緣 22 px)
+      s.badges = e.reason !== 'show' || e.peek ? [] : e.rewards.filter((_, i) => e.hover == null || e.hover === i).map(r => ({ x: r.x, y: r.y + r.h - 22, w: r.w, h: 22 }))
+    }
+  })
+  return { clk, cfg, env, s, events, logs, scan }
+}
+const last = (e: RitualScanEvent[]) => e[e.length - 1]
+const names = (e: RitualScanEvent) => e.rewards.map(r => r.items.join('/'))
+
+describe('RitualScan', () => {
+  it('沒開面板:每 3 秒看一次、不送事件;打開 → 9 件;關掉 → 收起', async () => {
+    const h = harness()
+    h.scan.start()
+    await h.clk.advance(RITUAL_IDLE_MS * 4 + 10)
+    expect(h.s.captures).toBe(5)
+    expect(h.events).toEqual([])
+    h.s.screen = panel
+    await h.clk.advance(RITUAL_IDLE_MS)
+    expect(h.events).toHaveLength(1)
+    expect(names(h.events[0])).toEqual(['Icefang Orbit', 'Hiltless', 'Hiltless', 'Midnight Braid', 'Polcirkeln', 'Sanguine Diviner', 'The Dark Defiler', 'Innsmouth', 'Omen of Greater Exaltation'])
+    // 靜止:自己的徽章不算變化、不重讀、不閃
+    await h.clk.advance(RITUAL_SHOWN_MS * 20)
+    expect(h.events).toHaveLength(1)
+    h.s.screen = blank
+    await h.clk.advance(RITUAL_SHOWN_MS * 2)
+    expect(last(h.events).reason).toBe('hide')
+    expect(h.scan.showing).toBe(false)
+  })
+
+  it('內容改變 → 先收徽章,再用乾淨畫面重讀', async () => {
+    const h = harness()
+    h.s.screen = panel
+    h.scan.start()
+    await h.clk.advance(10)
+    const orb = h.events[0].rewards[8]
+    // 大幅提升之兆被拿走(格子變空)
+    h.s.patches = [{ x: orb.x + 5, y: orb.y + 5, w: orb.w - 10, h: orb.h - 10, v: 5 }]
+    await h.clk.advance(RITUAL_SHOWN_MS * 3)
+    const peek = h.events.findIndex(e => e.peek)
+    expect(peek).toBeGreaterThan(0)
+    expect(last(h.events).peek).toBeUndefined()
+    expect(last(h.events).rewards).toHaveLength(8)
+    expect(names(last(h.events))).not.toContain('Omen of Greater Exaltation')
+    // 徽章下的其他物品沒有被讀錯
+    expect(names(last(h.events))).toEqual(names(h.events[0]).slice(0, 8))
+  })
+
+  it('一直在動但內容沒變 → 重讀越隔越久(1 分鐘內 ≤ 8 次)', async () => {
+    const h = harness()
+    h.s.screen = panel
+    h.scan.start()
+    await h.clk.advance(10)
+    let v = 5
+    for (let i = 0; i < 75; i++) { v = v === 5 ? 60 : 5; h.s.patches = [{ x: 990, y: 385, w: 40, h: 40, v }]; await h.clk.advance(RITUAL_SHOWN_MS) }
+    const peeks = h.events.filter(e => e.peek).length
+    expect(peeks).toBeGreaterThan(0)
+    expect(peeks).toBeLessThanOrEqual(8)
+  })
+
+  it('游標停在獎勵上 → 只留那一件;說明框蓋住別格也不重讀、不收起;移開 → 全部回來', async () => {
+    const h = harness()
+    h.s.screen = panel
+    h.scan.start()
+    await h.clk.advance(10)
+    const r = h.events[0].rewards[7]
+    h.s.cursor = { x: r.x + 20, y: r.y + 20 }
+    await h.clk.advance(RITUAL_CURSOR_MS)
+    expect(last(h.events).hover).toBe(7)
+    const n = h.events.length
+    h.s.patches = [{ x: 760, y: 360, w: 600, h: 350, v: 3 }]
+    await h.clk.advance(RITUAL_SHOWN_MS * 5)
+    expect(h.events).toHaveLength(n)
+    h.s.patches = []
+    h.s.cursor = { x: 0, y: 0 }
+    await h.clk.advance(RITUAL_SHOWN_MS * 3)
+    expect(last(h.events)).toMatchObject({ hover: null, reason: 'show' })
+    expect(last(h.events).rewards).toHaveLength(9)
+    expect(h.events.some(e => e.peek)).toBe(false)
+  })
+
+  it('停用 / PoE1 / 台服:收起、不排計時器;失焦、查價面板開著:徽章留著', async () => {
+    const h = harness()
+    h.s.screen = panel
+    h.scan.start()
+    await h.clk.advance(10)
+    h.env.gameActive = false
+    h.scan.poke()
+    await h.clk.advance(10)
+    expect(h.scan.showing).toBe(true)
+    h.env.gameActive = true
+    h.scan.setUiState({ panel: true, settings: false, picker: false })
+    await h.clk.advance(10)
+    expect(h.scan.showing).toBe(true)
+    h.cfg.enabled = false
+    h.scan.poke()
+    await h.clk.advance(10)
+    expect(last(h.events).reason).toBe('hide')
+    expect(h.clk.pending()).toBe(0)
+    const ui = { panel: false, settings: false, picker: false }
+    expect(ritualBlock({ enabled: true, game: 'poe1', realm: 'intl' }, h.env, ui)).toBe('not-poe2')
+    expect(ritualBlock({ enabled: true, game: 'poe2', realm: 'tw' }, h.env, ui)).toBe('not-intl')
+    expect(ritualBlock({ enabled: true, game: 'poe2', realm: 'intl' }, h.env, ui)).toBeNull()
+  })
+})
+
+describe('接線', () => {
+  it('事件不送瀏覽器預覽、遮罩來源認得、main 有啟動 / 停止 / 叫醒、不送輸入', () => {
+    expect(PREVIEW_EVENTS.has('ritual-scan-result')).toBe(false)
+    expect(sanitizeMaskReport({ source: 'ritual', viewport: { w: 1, h: 1 }, rects: [], seq: 1 })?.source).toBe('ritual')
+    const main = read('main/src/main.ts')
+    for (const s of ['ritualScan.start(', 'ritualScan.stop()', 'ritualScan.wake()', 'ritualScan.setUiState(s)', "scanMask.noteSent('ritual'"]) expect(main).toContain(s)
+    expect(main.match(/ritualScan\.poke\(\)/g)!.length).toBeGreaterThanOrEqual(3)
+    expect(read('main/src/ocr/ritual-scan.ts')).not.toMatch(/uiohook|keyTap|SendInput/)
+  })
+})

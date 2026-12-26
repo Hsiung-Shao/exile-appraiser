@@ -1,0 +1,164 @@
+/**
+ * PoE2 祭祀面板(恩賜之物)圖示辨識。樣本 = 使用者 2026-12-27 的真實截圖(2560×1440 裁出面板,貼回原本高度);
+ * 其他解析度由這張縮放而來,不是實機截圖。負樣本 = 專案內其他面板的真實截圖。
+ */
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import sharp from 'sharp'
+import { describe, expect, it } from 'vitest'
+import { cellRect, findRitualGrid, gridShare, ritualSearchRect, type Pixels } from '../../src/ritual/grid'
+import { ITEM_BG, cellPx, parseRitualIcons } from '../../src/ritual/icons'
+import { RitualMatcher } from '../../src/ritual/read'
+
+const HERE = path.dirname(fileURLToPath(import.meta.url))
+const ROOT = path.resolve(HERE, '../../..')
+const FIXTURE = path.join(HERE, 'fixtures/favours-1440p-01.webp')
+const icons = parseRitualIcons(JSON.parse(readFileSync(path.join(ROOT, 'data/poe2/ritual/icons.json'), 'utf8')))
+const matcher = new RitualMatcher(icons)
+const BLANK = { r: 12, g: 11, b: 10 }
+/** 面板在畫面上的左緣(截圖沒帶,任意取) */
+const LEFT = 700
+
+/** [欄, 列, 寬, 高, 物品] */
+const TRUTH: Array<[number, number, number, number, string]> = [
+  [0, 0, 1, 1, 'Icefang Orbit'],
+  [0, 1, 2, 4, 'Hiltless'],
+  [0, 5, 2, 4, 'Hiltless'],
+  [0, 9, 2, 1, 'Midnight Braid'],
+  [1, 0, 1, 1, 'Polcirkeln'],
+  [2, 0, 1, 3, 'Sanguine Diviner'],
+  [2, 3, 2, 3, 'The Dark Defiler'],
+  [2, 6, 2, 2, 'Innsmouth'],
+  [2, 8, 1, 1, 'Omen of Greater Exaltation']
+]
+
+async function screen (H = 1440, over: Array<{ x: number, y: number, w: number, h: number }> = []): Promise<Pixels> {
+  const W = Math.round(2560 * H / 1440)
+  const full = await sharp({ create: { width: 2560, height: 1440, channels: 3, background: BLANK } })
+    .composite([{ input: FIXTURE, left: LEFT, top: 216 }, ...over.map(o => ({ input: { create: { width: o.w, height: o.h, channels: 3 as const, background: { r: 200, g: 180, b: 60 } } }, left: o.x, top: o.y }))]).png().toBuffer()
+  return await pixels(await sharp(full).resize(W, H).png().toBuffer(), W, H)
+}
+async function pixels (img: Buffer | string, W: number, H: number): Promise<Pixels> {
+  const r = ritualSearchRect({ w: W, h: H })
+  const { data, info } = await sharp(img).extract({ left: r.x, top: r.y, width: r.w, height: r.h }).removeAlpha().raw().toBuffer({ resolveWithObject: true })
+  return { data, width: info.width, height: info.height, channels: 3, bgr: false, x: r.x, y: r.y }
+}
+const got = (p: Pixels, H: number) => {
+  const g = findRitualGrid(p, H)!
+  const r = matcher.read(p, g, H)
+  return { g, r, rows: r.rewards.map(x => [x.col, x.row, x.w, x.h, x.items.join(' / ')]) }
+}
+
+describe('祭祀面板:真實截圖', () => {
+  for (const H of [1080, 1200, 1440, 1600, 2160]) {
+    it(`client 高 ${H}:9 件全部認出、位置正確、沒有認不出的格`, async () => {
+      const { g, r, rows } = got(await screen(H), H)
+      const k = H / 1440
+      expect(Math.abs(g.x - (LEFT + 56.5) * k)).toBeLessThan(3 * k + 1)
+      expect(Math.abs(g.y - 355 * k)).toBeLessThan(3 * k + 1)
+      expect(rows).toEqual(TRUTH)
+      expect(r.unknownCells).toBe(0)
+      expect(Math.min(...r.rewards.map(x => x.score))).toBeGreaterThan(0.95)
+    })
+  }
+
+  it('貢禮不夠的是灰色、買得起的有顏色', async () => {
+    const { r } = got(await screen(), 1440)
+    expect(r.rewards.find(x => x.items[0] === 'Icefang Orbit')!.grey).toBe(true)
+    expect(r.rewards.find(x => x.items[0] === 'Omen of Greater Exaltation')!.grey).toBe(false)
+  })
+
+  it('BGR(Electron toBitmap)結果相同', async () => {
+    const p = await screen()
+    const data = Buffer.from(p.data)
+    for (let i = 0; i < data.length; i += 3) { const t = data[i]; data[i] = data[i + 2]; data[i + 2] = t }
+    expect(got({ ...p, data, bgr: true }, 1440).rows).toEqual(TRUTH)
+  })
+
+  it('面板還開著的檢查:顯示中 ≥ 0.5、自己的徽章蓋到的線不算;換成別的畫面 → 接近 0', async () => {
+    const p = await screen()
+    const g = findRitualGrid(p, 1440)!
+    expect(gridShare(p, g, 1440)).toBeGreaterThan(0.5)
+    const badges = TRUTH.map(([c, r, w, h]) => { const b = cellRect(g, c, r, w, h); return { x: Math.round(b.x), y: Math.round(b.y + b.h - 22), w: Math.round(b.w), h: 22 } })
+    expect(gridShare(await screen(1440, badges), g, 1440, badges)).toBeGreaterThan(0.5)
+    const blank = await pixels(await sharp({ create: { width: 2560, height: 1440, channels: 3, background: BLANK } }).png().toBuffer(), 2560, 1440)
+    expect(gridShare(blank, g, 1440)).toBe(0)
+    expect(findRitualGrid(blank, 1440)).toBeNull()
+  })
+})
+
+describe('不是祭祀面板 → 找不到格線', () => {
+  const dirs = ['poe2/test/desecration/fixtures/ocr', 'poe2/test/runeshape/fixtures/ocr', 'core/test/stash/fixtures/ocr', 'core/test/stash/fixtures/qty', 'core/test/stash/fixtures/qty-native']
+  const files = dirs.map(d => path.join(ROOT, d)).filter(d => existsSync(d)).flatMap(d => readdirSync(d).filter(f => /\.(png|webp|jpg)$/.test(f)).map(f => path.join(d, f)))
+  it('專案內其他面板的整張截圖', async () => {
+    let n = 0
+    for (const f of files) {
+      const m = await sharp(f).metadata()
+      if (m.width < 1200 || m.height < 700 || m.width < m.height) continue
+      n++
+      expect(findRitualGrid(await pixels(f, m.width, m.height), m.height), path.basename(f)).toBeNull()
+    }
+    expect(n).toBeGreaterThanOrEqual(4)
+  })
+  it('格長相同但列數更多(倉庫 / 商店)', async () => {
+    const H = 1440; const W = 2560; const data = Buffer.alloc(W * H * 3, 8)
+    const line = (x0: number, x1: number, y0: number, y1: number) => { for (let y = y0; y < y1; y++) data.fill(60, (y * W + x0) * 3, (y * W + x1) * 3) }
+    const draw = (rows: number, top: number) => {
+      for (let c = 0; c <= 12; c++) { const x = Math.round(300 + c * 70.2); line(x, x + 2, top, Math.round(top + rows * 70.2)) }
+      for (let r = 0; r <= rows; r++) { const y = Math.round(top + r * 70.2); line(300, Math.round(300 + 12 * 70.2), y, y + 2) }
+    }
+    draw(12, Math.round(355.3 - 70.2))
+    const at = async () => await pixels(await sharp(data, { raw: { width: W, height: H, channels: 3 } }).png().toBuffer(), W, H)
+    expect(findRitualGrid(await at(), H)).toBeNull()
+    data.fill(8)
+    draw(10, 355)
+    expect(findRitualGrid(await at(), H)).not.toBeNull()
+  })
+})
+
+describe('圖示資料', () => {
+  it('底色與產生腳本相同', () => {
+    const src = readFileSync(path.join(ROOT, 'scripts/sync-ritual-icons.mjs'), 'utf8')
+    expect(src).toContain(`const ITEM_BG = { r: ${ITEM_BG[0]}, g: ${ITEM_BG[1]}, b: ${ITEM_BG[2]} }`)
+  })
+
+  it('每個圖示變成灰色後排滿面板,候選都含自己;分不出的組數鎖住', () => {
+    const H = 1440; const W = 1000; const r = ritualSearchRect({ w: W, h: H })
+    const g = { x: 60, y: 355, pitch: 70 }
+    let tied = 0; let pages = 0
+    const sizes = [...new Set(icons.icons.map(i => `${i.w}x${i.h}`))]
+    for (const size of sizes) {
+      const list = icons.icons.filter(i => `${i.w}x${i.h}` === size)
+      const { w, h } = list[0]; const n = cellPx(icons, w, h)
+      const slots: Array<[number, number]> = []
+      for (let c = 0; c + w <= 12; c += w) for (let y = 0; y + h <= 10; y += h) slots.push([c, y])
+      for (let at = 0; at < list.length; at += slots.length) {
+        const page = list.slice(at, at + slots.length)
+        const data = new Uint8Array(W * r.h * 3)
+        page.forEach((i, k) => {
+          const [c, row] = slots[k]
+          for (let y = 0; y < h * 70; y++) {
+            for (let x = 0; x < w * 70; x++) {
+              const o = (Math.floor(y * n / 70) * w * n + Math.floor(x * n / 70)) * 3
+              const bg = Math.max(i.sig[o], i.sig[o + 1]) <= 8 && i.sig[o + 2] >= 18
+              const l = Math.round(0.3 * i.sig[o] + 0.59 * i.sig[o + 1] + 0.11 * i.sig[o + 2])
+              const d = ((y + row * 70 + g.y - r.y) * W + x + c * 70 + g.x) * 3
+              data[d] = bg ? 2 : l; data[d + 1] = bg ? 2 : l; data[d + 2] = bg ? 29 : l
+            }
+          }
+        })
+        pages++
+        const out = matcher.read({ data, width: W, height: r.h, channels: 3, bgr: false, x: 0, y: r.y }, g, H)
+        page.forEach((i, k) => {
+          const hit = out.rewards.find(x => x.col === slots[k][0] && x.row === slots[k][1])
+          expect(hit?.items, `${size} ${i.items[0]}`).toEqual(expect.arrayContaining(i.items))
+          if (hit!.items.length > i.items.length) tied++
+        })
+      }
+    }
+    // 只差顏色的圖示灰色時會列出多個候選;資料更新後看過再改
+    console.log(`灰色時分不出的圖示 ${tied} / ${icons.icons.length}(${pages} 頁)`)
+    expect(tied).toBeLessThan(icons.icons.length * 0.35)
+  }, 60_000)
+})

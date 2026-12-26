@@ -38,9 +38,9 @@ describe('F1 選單項目攤平分三類', () => {
     // id 不重複(v-for key / 選取都靠它)
     expect(new Set(items.map(i => i.id)).size).toBe(items.length)
   })
-  it('PoE2 辨識 = 褻瀆 / 符文;沒有資料夾標題時不理收合', () => {
+  it('PoE2 辨識 = 褻瀆 / 符文 / 祭祀;沒有資料夾標題時不理收合', () => {
     const items = menuItemsOf({ game: 'poe2', bookmarks: { headers: false, groups: [{ folder: '', collapsed: true, items: [{ index: 1, b: bm('碑牌') }] }] }, t })
-    expect(items.filter(i => i.kind === 'scan').map(i => i.toggle)).toEqual(['revealAutoEnabled', 'runeshapeEnabled'])
+    expect(items.filter(i => i.kind === 'scan').map(i => i.toggle)).toEqual(['revealAutoEnabled', 'runeshapeEnabled', 'ritualPricesEnabled'])
     expect(items.find(i => i.kind === 'bookmark')!.collapsed).toBe(false)
   })
 })

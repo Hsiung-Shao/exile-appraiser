@@ -102,6 +102,12 @@
       "fetchedAt": "2026-12-24T02:35:07.000Z",
       "generatedAt": "2026-12-24T02:55:16.323Z"
     },
+    "data/poe2/ritual": {
+      "repo": "GGG 圖片 CDN(data/poe2/en/items.ndjson 的 icon)+ poe.ninja 傳奇清單補缺(scripts/sync-ritual-icons.mjs)",
+      "path": "https://web.poecdn.com/gen/image/",
+      "fetchedAt": "2026-12-26T17:03:09.794Z",
+      "generatedAt": "2026-12-26T17:03:09.875Z"
+    },
     "data/poe2/runeshape": {
       "repo": "PoE2 GGPK expedition2recipes(Description 欄;game_version 1.0.1.1;來源檔 sha256 d44d26ef79edda60ee036373f79db64c2e6cfd134d1210cd81c5f4671938e7b3)+ baseitemtypes 的 LogbookQuestRune*(sha256 3552f118e10ab7813ffa61b661058411e2fd07b5710922b7dc901199fe7da213)",
       "path": "pob-zh-engine/tools/ggpk2_zh/out/poe2/tables/expedition2recipes.json(維護者本機 GGPK 抽取,不進 git;scripts/sync-runeshape-data.mjs 產生)",
@@ -481,6 +487,10 @@
     "data/poe2/remnants.json": {
       "sha256": "38c5d3ac83063702bb81374126bc9d70d0d6b4479c4442f5069a1c8556e659ec",
       "bytes": 172728
+    },
+    "data/poe2/ritual/icons.json": {
+      "sha256": "a4ef9bb0d7930e8c35db22a2529283a545b36f47b72a758e7da242c62c064822",
+      "bytes": 1064223
     },
     "data/poe2/runeshape/recipes.json": {
       "sha256": "c7620b99b2eecad5315d65c08143b35e8db27f6964873ec9cebeb1a72da48b5a",

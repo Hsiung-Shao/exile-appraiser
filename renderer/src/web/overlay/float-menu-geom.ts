@@ -142,7 +142,7 @@ export function bookmarkActionFor (listGame: RegexGame, currentGame: RegexGame):
 }
 
 /** 選單開關列的設定鍵(只放 boolean 設定) */
-export type FloatMenuToggleKey = 'stashPricesEnabled' | 'stashReadQuantity' | 'stashShowNames' | 'revealAutoEnabled' | 'runeshapeEnabled'
+export type FloatMenuToggleKey = 'stashPricesEnabled' | 'stashReadQuantity' | 'stashShowNames' | 'revealAutoEnabled' | 'runeshapeEnabled' | 'ritualPricesEnabled'
 
 /**
  * 2026-10-14 使用者要求:按鈕列下方的開關列,依目前遊戲顯示自動辨識的開關(+ 倉庫格子名稱)。
@@ -157,6 +157,7 @@ export const FLOAT_MENU_TOGGLES: Readonly<Record<RegexGame, ReadonlyArray<{ key:
   ],
   poe2: [
     { key: 'revealAutoEnabled', label: 'ppz.menu.tg_reveal' },
-    { key: 'runeshapeEnabled', label: 'ppz.menu.tg_rune' }
+    { key: 'runeshapeEnabled', label: 'ppz.menu.tg_rune' },
+    { key: 'ritualPricesEnabled', label: 'ppz.menu.tg_ritual' }
   ]
 }

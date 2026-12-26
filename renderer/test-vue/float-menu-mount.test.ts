@@ -239,7 +239,7 @@ describe('F7 選單掛載(PoE2)', () => {
       await settle()
       // 物價追蹤開關也是 role=switch → 只看辨識開關(data-toggle)
       let sw = findAll(r.container, byAttr('data-toggle'))
-      expect(sw.map(n => n.attrs['data-toggle'])).toEqual(['revealAutoEnabled', 'runeshapeEnabled'])
+      expect(sw.map(n => n.attrs['data-toggle'])).toEqual(['revealAutoEnabled', 'runeshapeEnabled', 'ritualPricesEnabled'])
       expect(text(r.container)).toContain('自動辨識 · PoE2')
       expect(sw[1].attrs['aria-checked']).toBe('false')
       click(sw[1])

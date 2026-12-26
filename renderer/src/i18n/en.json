@@ -346,6 +346,14 @@
       "trigger_auto_desc": "Shows prices whenever the stash is open",
       "trigger_hotkey_desc": "No capture until you press the stash prices hotkey"
     },
+    "ritual": {
+      "section": "Ritual prices",
+      "hint": "While the Ritual favours panel is open, each reward shows its poe.ninja price.",
+      "enabled": "Show prices automatically",
+      "help": "Items are recognised by their icon, not by text, so the game language does not matter. Rewards you cannot afford are drawn in grey; items that differ only by colour (such as some omens) then look the same and show a lowest–highest price. Rewards that are not recognised get no price. Unique prices are the going rate for the normal base and ignore the rolls; stacks show the price of one. Hover a reward to see its name. International realm only.",
+      "several": "The grey icon matches several items:",
+      "more": "{n} more"
+    },
     "runeshape": {
       "section": "Runeshape",
       "hint": "While the runeshape panel is open, each row shows its price (not live).",
@@ -812,6 +820,7 @@
       "tg_names": "Cell names",
       "tg_reveal": "Desecration",
       "tg_rune": "Runeshape",
+      "tg_ritual": "Ritual prices",
       "on": "On",
       "off": "Off",
       "search": "Search features, bookmarks and prices",

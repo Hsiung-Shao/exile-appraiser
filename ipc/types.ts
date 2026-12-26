@@ -112,6 +112,8 @@ export interface HostConfigForMain {
   hotkeyRuneshapeToggle: string
   /** PoE1 倉庫價格疊層(碎片頁三子頁;預設開;只在 PoE1 + overlay 有作用)。舊 renderer 沒有這欄 = 開 */
   stashPricesEnabled?: boolean
+  /** PoE2 祭祀面板價格(預設開) */
+  ritualPricesEnabled?: boolean
   /** PoE1 倉庫價格疊層掃描間隔(ms,100–3000,預設 1000) */
   stashPricesIntervalMs?: number
   /** PoE1 倉庫價格疊層搜尋區域(client 比例;倉庫格子大概範圍,只當擬合的先驗;null / 省略 = 預設倉庫面板區,舊版按鈕列區域也當預設) */
@@ -363,6 +365,19 @@ export interface StashScanEvent {
 export interface StashCursorEvent {
   refName: string | null
 }
+/** PoE2 祭祀面板價格:`ritual-scan-result`(main `ocr/ritual-scan.ts`;main → overlay;**不送瀏覽器預覽**) */
+export interface RitualScanEvent {
+  seq: number
+  ts: number
+  reason: 'show' | 'hide'
+  client: { w: number, h: number }
+  /** 每件獎勵的位置(client 實體像素)與可能的物品(英文 refName;灰色圖示分不出顏色時有好幾個) */
+  rewards: Array<{ x: number, y: number, w: number, h: number, items: string[], unique: boolean }>
+  /** 游標停在第幾件(遊戲說明框開著 → 只留那一件);沒有 = null */
+  hover: number | null
+  /** 要重讀畫面 → 暫時收起徽章 */
+  peek?: boolean
+}
 /** 設定頁狀態列(`stash-stats`) */
 export interface StashStats {
   /** 最近一次被擋下的原因;null = 正在掃描 */
@@ -390,7 +405,7 @@ export type StashDumpResult = { ok: true, file: string } | { ok: false, reason: 
  */
 export interface ScanMaskReport {
   /** 2026-11-09:`timer` = 計時器(可拖到 OCR 區域上;只有外框,沒有 seq / ack) */
-  source: 'reveal' | 'rune' | 'stash' | 'timer' | 'guide'
+  source: 'reveal' | 'rune' | 'stash' | 'ritual' | 'timer' | 'guide'
   /** 這份反映到哪一個掃描事件為止(`PanelScanEvent.seq`,ack;main 送出 rows 後等它才擷取下一張);純外觀變動可省略 */
   seq?: number
   /** overlay 視窗的 CSS 大小(`innerWidth` / `innerHeight`;main 以 client.w / innerWidth 換算成 client 實體像素) */
@@ -442,6 +457,8 @@ export interface OverlayContentState {
   map?: boolean
   /** 2026-12-06:章節助手小卡(舊 renderer 沒有這欄 = false) */
   guide?: boolean
+  /** PoE2 祭祀面板價格 */
+  ritual?: boolean
 }
 
 /** WP-R2:設定頁顯示的掃描統計(`runeshape-stats`)。 */
@@ -764,6 +781,7 @@ export interface HostApi {
   onStashScanResult?: (cb: (e: StashScanEvent) => void) => () => void
   /** PoE1 倉庫價格疊層:游標停在哪一格(只有 overlay 會收到) */
   onStashCursor?: (cb: (e: StashCursorEvent) => void) => () => void
+  onRitualScanResult?: (cb: (e: RitualScanEvent) => void) => () => void
   /** PoE1 倉庫價格疊層統計(設定頁);預覽端回 undefined */
   stashStats?: () => Promise<StashStats | undefined>
   /** 除錯:下一次倉庫擷取存成 PNG + JSON(userData/logs);預覽 shim 沒有(`preview: false`) */

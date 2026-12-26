@@ -89,9 +89,9 @@ describe('掃描讓出 main', () => {
     expect(n.ocrs).toBe(1)
   })
 
-  it('main.ts 接線:三個掃描都接、Ctrl 狀態與物品送出都有通知', () => {
+  it('main.ts 接線:四個掃描都接、Ctrl 狀態與物品送出都有通知', () => {
     const main = fs.readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8')
-    expect(main.match(/^ {4}hotkeyHold,$/gm)).toHaveLength(3)
+    expect(main.match(/^ {4}hotkeyHold,$/gm)).toHaveLength(4)
     expect(main).toContain('ctrlWatch?.onState((s) => { hotkeyPriority.setCtrl(s) })')
     expect(main).toContain('hotkeyPriority.noteItem()')
     expect(main).toContain('reading: () => shortcuts.clipboard.isPolling')
