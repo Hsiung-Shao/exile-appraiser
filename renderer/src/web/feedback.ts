@@ -43,6 +43,8 @@ export interface ReportInput {
   /** 介面語言。 */
   uiLanguage: string
   version: string
+  /** 回報前的最新版檢查;省略 = 沒檢查 */
+  versionCheck?: 'latest' | 'outdated' | 'unknown'
   /** 剪貼簿原文(物品文字);關於頁「回報問題」沒有物品時可省略。 */
   clipboard?: string
   /** ParsedItem(poe1 / poe2 皆可);只讀白名單欄位。 */
@@ -152,7 +154,8 @@ export function buildReport (input: ReportInput): Report {
   const lines: string[] = []
   lines.push('<!-- 請在上方簡述發生了什麼、你預期的結果。 / Describe what happened and what you expected above. -->', '')
   lines.push('### Environment')
-  lines.push(`- Version: ${input.version}`)
+  const checked = input.versionCheck && { latest: 'latest', outdated: 'OUTDATED, update failed', unknown: 'could not check for updates' }[input.versionCheck]
+  lines.push(`- Version: ${input.version}${checked ? ` (${checked})` : ''}`)
   lines.push(`- Game: ${input.game}`)
   lines.push(`- Realm: ${input.realm}`)
   lines.push(`- Client language: ${input.language}`)

@@ -1199,6 +1199,15 @@
       "minutes": "{n} 分鐘"
     },
     "report": {
+      "checking": "正在確認是不是最新版…",
+      "update_title": "請先更新再回報",
+      "update_body": "你用的是 v{current},最新版是 v{latest}。這個問題可能已經修好,請更新後再試一次;還是一樣再回報。",
+      "update_failed": "更新失敗:{error}",
+      "update_page": "前往下載新版",
+      "update_download": "下載更新",
+      "update_downloading": "新版下載中…",
+      "update_later": "稍後",
+      "anyway": "更新不了,仍要回報",
       "item": "回報這件",
       "parse": "回報這件物品",
       "copy": "複製報告",

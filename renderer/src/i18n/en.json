@@ -1199,6 +1199,15 @@
       "minutes": "{n} min"
     },
     "report": {
+      "checking": "Checking for the latest version…",
+      "update_title": "Please update before reporting",
+      "update_body": "You are on v{current}; the latest version is v{latest}. This may already be fixed. Update and try again, then report it if it still happens.",
+      "update_failed": "Update failed: {error}",
+      "update_page": "Get the new version",
+      "update_download": "Download update",
+      "update_downloading": "Downloading the new version…",
+      "update_later": "Later",
+      "anyway": "Can't update, report anyway",
       "item": "Report this item",
       "parse": "Report this item",
       "copy": "Copy report",

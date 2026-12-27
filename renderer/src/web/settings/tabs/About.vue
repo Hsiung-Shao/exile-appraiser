@@ -147,6 +147,7 @@ export default defineComponent({
     const reportMessage = computed(() => {
       const s = reportStatus.value
       if (!s) return ''
+      if (s.kind === 'checking') return t('ppz.report.checking')
       if (s.kind === 'url') return t('ppz.report.opened')
       if (s.kind === 'clipboard') return t('ppz.report.clipboard')
       if (s.kind === 'copied') return t('ppz.report.copied')

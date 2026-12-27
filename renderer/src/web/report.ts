@@ -14,7 +14,9 @@ import type { PresetOptions } from '@exile-appraiser/core/games/adapter'
 import { AppConfig } from './Config'
 import { Host } from './background/IPC'
 import { dataLanguage, loadedGame } from './games/active'
-import { buildReport, copyReport, openIssue, type OpenIssuePath, type Report } from './feedback'
+import { reportGate } from './report-gate'
+import { checkReportVersion } from './report-version'
+import { buildReport, copyReport, openIssue, type OpenIssuePath, type Report, type ReportInput } from './feedback'
 
 export interface ReportContext {
   clipboard?: string
@@ -22,10 +24,12 @@ export interface ReportContext {
   error?: string
   /** 物品載入(解析)的時間;之後送出的查詢才算這件物品的。 */
   loadedAt?: number
+  /** 回報前的最新版檢查結果(寫進報告) */
+  versionCheck?: ReportInput['versionCheck']
 }
 
 /** 最近一次回報動作的結果(UI 顯示提示用;`at` 讓同一路徑連按兩次也會刷新)。 */
-export const reportStatus = shallowRef<{ kind: OpenIssuePath | 'copied' | 'error', at: number, message?: string } | null>(null)
+export const reportStatus = shallowRef<{ kind: OpenIssuePath | 'copied' | 'error' | 'checking', at: number, message?: string } | null>(null)
 
 function presetOptions (): PresetOptions & { defaultAllSelected: boolean } {
   const c = AppConfig()
@@ -83,6 +87,7 @@ export function makeReport (ctx: ReportContext): Report {
     language: c.language,
     uiLanguage: c.uiLanguage,
     version: Host.version,
+    versionCheck: ctx.versionCheck,
     clipboard: ctx.clipboard,
     item: ctx.item,
     request,
@@ -97,7 +102,42 @@ const deps = {
   writeClipboard: (text: string) => navigator.clipboard.writeText(text)
 }
 
-export async function reportIssue (ctx: ReportContext): Promise<OpenIssuePath | null> {
+let gating = false
+
+/**
+ * 所有回報入口的共同關卡:先確認是最新版才繼續;舊版改開「請先更新」對話框(2026-12-27,使用者要求)。
+ * 確認期間再按不重複處理。
+ */
+async function whenLatest (go: (versionCheck: ReportInput['versionCheck']) => Promise<unknown>): Promise<void> {
+  if (gating) return
+  gating = true
+  try {
+    const r = await checkReportVersion({
+      get: () => Host.getUpdaterInfo(),
+      check: () => Host.checkForUpdate(),
+      subscribe: cb => Host.onUpdaterState(cb)
+    }, { onWait: () => { reportStatus.value = { kind: 'checking', at: Date.now() } } })
+    if (r.kind === 'outdated') {
+      console.log(`[report] 不是最新版(${Host.version} → ${r.info.version ?? '?'}),先請使用者更新`)
+      reportStatus.value = null
+      reportGate.value = { info: r.info, anyway: () => { void go('outdated') } }
+      return
+    }
+    await go(r.kind)
+  } finally {
+    gating = false
+  }
+}
+
+export async function reportIssue (ctx: ReportContext): Promise<void> {
+  await whenLatest(versionCheck => sendIssue({ ...ctx, versionCheck }))
+}
+
+export async function copyIssueReport (ctx: ReportContext): Promise<void> {
+  await whenLatest(versionCheck => copyNow({ ...ctx, versionCheck }))
+}
+
+async function sendIssue (ctx: ReportContext): Promise<OpenIssuePath | null> {
   try {
     const res = await openIssue(makeReport(ctx), deps)
     console.log(`[report] 開啟 issue 頁面(${res.path},網址 ${res.url.length} 字元)`)
@@ -110,7 +150,7 @@ export async function reportIssue (ctx: ReportContext): Promise<OpenIssuePath | 
   }
 }
 
-export async function copyIssueReport (ctx: ReportContext): Promise<void> {
+async function copyNow (ctx: ReportContext): Promise<void> {
   try {
     await copyReport(makeReport(ctx), deps)
     reportStatus.value = { kind: 'copied', at: Date.now() }
