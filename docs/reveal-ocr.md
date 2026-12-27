@@ -25,6 +25,7 @@ PoE2 靈魂之井的「三選一」揭露面板無法複製文字。擷取遊戲
 - **設定頁**(`OcrInstallRow.vue`,只 PoE2):缺語言包時狀態列下方只有「一鍵安裝…語言包」與一句說明;已安裝時不多顯示。安裝失敗才出現「開啟 Windows 語言設定」(IPC `open-language-settings`,固定開 `ms-settings:regionlanguage`,`preview: false`)。原本的手動步驟使用者嫌太多,已移除(2026-12-25)。
 - **一鍵安裝**(使用者要求;`main/src/ocr/install-pack.ts`,IPC `ocr-install-pack`):跳一次 UAC,使用者按「是」後執行 `Add-WindowsCapability`(從 Windows Update 下載,只裝 OCR)。UAC 省不掉:安裝 Windows 功能一定要系統管理員權限。裝哪一個由 main 依辨識語言決定,指令寫死、不收 renderer 參數。結果用結束碼傳回:裝好 → 自動重新檢查並恢復掃描;按「否」、要重新開機、失敗(附 Windows 錯誤碼,例 `0x800f0954` = 公司的更新政策擋住)各有說明。
 - **Windows 不在 C: 時要另外複製(2026-12-27,使用者回報裝好、重開機仍「缺少語言包(已安裝:—)」)**:`Windows.Media.Ocr.dll` 寫死從 `C:\Windows\OCR` 讀語言資料(本機檢查 DLL 內字串;微軟 PowerToys Text Extractor 的 Troubleshooting 也寫要複製),系統槽是 D: 等其他槽時一種語言都偵測不到。一鍵安裝與安裝檔在提權那一段裝完後,把 `%SystemRoot%\OCR\<語言>` 複製過去(已經有的不覆蓋;`COPY_OCR_DATA`)。裝好仍偵測不到 → 記錄一行 `[ocr] 語言包裝好了但偵測不到:Windows 在 …`(兩個位置各有哪些語言)。**待使用者實機確認**(手邊沒有 Windows 不在 C: 的電腦)。
+- **自己選語言包資料夾(2026-12-27,使用者要求)**:Windows 一種語言都沒回報(正常至少一種)、或安裝失敗 / 裝了仍偵測不到時,多一顆「選擇語言包資料夾…」(IPC `ocr-pick-folder`,`preview: false`,路徑只來自 main 開的對話框)。可選 Windows 槽 / `Windows` / `OCR` / 語言資料夾,`findOcrData` 確認有該語言的 `MsOcrRes.orp` → 跳 UAC → 只複製這一個檔到 `C:\Windows\OCR\<語言>`(`copyScript`,路徑以 base64 帶入)。Windows 的元件不能指定讀取位置,所以選好是「複製過去」不是「改讀那裡」。
 - **缺語言包時兩張辨識卡片顯示「缺少語言包」**(`ocr-pack-state.ts`),不再顯示綠色「尋找中」。
 
 - **安裝檔也會裝**(使用者要求;`main/build/ocr-pack.ps1` + `installer.nsh` `eaOcrPack`):自己執行安裝檔時檢查一次,缺就問要不要裝,按「是」後跳 UAC、由 Windows 下載(最多等 10 分鐘,沒裝好也不影響程式安裝)。語言依現有設定檔的辨識語言,沒有設定檔 = 繁中。靜默安裝(自動更新)不檢查。語言包是 Windows 元件、跟著系統版本,不能直接包進安裝檔。

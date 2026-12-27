@@ -91,3 +91,31 @@ it('缺語言包 → 褻瀆與符文卡片顯示「缺少語言包」;裝好後�
   expect(await cards({ ok: false, error: 'lang-missing', lang: 'zh-Hant-TW', langs: [] })).toEqual(['lang-missing', 'lang-missing'])
   expect(await cards({ ok: true, lang: 'zh-Hant-TW', langs: ['zh-Hant-TW'] })).not.toContain('lang-missing')
 })
+
+// 2026-12-27 使用者要求:程式抓不到語言包時可以自己選資料夾
+it('一種語言都偵測不到 → 可以選語言包資料夾;選錯有說明、取消不變、選對就收起', async () => {
+  vi.spyOn(Host, 'canInstallOcrPack', 'get').mockReturnValue(true)
+  const pick = vi.spyOn(Host, 'ocrPickFolder').mockResolvedValueOnce({ kind: 'not-found' }).mockResolvedValueOnce(null).mockResolvedValueOnce({ kind: 'done' })
+  const c = await show({ ok: false, error: 'lang-missing', lang: 'zh-Hant-TW', langs: [] })
+  const press = async () => { (findAll(c, byAttr('data-action', 'ocr-pick-folder'))[0].attrs.onClick as () => void)(); await settle() }
+  const msg = () => text(findAll(c, byAttr('data-setting', 'ocr-install-result'))[0])
+  expect(msg()).toContain('請選它所在的資料夾')
+  await press()
+  expect(msg()).toContain('沒有需要的語言包')
+  await press()
+  expect(msg()).toContain('沒有需要的語言包')
+  vi.spyOn(Host, 'ocrRevealAvailable').mockResolvedValue({ ok: true, lang: 'zh-Hant-TW', langs: ['zh-Hant-TW'] })
+  await press()
+  expect(pick).toHaveBeenCalledTimes(3)
+  expect(findAll(c, byAttr('data-action', 'ocr-pick-folder'))).toHaveLength(0)
+})
+
+it('只是缺這個語言(偵測得到別的)→ 先不出現選資料夾;安裝失敗後才出現', async () => {
+  vi.spyOn(Host, 'canInstallOcrPack', 'get').mockReturnValue(true)
+  vi.spyOn(Host, 'ocrInstallPack').mockResolvedValue({ kind: 'missing' })
+  const c = await show({ ok: false, error: 'lang-missing', lang: 'zh-Hant-TW', langs: ['en-GB'] })
+  expect(findAll(c, byAttr('data-action', 'ocr-pick-folder'))).toHaveLength(0)
+  ;(findAll(c, byAttr('data-action', 'ocr-install'))[0].attrs.onClick as () => void)()
+  await settle()
+  expect(findAll(c, byAttr('data-action', 'ocr-pick-folder'))).toHaveLength(1)
+})

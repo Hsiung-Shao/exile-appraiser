@@ -14,7 +14,7 @@ import fsSync from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { format } from 'node:util'
-import type { ClientLogStatus, ConfigChangedEvent, GameId, GuideLogReplay, GuideLogRequest, HostConfigForMain, HostFetchInit, HotkeyRegistration, ItemTextEvent, PerfState, RegexPasteResult, RuneshapeUiState, SettingsTabId, TrackAreaOpts, WindowMode } from '@ipc/types'
+import type { ClientLogStatus, ConfigChangedEvent, GameId, GuideLogReplay, GuideLogRequest, HostConfigForMain, HostFetchInit, HotkeyRegistration, ItemTextEvent, OcrInstallResult, PerfState, RegexPasteResult, RuneshapeUiState, SettingsTabId, TrackAreaOpts, WindowMode } from '@ipc/types'
 import { abortHostFetch, abortKeyOf, hostFetch, installCookiePatch } from './http'
 import { Shortcuts, normalizeHotkey } from './Shortcuts'
 import { nextScanPaused, stashHotkeyAction } from './shortcut-actions'
@@ -52,7 +52,7 @@ import {
   reminderMessage, type ReminderAction, type ReminderButton, type ReminderMessage, type ReminderTarget
 } from './update-reminder'
 import { ConfigFile, writeFileAtomic } from './config-file'
-import { createOcrPackInstaller, ocrPackFacts } from './ocr/install-pack'
+import { createOcrPackInstaller, findOcrData, ocrPackFacts } from './ocr/install-pack'
 import { APP_USER_MODEL_ID, createDesktopShortcut } from './desktop-shortcut'
 import { FilterSyncService } from './filter-sync/service'
 import { filterSyncBaseFrom } from './filter-sync/core'
@@ -1970,6 +1970,19 @@ if (!skipStartup) app.whenReady().then(() => {
     return res.canceled || !res.filePaths.length ? null : res.filePaths[0]
   }
 
+  /** 裝好 / 複製好之後重新偵測;還是抓不到 → `missing` 並記下兩個位置的內容 */
+  const ocrPackResult = async (r: OcrInstallResult): Promise<OcrInstallResult> => {
+    if (r.kind !== 'done') return r
+    const a = await winOcr.available({ fresh: true })
+    if (!a.ok && a.error === 'lang-missing') {
+      console.warn(`[ocr] 語言包裝好了但偵測不到:${ocrPackFacts()}`)
+      return { kind: 'missing' }
+    }
+    revealScan.poke()
+    runeshapeScan.poke()
+    return r
+  }
+
   // ---- 所有 IPC handler 的登錄表(ipcMain 與瀏覽器預覽共用;見 host-handlers.ts) ----
   const table: HandlerTable = {
     // 過濾器同步:會寫遊戲資料夾 / 存憑證 → 預覽端一律不開放;事件 filter-sync-state 不進 PREVIEW_EVENTS
@@ -2329,16 +2342,27 @@ if (!skipStartup) app.whenReady().then(() => {
       preview: false,
       fn: async () => {
         if (process.platform !== 'win32') return { kind: 'failed' }
-        const r = await installOcrPack(textLangFor(winOcr.lang) === 'en' ? 'en-US' : 'zh-TW')
-        if (r.kind !== 'done') return r
-        const a = await winOcr.available({ fresh: true })
-        if (!a.ok && a.error === 'lang-missing') {
-          console.warn(`[ocr] 語言包裝好了但偵測不到:${ocrPackFacts()}`)
-          return { kind: 'missing' }
+        return await ocrPackResult(await installOcrPack(textLangFor(winOcr.lang) === 'en' ? 'en-US' : 'zh-TW'))
+      }
+    },
+    // 2026-12-27:偵測不到語言包時由使用者選資料夾(路徑只來自這裡開的對話框,不收 renderer 參數);取消 → null
+    'ocr-pick-folder': {
+      kind: 'invoke',
+      preview: false,
+      fn: async () => {
+        if (process.platform !== 'win32') return { kind: 'failed' }
+        const opts = { title: 'Windows OCR', defaultPath: path.join(process.env.SystemRoot || 'C:\\Windows', 'OCR'), properties: ['openDirectory' as const] }
+        const res = win && !win.isDestroyed() ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts)
+        if (res.canceled || !res.filePaths.length) return null
+        const tag = textLangFor(winOcr.lang) === 'en' ? 'en-US' : 'zh-TW'
+        const file = findOcrData(res.filePaths[0], tag)
+        if (!file) {
+          console.warn(`[ocr] 選的資料夾沒有 ${tag} 的語言資料:${res.filePaths[0]}`)
+          return { kind: 'not-found' }
         }
-        revealScan.poke()
-        runeshapeScan.poke()
-        return r
+        // 選到的就是 Windows 讀的位置 → 不用複製,直接重新偵測
+        const already = path.win32.dirname(path.win32.dirname(file)).toLowerCase() === 'c:\\windows\\ocr'
+        return await ocrPackResult(already ? { kind: 'done' } : await installOcrPack(tag, file))
       }
     },
     'open-language-settings': {

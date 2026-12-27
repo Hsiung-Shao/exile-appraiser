@@ -243,6 +243,9 @@
       "no_candidate": "資料表沒有這個底材可擲出的對應詞綴",
       "unmatched": "未辨識:{text}",
       "install": {
+        "pick": "選擇語言包資料夾…",
+        "pick_hint": "Windows 沒有回報任何辨識語言。裝過語言包的話,請選它所在的資料夾(通常是 Windows 那一槽的 Windows\\OCR);沒裝過就按一鍵安裝。",
+        "result_not_found": "這個資料夾裡沒有需要的語言包。請選 Windows 那一槽的 Windows\\OCR。",
         "button": "一鍵安裝{lang}語言包",
         "busy": "安裝中…",
         "note": "Windows 會請你確認權限,按「是」即可。",
@@ -631,6 +634,8 @@
       "check_now": "立即檢查",
       "checking": "檢查中…",
       "folder": "遊戲資料夾",
+      "folder_pick": "選擇資料夾…",
+      "folder_pick_hint": "找不到遊戲的過濾器資料夾。在遊戲「選項 › 遊戲 › 物品過濾器」按資料夾圖示就會打開它,請選同一個位置。",
       "folder_change": "更改…",
       "folder_reset": "回到預設",
       "folder_missing": "資料夾不存在",

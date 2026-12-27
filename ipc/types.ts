@@ -501,7 +501,8 @@ export type OcrAvailability =
 
 /** 一鍵安裝 OCR 語言包的結果;`missing` = 安裝成功但 Windows 還認不到;`code` = Windows 錯誤碼 */
 export type OcrInstallResult =
-  | { kind: 'done' | 'restart' | 'cancelled' | 'missing' }
+  /** `not-found` = 使用者選的資料夾裡沒有這個語言的資料 */
+  | { kind: 'done' | 'restart' | 'cancelled' | 'missing' | 'not-found' }
   | { kind: 'failed', code?: string }
 
 /** `host-config` 的回傳 = main `Shortcuts.updateActions` 的熱鍵註冊結果(設定頁「熱鍵與視窗」顯示)。 */
@@ -712,6 +713,8 @@ export interface HostApi {
   openLanguageSettings?: () => Promise<void>
   /** 安裝目前辨識語言的 Windows OCR 語言包(會跳 UAC;裝完才回);預覽端沒有 */
   ocrInstallPack?: () => Promise<OcrInstallResult>
+  /** 偵測不到語言包時由使用者選資料夾(main 開對話框);取消 → null */
+  ocrPickFolder?: () => Promise<OcrInstallResult | null>
   /** WP-S2:overlay 取得焦點(可點擊;main `assertOverlayActive`)。框選層開啟時呼叫;預覽端 no-op。 */
   overlayActivate: () => Promise<void>
   /** WP-S2:框選確認後請褻瀆自動辨識立刻重看一次(丟掉差分基準 / 退回狀態)。沒有遊戲視窗 / 不是 PoE2 overlay 時回 false;預覽端 no-op。 */

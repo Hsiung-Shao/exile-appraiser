@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
-import { COPY_OCR_DATA, createOcrPackInstaller, elevateScript, installResultOf, installScript, ocrPackFacts } from '../src/ocr/install-pack'
+import { COPY_OCR_DATA, copyScript, createOcrPackInstaller, elevateScript, findOcrData, installResultOf, installScript, ocrPackFacts } from '../src/ocr/install-pack'
 
 describe('結束碼 → 結果', () => {
   it('裝好 / 要重開機 / 使用者按否 / 失敗帶錯誤碼', () => {
@@ -82,5 +82,38 @@ describe('Windows 不在 C: → 語言資料複製到 C:\\Windows\\OCR', () => {
     const readdir = (p: string) => { if (p.startsWith('D:')) return ['zh-tw']; throw Object.assign(new Error('x'), { code: 'ENOENT' }) }
     expect(ocrPackFacts({ SystemRoot: 'D:\\Windows' }, readdir)).toBe('Windows 在 D:\\Windows;D:\\Windows\\OCR(zh-tw);C:\\Windows\\OCR(ENOENT)')
     expect(ocrPackFacts({ SystemRoot: 'C:\\WINDOWS' }, () => ['en-us'])).toBe('Windows 在 C:\\WINDOWS;C:\\Windows\\OCR(en-us)')
+  })
+})
+
+// 2026-12-27 使用者要求:偵測不到時可以自己選語言包資料夾
+describe('使用者選語言包資料夾', () => {
+  const at = (...files: string[]) => (p: string) => files.some(f => f.toLowerCase() === p.toLowerCase())
+  const file = 'D:\\Windows\\OCR\\zh-tw\\MsOcrRes.orp'
+  it('選 Windows 槽、Windows、OCR 或語言資料夾本身都找得到', () => {
+    for (const dir of ['D:\\', 'D:\\Windows', 'D:\\Windows\\OCR', 'D:\\Windows\\OCR\\zh-tw']) {
+      expect(findOcrData(dir, 'zh-TW', at(file))?.toLowerCase(), dir).toBe(file.toLowerCase())
+    }
+  })
+  it('選錯語言 / 沒有資料檔 → 找不到', () => {
+    expect(findOcrData('D:\\Windows\\OCR\\en-us', 'zh-TW', at('D:\\Windows\\OCR\\en-us\\MsOcrRes.orp'))).toBeNull()
+    expect(findOcrData('D:\\Games', 'zh-TW', at(file))).toBeNull()
+  })
+  it.runIf(process.platform === 'win32')('真的複製:路徑含單引號 / 中文 / $() 也只當成路徑', () => {
+    const root = mkdtempSync(path.join(tmpdir(), 'ppz-ocr-'))
+    try {
+      const dir = path.join(root, "it's 語言 $(exit 7) ’;exit 8;’", 'zh-TW')
+      mkdirSync(dir, { recursive: true })
+      const src = path.join(dir, 'MsOcrRes.orp')
+      writeFileSync(src, 'data')
+      const s = copyScript('zh-TW', src).replace('C:\\Windows\\OCR', path.join(root, 'c'))
+      const r = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(s, 'utf16le').toString('base64')], { encoding: 'utf8' })
+      expect(r.status).toBe(0)
+      expect(readFileSync(path.join(root, 'c', 'zh-TW', 'MsOcrRes.orp'), 'utf8')).toBe('data')
+    } finally { rmSync(root, { recursive: true, force: true }) }
+  }, 30000)
+  it('IPC:預覽端不開放、不收 renderer 傳來的路徑', () => {
+    const m = /'ocr-pick-folder': \{[\s\S]*?\n    \},/.exec(readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8'))?.[0] ?? ''
+    expect(m).toContain('preview: false')
+    expect(m).toContain('fn: async () =>')
   })
 })

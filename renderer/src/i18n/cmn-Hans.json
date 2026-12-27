@@ -243,6 +243,9 @@
       "no_candidate": "数据表没有这个底材可掷出的对应词缀",
       "unmatched": "未识别:{text}",
       "install": {
+        "pick": "选择语言包文件夹…",
+        "pick_hint": "Windows 没有回报任何识别语言。装过语言包的话,请选它所在的文件夹(通常是 Windows 那个盘的 Windows\\OCR);没装过就按一键安装。",
+        "result_not_found": "这个文件夹里没有需要的语言包。请选 Windows 那个盘的 Windows\\OCR。",
         "button": "一键安装{lang}语言包",
         "busy": "安装中…",
         "note": "Windows 会请你确认权限,按「是」即可。",

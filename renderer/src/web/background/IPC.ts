@@ -376,6 +376,7 @@ class HostTransport {
   get canInstallOcrPack (): boolean { return !this.isPreview && typeof window.host?.ocrInstallPack === 'function' }
 
   /** 一鍵安裝目前辨識語言的 OCR 語言包(跳 UAC,裝完才回) */
+  async ocrPickFolder (): Promise<OcrInstallResult | null> { return this.isPreview ? null : await window.host?.ocrPickFolder?.() ?? null }
   async ocrInstallPack (): Promise<OcrInstallResult> { return await window.host?.ocrInstallPack?.() ?? { kind: 'failed' } }
 
   get canOpenLanguageSettings (): boolean { return !this.isPreview && typeof window.host?.openLanguageSettings === 'function' }

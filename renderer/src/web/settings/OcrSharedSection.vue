@@ -27,7 +27,7 @@
       </div>
     </div>
     <!-- 語言包只有 PoE2 的褻瀆 / 符文辨識需要(PoE1 倉庫價格不用) -->
-    <ocr-install-row v-if="config.game === 'poe2' && langMissing" :english="ocrWantsEn" @installed="checkOcr" />
+    <ocr-install-row v-if="config.game === 'poe2' && langMissing" :english="ocrWantsEn" :none-found="noneFound" @installed="checkOcr" />
   </section>
 </template>
 
@@ -85,9 +85,13 @@ export default defineComponent({
       const a = ocrAvail.value
       return a != null && !a.ok && a.error === 'lang-missing'
     })
+    const noneFound = computed(() => {
+      const a = ocrAvail.value
+      return a != null && !a.ok && a.langs?.length === 0
+    })
     watch(langMissing, (v) => { ocrPackMissing.value = v }, { immediate: true })
 
-    return { t, config, langMissing, ocrStatus, ocrWantsEn, checking, canCheck, checkOcr }
+    return { t, config, langMissing, noneFound, ocrStatus, ocrWantsEn, checking, canCheck, checkOcr }
   }
 })
 </script>

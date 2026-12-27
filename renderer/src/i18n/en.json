@@ -243,6 +243,9 @@
       "no_candidate": "No matching modifier this base can roll",
       "unmatched": "Unrecognized: {text}",
       "install": {
+        "pick": "Choose language pack folder…",
+        "pick_hint": "Windows reports no recognition languages. If the pack is already installed, choose its folder (usually Windows\\OCR on the drive Windows is on). Otherwise use the install button.",
+        "result_not_found": "That folder does not contain the required language pack. Choose Windows\\OCR on the drive Windows is on.",
         "button": "Install {lang} pack",
         "busy": "Installing…",
         "note": "Windows asks for permission; choose \"Yes\".",
@@ -631,6 +634,8 @@
       "check_now": "Check now",
       "checking": "Checking…",
       "folder": "Game folder",
+      "folder_pick": "Choose folder…",
+      "folder_pick_hint": "The game's filter folder was not found. In game, the folder icon under Options › Game › Item Filter opens it; choose that same folder.",
       "folder_change": "Change…",
       "folder_reset": "Use default",
       "folder_missing": "Folder not found",
