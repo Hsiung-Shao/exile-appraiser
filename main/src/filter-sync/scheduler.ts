@@ -49,6 +49,12 @@ export class SyncScheduler {
   /** 剛配對:不受 60 秒限制,馬上抓第一版 */
   onPaired (): RequestResult { return this.request('paired', true) }
 
+  /** 玩家換了資料夾:不受 60 秒限制(否則剛啟動 / 剛配對就改會等 6 小時);伺服器要求稍後再試時照舊等 */
+  onFolderChanged (): RequestResult {
+    if (this.timerKind === 'retry') return { ok: false, reason: 'too-soon' }
+    return this.request('manual', true)
+  }
+
   /** 解除連結:清掉所有計時器 */
   stop (): void {
     this.clear()

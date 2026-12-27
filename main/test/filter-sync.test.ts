@@ -596,6 +596,27 @@ describe('FilterSyncService', () => {
     expect(fs.readFileSync(path.join(custom, '我的過濾器.filter'), 'utf8')).toBe('v1')
   })
 
+  it('剛配對(60 秒內)找不到資料夾,選好就立刻寫入;同一個資料夾不重抓;伺服器要求稍後再試時照舊等', async () => {
+    fs.rmSync(folder, { recursive: true })
+    const svc = make()
+    await paired(svc)
+    const custom = path.join(tmp, 'Custom')
+    fs.mkdirSync(custom)
+    server.responses.push(filterResponse('v1'))
+    expect((await svc.changeFolder(custom)).ok).toBe(true)
+    await flush()
+    expect(fs.readFileSync(path.join(custom, '我的過濾器.filter'), 'utf8')).toBe('v1')
+    const n = server.calls.length
+    await svc.changeFolder(custom); await flush()
+    expect(server.calls).toHaveLength(n)
+    await clock.advance(60_000)
+    server.responses.push(status(429, { 'retry-after': '40' }, '太頻繁'))
+    await svc.checkNow(); await flush()
+    fs.mkdirSync(folder, { recursive: true })
+    await svc.changeFolder(folder); await flush()
+    expect(server.calls).toHaveLength(n + 1)
+  })
+
   it('本文位元組原樣寫入(含 BOM)', async () => {
     const bytes = Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from('Show # 中文\r\n')])
     const svc = make()

@@ -492,6 +492,15 @@ export class FilterSyncService {
     return null
   }
 
+  /** 設定頁選資料夾:位置真的變了就立刻檢查 */
+  async changeFolder (folder: string | null): Promise<FilterSyncActionResult> {
+    const before = this.folderFor(this.st.game)
+    const r = await this.setFolder(folder)
+    if (!r.ok || r.view.folder === before || !r.view.folderExists) return r
+    this.scheduler.onFolderChanged()
+    return await this.result()
+  }
+
   /** null = 回到預設資料夾 */
   async setFolder (folder: string | null): Promise<FilterSyncActionResult> {
     if (folder != null) {

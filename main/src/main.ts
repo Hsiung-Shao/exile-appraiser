@@ -1996,9 +1996,9 @@ if (!skipStartup) app.whenReady().then(() => {
       kind: 'invoke',
       preview: false,
       fn: async (_c: HandlerCtx, reset: unknown) => {
-        if (reset === true) return await filterSync.setFolder(null)
+        if (reset === true) return await filterSync.changeFolder(null)
         const dir = await pickFilterFolder()
-        return dir == null ? { ok: true, view: await filterSync.view() } : await filterSync.setFolder(dir)
+        return dir == null ? { ok: true, view: await filterSync.view() } : await filterSync.changeFolder(dir)
       }
     },
     'app-version': { kind: 'sync', fn: () => app.getVersion() },

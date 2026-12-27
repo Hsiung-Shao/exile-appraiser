@@ -1,4 +1,4 @@
-/** 設定 › 過濾器:找不到遊戲資料夾時選資料夾是主要按鈕,選好立刻檢查一次(真掛載,假 host)。 */
+/** 設定 › 過濾器:找不到遊戲資料夾時選資料夾是主要按鈕(選好立刻檢查在 main/test/filter-sync.test.ts)(真掛載,假 host)。 */
 import * as fs from 'node:fs'
 import * as path from 'node:path'
 import { afterEach, expect, it, vi } from 'vitest'
@@ -27,20 +27,17 @@ async function show (view: FilterSyncView) {
   return { c: m.container, btn, press: async () => { (btn().attrs.onClick as () => void)(); await settle() } }
 }
 
-it('找不到 → 「選擇資料夾…」與說明;選好就檢查', async () => {
+it('找不到 → 「選擇資料夾…」與說明;選好就恢復原樣', async () => {
   const run = vi.spyOn(Host, 'filterSync').mockResolvedValue({ ok: true, view: good })
   const d = await show(base)
   expect(text(d.btn())).toBe('選擇資料夾…')
   expect(findAll(d.c, byAttr('data-filter-sync', 'folder-pick-hint'))).toHaveLength(1)
   await d.press()
-  expect(run.mock.calls.map(c => c[0])).toEqual(['folder', 'check'])
+  expect(run.mock.calls.map(c => c[0])).toEqual(['folder'])
   expect(text(d.btn())).toBe('更改…')
 })
 
-it('關掉對話框(資料夾沒變)→ 不檢查;找得到時沒有多餘說明', async () => {
-  const run = vi.spyOn(Host, 'filterSync').mockResolvedValue({ ok: true, view: good })
+it('找得到時沒有多餘說明', async () => {
   const d = await show(good)
   expect(findAll(d.c, byAttr('data-filter-sync', 'folder-pick-hint'))).toHaveLength(0)
-  await d.press()
-  expect(run.mock.calls.map(c => c[0])).toEqual(['folder'])
 })
