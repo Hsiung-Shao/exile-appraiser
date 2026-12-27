@@ -487,3 +487,50 @@ describe('PoE2 GitHub issue #217 #218 #221', () => {
     expect(percentRollDelta(5, 20, -2, Math.floor)).toBe(4)
   })
 })
+
+describe('PoE2 GitHub issue #223(香爐聖物:減少#%怪物造成的傷害)', () => {
+  const REF = '#% increased Monster Damage'
+  const withLine = (line: string) => parse(file(223).replace('減少6%怪物造成的傷害', line))
+  /** 查詢裡這個交易站 id 的條件(先勾選該列) */
+  const valueOf = (item: ParsedItem, ref: string) => {
+    const { presets, active } = createPresets(item, { ...opts, searchStatRange: 0 })
+    const preset = presets.find(p => p.id === active)!
+    const row = preset.stats.find(s => s.statRef === ref)!
+    row.disabled = false
+    const body = createTradeRequest(preset as any, item) as any
+    return body.query.stats.flatMap((g: any) => g.filters).find((f: any) => f.id === row.tradeId[0])
+  }
+
+  it('認得、送負數:交易站把「減少」存成負值(實測 max -1 有 2443 件、min 1 是 0 件)', () => {
+    const item = read(223)
+    expect(unknownOf(item)).toEqual([])
+    expect(valuesOf(item, REF)).toEqual([-6])
+    expect(valueOf(item, REF)).toMatchObject({ value: { max: -6 } })
+    expect(valueOf(item, REF).value.min).toBeUndefined()
+  })
+
+  // 失敗代表:聖物上敵人的傷害 / 速度是越低越好,送成 min -6 會列出減得比較少的聖物
+  it.each([
+    ['減少6%頭目傷害', 'Bosses deal #% increased Damage'],
+    ['稀有怪物減少6%傷害', 'Rare Monsters deal #% increased Damage'],
+    ['減少6%陷阱造成的傷害', 'Traps deal #% increased Damage'],
+    ['怪物減少6%攻擊、施放、移動速度', 'Monsters have #% increased Attack, Cast and Movement Speed']
+  ])('同類「%s」預設找減得一樣多或更多的', (line, ref) => {
+    const item = withLine(line)
+    expect(unknownOf(item)).toEqual([])
+    expect(valueOf(item, ref)).toMatchObject({ value: { max: -6 } })
+  })
+
+  // 同類掃描:GGPK 改寫成「+1%全部最大抗性」,資料只有舊寫法「玩家#%最大抗性」
+  it('聖物的最大抗性新寫法認得,送聖物自己的 id', () => {
+    const item = withLine('+1%全部最大抗性')
+    expect(unknownOf(item)).toEqual([])
+    expect(valueOf(item, '#% maximum Player Resistances')).toMatchObject({ value: { min: 1 } })
+  })
+
+  it('反例:怪物「受到」的傷害越高越好,照舊送 min', () => {
+    const item = withLine('怪物增加6%傷害')
+    expect(unknownOf(item)).toEqual([])
+    expect(valueOf(item, 'Monsters take #% increased Damage')).toMatchObject({ value: { min: 6 } })
+  })
+})

@@ -15,7 +15,7 @@ import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { planCondForms, planZhForms, planStatText, planTradeText, toMatcherText, planNewStats, cmpKey, betterOf } from '../poe1-season/lib.mjs'
-import { applyAppI18nFixes, applyGenericReplace, applyItemPlan, applyStatPlan, applyTradeIdPlan, dropStaleUniqueSpellings, planExtraZh, renameItemDropIds, planGeneric, planItemNames, planLeadingNumber, planNewItems, forgedBases, exchangeOnlyItems, siblingIcon, planTradeIds, planAllocates, applyAllocates, planPrefixedTexts, staleUniqueKeys, applyZhStatFixes, planNewTradeStats, applyNewTradeStats, planTrapGrants, ggpkForSharedRules, withNameRange, planUntranslated, planTwTexts, planTradeStatic, planParseOnly, applyAffinities, applyRandomKeystones, applyPassiveOptions, applyUniqueStatSkills, grantedSkills, grantedSkillsText, planGrantedSkillZh, EXTRA_ITEM_ZH, promoteTranslated, applyHomonyms, planRadiusForms, applyMissingNegate, applyInverted, applySignFixes, applyMonsterMods, planRuneOverrides, uniqueNamesText, applyAugments, applyMissingZhStats, applyCurrentMarks, applyFixedValues, planSlotForms } from './lib.mjs'
+import { applyAppI18nFixes, applyGenericReplace, applyItemPlan, applyStatPlan, applyTradeIdPlan, dropStaleUniqueSpellings, planExtraZh, renameItemDropIds, planGeneric, planItemNames, planLeadingNumber, planNewItems, forgedBases, exchangeOnlyItems, siblingIcon, planTradeIds, planAllocates, applyAllocates, planPrefixedTexts, staleUniqueKeys, applyZhStatFixes, planNewTradeStats, applyNewTradeStats, planTrapGrants, ggpkForSharedRules, withNameRange, planUntranslated, planTwTexts, planTradeStatic, planParseOnly, applyAffinities, applyRandomKeystones, applyPassiveOptions, applyUniqueStatSkills, grantedSkills, grantedSkillsText, planGrantedSkillZh, EXTRA_ITEM_ZH, promoteTranslated, applyHomonyms, planRadiusForms, applyMissingNegate, applyInverted, applySignFixes, applyMonsterMods, planRuneOverrides, uniqueNamesText, applyAugments, applyMissingZhStats, applyCurrentMarks, applyFixedValues, planSlotForms, planRelicForms } from './lib.mjs'
 import { setGameVersion } from '../season/lib.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
@@ -153,6 +153,10 @@ for (const lang of LANGS) final[lang] = applyStatPlan(final[lang], lang, { adds:
 const slotForms = ggpk ? planSlotForms({ enStats: rows(final.en), zhStats: rows(final['cmn-Hant']), ggpkNew: ggpk.stats.new, toMatcherText }) : { adds: [], rejects: [] }
 for (const lang of LANGS) final[lang] = applyStatPlan(final[lang], lang, { adds: slotForms.adds })
 console.log(`多數值詞綴的其他句子(規則 P38):en +${slotForms.adds.filter(a => a.lang === 'en').length} / 繁中 +${slotForms.adds.filter(a => a.lang !== 'en').length}、拒收 ${slotForms.rejects.length}`, slotForms.rejects.join(';'))
+// 規則 P39:聖物描述檔裡同一條詞綴的其他寫法(要 --from;issue #223)
+const relicForms = ggpk ? planRelicForms({ enStats: rows(final.en), zhStats: rows(final['cmn-Hant']), ggpkNew: ggpk.stats.new, tradeStats: intlTradeStats, toMatcherText }) : { adds: [], rejects: [] }
+for (const lang of LANGS) final[lang] = applyStatPlan(final[lang], lang, { adds: relicForms.adds })
+console.log(`聖物詞綴的其他寫法(規則 P39):en +${relicForms.adds.filter(a => a.lang === 'en').length} / 繁中 +${relicForms.adds.filter(a => a.lang !== 'en').length}、拒收 ${relicForms.rejects.length}`, relicForms.rejects.join(';'))
 // 規則 P14:還沒翻譯的句子、改字後與別列同字的 id
 const loose = ggpk ? planUntranslated({ enStats: rows(final.en), zhStats: rows(final['cmn-Hant']), ggpkNew: ggpkForSharedRules(ggpk.stats.new), tradeStats: intlTradeStats, toMatcherText }) : { zhAdds: [], fill: {} }
 for (const lang of LANGS) final[lang] = applyTradeIdPlan(applyStatPlan(final[lang], lang, { adds: loose.zhAdds }), { fill: loose.fill })

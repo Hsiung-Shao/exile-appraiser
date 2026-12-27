@@ -113,9 +113,10 @@ describe('排除統計(資料同步後數字變了要看過再改)', () => {
       // 2026-12-11 同日:PoE1 規則 A / B 與 P9 補 1.0 改字的新寫法(舊句 superseded),遊戲兩種寫法並存的 18 條改列 multi_form(1280 → 1264)
       // 2026-12-24 GGPK 1.0.1.1 重抓交易站:收錄 +10;祭壇貢禮 GGPK 換句後與輿圖寫法並存 → multi_form(−1)
       // 2026-12-26 GitHub issue #213:有實機剪貼簿的寫法(printed)也命中,滿溢穿透 / 符文怪物印記由 multi_form 改為收錄 +2
-      entries: 1582,
+      // 2026-12-27 規則 P39:玩家最大抗性的聖物新寫法與舊寫法並存 → multi_form(−1)
+      entries: 1581,
       merged: 0,
-      excluded: { decimal: 29, multi_value: 659, multi_form: 55, multiline: 43, missing_lang: 2, no_unique: 1, too_long: 13 } // 2026-12-16 GGPK 1.0.0.4.2「Grants Skill: Sigil of Power」繁中改成「賦予技能：」(遊戲譯文漏技能名)→ 兩種寫法 multi_value → multi_form
+      excluded: { decimal: 29, multi_value: 659, multi_form: 56, multiline: 43, missing_lang: 2, no_unique: 1, too_long: 13 } // 2026-12-16 GGPK 1.0.0.4.2「Grants Skill: Sigil of Power」繁中改成「賦予技能：」(遊戲譯文漏技能名)→ 兩種寫法 multi_value → multi_form
     })
     for (const g of GAMES) {
       const d = DATA[g]

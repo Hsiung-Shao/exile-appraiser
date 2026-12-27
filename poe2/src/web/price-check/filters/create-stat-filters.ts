@@ -526,14 +526,20 @@ export function calculatedStatToFilter(
   }
 
   if (roll && (!filter.option || roll.option !== roll.value)) {
+    // exile-appraiser: 聖物上敵人的傷害 / 速度越低越好(見 RELIC_LOWER_IS_BETTER)
+    const better =
+      item.category === ItemCategory.Relic &&
+      RELIC_LOWER_IS_BETTER.has(stat.ref)
+        ? StatBetter.NegativeRoll
+        : calc.stat.better;
     // Determine goodness first
     let goodness: number | undefined;
-    if (calc.stat.better !== StatBetter.NotComparable) {
+    if (better !== StatBetter.NotComparable) {
       if (roll.min === roll.max) {
         goodness = 1;
       } else {
         goodness = (roll.value - roll.min) / (roll.max - roll.min);
-        if (calc.stat.better === StatBetter.NegativeRoll) {
+        if (better === StatBetter.NegativeRoll) {
           goodness = 1 - goodness;
         }
       }
@@ -557,9 +563,9 @@ export function calculatedStatToFilter(
       )
     ) {
       const perfectRoll =
-        (calc.stat.better === StatBetter.PositiveRoll &&
+        (better === StatBetter.PositiveRoll &&
           roll.value >= roll.max) ||
-        (calc.stat.better === StatBetter.NegativeRoll &&
+        (better === StatBetter.NegativeRoll &&
           roll.value <= roll.min);
       if (perfectRoll) {
         percent = 0;
@@ -579,7 +585,7 @@ export function calculatedStatToFilter(
     };
 
     const filterDefault =
-      calc.stat.better === StatBetter.NotComparable
+      better === StatBetter.NotComparable
         ? { min: roll.value, max: roll.value }
         : item.rarity === ItemRarity.Unique
           ? {
@@ -614,7 +620,7 @@ export function calculatedStatToFilter(
       bounds:
         item.rarity === ItemRarity.Unique &&
         roll.min !== roll.max &&
-        calc.stat.better !== StatBetter.NotComparable
+        better !== StatBetter.NotComparable
           ? filterBounds
           : undefined,
       dp,
@@ -630,7 +636,7 @@ export function calculatedStatToFilter(
       filter.roll.parts = parts.map((v) => (translation.negate ? -v : v));
     }
 
-    let usedBetter = calc.stat.better;
+    let usedBetter = better;
     if (
       stat.trade.ids.pseudo?.length === 1 &&
       stat.trade.ids.pseudo[0] === "item.reload_time"
@@ -649,6 +655,17 @@ export function calculatedStatToFilter(
 
   return filter;
 }
+
+// exile-appraiser: 絲克瑪試煉聖物上「減少敵人造成的傷害 / 速度」是好詞綴,交易站存負數 → 預設要送 max(原本送 min,列出減得比較少的)。
+// 不改資料的 better:怪物傷害、怪物速度兩條與換界石共用同一列,換界石的預設條件維持不變(GitHub issue #223)
+const RELIC_LOWER_IS_BETTER = new Set([
+  "#% increased Monster Damage",
+  "Bosses deal #% increased Damage",
+  "Rare Monsters deal #% increased Damage",
+  "Traps deal #% increased Damage",
+  "Zarokh, the Temporal deals #% more Damage",
+  "Monsters have #% increased Attack, Cast and Movement Speed",
+]);
 
 function hideNotVariableStat(filter: StatFilter, item: ParsedItem) {
   if (item.rarity !== ItemRarity.Unique) return;

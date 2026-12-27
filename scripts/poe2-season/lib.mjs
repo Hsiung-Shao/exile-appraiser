@@ -1708,6 +1708,45 @@ export function planSlotForms ({ enStats, zhStats, ggpkNew, toMatcherText, keys 
   return { adds, rejects }
 }
 
+/**
+ * 規則 P39(2026-12-27,GitHub issue #223 香爐聖物「減少#%怪物造成的傷害」):絲克瑪試煉聖物的詞綴寫在自己的描述檔
+ * (sanctum_relic_stat_descriptions),規則 P12 / P13 只讀物品描述檔 → 聖物專用的寫法一直補不到。
+ * 交易站每個 `sanctum.stat_*` 的英文句子在聖物描述檔找到唯一一組 stat → 那一組的句子都掛到擁有這個 id 的列(交易站現在用的那句是現行寫法,其餘標 superseded)。
+ * 正負號以交易站那句為準:交易站那句的 GGPK negate 與這句不同就相反。沒有 # 的(固定值)、多個 stat 的、句子已屬於別列的不收。
+ * @param {{ enStats: any[], zhStats: any[], ggpkNew: any[], tradeStats: Array<{ id: string, text: string }>, toMatcherText: (t: string) => string }} o
+ * @returns {{ adds: any[], rejects: string[] }}
+ */
+export function planRelicForms ({ enStats, zhStats, ggpkNew, tradeStats, toMatcherText }) {
+  /** @type {any[]} */ const adds = []; /** @type {string[]} */ const rejects = []
+  const text = (/** @type {string | null} */ t) => t ? toMatcherText(stripGgpkMarkup(t)).trim() : ''
+  const rows = ggpkNew.filter(r => r.en && r.key.includes('|sanctum_relic_stat_descriptions.csd|') && !r.key.split('|')[0].includes(' '))
+    .map(r => ({ stat: r.key.split('|')[0], en: text(r.en), zh: text(r.zh), neg: (r.handlers ?? []).some((/** @type {any} */ h) => h[0] === 'negate') }))
+  const sides = [{ lang: 'en', stats: enStats }, { lang: 'cmn-Hant', stats: zhStats }].map(({ lang, stats }) => {
+    /** @type {Map<string, Set<string>>} */ const owner = new Map()
+    for (const s of stats) for (const m of s.matchers ?? []) owner.set(m.string, (owner.get(m.string) ?? new Set()).add(s.ref))
+    return { lang: /** @type {'en' | 'cmn-Hant'} */ (lang), owner }
+  })
+  for (const e of tradeStats) {
+    if (!e.id.startsWith('sanctum.stat_')) continue
+    const own = enStats.filter(s => s.trade?.ids?.sanctum?.includes(e.id))
+    const bases = rows.filter(r => r.en === text(e.text))
+    if (own.length !== 1 || new Set(bases.map(b => b.stat)).size !== 1) continue
+    const [stat] = own; const [base] = bases
+    // 內部值的正負:交易站那句在資料裡帶 negate(交易站存正數)時,跟著翻
+    const flip = Boolean(stat.matchers.find((/** @type {any} */ m) => m.string === base.en)?.negate)
+    for (const r of rows.filter(r => r.stat === base.stat && r.en.includes('#'))) {
+      for (const { lang, owner } of sides) {
+        const string = lang === 'en' ? r.en : r.zh
+        if (!string || owner.get(string)?.has(stat.ref)) continue
+        if (owner.has(string)) { rejects.push(`${string}:已是「${[...(owner.get(string) ?? [])][0]}」的寫法`); continue }
+        owner.set(string, new Set([stat.ref]))
+        adds.push({ lang, ref: stat.ref, matcher: { string, ...((r.neg !== base.neg) !== flip ? { negate: true } : {}), ...(r === base ? {} : { superseded: true }) } })
+      }
+    }
+  }
+  return { adds, rejects }
+}
+
 /** 組合句的前綴:GGPK 只有後面那句(命定、範圍內天賦) */
 const COMPOSED = /^(命定:|Bonded:|範圍內(核心|小型)天賦也會賦予|(Notable|Small) Passive Skills in Radius also grant)\s*/
 const bareText = (/** @type {string} */ t) => toMatcherText(t).replace(/[\s+]/g, '')

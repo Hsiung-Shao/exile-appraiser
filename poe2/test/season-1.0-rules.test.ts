@@ -2,7 +2,7 @@ import * as fs from 'node:fs'
 import * as path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { DATA_DIR } from './vitest.setup'
-import { planItemNames, planNewItems, forgedBases, exchangeOnlyItems, siblingIcon, applyItemPlan, renameItemDropIds, applyAllocates, planAllocates, planSameHashIds, stripGgpkMarkup, planGeneric, pyDumps, planPrefixedTexts, planNewTradeStats, applyNewTradeStats, applyZhStatFixes, ggpkForSharedRules, planUntranslated, planTwTexts, withNameRange, planTradeStatic, planParseOnly, applyAffinities, promoteTranslated, applyHomonyms, planRadiusForms, applyMissingNegate, applyPassiveOptions, applyMonsterMods, planRuneOverrides, uniqueNamesText, applyAugments, applyMissingZhStats, applyCurrentMarks, applyFixedValues, applyRandomKeystones, planSlotForms } from '../../scripts/poe2-season/lib.mjs'
+import { planItemNames, planNewItems, forgedBases, exchangeOnlyItems, siblingIcon, applyItemPlan, renameItemDropIds, applyAllocates, planAllocates, planSameHashIds, stripGgpkMarkup, planGeneric, pyDumps, planPrefixedTexts, planNewTradeStats, applyNewTradeStats, applyZhStatFixes, ggpkForSharedRules, planUntranslated, planTwTexts, withNameRange, planTradeStatic, planParseOnly, applyAffinities, promoteTranslated, applyHomonyms, planRadiusForms, applyMissingNegate, applyPassiveOptions, applyMonsterMods, planRuneOverrides, uniqueNamesText, applyAugments, applyMissingZhStats, applyCurrentMarks, applyFixedValues, applyRandomKeystones, planSlotForms, planRelicForms } from '../../scripts/poe2-season/lib.mjs'
 import { toMatcherText, cmpKey, betterOf, planNewStats } from '../../scripts/poe1-season/lib.mjs'
 
 /** 2026-12-11 PoE2 1.0.0.1 開季加的賽季規則(P6 / P7 / P8、同雜湊補 id、GGPK 標記、相關物品改名),合成輸入。 */
@@ -798,5 +798,45 @@ describe('planSlotForms(規則 P38:同一組 stat 依哪幾個有數值印不同
     expect(planSlotForms({ ...base, enStats: [...base.enStats, row('Has #% chance of B', 'Has #% chance of B'), row('Dup', 'Has #% chance of A')] }).adds).toEqual([])
     expect(planSlotForms({ ...base, ggpkNew: [ggpkNew[0], g('0 !0', 'Has {1}% chance of B', null)] })).toMatchObject({ adds: [], rejects: [expect.any(String)] })
     expect(planSlotForms({ ...base, keys: [] })).toEqual({ adds: [], rejects: [] })
+  })
+})
+
+describe('planRelicForms(規則 P39:聖物描述檔裡同一條詞綴的其他寫法,GitHub issue #223)', () => {
+  const NEG = [['negate', 1]]
+  const g = (stat: string, cond: string, en: string, z: string | null, handlers: any[] = [], f = 'sanctum_relic_stat_descriptions.csd') => ({ key: `${stat}|${cond}|${f}|0`, en, zh: z, handlers })
+  const row = (ref: string, matchers: any[], id = 'sanctum.stat_1') => ({ ref, better: 1, matchers, trade: { ids: { sanctum: [id] } } })
+  const ggpkNew = [g('dmg', '1|#', 'Monsters deal {0}% increased Damage', '增加{0}%傷害'), g('dmg', '#|-1', 'Monsters deal {0}% reduced Damage', '減少{0}%傷害', NEG)]
+  const tradeStats = [{ id: 'sanctum.stat_1', text: 'Monsters deal #% increased Damage' }]
+  const run = (o: any) => planRelicForms({ enStats: [], zhStats: [], ggpkNew, tradeStats, toMatcherText, ...o })
+
+  it('補「減少」並帶 negate;交易站改了整句時新句也補、不帶 negate;重跑不再加', () => {
+    const enStats = [row('R', [{ string: 'Monsters deal #% increased Damage' }])]
+    const zhStats = [row('R', [{ string: '增加#%傷害' }])]
+    expect(run({ enStats, zhStats })).toEqual({ rejects: [], adds: [
+      { lang: 'en', ref: 'R', matcher: { string: 'Monsters deal #% reduced Damage', negate: true, superseded: true } },
+      { lang: 'cmn-Hant', ref: 'R', matcher: { string: '減少#%傷害', negate: true, superseded: true } }
+    ] })
+    const res = [g('res', '#', '{0:+d}% to all [Max|Maximum Resistances]', '{0:+d}%全部[Max|最大抗性]')]
+    const old = run({ enStats: [row('Old', [{ string: '#% old' }])], zhStats: [row('Old', [{ string: '舊#%' }])], ggpkNew: res, tradeStats: [{ id: 'sanctum.stat_1', text: '#% to all Maximum Resistances' }] })
+    expect(old.adds.map((a: any) => a.matcher)).toEqual([{ string: '#% to all Maximum Resistances' }, { string: '#%全部最大抗性' }])
+    enStats[0].matchers.push({ string: 'Monsters deal #% reduced Damage', negate: true }); zhStats[0].matchers.push({ string: '減少#%傷害', negate: true })
+    expect(run({ enStats, zhStats }).adds).toEqual([])
+  })
+
+  it('交易站那句本身是「減少」且資料帶 negate(交易站存正數)→ 補的「增加」不帶 negate', () => {
+    const enStats = [row('R', [{ string: 'Monsters deal #% reduced Damage', negate: true }])]
+    expect(run({ enStats, tradeStats: [{ id: 'sanctum.stat_1', text: 'Monsters deal #% reduced Damage' }] }).adds.filter((a: any) => a.lang === 'en'))
+      .toEqual([{ lang: 'en', ref: 'R', matcher: { string: 'Monsters deal #% increased Damage', superseded: true } }])
+  })
+
+  // 失敗代表:搶走別條詞綴的句子、把別的描述檔或固定值的句子掛上去
+  it('反例:句子已屬於別列、不是聖物描述檔、沒有 #、同一句屬於兩組 stat → 不加', () => {
+    const en = row('R', [{ string: 'Monsters deal #% increased Damage' }])
+    const taken = run({ enStats: [en, row('Other', [{ string: 'Monsters deal #% reduced Damage' }], 'sanctum.stat_9')] })
+    expect(taken.adds.filter((a: any) => a.lang === 'en')).toEqual([])
+    expect(taken.rejects).toHaveLength(1)
+    expect(run({ enStats: [en], ggpkNew: ggpkNew.map(r => ({ ...r, key: r.key.replace('sanctum_relic_', '') })) }).adds).toEqual([])
+    expect(run({ enStats: [en], zhStats: [row('R', [{ string: '增加#%傷害' }])], ggpkNew: [ggpkNew[0], g('dmg', '100', 'Monsters deal double Damage', '雙倍傷害')] }).adds).toEqual([])
+    expect(run({ enStats: [en], ggpkNew: [...ggpkNew, g('other', '1|#', 'Monsters deal {0}% increased Damage', '別的{0}%')] }).adds).toEqual([])
   })
 })
