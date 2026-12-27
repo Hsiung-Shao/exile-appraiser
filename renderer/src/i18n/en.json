@@ -209,6 +209,7 @@
       "status_off": "Off",
       "status_preview": "Scan status is not available in the browser preview / standalone window",
       "status_none": "Not scanned yet (starts once the game is in the foreground and settings are closed)",
+      "status_lang_missing": "Language pack missing, cannot read the screen (see OCR status above)",
       "interval": "Scan interval",
       "interval_cpu_warn": "Below {ms} ms noticeably increases CPU load.",
       "slot_reveal_pause": "Desecration: pause / resume",
@@ -249,7 +250,7 @@
         "open": "Open Windows language settings",
         "result_cancelled": "Permission was not granted, nothing was installed. Try again and choose \"Yes\".",
         "result_restart": "Installed. Restart your PC to finish.",
-        "result_missing": "Installed but not detected yet. Restart your PC.",
+        "result_missing": "Installed, but Windows does not detect it yet. Restart your PC; if it still fails, export the log on the Log page and report it.",
         "result_failed": "Installation failed ({code}). Check your network and Windows Update."
       },
       "err_no_panel": "No Well of Souls pick-one panel found on screen (needs 2–3 recognizable desecrated modifiers).",

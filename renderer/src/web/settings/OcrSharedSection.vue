@@ -41,6 +41,7 @@ import { ocrWantsEnglish } from '@/web/ocr-lang'
 import { Host } from '@/web/background/IPC'
 import HelpTip from './HelpTip.vue'
 import OcrInstallRow from './OcrInstallRow.vue'
+import { ocrPackMissing } from './ocr-pack-state'
 
 export default defineComponent({
   components: { HelpTip, OcrInstallRow },
@@ -84,6 +85,7 @@ export default defineComponent({
       const a = ocrAvail.value
       return a != null && !a.ok && a.error === 'lang-missing'
     })
+    watch(langMissing, (v) => { ocrPackMissing.value = v }, { immediate: true })
 
     return { t, config, langMissing, ocrStatus, ocrWantsEn, checking, canCheck, checkOcr }
   }

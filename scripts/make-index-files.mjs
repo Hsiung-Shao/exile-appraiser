@@ -17,6 +17,12 @@ const stripNameMarkers = (s) => s.replace(/ ?\([^)#]*\)/g, '')
 /** PoE2 版:括號也可能是全形;與 poe2/src/assets/data/index.ts 的同名函式逐字相同。 @param {string} s */
 const stripNameMarkersPoe2 = (s) => s.replace(/ ?[(（][^)）#]*[)）]/g, '')
 
+/** 去掉換行前後與頭尾的空白(資料沿用上游,同一句有的多一個空白;遊戲各版印法也不同,GitHub issue #222);與兩代 assets/data/index.ts 的同名函式逐字相同。 @param {string} s */
+const tidyLines = (s) => s.replace(/[ \t\r]*\n[ \t\r]*/g, '\n').trim()
+
+/** 只有 pseudo id 的列不從物品解析,不必收整理過空白的句子 @param {any} stat */
+const readFromItem = (stat) => !stat.trade?.ids || Object.keys(stat.trade.ids).some(t => t !== 'pseudo')
+
 /** @param {'poe1' | 'poe2'} game */
 export function makeIndexFiles (game = 'poe1') {
   if (game === 'poe2') return makePoe2IndexFiles(path.resolve(__dirname, '../data/poe2'))
@@ -47,6 +53,9 @@ function makePoe1IndexFiles (DATA_DIR) {
         for (const stat of stats) {
           lineStarts.statsByRef.push({ start, hash: Number(fnv1a(stat.ref, { size: 32 })) })
           for (const matcher of stat.matchers) {
+            // 整理過空白的句子也進索引(已被別列佔用的不搶);解析器逐字比不到時用它再比一次
+            const text = matcher.advanced ?? matcher.string
+            if (tidyLines(text) !== text && readFromItem(stat)) plain.push({ start, hash: Number(fnv1a(tidyLines(text), { size: 32 })) })
             if (matcher.advanced) {
               lineStarts.matchers.push({ start, hash: Number(fnv1a(matcher.advanced, { size: 32 })) })
               // 進階寫法帶名稱標記(舊的具名括號或 3.30 的「(...)」)的句子,另以「\0 + 去掉標記的句子」進索引:
@@ -200,6 +209,9 @@ function makePoe2IndexFiles (DATA_DIR) {
       const stat = JSON.parse(ndjson.slice(start, end))
       statsByRef.push({ start, hash: Number(fnv1a(stat.ref, { size: 32 })) })
       for (const matcher of stat.matchers) {
+        // 整理過空白的句子也進索引(已被別列佔用的不搶),同 PoE1
+        const text = matcher.advanced ?? matcher.string
+        if (tidyLines(text) !== text && readFromItem(stat)) plain.push({ start, hash: Number(fnv1a(tidyLines(text), { size: 32 })) })
         ;(matcher.advanced ? plain : matchers).push({ start, hash: Number(fnv1a(matcher.string, { size: 32 })) })
         if (matcher.advanced) {
           matchers.push({ start, hash: Number(fnv1a(matcher.advanced, { size: 32 })) })

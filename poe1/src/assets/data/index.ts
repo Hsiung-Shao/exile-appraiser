@@ -33,8 +33,10 @@ export let REPLICA_UNIQUE_NAMES: () => Generator<string> = function * () {}
 // 與 scripts/make-index-files.mjs 的同名函式逐字相同
 export const stripNameMarkers = (s: string): string => s.replace(/ ?\([^)#]*\)/g, '')
 /** `s` 以 \0 開頭 = 去掉標記後的句子,只比帶標記的進階寫法(索引的 \0 鍵)。 */
+/** exile-appraiser: 去掉換行前後與頭尾的空白(資料沿用上游,同一句有的多一個空白;遊戲各版印法也不同,GitHub issue #222);與 scripts/make-index-files.mjs 的同名函式逐字相同 */
+export const tidyLines = (s: string): string => s.replace(/[ \t\r]*\n[ \t\r]*/g, '\n').trim()
 export function matcherHas (m: StatMatcher, s: string): boolean {
-  if (s[0] !== '\0') return m.string === s || m.advanced === s
+  if (s[0] !== '\0') return m.string === s || m.advanced === s || tidyLines(m.advanced ?? m.string) === s
   return m.advanced !== undefined && m.advanced !== s.slice(1) && stripNameMarkers(m.advanced) === s.slice(1)
 }
 

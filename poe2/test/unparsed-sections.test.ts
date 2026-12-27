@@ -14,7 +14,8 @@ import { setupTests } from './vitest.setup'
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const walk = (d: string): string[] => fs.readdirSync(d, { withFileTypes: true })
   .flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : e.name.endsWith('.txt') ? [path.join(d, e.name)] : [])
-const SAMPLES = [...walk(path.join(HERE, 'docs')), ...walk(path.join(HERE, 'zhTW/fixtures/cmn-Hant'))]
+// 這裡只載繁中資料;英文樣本(*.en.txt)由各自的測試檢查
+const SAMPLES = [...walk(path.join(HERE, 'docs')).filter(f => !f.endsWith('.en.txt')), ...walk(path.join(HERE, 'zhTW/fixtures/cmn-Hant'))]
 
 /** 上游本來就不讀、不影響查詢的屬性行:珠寶「僅限」、寶石的需求段(寶石不讀需求) */
 const IGNORED = /^(僅限|需求): /

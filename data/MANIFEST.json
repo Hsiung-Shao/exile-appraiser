@@ -291,8 +291,8 @@
       "bytes": 1552612
     },
     "data/poe1/cmn-Hant/stats-matcher.index.bin": {
-      "sha256": "43f93fabac6dc8c3f07858d6685287d7f98698ad71a732c6ab51acb7c153621e",
-      "bytes": 140872
+      "sha256": "d22c15bb93a9c9097574ec793f65947aa85d8a9041a84683ecf92334d8eee76a",
+      "bytes": 140920
     },
     "data/poe1/cmn-Hant/stats-ref.index.bin": {
       "sha256": "e5d874230917cc48e4a33c137907fd5e0968486052570ee2c241b8d563af1002",
@@ -323,8 +323,8 @@
       "bytes": 1554217
     },
     "data/poe1/en/stats-matcher.index.bin": {
-      "sha256": "72ef3ebd730036797d572596d5e68a0608666e222d0ff405543fb70685e8b270",
-      "bytes": 134808
+      "sha256": "8c73bad003cfc129d2b53bf47ac8b9c031a25ff825fba8f9b1f89e54f1e9d736",
+      "bytes": 134824
     },
     "data/poe1/en/stats-ref.index.bin": {
       "sha256": "fb7915599b7057ffd0f1aa5258e7b1ca8a752c0a8cd3e2d467f7c7817ae0611d",
@@ -411,8 +411,8 @@
       "bytes": 1797198
     },
     "data/poe2/cmn-Hant/stats-matcher.index.bin": {
-      "sha256": "bba7c0a7e9443384f8ce0d3c163521c8bf59ea6ffa4c10ee8f603143660fdf3e",
-      "bytes": 56520
+      "sha256": "1aad6526bd2f1006d44b73aef2bdeae1e7865eedaa1e6da09408d06021801d14",
+      "bytes": 56528
     },
     "data/poe2/cmn-Hant/stats-ref.index.bin": {
       "sha256": "717238e5945224a1eadd911b2d1fb4b1319ce23db37ad936650e2a1fe0d6b1f6",
@@ -451,8 +451,8 @@
       "bytes": 1810659
     },
     "data/poe2/en/stats-matcher.index.bin": {
-      "sha256": "d4cb44669eb484c4e1c601f2a233f3f0b6aac06dcb877393b90cb4a85c4c4ba9",
-      "bytes": 53760
+      "sha256": "892ad1b800e3ec20a085ea4e8edb7b2a7cbcda62b4744feab0eac7ec4c94d648",
+      "bytes": 53872
     },
     "data/poe2/en/stats-ref.index.bin": {
       "sha256": "3f0cfbc979ad60b3d224809f1aea0603563f4dbf1a04c6443b7211cd9df39837",

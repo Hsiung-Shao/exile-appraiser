@@ -1,0 +1,33 @@
+Item Class: Crossbows
+Rarity: Unique
+Redemption
+Trarthan Cannon
+--------
+Physical Damage: 224-520 (augmented)
+Critical Hit Chance: 5.00%
+Attacks per Second: 1.40
+--------
+Requires: Level 65, 100 (augmented) Str, 50 (augmented) Dex
+--------
+Item Level: 80
+--------
+{ Implicit Modifier }
+Cannot load or fire Ammunition
+{ Implicit Modifier }
+25(25-35)% increased Cooldown Recovery Rate for Grenade Skills
+--------
+{ Unique Modifier — Damage, Physical, Attack }
+323(300-400)% increased Physical Damage
+{ Unique Modifier — Damage, Critical }
+Hits with this Weapon have no Critical Damage Bonus — Unscalable Value
+{ Unique Modifier }
+36(40-20)% reduced Cooldown Recovery Rate
+{ Unique Modifier }
+Gain 1 Explosive Rhythm every 2(1-2) times you use a Grenade Skill
+Remove all Explosive Rhythm on reaching 10 to gain Explosive Fervour for 10 Seconds
+--------
+"The time has passed for diplomacy!
+If they will not respect House Azadi, 
+then let them die gloriously... and loudly.
+We are the masters of the Death Trades!"
+- Ratha Azadi

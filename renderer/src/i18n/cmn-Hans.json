@@ -209,6 +209,7 @@
       "status_off": "未启用",
       "status_preview": "浏览器预览 / 独立窗口无法取得扫描状态",
       "status_none": "尚未扫描(游戏在前台、设置关闭后才会开始)",
+      "status_lang_missing": "缺少语言包,无法识别(见上方「OCR 状态」)",
       "interval": "扫描间隔",
       "interval_cpu_warn": "低于 {ms} ms 会明显增加 CPU 负担。",
       "slot_reveal_pause": "亵渎识别:暂停 / 继续",
@@ -249,7 +250,7 @@
         "open": "打开 Windows 语言设置",
         "result_cancelled": "没有取得权限,尚未安装。请再按一次并选「是」。",
         "result_restart": "已安装,重启电脑后生效。",
-        "result_missing": "已安装但还检测不到,请重启电脑。",
+        "result_missing": "已安装,但 Windows 还检测不到。请重启电脑;仍然一样就到「记录与性能」导出记录文件反馈。",
         "result_failed": "安装失败({code}),请确认网络与 Windows Update。"
       },
       "err_no_panel": "画面上找不到灵魂之井三选一面板(需要 2–3 组可识别的亵渎词缀)。",

@@ -10,6 +10,7 @@ import { mergeMultiIdGroups } from '@/web/price-check/trade/pathofexile-trade'
 import { __testExports, getRollOrMinmaxAvg } from '@/parser/stat-translations'
 import { ModifierType } from '@/parser/modifiers'
 import { setupTests } from './vitest.setup'
+import { percentRoll, percentRollDelta } from '@/web/price-check/filters/util'
 
 /** GitHub issue #150–#160 的 PoE2 實機剪貼簿(繁中客戶端,1.0.0.5)。 */
 const HERE = path.dirname(fileURLToPath(import.meta.url))
@@ -461,5 +462,28 @@ describe('PoE2 GitHub issue #215 #216(碑牌的另一種繁中寫法)', () => {
     expect(row?.roll?.parts).toBeUndefined()
     // 兩個以下數值照舊
     expect(createPresets(read(216), opts).presets.flatMap(p => p.stats).every(s => s.roll?.parts === undefined)).toBe(true)
+  })
+})
+
+describe('PoE2 GitHub issue #217 #218 #221', () => {
+  it('#217 元素之章、#218 藍寶石:舊版回報,目前版本認得', () => {
+    expect(unknownOf(read(217))).toEqual([])
+    expect(unknownOf(read(218))).toEqual([])
+  })
+  // 失敗代表:容差設 0%,「1%傷害」的上限卻填成 2(無條件進位前多加了 Number.EPSILON)
+  it('#221 容差 0% = 數值不變(整數 -5~5、小數)', () => {
+    for (let v = -5; v <= 5; v++) {
+      for (const method of [Math.floor, Math.ceil]) {
+        expect(percentRollDelta(v, 20, 0, method) + 0).toBe(v)
+        expect(percentRoll(v, 0, method) + 0).toBe(v)
+      }
+    }
+    for (const v of [0.07, 0.29, 1.1, 1.15, 1.5, 2.2, 4.35]) {
+      const r = v < 2.3 ? v : undefined
+      if (r) expect([percentRoll(v, 0, Math.floor, true), percentRoll(v, 0, Math.ceil, true)]).toEqual([v, v])
+    }
+    // 反例:真的有容差時照舊往外進位
+    expect(percentRollDelta(1, 20, 2, Math.ceil)).toBe(2)
+    expect(percentRollDelta(5, 20, -2, Math.floor)).toBe(4)
   })
 })

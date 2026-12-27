@@ -1,4 +1,4 @@
-import { CLIENT_STRINGS as _$, STAT_BY_MATCH_STR_V2, matcherHas } from '@/assets/data'
+import { CLIENT_STRINGS as _$, STAT_BY_MATCH_STR_V2, matcherHas, tidyLines } from '@/assets/data'
 import type { StatMatcher, Stat, StatGroup } from '@/assets/data'
 import type { ModifierType } from './modifiers'
 import { type ItemCategory, ARMOUR, WEAPON, HEIST_EQUIPMENT } from './meta'
@@ -239,6 +239,10 @@ export function tryParseTranslation (
         : undefined
     }
   }
+
+  // exile-appraiser: 物品文字換行前後或頭尾多了空白 → 去掉再比(GitHub issue #222)
+  const tidy = tidyLines(stat.string)
+  if (tidy !== stat.string) return tryParseTranslation({ ...stat, string: tidy }, modType, itemCategory)
 
   // exile-appraiser: 3.30 進階複製在帶入的名稱後加不帶資訊的「(...)」,位置與前面有沒有空白各句不同;
   // 逐字比對不到時去掉它,改查索引的 \0 鍵(make-index-files:進階寫法帶名稱標記的句子,標記是舊具名括號的也算)。

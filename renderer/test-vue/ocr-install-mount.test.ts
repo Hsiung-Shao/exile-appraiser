@@ -7,6 +7,7 @@ import { createI18n } from 'vue-i18n'
 import { AppConfig, initConfig } from '../src/web/Config'
 import { Host } from '../src/web/background/IPC'
 import OcrSharedSection from '../src/web/settings/OcrSharedSection.vue'
+import OcrScanSection from '../src/web/settings/OcrScanSection.vue'
 import { mount, text, findAll, byAttr } from './mini-dom'
 
 const load = (lang: string) => JSON.parse(fs.readFileSync(path.resolve(__dirname, `../src/i18n/${lang}.json`), 'utf8'))
@@ -70,4 +71,23 @@ it('PoE1 倉庫價格不用語言包 → 不叫使用者安裝', async () => {
 it('已安裝 → 什麼都不多顯示', async () => {
   const c = await show({ ok: true, lang: 'zh-Hant-TW', langs: ['zh-Hant-TW'] })
   expect(findAll(c, byAttr('data-setting', 'ocr-install'))).toHaveLength(0)
+})
+
+// 2026-12-27 使用者回報截圖:缺語言包時兩張辨識卡片仍是綠色「尋找中」,看起來像正常運作
+it('缺語言包 → 褻瀆與符文卡片顯示「缺少語言包」;裝好後恢復「尋找中」', async () => {
+  const searching = { active: true, reason: null, panel: 'searching', mode: 'auto', ocrRuns: 0, skippedUnchanged: 0 }
+  vi.spyOn(Host, 'revealStats').mockResolvedValue(searching as never)
+  vi.spyOn(Host, 'runeshapeStats').mockResolvedValue(searching as never)
+  const cards = async (avail: object) => {
+    const c = await show(avail)
+    const i18n = createI18n({ legacy: false, locale: 'cmn-Hant', messages: { 'cmn-Hant': load('cmn-Hant') } })
+    const { container } = mount(defineComponent({ setup: () => () => [h(OcrScanSection, { kind: 'reveal' }), h(OcrScanSection, { kind: 'runeshape' })] }), [i18n])
+    await settle()
+    expect(c).toBeTruthy()
+    return ['reveal-scan-status', 'runeshape-panel-status'].map(k => findAll(container, byAttr('data-setting', k))[0].attrs['data-status'])
+  }
+  AppConfig().revealAutoEnabled = true
+  AppConfig().runeshapeEnabled = true
+  expect(await cards({ ok: false, error: 'lang-missing', lang: 'zh-Hant-TW', langs: [] })).toEqual(['lang-missing', 'lang-missing'])
+  expect(await cards({ ok: true, lang: 'zh-Hant-TW', langs: ['zh-Hant-TW'] })).not.toContain('lang-missing')
 })

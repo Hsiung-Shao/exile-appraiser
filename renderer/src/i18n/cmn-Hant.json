@@ -209,6 +209,7 @@
       "status_off": "未啟用",
       "status_preview": "瀏覽器預覽 / 獨立視窗無法取得掃描狀態",
       "status_none": "尚未掃描(遊戲在前景、設定關閉後才會開始)",
+      "status_lang_missing": "缺少語言包,無法辨識(見上方「OCR 狀態」)",
       "interval": "掃描間隔",
       "interval_cpu_warn": "低於 {ms} ms 會明顯增加 CPU 負擔。",
       "slot_reveal_pause": "褻瀆辨識:暫停 / 繼續",
@@ -249,7 +250,7 @@
         "open": "開啟 Windows 語言設定",
         "result_cancelled": "沒有取得權限,尚未安裝。請再按一次並選「是」。",
         "result_restart": "已安裝,重新開機後生效。",
-        "result_missing": "已安裝但還偵測不到,請重新開機。",
+        "result_missing": "已安裝,但 Windows 還偵測不到。請重新開機;仍然一樣就到「記錄與效能」匯出記錄檔回報。",
         "result_failed": "安裝失敗({code}),請確認網路與 Windows Update。"
       },
       "err_no_panel": "畫面上找不到靈魂之井三選一面板(需要 2–3 組可辨識的褻瀆詞綴)。",

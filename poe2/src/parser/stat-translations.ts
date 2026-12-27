@@ -5,6 +5,7 @@ import {
   STAT_BY_REF,
   STAT_BY_MATCH_STR,
   StatBetter,
+  tidyLines,
   TRADE_STAT_BY_MATCH_STR,
 } from "@/assets/data";
 import type { StatMatcher, Stat, BaseType } from "@/assets/data";
@@ -271,7 +272,13 @@ export function tryParseTranslation(
 ): ParsedStat | undefined {
   const found = parseTranslation(stat, modType, itemCategory);
   if (found) return found;
-  for (const string of looseChineseForms(stat.string)) {
+  // exile-appraiser: 物品文字換行前後或頭尾多了空白 → 去掉再比(GitHub issue #222)
+  const tidy = tidyLines(stat.string);
+  if (tidy !== stat.string) {
+    const spaced = parseTranslation({ ...stat, string: tidy }, modType, itemCategory);
+    if (spaced) return spaced;
+  }
+  for (const string of looseChineseForms(tidy)) {
     const loose = parseTranslation({ ...stat, string }, modType, itemCategory);
     if (loose) return loose;
   }

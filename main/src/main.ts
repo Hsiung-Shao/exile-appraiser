@@ -52,7 +52,7 @@ import {
   reminderMessage, type ReminderAction, type ReminderButton, type ReminderMessage, type ReminderTarget
 } from './update-reminder'
 import { ConfigFile, writeFileAtomic } from './config-file'
-import { createOcrPackInstaller } from './ocr/install-pack'
+import { createOcrPackInstaller, ocrPackFacts } from './ocr/install-pack'
 import { APP_USER_MODEL_ID, createDesktopShortcut } from './desktop-shortcut'
 import { FilterSyncService } from './filter-sync/service'
 import { filterSyncBaseFrom } from './filter-sync/core'
@@ -2332,7 +2332,10 @@ if (!skipStartup) app.whenReady().then(() => {
         const r = await installOcrPack(textLangFor(winOcr.lang) === 'en' ? 'en-US' : 'zh-TW')
         if (r.kind !== 'done') return r
         const a = await winOcr.available({ fresh: true })
-        if (!a.ok && a.error === 'lang-missing') return { kind: 'missing' }
+        if (!a.ok && a.error === 'lang-missing') {
+          console.warn(`[ocr] 語言包裝好了但偵測不到:${ocrPackFacts()}`)
+          return { kind: 'missing' }
+        }
         revealScan.poke()
         runeshapeScan.poke()
         return r

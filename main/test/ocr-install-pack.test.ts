@@ -1,8 +1,11 @@
 // 一鍵安裝 OCR 語言包:結束碼對照、同時只跑一個、指令寫死。不真的安裝、不叫出 UAC。
 import { EventEmitter } from 'node:events'
-import { readFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
-import { createOcrPackInstaller, elevateScript, installResultOf, installScript } from '../src/ocr/install-pack'
+import { COPY_OCR_DATA, createOcrPackInstaller, elevateScript, installResultOf, installScript, ocrPackFacts } from '../src/ocr/install-pack'
 
 describe('結束碼 → 結果', () => {
   it('裝好 / 要重開機 / 使用者按否 / 失敗帶錯誤碼', () => {
@@ -41,5 +44,43 @@ describe('createOcrPackInstaller', () => {
     const m = /'ocr-install-pack': \{[\s\S]*?\n    \},/.exec(readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8'))?.[0] ?? ''
     expect(m).toContain('preview: false')
     expect(m).toContain('fn: async () =>')
+  })
+})
+
+// 2026-12-27 使用者回報:「已安裝:—」、重開機仍偵測不到。Windows OCR 寫死讀 C:\Windows\OCR,系統槽不是 C: 就讀不到
+describe('Windows 不在 C: → 語言資料複製到 C:\\Windows\\OCR', () => {
+  const run = (root: string) => {
+    // 真的跑 PowerShell,只把兩個位置換成暫存資料夾
+    const s = COPY_OCR_DATA.replace('$env:SystemRoot', `'${root}\\sys'`).replaceAll('C:\\Windows\\OCR', `${root}\\c`)
+    const r = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `$ErrorActionPreference='Stop'; $tag='zh-TW'; ${s}`], { encoding: 'utf8' })
+    expect(r.stderr).toBe('')
+    expect(r.status).toBe(0)
+  }
+  it.runIf(process.platform === 'win32')('沒有就複製、已經有的不覆蓋、來源不存在不動作', () => {
+    const root = mkdtempSync(path.join(tmpdir(), 'ppz-ocr-'))
+    const dst = path.join(root, 'c', 'zh-TW', 'MsOcrRes.orp')
+    try {
+      run(root)
+      expect(existsSync(dst)).toBe(false)
+      mkdirSync(path.join(root, 'sys/OCR/zh-tw'), { recursive: true })
+      writeFileSync(path.join(root, 'sys/OCR/zh-tw/MsOcrRes.orp'), 'new')
+      run(root)
+      expect(readFileSync(dst, 'utf8')).toBe('new')
+      writeFileSync(dst, 'old')
+      run(root)
+      expect(readFileSync(dst, 'utf8')).toBe('old')
+    } finally { rmSync(root, { recursive: true, force: true }) }
+  }, 30000)
+  it('設定頁與安裝檔都會做,在回報「要重開機」之前', () => {
+    const s = installScript('zh-TW')
+    expect(s.indexOf(COPY_OCR_DATA)).toBeGreaterThan(s.indexOf('Add-WindowsCapability'))
+    expect(s.indexOf(COPY_OCR_DATA)).toBeLessThan(s.indexOf('RestartNeeded'))
+    const ps1 = readFileSync(new URL('../build/ocr-pack.ps1', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
+    expect(ps1).toContain(COPY_OCR_DATA)
+  })
+  it('仍偵測不到時的記錄:系統槽與兩個位置的內容', () => {
+    const readdir = (p: string) => { if (p.startsWith('D:')) return ['zh-tw']; throw Object.assign(new Error('x'), { code: 'ENOENT' }) }
+    expect(ocrPackFacts({ SystemRoot: 'D:\\Windows' }, readdir)).toBe('Windows 在 D:\\Windows;D:\\Windows\\OCR(zh-tw);C:\\Windows\\OCR(ENOENT)')
+    expect(ocrPackFacts({ SystemRoot: 'C:\\WINDOWS' }, () => ['en-us'])).toBe('Windows 在 C:\\WINDOWS;C:\\Windows\\OCR(en-us)')
   })
 })

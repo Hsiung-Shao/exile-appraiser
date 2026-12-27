@@ -83,3 +83,36 @@ describe("全量逐條往返(PoE2):每條詞綴的每個寫法都解析回自己
     expect(bad).toEqual([]);
   }, 120000);
 });
+
+// 失敗代表:資料裡多一個空白的句子(上游帶來的)又對不到遊戲印的文字;上面的往返拿資料比資料,抓不到這種(GitHub issue #222)
+describe('換行前後與頭尾的空白不影響認詞綴', () => {
+  it('每條多行或帶空白的詞綴:整理過、換行前多空白、換行後多空白三種印法都認得同一條', async () => {
+    const bad: string[] = []
+    let checked = 0
+    for (const lang of ['en', 'cmn-Hant'] as const) {
+      setupTests({ language: lang } as never)
+      await init(lang)
+      for (const l of fs.readFileSync(path.join(DATA, lang, 'stats.ndjson'), 'utf8').split(/\r?\n/).filter(x => x.trim())) {
+        const r = JSON.parse(l)
+        for (const s of (r.stats ?? [r]) as Stat[]) {
+          const type = Object.keys(s.trade?.ids ?? {}).find(t => t !== 'pseudo')
+          if (!type) continue
+          for (const m of s.matchers) {
+            const raw = m.advanced ?? m.string
+            const tidy = raw.replace(/[ \t\r]*\n[ \t\r]*/g, '\n').trim()
+            if (tidy === raw && !raw.includes('\n')) continue
+            const parse = (string: string) => tryParseTranslation({ string: string.replace(/#/g, '13'), unscalable: false }, type as ModifierType, undefined)?.stat.ref
+            const want = parse(raw)
+            if (!want) continue // 原句本來就認不得(一行超過 4 個數字)由上面的往返管
+            checked++
+            for (const text of [tidy, tidy.replace(/\n/g, ' \n'), tidy.replace(/\n/g, '\n ')]) {
+              if (parse(text) !== want) bad.push(`${lang}|${s.ref}|${JSON.stringify(text)} → ${parse(text)}`)
+            }
+          }
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(300)
+    expect(bad).toEqual([])
+  }, 120000)
+})

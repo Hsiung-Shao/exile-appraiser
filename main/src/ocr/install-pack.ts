@@ -5,6 +5,8 @@
  * 指令全部寫死,只有 zh-TW / en-US 兩種,不接受 renderer 傳來的字串。結果只能靠結束碼傳回(提權行程的輸出接不到)。
  */
 import { spawn as nodeSpawn } from 'node:child_process'
+import { readdirSync } from 'node:fs'
+import path from 'node:path'
 import type { OcrInstallResult } from '@ipc/types'
 
 export type OcrPackTag = 'zh-TW' | 'en-US'
@@ -16,12 +18,37 @@ export const EXIT_RESTART = 11
 
 const encode = (s: string): string => Buffer.from(s, 'utf16le').toString('base64')
 
+/**
+ * Windows 的 OCR 元件(Windows.Media.Ocr.dll)寫死從 `C:\\Windows\\OCR` 讀語言資料;系統槽不是 C: 時裝到別槽,重開機也偵測不到
+ * → 照微軟文件(PowerToys Text Extractor › Troubleshooting)複製過去,已經有的不覆蓋。`$tag` 由前面設定。
+ * `main/build/ocr-pack.ps1` 有同一段(測試比對)。
+ */
+export const COPY_OCR_DATA = `$src = Join-Path $env:SystemRoot "OCR\\$tag"
+$dst = "C:\\Windows\\OCR\\$tag"
+if ($src -ne $dst -and (Test-Path -LiteralPath $src) -and -not (Test-Path -LiteralPath "$dst\\MsOcrRes.orp")) {
+  $null = New-Item -ItemType Directory -Force -Path $dst
+  Copy-Item -Path "$src\\*" -Destination $dst -Recurse -Force
+}`
+
+/** 裝好了卻偵測不到時記到記錄檔:系統槽、兩個位置各有哪些語言 */
+export function ocrPackFacts (env: NodeJS.ProcessEnv = process.env, readdir: (p: string) => string[] = p => readdirSync(p)): string {
+  const list = (dir: string) => {
+    try { return `${dir}(${readdir(dir).join(',') || '空的'})` } catch (e) { return `${dir}(${(e as NodeJS.ErrnoException).code ?? '讀不到'})` }
+  }
+  const root = env.SystemRoot || 'C:\\Windows'
+  const own = path.win32.join(root, 'OCR')
+  const fixed = 'C:\\Windows\\OCR'
+  return `Windows 在 ${root};${[...new Set([own.toLowerCase() === fixed.toLowerCase() ? fixed : own, fixed])].map(list).join(';')}`
+}
+
 /** 提權後執行的內容 */
 export function installScript (tag: OcrPackTag): string {
   return `$ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
+$tag = '${tag}'
 try {
   $r = Add-WindowsCapability -Online -Name 'Language.OCR~~~${tag}~0.0.1.0'
+${COPY_OCR_DATA}
   if ($r.RestartNeeded) { exit ${EXIT_RESTART} }
   exit 0
 } catch {

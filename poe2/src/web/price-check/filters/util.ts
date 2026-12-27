@@ -13,6 +13,10 @@ export function roundRoll(value: number, dp: boolean) {
   return Math.trunc(value * rounding) / rounding;
 }
 
+// exile-appraiser: 先去掉浮點誤差再進位。上游是加 Number.EPSILON:無條件進位時,絕對值小於 2 的整數會多進 1
+// (容差 0% 的「1%」上限變成 2,GitHub issue #221)
+const snap = (n: number) => Number(n.toFixed(6));
+
 export function percentRoll(
   value: number,
   p: number,
@@ -21,7 +25,7 @@ export function percentRoll(
 ): number {
   const res = value + (Math.abs(value) * p) / 100;
   const rounding = Math.pow(10, decimalPlaces(value, dp));
-  return method((res + Number.EPSILON) * rounding) / rounding;
+  return method(snap(res * rounding)) / rounding;
 }
 
 export function percentRollDelta(
@@ -33,5 +37,5 @@ export function percentRollDelta(
 ): number {
   const res = value + (delta * p) / 100;
   const rounding = Math.pow(10, decimalPlaces(value, dp));
-  return method((res + Number.EPSILON) * rounding) / rounding;
+  return method(snap(res * rounding)) / rounding;
 }

@@ -8,7 +8,17 @@ $ProgressPreference = 'SilentlyContinue'
 if ($Install) {
   try {
     # The elevated part is passed inline: it must not run a script file from the user-writable temp folder
-    $cmd = "try { Add-WindowsCapability -Online -Name 'Language.OCR~~~$Install~0.0.1.0' -ErrorAction Stop | Out-Null; exit 0 } catch { exit 1 }"
+    # Windows.Media.Ocr.dll only reads C:\Windows\OCR; when Windows lives on another drive the data must be copied there
+    # (same block as COPY_OCR_DATA in main/src/ocr/install-pack.ts)
+    $copy = @'
+$src = Join-Path $env:SystemRoot "OCR\$tag"
+$dst = "C:\Windows\OCR\$tag"
+if ($src -ne $dst -and (Test-Path -LiteralPath $src) -and -not (Test-Path -LiteralPath "$dst\MsOcrRes.orp")) {
+  $null = New-Item -ItemType Directory -Force -Path $dst
+  Copy-Item -Path "$src\*" -Destination $dst -Recurse -Force
+}
+'@
+    $cmd = "`$ErrorActionPreference = 'Stop'; `$tag = '$Install'; try { `$null = Add-WindowsCapability -Online -Name 'Language.OCR~~~$Install~0.0.1.0'`n$copy`nexit 0 } catch { exit 1 }"
     $enc = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($cmd))
     $ps = Join-Path ([Environment]::SystemDirectory) 'WindowsPowerShell\v1.0\powershell.exe'
     $p = Start-Process -FilePath $ps -Verb RunAs -WindowStyle Hidden -PassThru -ArgumentList '-NoProfile', '-NonInteractive', '-EncodedCommand', $enc
