@@ -5,6 +5,7 @@ import { DateTime } from 'luxon'
 import { TradeResponse, Account, adjustRateLimits, preventQueueCreation, tradeSession } from './common'
 import type { TradeContext } from '@exile-appraiser/core/games/adapter'
 import { apiBase } from '@exile-appraiser/core/realm'
+import { includesHiddenZero, outsideRange } from '@exile-appraiser/core/games/zero-roll' // exile-appraiser: 骰到 0 的詞綴
 import { tradeListError } from '@exile-appraiser/core/http' // exile-appraiser: GitHub issue #97
 import { stat, STAT_BY_REF_V2, pseudoStatByRef } from '@/assets/data'
 import { decodeFamilyFromSource as decodeMercenarySupports, SearchMode as MercSearchMode } from '../filters/pseudo/mercenary'
@@ -638,7 +639,7 @@ export function createTradeRequest (filters: ItemFilters, stats: FilterOrGroup[]
     return stat
   })
 
-  type NoUiStatFilter = Pick<StatFilter, 'not' | keyof BareStatFilter>
+  type NoUiStatFilter = Pick<StatFilter, 'not' | keyof BareStatFilter> & Partial<Pick<StatFilter, 'tag'>>
   const realStats: NoUiStatFilter[] = stats.filter((stat): stat is StatFilter =>
     !stat.group &&
     !INTERNAL_TRADE_IDS.includes(stat.tradeId[0]) &&
@@ -826,6 +827,9 @@ export function createTradeRequest (filters: ItemFilters, stats: FilterOrGroup[]
   for (const stat of realStats) {
     if (stat.not) {
       qNot.filters.push(...everyTradeIdToQuery(stat))
+    } else if (includesHiddenZero(stat) && !stat.tradeId.some(id => id.startsWith('{'))) {
+      // exile-appraiser: 骰到 0 的詞綴不顯示 → 範圍包含 0 時改成排除範圍外的
+      qNot.filters.push(...outsideRange(everyTradeIdToQuery(stat)))
     } else {
       appendAndFilter(stat, qAnd, query.stats)
     }

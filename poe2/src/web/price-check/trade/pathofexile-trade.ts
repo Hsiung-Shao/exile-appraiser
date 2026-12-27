@@ -19,6 +19,7 @@ import {
 } from "./common";
 import type { TradeContext } from "@exile-appraiser/core/games/adapter";
 import { tradeApiBase } from "@exile-appraiser/core/realm";
+import { includesHiddenZero, outsideRange } from "@exile-appraiser/core/games/zero-roll"; // exile-appraiser: 骰到 0 的詞綴
 import { tradeListError } from "@exile-appraiser/core/http"; // exile-appraiser: GitHub issue #97
 import { STAT_BY_REF, CLIENT_STRINGS as _$ } from "@/assets/data";
 import { RateLimiter } from "./RateLimiter";
@@ -1234,6 +1235,7 @@ export function createTradeRequest(
 
   const qAnd = query.stats[0];
   const multiIdGroups: TradeRequest["query"]["stats"] = []; // exile-appraiser: #153 併組用
+  const zeroNot: ReturnType<typeof outsideRange> = [];
   for (const stat of stats) {
     if (stat.statRef === "Only affects Passives in # Ring") {
       // The ring size is an *option* stat, so the filter carries `option`, not
@@ -1273,7 +1275,10 @@ export function createTradeRequest(
 
     // exile-appraiser(2026-12-11):沒有交易站 id 的篩選列(見 create-stat-filters.ts hasTradeIds)不送
     if (!stat.tradeId.length) continue;
-    if (stat.tradeId.length === 1) {
+    // exile-appraiser: 骰到 0 的詞綴不顯示 → 範圍包含 0 時改成排除範圍外的(下面合成一個 not 群組)
+    if (includesHiddenZero(stat)) {
+      zeroNot.push(...outsideRange(stat.tradeId.map((id) => tradeIdToQuery(id, stat))));
+    } else if (stat.tradeId.length === 1) {
       qAnd.filters.push(tradeIdToQuery(stat.tradeId[0], stat));
     } else {
       const group = {
@@ -1288,6 +1293,7 @@ export function createTradeRequest(
   }
   // exile-appraiser: 啟用中的 count 群組三組以上時併掉多 id 群組(GitHub issue #153,見 mergeMultiIdGroups)
   mergeMultiIdGroups(query.stats, multiIdGroups);
+  if (zeroNot.length) query.stats.push({ type: "not", disabled: false, filters: zeroNot });
 
   // exile-appraiser: 2026-10-16 機制選擇(mechanism-toggle.ts):勾選中、模式一般、來源本身是破裂 / 工藝 / 褻瀆的列,
   // 該機制的 ids 合併成一個 not 群組(只排除來源本身的機制;符文 / 一般隨機不排除);已被勾選列直接送出的 id 不放。
