@@ -2,7 +2,8 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { layoutRitualBadges, ritualList, ritualListPlace, ritualPriceOf } from '../src/web/overlay/ritual-view'
+import { parseCxHour } from '@exile-appraiser/core/exchange'
+import { layoutRitualBadges, normRitualSource, normRitualUnitLang, ritualList, ritualListPlace, ritualListRows, ritualPriceOf, ritualPrices, ritualUnit } from '../src/web/overlay/ritual-view'
 
 const ROOT = path.resolve(__dirname, '../..')
 const e = (c: number, lc = false) => ({ c, lc, n: 9, t: 'x' })
@@ -18,8 +19,10 @@ const snap = {
   exaltedRate: 0.5
 } as unknown as Parameters<typeof ritualPriceOf>[0]
 const reward = (items: string[], unique = false, x = 200) => ({ x, y: 400, w: 70, h: 70, items, unique })
+const noCx = { hour: null, idsOf: () => undefined, pending: false }
+const prices = (s: typeof snap | null = snap) => ritualPrices({ snap: s, cx: noCx, first: 'ninja' })
 const lay = (over: Partial<Parameters<typeof layoutRitualBadges>[0]>) => layoutRitualBadges({
-  rewards: [], hover: null, peek: false, client: { w: 2560, h: 1440 }, viewport: { w: 1280, h: 720 }, snap, thresholds: { low: 1, high: 50 }, ...over
+  rewards: [], hover: null, peek: false, client: { w: 2560, h: 1440 }, viewport: { w: 1280, h: 720 }, prices: prices(), thresholds: { low: 1, high: 50 }, ...over
 })
 
 describe('祭祀面板價格', () => {
@@ -31,7 +34,7 @@ describe('祭祀面板價格', () => {
   })
   it('單一物品:換單位、顏色、CSS 座標', () => {
     const [b] = lay({ rewards: [reward(['Omen A'])] })
-    expect(b).toMatchObject({ status: 'ok', price: { value: '20', unit: 'ex' }, tier: 'mid', x: 117.5, y: 217.5, width: 35, lowConfidence: false })
+    expect(b).toMatchObject({ status: 'ok', price: { value: '20', unit: 'ex' }, tier: 'mid', x: 135, y: 235, width: 35, lowConfidence: false })
   })
   it('分不出的候選:最低–最高同一種單位;有一個查不到 → 標「?」', () => {
     expect(lay({ rewards: [reward(['Omen A', 'Omen B'])] })[0]).toMatchObject({ price: { value: '0.1–2', unit: 'div' }, tier: 'high', lowConfidence: true })
@@ -39,20 +42,46 @@ describe('祭祀面板價格', () => {
   })
   it('沒有價格 / 還沒載入 / 重讀中 / 游標停格', () => {
     expect(lay({ rewards: [reward(['Nope'])] })[0].status).toBe('no-price')
-    expect(lay({ rewards: [reward(['Omen A'])], snap: null })[0].status).toBe('loading')
+    expect(lay({ rewards: [reward(['Omen A'])], prices: prices(null) })[0].status).toBe('loading')
     expect(lay({ rewards: [reward(['Omen A'])], peek: true })).toEqual([])
     const two = lay({ rewards: [reward(['Omen A']), reward(['Omen B'], false, 300)], hover: 1 })
-    expect(two.map(b => [b.key, b.no, b.refName, b.x])).toEqual([[1, 2, 'Omen B', 167.5]])
+    expect(two.map(b => [b.key, b.no, b.refName, b.x])).toEqual([[1, 2, 'Omen B', 185]])
   })
   it('清單:編號與標籤相同、每種可能各一行、停格標出、件數多時只列一種', () => {
-    const list = (rewards: ReturnType<typeof reward>[], hover: number | null = null) => ritualList({ rewards, hover, snap, thresholds: { low: 1, high: 50 }, nameOf: r => r === 'Nope' ? undefined : `中${r}` })
+    const list = (rewards: ReturnType<typeof reward>[], hover: number | null = null) => ritualList({ rewards, hover, prices: prices(), rows: 24, thresholds: { low: 1, high: 50 }, nameOf: r => r === 'Nope' ? undefined : `中${r}` })
     const rows = list([reward(['Hiltless'], true), reward(['Omen A', 'Omen B', 'Nope', 'X'])], 1)
     expect(rows.map(r => [r.no, r.hovered, r.more])).toEqual([[1, false, 0], [2, true, 1]])
-    expect(rows[0].lines).toEqual([{ name: '中Hiltless', status: 'ok', price: { value: '8', unit: 'ex' }, tier: 'mid', lowConfidence: false }])
+    expect(rows[0].lines).toEqual([{ name: '中Hiltless', status: 'ok', price: { value: '8', unit: 'ex' }, tier: 'mid', lowConfidence: false, source: 'ninja' }])
     expect(rows[1].lines.map(l => [l.name, l.price && `${l.price.value} ${l.price.unit}`, l.lowConfidence])).toEqual([['中Omen A', '20 ex', false], ['中Omen B', '2 div', true], ['Nope', undefined, false]])
     const many = list(Array.from({ length: 13 }, () => reward(['Omen A', 'Omen B'])))
     expect(many.map(r => r.no)).toEqual(Array.from({ length: 13 }, (_, i) => i + 1))
     expect(many[0]).toMatchObject({ more: 1, lines: [{ name: '中Omen A', price: { value: '0.1–2', unit: 'div' } }] })
+  })
+  it('價格來源:選的那一邊優先、沒有才用另一邊;傳奇一律 poe.ninja;兩邊匯率不同時崇高石價不變', () => {
+    const rec = JSON.parse(readFileSync(path.join(ROOT, 'core/test/recordings/currency-exchange/poe2.json'), 'utf8'))
+    const hour = parseCxHour(rec, 0, 'Conquerors of Wraeclast')!
+    const s2 = { ...snap, prices: { ...snap.prices, 'currency|Greater Chaos Orb': e(10) } } as typeof snap
+    const idsOf = (r: string) => r === 'Greater Chaos Orb' || r === 'Only Cx' ? ['Currency/CurrencyRerollRare2'] : undefined
+    const p = (first: 'exchange' | 'ninja', pending = false) => ritualPrices({ snap: s2, cx: { hour, idsOf, pending }, first })
+    const ex = p('exchange'); const nj = p('ninja')
+    expect(nj.of('Greater Chaos Orb', false)).toMatchObject({ source: 'ninja', high: 10 })
+    expect(nj.of('Only Cx', false)).toMatchObject({ source: 'exchange' })
+    expect(ex.of('Greater Chaos Orb', false)).toMatchObject({ source: 'exchange', high: expect.closeTo(61818 / 21580, 6) })
+    expect(ex.of('Omen A', false)).toMatchObject({ source: 'ninja' })
+    expect(ex.of('Hiltless', true)).toMatchObject({ source: 'ninja' })
+    expect(ex.of('Omen A', false)!.high / ex.rates.exalted!).toBeCloseTo(20, 9)
+    expect(ex.of('Nope', false)).toBeNull()
+    // 交易所讀不到 → 全部 poe.ninja,數字不變
+    expect(ritualPrices({ snap, cx: noCx, first: 'exchange' }).of('Omen A', false)).toEqual({ low: 10, high: 10, lc: false, source: 'ninja' })
+    expect([ritualPrices({ snap, cx: { ...noCx, pending: true }, first: 'exchange' }).loading, prices().loading, prices(null).loading]).toEqual([true, false, true])
+  })
+  it('單位中 / 英、設定正規化、字大時一欄放得下的行數變少', () => {
+    expect([ritualUnit('div', 'en'), ritualUnit('div', 'zh'), ritualUnit('div', 'zh', true), ritualUnit('ex', 'zh')]).toEqual(['div', '神聖', '神圣', '崇高'])
+    expect([normRitualSource(undefined), normRitualSource('exchange'), normRitualUnitLang(1), normRitualUnitLang('zh')]).toEqual(['ninja', 'exchange', 'en', 'zh'])
+    expect(ritualListRows(266, 1080, 13)).toBe(24)
+    const big = ritualListRows(266, 1080, 30)
+    expect(266 + (big + 1) * (30 * 1.5 + 2)).toBeLessThanOrEqual(1080)
+    expect(big).toBeGreaterThan(10)
   })
   it('清單位置:左邊夠寬放左邊、不壓到面板外框;太窄放右邊', () => {
     const client = { w: 2560, h: 1440 }; const viewport = { w: 1280, h: 720 }
@@ -64,7 +93,7 @@ describe('祭祀面板價格', () => {
   it('字串三語都有;App 掛載、設定頁有開關', () => {
     for (const l of ['cmn-Hant', 'cmn-Hans', 'en']) {
       const p = JSON.parse(readFileSync(path.join(ROOT, `renderer/src/i18n/${l}.json`), 'utf8')).ppz
-      for (const k of ['section', 'hint', 'enabled', 'help', 'more']) expect(p.ritual[k], `${l} ${k}`).toBeTruthy()
+      for (const k of ['section', 'hint', 'enabled', 'help', 'more', 'price_source_hint', 'size_hint', 'size_follow', 'unit_lang', 'unit_lang_en', 'unit_lang_zh']) expect(p.ritual[k], `${l} ${k}`).toBeTruthy()
       expect(p.menu.tg_ritual).toBeTruthy()
     }
     expect(readFileSync(path.join(ROOT, 'renderer/src/web/App.vue'), 'utf8')).toContain('<ritual-prices v-if="isOverlay" />')

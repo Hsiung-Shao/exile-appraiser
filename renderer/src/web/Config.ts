@@ -21,12 +21,13 @@ import { Host } from './background/IPC'
 import { dataLanguage } from './games/active'
 import { createHostConfigSync } from './host-config-sync'
 import { clampFsBase, normAccent, normBg, normBgFile, normTheme, DEFAULT_FS_BASE, type BgSettings, type Theme } from './useTheme'
-import { defaultOcrBadgeStyle, normOcrBadgeStyle, type OcrBadgeStyle } from './overlay/badge-style'
+import { defaultOcrBadgeStyle, normBadgeFontSize, normOcrBadgeStyle, type OcrBadgeStyle } from './overlay/badge-style'
 import { normSettingsFontSize, normSettingsWindow, type SettingsWindowRect } from './settings/settings-window-geom'
 import { RELATED_SCALE_DEFAULT, normRelatedItemsScale } from './related-items-scale'
 import { normFloatMenuPos, normOverlayPos, type FloatMenuPos, type OverlayPos } from './overlay/float-menu-geom'
 import { defaultGuideConfig, normGuideConfig, type CampaignGuideConfig } from './overlay/guide-config'
 import { RUNE_UNIT_AUTO, normRuneUnit } from './overlay/rune-unit'
+import { normRitualSource, normRitualUnitLang, type RitualUnitLang } from './overlay/ritual-view'
 import { normRuneSource, type RuneSource } from './overlay/rune-price'
 import { defaultRatePairs, normRatePairs, type RatePairConfig } from './overlay/market-rate'
 import { defaultPriceTrack, normPriceTrack, type PriceTrackConfig } from './overlay/price-track'
@@ -125,6 +126,12 @@ export interface Config {
   stashPricesEnabled: boolean
   /** PoE2 祭祀面板價格(預設開;只在 PoE2 + overlay + 國際服有作用) */
   ritualPricesEnabled: boolean
+  /** 祭祀面板先用哪一邊的價格(預設 `ninja`);沒有才用另一邊。傳奇不在交易所買賣,一律 poe.ninja */
+  ritualPriceSource: RuneSource
+  /** 祭祀標籤與清單的字級 px;null = 跟隨「徽章外觀」 */
+  ritualFontSize: number | null
+  /** 祭祀價格的通貨單位:`en` = ex / div(預設)、`zh` = 崇高 / 神聖 */
+  ritualUnitLang: RitualUnitLang
   /** PoE1 倉庫價格疊層:掃描間隔 ms(100–3000,預設 1000)。 */
   stashPricesIntervalMs: number
   /** PoE1 倉庫價格疊層:倉庫格子大概範圍(client 比例;2026-11-26 起只當格子擬合的搜尋範圍;null = 預設 core `defaultStashRegion`)。舊版存的按鈕列區域(高 < 0.25,core `isLegacyStashRegion`)照讀但不採用,main 改用預設範圍。 */
@@ -436,6 +443,9 @@ function createConfig (): Config {
     runeshapePriceSource: 'exchange' as RuneSource,
     stashPricesEnabled: true,
     ritualPricesEnabled: true,
+    ritualPriceSource: 'ninja' as RuneSource,
+    ritualFontSize: null as number | null,
+    ritualUnitLang: 'en' as RitualUnitLang,
     stashPricesIntervalMs: DEFAULT_RUNESHAPE_INTERVAL_MS,
     stashRegion: null as OcrRegion | null,
     stashShowNames: true,
@@ -547,6 +557,9 @@ function serialize (): string {
     runeshapePriceSource: config.runeshapePriceSource,
     stashPricesEnabled: config.stashPricesEnabled,
     ritualPricesEnabled: config.ritualPricesEnabled,
+    ritualPriceSource: config.ritualPriceSource,
+    ritualFontSize: config.ritualFontSize,
+    ritualUnitLang: config.ritualUnitLang,
     stashPricesIntervalMs: config.stashPricesIntervalMs,
     stashRegion: config.stashRegion,
     stashShowNames: config.stashShowNames,
@@ -700,6 +713,9 @@ function applyLoaded (raw: string) {
   // PoE1 倉庫價格疊層(舊設定檔沒有 → 開、1000 ms、顯示名稱、預設門檻)
   config.stashPricesEnabled = loaded.stashPricesEnabled !== false
   config.ritualPricesEnabled = loaded.ritualPricesEnabled !== false
+  config.ritualPriceSource = normRitualSource(loaded.ritualPriceSource)
+  config.ritualFontSize = normBadgeFontSize(loaded.ritualFontSize)
+  config.ritualUnitLang = normRitualUnitLang(loaded.ritualUnitLang)
   config.stashPricesIntervalMs = clampRuneshapeInterval(loaded.stashPricesIntervalMs)
   config.stashRegion = normOcrRegion(loaded.stashRegion)
   config.stashShowNames = loaded.stashShowNames !== false

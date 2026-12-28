@@ -53,6 +53,9 @@ it('徽章、停格只留那一件(只有價格)、重讀收起、關閉', async
   expect(badges().map(text)).toEqual(['1 8 ex', '2 0.1–2 div ?'])
   expect(rows()).toEqual(['1 長卷 8 ex', '2 大幅提升之兆 2 div 左旋煉金之兆 20 ex ?'])
   expect(overlayLayers.ritual).toBe(true)
+  AppConfig().ritualUnitLang = 'zh'; AppConfig().ritualFontSize = 20; await nextTick()
+  expect(badges().map(text)).toEqual(['1 8 崇高', '2 0.1–2 神聖 ?'])
+  AppConfig().ritualUnitLang = 'en'; AppConfig().ritualFontSize = null
   send({ ...base, seq: 2, hover: 1 }); await nextTick(); await nextTick()
   expect(badges()).toHaveLength(1)
   expect(text(badges()[0])).toBe('2 0.1–2 div ?')

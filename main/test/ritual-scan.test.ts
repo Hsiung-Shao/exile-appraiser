@@ -102,8 +102,8 @@ function harness () {
     cursor: () => ({ x: s.cursor.x + 100, y: s.cursor.y + 50 }), log: m => logs.push(m),
     send: (e) => {
       events.push(e)
-      // 假 renderer:立刻畫 / 收徽章(每件正中間 24 px 高)
-      s.badges = e.reason !== 'show' || e.peek ? [] : e.rewards.filter((_, i) => e.hover == null || e.hover === i).map(r => ({ x: r.x, y: r.y + r.h / 2 - 12, w: r.w, h: 24 }))
+      // 假 renderer:立刻畫 / 收徽章(每件右下角 24 px 高)
+      s.badges = e.reason !== 'show' || e.peek ? [] : e.rewards.filter((_, i) => e.hover == null || e.hover === i).map(r => ({ x: r.x, y: r.y + r.h - 24, w: r.w, h: 24 }))
     }
   })
   return { clk, cfg, env, s, events, logs, scan }
