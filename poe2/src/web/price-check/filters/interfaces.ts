@@ -37,7 +37,8 @@ export interface ItemFilters {
   socketNumber?: FilterNumeric;
   linkedSockets?: FilterNumeric;
   whiteSockets?: FilterNumeric;
-  augmentSockets?: FilterNumeric;
+  // exile-appraiser: 2026-12-28 `total` = 有插槽綁定(拔不起來)的增幅 → 查總增幅插槽,見 create-item-filters.ts
+  augmentSockets?: FilterNumeric & { total?: true };
   itemEditorSelection?: { disabled: boolean; editing: boolean; value: string };
   corrupted?: {
     value: boolean;

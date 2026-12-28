@@ -60,7 +60,7 @@ Path of Exile 查價工具(Electron + TypeScript)。把 `apt-patched`(Awakened P
 | `docs/` | `poe2-port-notes.md`(PoE2 移植紀錄)、`game-auto-switch.md`(PoE1/PoE2 自動切換)、`regex-port.md`(Poe Regex 移植、資料同步、WP-C 演算法頁/合併/分享碼/範本)、`dust-tool.md`(拆粉公式/資料/排行)、`dust-crosscheck.md`(產生的交叉比對報告,勿手改)、`release-flow.md`(發版 + 自動更新)、`browser-preview.md`(瀏覽器預覽:用法、同步、安全模型、協定)、`desecration-tiers.md`(褻瀆 Tier 資料表與推定、PoE2 複製鍵)、`reveal-ocr.md`(靈魂之井揭露面板 OCR;2026-10-01 起自動持續辨識)、`chat-commands.md`(聊天指令與倉庫搜尋熱鍵:按鍵序列、保留鍵、註冊條件;倉庫頁籤捲動 Ctrl + 滾輪與 uiohook 掛鉤折衷)、`ninja-poe2.md`(poe.ninja PoE2 exchange 回應格式、exalted 匯率、快照 schema 2)、`runeshape.md`(符文塑形面板:列格式、名稱比對、價格對應、手動 / 自動定位與快取、耗時)、`item-language.md`(第 27 步查價依物品文字自動判斷語言:判斷規則、每語系一套資料繫結與快取、連帶流程)、`phase5-summary.md`、`phase2-summary.md`、`phase3-summary.md`、`phase4-summary.md`(各工作包摘要與已知限制) | |
 
 **PoE1 / PoE2 切換 = 寫 config.json 的 `game` + 自我重新啟動,不是換綁**:`electron-overlay-window` 原生碼 `windows.c:176`
-用 `strcmp` 精確比對單一視窗標題,`attachByTitle` 每行程只能呼叫一次。`GameDetector` 每 2 秒看視窗清單,
+用 `strcmp` 精確比對單一視窗標題,`attachByTitle` 每行程只能呼叫一次。`GameDetector` 每 2 秒查視窗標題(2026-12-28 起 user32 `FindWindowExW`,**不可改回 `getSources`**:那是螢幕擷取;koffi 載不到才退回),
 目前遊戲不在、另一款在連續 2 次才切(「只是最小化」的否決 10 秒內一律沿用、之後清單不變沿用到 60 秒,遊戲 detach 立即作廢);overlay 模式下手動切 game / 改該遊戲標題 / 改 overlayMode 也立即重新啟動。詳見 `docs/game-auto-switch.md`。
 
 ## 必守規則
@@ -176,6 +176,7 @@ Path of Exile 查價工具(Electron + TypeScript)。把 `apt-patched`(Awakened P
 20. **PoB2 資料版本鎖 = `--git` 的 commit(逐檔驗 git blob sha1),或 portable `manifest.xml` 的逐檔 sha1**:`build-desecration-tiers.mjs` 驗證磁碟檔與 manifest 相符才產生(`--allow-mismatch` 只給本機實驗);
     輸出不含時間戳、可逐位元組重現;profile id(`p000…`)隨 PoB2 版本漂移,不得存到資料檔以外的地方。
 21. **揭露面板 OCR 不送任何輸入、不上傳**:自動辨識只截圖 + 本機 Windows OCR;`reveal-scan-result` 不進 `PREVIEW_EVENTS`;
+    **啟動 PowerShell 一律帶模組路徑那一行**(2026-12-28,`main/src/ps-modules.ts` `encodePsScript` / `PS_MODULE_PATH_LINE`;`PSModulePath` 被別的程式改掉時 5.1 連 `New-Object` 都載不到;OCR 行程起不來時退避 0 / 30 秒 / 5 分鐘,設定頁顯示實際原因;docs/reveal-ocr.md「OCR 行程起不來」);
     **OCR 語言包預設跟著客戶端語言**(第 22 步,`main/src/ocr/ocr-lang.ts`:PoE2 `language === 'en'` → `en-US`,其他 → `zh-Hant-TW`;換語言 `WinOcr.setLang` 重啟行程、兩個掃描 `ocrLangChanged()`);
     **第 25 步起辨識語言獨立**:`ocrLang`(`follow` / `cmn-Hant` / `en`,預設 follow)與介面語言、客戶端語言三者獨立,**有效辨識語言**(`effectiveOcrLang`,main / renderer 各一份純函式、測試對照)決定 OCR 語言包與比對索引;`ocrLang` 在 `HOST_CONFIG_IMMEDIATE_KEYS`;符文塑形辨識語言 ≠ 客戶端語言時 `ensureRuneshapeIndex` 另讀那個語言的 `items.ndjson`(輸出 `name` 仍是客戶端語言;`docs/runeshape.md`「辨識語言獨立設定」),褻瀆 `matchRevealLines(rows,{lang})`;UI 只放一處(設定 › 自動辨識 › 共用卡片,兩者共用;第 39 步前在褻瀆卡片);
     **語言包是必要檢查**(2026-12-25 使用者要求):啟動時與使用者操作辨識後檢查,缺就提示;設定 › 自動辨識依辨識語言顯示一鍵安裝(`main/src/ocr/install-pack.ts`,跳 UAC;指令寫死不收參數;`OcrInstallRow.vue`,不列手動步驟),自己執行安裝檔時也會問要不要裝(`main/build/ocr-pack.ps1`,靜默更新不問);遊戲在前景時啟動檢查不跳提示(docs/reveal-ocr.md「缺 OCR 語言包」);

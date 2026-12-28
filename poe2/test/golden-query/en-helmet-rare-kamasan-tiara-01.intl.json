@@ -136,7 +136,7 @@
         },
         "equipment_filters": {
           "filters": {
-            "rune_sockets": {
+            "total_augment_sockets": {
               "min": 3
             },
             "es": {

@@ -76,7 +76,13 @@
         <filter-btn-numeric
           v-if="filters.augmentSockets"
           :filter="filters.augmentSockets"
-          :name="t('item.augment_sockets')"
+          :name="
+            t(
+              filters.augmentSockets.total
+                ? 'ppz.total_augment_sockets'
+                : 'item.augment_sockets',
+            )
+          "
         />
         <filter-btn-numeric
           v-if="filters.gemLevel"

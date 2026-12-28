@@ -279,6 +279,14 @@ function itemTextToSections(text: string) {
   // exile-appraiser: 譯文引用了不存在的關鍵字時,遊戲會把標記原樣印出來(「混沌[Resistance|抗性]為0」,GitHub issue #123)→ 整份先換成顯示文字;
   // 沒有 | 的 [關鍵字] 同樣只留裡面的字(GGPK 英文「[Impales] # times on Hit」引用的關鍵字也不存在)
   // exile-appraiser: 1.0 譯文夾著零寬空白(「…所掉落的\u200b探險日誌數量」,GitHub issue #132)→ 去掉,否則逐字比對不到
+  // exile-appraiser: 遊戲組不出詞綴標頭時整段印成錯誤字串(GitHub issue #224:`[STRING FORMAT ERROR: … ORIGINAL TEXT: 前綴 "{0"}][… (階層：{0)}]`)
+  // → 留下原文、拿掉沒填進去的名稱與階層
+  text = text.replace(
+    /\[STRING FORMAT ERROR:[^\]\r\n]*?ORIGINAL TEXT: ?([^\]\r\n]*)\]/g,
+    (_, original: string) => original.replace(/\s*(?:"\{\d[^"]*"\}?|\([^()]*\{\d\}?\)\}?)/g, ""),
+  );
+  // exile-appraiser: 句型自己帶「+」而數值是負的(「每級使所有能力值+-1」,GitHub issue #227 #228)→ 只留負號
+  text = text.replace(/\+-(?=\d)/g, "-");
   const lines = text.replace(/\[(?:[^[\]|\r\n]*\|)?([^[\]|\r\n]+)\]/g, "$1").replace(/[\u200b\u200c\u200d\ufeff]/g, "").split(/\r?\n/);
   // exile-appraiser: 名牌區名稱後面的「‹…›」(「深淵之喚 ‹3.6C›」,GitHub issue #136;遊戲的物品標記,不是名稱)→ 去掉
   for (let i = 0; i < lines.length && lines[i] !== "--------"; i++) {

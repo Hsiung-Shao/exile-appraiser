@@ -33,6 +33,7 @@
   "Not recognized modifier": "无法识别的词缀",
   "Refresh": "刷新",
   "ppz": {
+    "total_augment_sockets": "总增幅插槽",
     "gamepad": {
       "title": "手柄",
       "help": "支持 Xbox 手柄(XInput)与 PS4 / PS5 手柄(DS4、DualSense,USB 或蓝牙均可,不需要 Steam Input 或 DS4Windows)。只在游戏处于前台时有效,与键盘快捷键做同一件事;同时按下多个键的组合,只触发按键最多的那一组。程序只读取手柄状态,不会发送任何手柄或键盘输入。",
@@ -275,6 +276,9 @@
       "status_missing": "缺少繁中语言包(已安装:{langs})",
       "status_missing_en": "缺少英文语言包 en-US(已安装:{langs})",
       "status_error": "无法使用:{error}",
+      "status_ps_module": "无法使用:这台电脑的 PowerShell 加载不了内置模块,请用“系统文件检查器”(sfc /scannow)修复 Windows 后再试",
+      "status_ps_restricted": "无法使用:这台电脑的 PowerShell 被限制运行(公司 / 学校的管理策略或杀毒软件)",
+      "status_no_ocr_component": "无法使用:这个 Windows 没有 OCR 组件(常见于精简版 Windows)",
       "status_preview": "浏览器预览无法检查",
       "check": "重新检查",
       "region": {

@@ -2,7 +2,7 @@ import type { ItemFilters } from "./interfaces";
 import { ParsedItem, ItemCategory, ItemRarity } from "@/parser";
 import { tradeTag } from "../trade/common";
 import { ModifierType } from "@/parser/modifiers";
-import { BaseType, ITEM_BY_REF } from "@/assets/data";
+import { AUGMENT_DATA_BY_TRADE_ID, BaseType, ITEM_BY_REF } from "@/assets/data";
 import { CATEGORY_TO_TRADE_ID } from "../trade/pathofexile-trade";
 import { ARMOUR, GEM, WEAPON } from "@/parser/meta";
 // exile-appraiser: 2026-10-15 魔法 / 稀有底材預設查 type
@@ -284,6 +284,9 @@ export function createFilters(
           item.augmentSockets.current <= item.augmentSockets.normal &&
           !item.isCorrupted,
       };
+      // exile-appraiser: 2026-12-28 使用者回報:交易站的「可增幅插槽」不算插槽綁定的格子(「可骰毀滅詞綴」的核心等),
+      // 這種物品用它查會漏掉大半(實測兩洞 254 筆,用總增幅插槽 1005 筆)
+      if (hasSocketBoundAugment(item)) filters.augmentSockets.total = true;
     }
   }
   if (!filters.itemEditorSelection) {
@@ -739,4 +742,19 @@ function ceilToBracket(value: number, brackets: readonly number[]) {
     }
   }
   return prev;
+}
+
+/** 看符文詞綴本身,不看認出的是哪顆:有詞綴認不出時 augments 會是空的 */
+function hasSocketBoundAugment(item: ParsedItem): boolean {
+  return item.statsByType.some(
+    (calc) =>
+      calc.type === ModifierType.Augment &&
+      (calc.stat.trade.ids?.[ModifierType.Augment] ?? []).some((id) =>
+        AUGMENT_DATA_BY_TRADE_ID[id]?.every((aug) =>
+          ITEM_BY_REF("ITEM", aug.refName)?.[0].augment?.some(
+            (effect) => effect.socketBound,
+          ),
+        ),
+      ),
+  );
 }

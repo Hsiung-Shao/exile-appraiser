@@ -15,7 +15,7 @@
 
 - 設定:`windowTitleBy: { poe1: 'Path of Exile', poe2: 'Path of Exile 2' }`(舊版單一 `windowTitle` 讀檔時併入當時 game 那格)、
   `autoSwitchGame`(預設 true)。
-- `main/src/windowing/GameDetector.ts`:每 2 秒 `desktopCapturer.getSources({ types: ['window'] })` 取頂層視窗名稱
+- `main/src/windowing/GameDetector.ts`:每 2 秒查一次兩款遊戲的視窗標題(2026-12-28 起直接呼叫 user32 `FindWindowExW`(`window-titles.ts`,koffi),標題完全相同且看得見才算、含最小化;一次遠低於 1 ms。原本的 `desktopCapturer.getSources` 是螢幕擷取功能,每次約 0.4 秒,有使用者回報遊戲最小化時 GPU 時脈反覆升降(因果未證實);koffi 載入不了才退回它)
   (實測約 160 ms/次、Windows 不跳權限提示)。某遊戲「在」= 有名稱**完全等於**該遊戲標題(與原生 strcmp 同語意)。
   目前遊戲不在、另一款在,連續 2 次(約 4 秒)→ 切換;兩款都在或都不在 → 不動。`autoSwitchGame=false` → 不跑。
   ⚠ 實測 desktopCapturer **不列最小化的視窗**(全螢幕 PoE 切出去會最小化),只靠它會在「PoE1 最小化、PoE2 開著」時誤切。

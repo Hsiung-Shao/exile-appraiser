@@ -60,7 +60,9 @@ describe('條件列', () => {
   // 失敗代表:玩家在條件列看到的字和物品上的不一樣(全部實機剪貼簿,逐行)
   it('實機樣本:每一條詞綴列的字都在物品文字裡', async () => {
     await loadForLang('cmn-Hant')
-    const bare = (s: string) => s.replace(/[\u200B-\u200D\uFEFF]/g, '').replace(/\[[^\]|]*\|([^\]]*)\]/g, '$1').replace(/[（(][^（）()]*[)）]/g, '').replace(/ — .*$/gm, '').replace(/[+-]?(\d+(\.\d+)?|#)/g, '#').replace(/\s/g, '')
+    const bare = (s: string) => s.replace(/[\u200B-\u200D\uFEFF]/g, '').replace(/\[[^\]|]*\|([^\]]*)\]/g, '$1').replace(/[（(][^（）()]*[)）]/g, '').replace(/ — .*$/gm, '').replace(/\+?[+-]?(\d+(\.\d+)?|#)/g, '#').replace(/[^\S\n]/g, '')
+      // 解析器容許的兩種印法差異(stat-translations.ts looseChineseForms):地圖中 / 內、數值印在句尾
+      .replace(/地圖中/g, '地圖內').replace(/^(.+?)((?:增加|減少)#%)$/gm, '$2$1').replace(/\s/g, '')
     const files = fs.readdirSync(path.join(HERE, 'docs')).filter(f => /^issue-\d+\.cmn-Hant\.txt$/.test(f))
     const wrong: string[] = []
     let rows = 0

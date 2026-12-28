@@ -37,7 +37,7 @@ describe('createOcrPackInstaller', () => {
   it('提權的內容 = 該語言的安裝指令(外層帶的就是內層那一段)', () => {
     const outer = elevateScript(installScript('zh-TW'))
     const inner = Buffer.from(/'-EncodedCommand','([^']+)'/.exec(outer)![1], 'base64').toString('utf16le')
-    expect(inner).toBe(installScript('zh-TW'))
+    expect(inner.endsWith(installScript('zh-TW'))).toBe(true) // 前面是模組路徑那一行(ps-modules.ts)
     expect(inner).toContain('Language.OCR~~~zh-TW~0.0.1.0')
   })
   it('IPC 不收 renderer 的參數、預覽端不開放', () => {

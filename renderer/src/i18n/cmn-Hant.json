@@ -33,6 +33,7 @@
   "Not recognized modifier": "無法辨識的詞綴",
   "Refresh": "重新整理",
   "ppz": {
+    "total_augment_sockets": "總增幅插槽",
     "gamepad": {
       "title": "手把",
       "help": "支援 Xbox 手把(XInput)與 PS4 / PS5 手把(DS4、DualSense,USB 或藍牙皆可,不需要 Steam Input 或 DS4Windows)。只在遊戲在前景時有作用,與鍵盤熱鍵做同一件事;同時按下好幾個鍵的組合,只觸發按鍵最多的那一組。程式只讀手把狀態,不會送出任何手把或鍵盤輸入。",
@@ -275,6 +276,9 @@
       "status_missing": "缺少繁中語言包(已安裝:{langs})",
       "status_missing_en": "缺少英文語言包 en-US(已安裝:{langs})",
       "status_error": "無法使用:{error}",
+      "status_ps_module": "無法使用:這台電腦的 PowerShell 載入不了內建模組,請用「系統檔案檢查程式」(sfc /scannow)修復 Windows 後再試",
+      "status_ps_restricted": "無法使用:這台電腦的 PowerShell 被限制執行(公司 / 學校的管理原則或防毒軟體)",
+      "status_no_ocr_component": "無法使用:這個 Windows 沒有 OCR 元件(常見於精簡版 Windows)",
       "status_preview": "瀏覽器預覽無法檢查",
       "check": "重新檢查",
       "region": {

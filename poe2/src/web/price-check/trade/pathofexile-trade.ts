@@ -325,6 +325,7 @@ export interface TradeRequest {
           pdps?: FilterRange;
           // Augment Slots (still called rune on trade site)
           rune_sockets?: FilterRange;
+          total_augment_sockets?: FilterRange;
           // Spirit
           spirit?: FilterRange;
           // reload time
@@ -726,7 +727,9 @@ export function createTradeRequest(
   if (filters.augmentSockets && !filters.augmentSockets.disabled) {
     propSet(
       query.filters,
-      "equipment_filters.filters.rune_sockets.min",
+      filters.augmentSockets.total
+        ? "equipment_filters.filters.total_augment_sockets.min"
+        : "equipment_filters.filters.rune_sockets.min",
       filters.augmentSockets.value,
     );
   }

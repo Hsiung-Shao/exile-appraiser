@@ -3,6 +3,8 @@
 #   -Install <tag>   one UAC prompt, then Windows Update download; exit 0 = installed, anything else = not installed (yet)
 param([ValidateSet('', 'zh-TW', 'en-US')][string]$Install = '')
 $ErrorActionPreference = 'Stop'
+# Same line as main/src/ps-modules.ts: a changed PSModulePath must not break the built-in modules
+$env:PSModulePath = [Environment]::SystemDirectory + '\WindowsPowerShell\v1.0\Modules'
 $ProgressPreference = 'SilentlyContinue'
 
 if ($Install) {
@@ -18,7 +20,7 @@ if ($src -ne $dst -and (Test-Path -LiteralPath $src) -and -not (Test-Path -Liter
   Copy-Item -Path "$src\*" -Destination $dst -Recurse -Force
 }
 '@
-    $cmd = "`$ErrorActionPreference = 'Stop'; `$tag = '$Install'; try { `$null = Add-WindowsCapability -Online -Name 'Language.OCR~~~$Install~0.0.1.0'`n$copy`nexit 0 } catch { exit 1 }"
+    $cmd = "`$ErrorActionPreference = 'Stop'; `$env:PSModulePath = [Environment]::SystemDirectory + '\WindowsPowerShell\v1.0\Modules'; `$tag = '$Install'; try { `$null = Add-WindowsCapability -Online -Name 'Language.OCR~~~$Install~0.0.1.0'`n$copy`nexit 0 } catch { exit 1 }"
     $enc = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($cmd))
     $ps = Join-Path ([Environment]::SystemDirectory) 'WindowsPowerShell\v1.0\powershell.exe'
     $p = Start-Process -FilePath $ps -Verb RunAs -WindowStyle Hidden -PassThru -ArgumentList '-NoProfile', '-NonInteractive', '-EncodedCommand', $enc

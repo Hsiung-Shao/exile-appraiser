@@ -353,7 +353,7 @@ describe('實機印的寫法與現行寫法並存(GitHub issue #213:賽季腳本
     ['poe2', '#% increased Damage with Hits against Rare and Unique Enemies', ['擊中對稀有和傳奇敵人增加20%傷害', '擊中對稀有和傳奇增加20%傷害']],
     ['poe2', '#% chance to double Projectiles of Merging Skills', ['有19%機率會使融合技能的投射物數量變為兩倍', '融合技能有19%機率會使投射物數量變為兩倍']],
     ['poe2', '#% chance to Pierce an Enemy', ['有+20%滿溢機率穿透一個目標']],
-    ['poe2', 'Map has # additional random Modifier', ['地圖有12個額外隨機詞綴']],
+    ['poe2', 'Map has # additional random Modifier', ['地圖有12個額外隨機詞綴', '地圖有12個額外變動詞綴']],
     ['poe2', '#% increased Quantity of Waystones found in Map', ['增加 32% 地圖中找到的換界石數量', '增加32%地圖內找到的換界石數量']],
     ['poe1', '+# to Accuracy Rating', ['+587 點命中', '+587 命中值']]
   ] as const)('%s %s:每種寫法都剛好中這一條', (g, ref, lines) => {

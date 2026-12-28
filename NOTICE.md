@@ -20,3 +20,7 @@
 Path of Exile、遊戲內名詞、物品與相關資料為 Grinding Gear Games 所有。本專案與 GGG 無關,亦未獲其背書。
 `core/src/speedrun/areas.ts` 的劇情區域 id 與名稱取自 RePoE 匯出的 GGPK WorldAreas 表(https://github.com/repoe-fork ,`scripts/sync-speedrun-areas.mjs` 產生)。
 `renderer/public/images/poe2/` 的 PoE2 通貨圖示取自 GGG 官方圖片 CDN(web.poecdn.com,來源與雜湊見同資料夾 `SOURCE.json`)。
+
+## koffi
+
+呼叫 Windows user32 用的執行期套件(https://koffi.dev/),MIT License,Copyright (C) 2026 Niels Martignène。授權全文:`LICENSES/koffi.MIT`。

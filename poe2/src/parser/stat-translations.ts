@@ -263,6 +263,11 @@ function* looseChineseForms(s: string): Generator<string> {
     c === "中" ? "地圖內" : "地圖中",
   );
   if (swapped !== tight) yield swapped;
+  // 遊戲把「減少#%X」印成「X減少#%」(GitHub issue #225 祭祀碑牌):數值搬回句首再比
+  for (const s of new Set([tight, swapped])) {
+    const tail = /^([^\n]+?)((?:增加|減少)[+-]?[\d.]+(?:\([^()]*\))?%)$/.exec(s);
+    if (tail) yield tail[2] + tail[1];
+  }
 }
 
 export function tryParseTranslation(

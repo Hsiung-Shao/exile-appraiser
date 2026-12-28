@@ -6,7 +6,8 @@
  * 也不能改綁。所以偵測到要換遊戲時,把 config.json 的 `game` 改掉後 `app.relaunch()`(overlay 是透明視窗,重啟無感)。
  * 詳見 `docs/game-auto-switch.md`。
  *
- * 判定:每 2 秒用 `desktopCapturer.getSources({ types: ['window'] })` 取所有頂層視窗名稱;
+ * 判定:每 2 秒向 Windows 查有沒有這兩個標題的視窗(`window-titles.ts`,2026-12-28 起;含最小化)。
+ * 查不了時退回 `desktopCapturer.getSources({ types: ['window'] })` 取所有頂層視窗名稱(螢幕擷取功能,較重);
  * 某遊戲「存在」= 有名稱**完全等於** `windowTitleBy[game]` 的視窗(與原生碼的 strcmp 同語意)。
  * 目前遊戲不在、另一款在,**連續 2 次**成立才觸發;兩款都在或都不在 → 不動。
  * desktopCapturer 不列最小化視窗,候選成立時另以 PowerShell `Get-Process` 的 MainWindowTitle(含最小化)確認。
@@ -19,6 +20,8 @@
 import { desktopCapturer } from 'electron'
 import { execFile } from 'node:child_process'
 import type { GameId } from '@ipc/types'
+import { nativeFindTitles } from './window-titles'
+import { PS_MODULE_PATH_LINE } from '../ps-modules'
 
 export const GAMES: readonly GameId[] = ['poe1', 'poe2']
 export const INTERVAL_MS = 2000
@@ -70,7 +73,7 @@ export interface GameDetectorOpts {
   /** overlay 是否已附著到遊戲視窗(診斷用:標題在清單裡但沒附著 → 記一次 log)。沒提供 = 不診斷。 */
   isAttached?: () => boolean
   /** 測試注入:頂層視窗名稱 / 行程視窗標題 / 時鐘。 */
-  listWindowNames?: () => Promise<string[]>
+  listWindowNames?: (titles: readonly string[]) => Promise<string[]>
   processTitles?: () => Promise<string[] | null>
   now?: () => number
   /** 測試注入:計時器(預設全域 setTimeout / clearTimeout) */
@@ -100,7 +103,10 @@ function macWindowTitles (): Promise<string[] | null> {
   })
 }
 
-export async function listWindowNamesDefault (): Promise<string[]> {
+/** `titles` = 要找的標題;Windows 上只回其中存在的 */
+export async function listWindowNamesDefault (titles: readonly string[]): Promise<string[]> {
+  const find = nativeFindTitles()
+  if (find) return find(titles)
   if (process.platform === 'darwin') {
     const names = await macWindowTitles()
     if (names) return names
@@ -130,7 +136,7 @@ export function decideSwitch (names: readonly string[], current: GameId, titles:
 /** 各行程主視窗標題(含最小化視窗)。失敗回 null(呼叫端退回只用 desktopCapturer)。 */
 function processWindowTitles (): Promise<string[] | null> {
   if (process.platform !== 'win32') return Promise.resolve(null)
-  const script = '[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-Process | Where-Object MainWindowTitle | Select-Object -ExpandProperty MainWindowTitle'
+  const script = PS_MODULE_PATH_LINE + '; [Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-Process | Where-Object MainWindowTitle | Select-Object -ExpandProperty MainWindowTitle'
   return new Promise((resolve) => {
     execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script],
       { windowsHide: true, timeout: 8000, encoding: 'utf8' },
@@ -249,7 +255,7 @@ export class GameDetector {
       this.fgSkips = 0
       const now = this.opts.now ?? Date.now
       detectorCounters.enums++
-      const names = await (this.opts.listWindowNames ?? listWindowNamesDefault)()
+      const names = await (this.opts.listWindowNames ?? listWindowNamesDefault)(Object.values(this.opts.windowTitleBy()))
       const current = this.opts.currentGame()
       const titles = this.opts.windowTitleBy()
       // 診斷:目前遊戲標題在清單裡、overlay 卻持續 UNATTACHED_LOG_AFTER_MS 沒附著 → 可能是同名的其他視窗(只記一次;附著後重設)

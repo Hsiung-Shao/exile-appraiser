@@ -16,6 +16,14 @@ PoE2 靈魂之井的「三選一」揭露面板無法複製文字。擷取遊戲
 - **符文塑形**:見 `docs/runeshape.md`「辨識語言獨立設定」。
 - 台服不受影響(只有繁中客戶端、預設 follow = 繁中);使用者手動選 English 辨識也照做。
 
+## OCR 行程起不來(2026-12-28)
+
+使用者回報 `exit 1` 一天 4398 次:`PSModulePath` 被別的程式改掉,PowerShell 5.1 載入不了 `Microsoft.PowerShell.Utility`(`CouldNotAutoloadMatchingModule`),OCR、手把、Ctrl 偵測、字體清單全部失效。
+
+- 每支 PowerShell 腳本開頭把模組路徑設成 Windows 內建的資料夾(`main/src/ps-modules.ts`;`win-ocr.ps1`、`ocr-pack.ps1` 各有同一行)。**新增會啟動 PowerShell 的地方要一起帶**(守門 `main/test/ps-modules.test.ts`,用壞的路徑實跑)。
+- 就緒前就失敗:第二次馬上再試,之後隔 30 秒、5 分鐘(`START_RETRY_MS`);按「重新檢查」、換語言或成功就歸零。
+- 設定頁依 `reason` 顯示實際原因(模組載入不了 / 被限制執行 / Windows 沒有 OCR 元件),不再一律說缺語言包。
+
 ## 缺 OCR 語言包(2026-12-25)
 
 使用者回報(記錄截圖:`[ocr] 無法啟動:lang-missing 已安裝 en-GB` 一直重複):英文 Windows 沒有繁中 OCR 語言包,辨識完全不會動;遊戲裡沒有任何說明,按繼續熱鍵還顯示「已啟動」,重框區域也沒用。

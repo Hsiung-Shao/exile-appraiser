@@ -11,7 +11,7 @@ const spawnMock = vi.hoisted(() => vi.fn())
 vi.mock('node:child_process', () => ({ spawn: spawnMock }))
 
 import { SHARED_CAPTURE_TTL_MS, SharedCapture, type ScanCapture, type ScanClock } from '../src/ocr/panel-scan'
-import { OCR_TMP_MAX_AGE_MS, OcrError, WinOcr, cleanStaleOcrFiles } from '../src/ocr/WinOcr'
+import { OCR_TMP_MAX_AGE_MS, OcrError, START_RETRY_MS, WinOcr, cleanStaleOcrFiles } from '../src/ocr/WinOcr'
 import { ocrLangFor } from '../src/ocr/ocr-lang'
 
 // ---------------- SharedCapture ----------------
@@ -341,5 +341,50 @@ describe('cleanStaleOcrFiles', () => {
 
   it('目錄不存在 → 0,不丟錯', async () => {
     expect(await cleanStaleOcrFiles(path.join(root, 'nope'))).toBe(0)
+  })
+})
+
+describe('就緒前就失敗(2026-12-28 使用者回報:一天重開 4398 次)', () => {
+  const crash = async (ocr: WinOcr) => {
+    const p = ocr.start()
+    proc.stderr.emit('data', 'FullyQualifiedErrorId : CouldNotAutoloadMatchingModule')
+    proc.emit('exit', 1)
+    await expect(p).rejects.toMatchObject({ kind: 'crashed', reason: 'ps-module' })
+    proc = new FakeProc()
+  }
+
+  it('連續失敗後不再每次都開行程;間隔到了才再試、按重新檢查立刻試、成功就歸零', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      const ocr = new WinOcr('# script', { tmpDir, log: () => {} })
+      await crash(ocr)
+      await crash(ocr) // 第一次失敗可能是偶發 → 馬上再試
+      for (let i = 0; i < 20; i++) await expect(ocr.start()).rejects.toMatchObject({ reason: 'ps-module' })
+      expect(spawnMock).toHaveBeenCalledTimes(2)
+      vi.setSystemTime(Date.now() + START_RETRY_MS[1])
+      await crash(ocr)
+      vi.setSystemTime(Date.now() + START_RETRY_MS[1])
+      await expect(ocr.start()).rejects.toBeInstanceOf(OcrError)
+      expect(spawnMock).toHaveBeenCalledTimes(3)
+      expect(await ocr.available({ fresh: true })).toMatchObject({ ok: true })
+      expect(spawnMock).toHaveBeenCalledTimes(4)
+      ocr.close()
+    } finally { vi.useRealTimers() }
+  })
+
+  it('換語言時被結束的舊行程不算失敗', async () => {
+    const ocr = new WinOcr('# script', { tmpDir, log: () => {} })
+    for (const lang of ['en-US', 'zh-Hant-TW', 'en-US']) {
+      proc.autoReady = false
+      const old = proc
+      const p = ocr.start()
+      p.catch(() => {})
+      ocr.setLang(lang)
+      old.emit('exit', null)
+      await expect(p).rejects.toBeInstanceOf(OcrError)
+      proc = new FakeProc()
+    }
+    expect(await ocr.available()).toMatchObject({ ok: true })
+    ocr.close()
   })
 })

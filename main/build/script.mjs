@@ -28,7 +28,7 @@ const common = {
   minify: !isDev,
   platform: 'node',
   target: 'node24',
-  external: ['electron', 'uiohook-napi', 'electron-overlay-window'],
+  external: ['electron', 'uiohook-napi', 'electron-overlay-window', 'koffi'],
   // WP-S:main/src/ocr/win-ocr.ps1 以字串內嵌(scripts/ocr-fixture.mjs 讀同一個檔)
   loader: { '.ps1': 'text', '.jxa': 'text' },
   define: {

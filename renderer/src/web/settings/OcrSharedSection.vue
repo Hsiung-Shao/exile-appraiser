@@ -78,6 +78,7 @@ export default defineComponent({
       if (a === undefined) return { kind: 'dim', text: t('ppz.ocr.status_preview') }
       if (a.ok) return { kind: 'good', text: t('ppz.ocr.status_ok', { lang: a.lang }) }
       if (a.error === 'lang-missing') return { kind: 'bad', text: t(ocrWantsEn.value ? 'ppz.ocr.status_missing_en' : 'ppz.ocr.status_missing', { langs: a.langs?.join(', ') || '—' }) }
+      if (a.reason) return { kind: 'bad', text: t(`ppz.ocr.status_${a.reason.replace(/-/g, '_')}`) }
       return { kind: 'bad', text: t('ppz.ocr.status_error', { error: a.message ?? a.error }) }
     })
 

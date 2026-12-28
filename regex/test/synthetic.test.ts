@@ -267,8 +267,18 @@ describe("T17 a modifier's other wordings must be found too", () => {
     expect(r2.query).toBe('"%"')
   })
   it('a wording no token can cover leaves the pick unresolved', () => {
-    const d = makeEx([{ id: 'box', texts: ['box'], alts: ['# boxes'] }, { id: 'found', texts: ['boxes found'] }])
+    // 「boxes found」把另一種寫法的每一段都佔走了(行首、行尾也一樣)
+    const d = makeEx([{ id: 'box', texts: ['box'], alts: ['boxes'] }, { id: 'found', texts: ['boxes', 'boxes found'] }])
     expect(d.build([0], 'any').exact).toBe(false)
+  })
+  it('no single token covers both wordings → one alternation covers them (issue #226)', () => {
+    const d = makeEx([{ id: 'a', texts: ['# extra zzz mod'], alts: ['# extra qqq mod'] }, { id: 'b', texts: ['# extra mod'] }])
+    for (const mode of ['any', 'all'] as const) {
+      const r = d.build([0], mode)
+      expect(r.exact).toBe(true)
+      expect(r.query).toContain('|')
+      expect(d.verify([0], r.query).ok).toBe(true)
+    }
   })
   it('an entry without alts behaves as before', () => {
     const e = makeEx([{ id: 'box', texts: ['box'] }, { id: 'found', texts: ['boxes found'] }])

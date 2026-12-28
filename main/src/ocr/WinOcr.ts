@@ -12,6 +12,8 @@
  * - `recognize(img, { words: false })`:腳本不輸出每個 word(runtime 掃描只用行;fixture 快照照舊帶 words)。
  * - 請求一次一個(行程本來就循序處理);逾時(預設 8 秒)→ 殺掉行程,下一次呼叫自動重啟;行程崩潰同樣。
  * - 缺語言包(`lang-missing`)記住結果 30 秒,避免每按一次熱鍵就 spawn 一次 PowerShell。
+ * - 就緒前就失敗(2026-12-28 使用者回報:腳本載入不了模組,掃描每幾秒重開一次、一天 4398 次)→ 連續失敗越多次隔越久才再啟動
+ *   (`START_RETRY_MS`),期間直接回上次的錯誤;使用者按「重新檢查」(`fresh`)、換語言、成功就緒後歸零。
  * - `setLang(tag)`(2026-10-02 第 22 步):換 OCR 語言包(客戶端語言改成英文 / 繁中)→ 結束目前的行程(進行中的請求以 `crashed` 失敗,
  *   掃描丟掉那個 tick),下一次呼叫以新語言啟動;缺語言包的記憶一併清掉(換語言要重新檢查)。
  *
@@ -58,8 +60,20 @@ export interface OcrReady {
 
 export type OcrErrorKind = 'lang-missing' | 'unsupported-platform' | 'spawn-failed' | 'timeout' | 'crashed' | 'ocr-failed'
 
+/** 就緒前就結束的原因(從 stderr 的錯誤代碼判斷;設定頁依它說明),認不出 = undefined */
+export type OcrStartReason = 'ps-module' | 'ps-restricted' | 'no-ocr-component'
+
+export function ocrStartReason (stderr: string): OcrStartReason | undefined {
+  // 訊息是客戶端語言、又可能是系統字碼頁的亂碼 → 只看不翻譯的錯誤代碼與型別名
+  if (/CouldNotAutoloadMatchingModule/.test(stderr)) return 'ps-module'
+  if (/ConstrainedLanguage/.test(stderr)) return 'ps-restricted'
+  if (/TypeNotFound/.test(stderr) && /Windows\.Media\.Ocr/.test(stderr)) return 'no-ocr-component'
+  return undefined
+}
+
 export class OcrError extends Error {
   readonly kind: OcrErrorKind
+  reason?: OcrStartReason
   readonly langs?: string[]
   constructor (kind: OcrErrorKind, message: string, langs?: string[]) {
     super(message)
@@ -150,6 +164,8 @@ interface Pending {
 }
 
 const LANG_MISSING_TTL_MS = 30_000
+/** 第 1、2、3 次以後的啟動失敗,各隔多久才再試(第一次可能只是偶發,馬上再試) */
+export const START_RETRY_MS: readonly number[] = [0, 30_000, 5 * 60_000]
 
 export class WinOcr {
   protected readonly script: string
@@ -160,6 +176,7 @@ export class WinOcr {
   private seq = 0
   private chain: Promise<unknown> = Promise.resolve()
   private langMissing: { at: number, error: OcrError } | null = null
+  private startFail: { at: number, count: number, error: OcrError } | null = null
   private idleTimer: ReturnType<typeof setTimeout> | null = null
   private readonly instance = ++instanceSeq
   /** 暫存目錄建好 + 殘留清過(第一次寫暫存檔前做一次;失敗 = null,下次再試) */
@@ -191,6 +208,7 @@ export class WinOcr {
     this.opts.log(`[ocr] 語言 ${this.opts.lang} → ${lang}`)
     this.opts.lang = lang
     this.langMissing = null
+    this.startFail = null
     this.close('lang change')
     return true
   }
@@ -211,6 +229,9 @@ export class WinOcr {
     if (this.langMissing && Date.now() - this.langMissing.at < LANG_MISSING_TTL_MS) {
       return Promise.reject(this.langMissing.error)
     }
+    if (this.startFail && Date.now() - this.startFail.at < START_RETRY_MS[Math.min(this.startFail.count, START_RETRY_MS.length) - 1]) {
+      return Promise.reject(this.startFail.error)
+    }
     const t0 = Date.now()
     const env: NodeJS.ProcessEnv = { ...process.env, EXILE_OCR_LANG: this.opts.lang }
     delete env.ELECTRON_RUN_AS_NODE
@@ -226,10 +247,17 @@ export class WinOcr {
     this.proc = proc
     const p = new Promise<OcrReady>((resolve, reject) => {
       let settled = false
+      let errText = ''
+      /** 就緒前失敗:記下來拉長下次啟動的間隔;被換掉的舊行程不算 */
+      const failStart = (err: OcrError) => {
+        err.reason = ocrStartReason(errText)
+        if (this.proc === proc) this.startFail = { at: Date.now(), count: (this.startFail?.count ?? 0) + 1, error: err }
+        reject(err)
+      }
       const startTimer = setTimeout(() => {
         if (settled) return
         settled = true
-        reject(new OcrError('timeout', `OCR 行程 ${this.opts.startTimeoutMs} ms 內沒有就緒`))
+        failStart(new OcrError('timeout', `OCR 行程 ${this.opts.startTimeoutMs} ms 內沒有就緒`))
         this.kill('start timeout')
       }, this.opts.startTimeoutMs)
       let buf = ''
@@ -249,6 +277,7 @@ export class WinOcr {
           if (!settled && msg.ready === true) {
             settled = true
             clearTimeout(startTimer)
+            this.startFail = null
             this.opts.log(`[ocr] 行程就緒 lang=${msg.lang} langs=${(msg.langs ?? []).join(',')}(${Date.now() - t0} ms)`)
             resolve(msg as OcrReady)
             continue
@@ -267,6 +296,7 @@ export class WinOcr {
       })
       proc.stderr.setEncoding('utf8')
       proc.stderr.on('data', (chunk: string) => {
+        if (!settled && errText.length < 8000) errText += chunk
         const s = chunk.trim()
         if (s) this.opts.log(`[ocr] stderr: ${s.slice(0, 500)}`)
       })
@@ -274,7 +304,7 @@ export class WinOcr {
         if (!settled) {
           settled = true
           clearTimeout(startTimer)
-          reject(new OcrError('spawn-failed', e.message))
+          failStart(new OcrError('spawn-failed', e.message))
         }
         // 第 22 步:只處理「目前這個」行程的結束 —— 換語言包(`setLang`)後舊行程的 exit 事件晚到,不可清掉剛啟動的新行程
         if (this.proc === proc) this.onExit(`error ${e.message}`)
@@ -283,7 +313,7 @@ export class WinOcr {
         if (!settled) {
           settled = true
           clearTimeout(startTimer)
-          reject(new OcrError('crashed', `OCR 行程在就緒前結束(exit ${code})`))
+          failStart(new OcrError('crashed', `OCR 行程在就緒前結束(exit ${code})`))
         }
         if (this.proc === proc) this.onExit(`exit ${code}`)
       })
@@ -323,9 +353,9 @@ export class WinOcr {
   }
 
   /** 語言包是否可用(會視需要啟動行程)。`fresh` = 不沿用 30 秒內的缺包結果(使用者剛裝好、按重新檢查)。 */
-  async available (opts: { fresh?: boolean } = {}): Promise<{ ok: true, lang: string, langs: string[] } | { ok: false, error: OcrErrorKind, lang: string, langs?: string[], message: string }> {
+  async available (opts: { fresh?: boolean } = {}): Promise<{ ok: true, lang: string, langs: string[] } | { ok: false, error: OcrErrorKind, lang: string, langs?: string[], message: string, reason?: OcrStartReason }> {
     const lang = this.opts.lang
-    if (opts.fresh) this.langMissing = null
+    if (opts.fresh) { this.langMissing = null; this.startFail = null }
     try {
       const r = await this.start()
       this.armIdle()
@@ -333,7 +363,7 @@ export class WinOcr {
     } catch (e) {
       const err = e instanceof OcrError ? e : new OcrError('spawn-failed', String(e))
       // 第 22 步:`lang` = 想用的語言包(設定頁依它顯示繁中 / 英文的安裝提示)
-      return { ok: false, error: err.kind, lang, langs: err.langs, message: err.message }
+      return { ok: false, error: err.kind, lang, langs: err.langs, message: err.message, ...(err.reason ? { reason: err.reason } : {}) }
     }
   }
 

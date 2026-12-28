@@ -534,3 +534,49 @@ describe('PoE2 GitHub issue #223(香爐聖物:減少#%怪物造成的傷害)', (
     expect(valueOf(item, 'Monsters take #% increased Damage')).toMatchObject({ value: { min: 6 } })
   })
 })
+
+describe('PoE2 GitHub issue #224–#228', () => {
+  // 失敗代表:遊戲組不出詞綴標頭時印「[STRING FORMAT ERROR: …]」,整件變成無法解析、什麼都不能查
+  it('#224 標頭是錯誤字串的物品照樣認得每條詞綴,前後綴與標籤留著', () => {
+    const item = read(224)
+    expect(unknownOf(item)).toEqual([])
+    expect(item.newMods.map(m => [m.info.generation, m.info.name, m.info.tier])).toEqual([
+      ['prefix', undefined, undefined], ['suffix', undefined, undefined], ['suffix', undefined, undefined]
+    ])
+    expect(String(item.newMods[2].info.tags)).toContain('召喚物')
+    expect(Object.keys(valuesSent(item)).filter(id => id.startsWith('explicit.')).length).toBeGreaterThanOrEqual(3)
+  })
+
+  it('#225 「…貢禮數量減少25%」= 「減少25%…貢禮數量」;「增加」不可以變成負的', () => {
+    const ref = 'Rerolling Favours at Ritual Altars in Map costs #% increased Tribute'
+    expect(unknownOf(read(225))).toEqual([])
+    expect(valuesOf(read(225), ref)).toEqual([-25])
+    const up = parse(file(225).replace('貢禮數量減少25(30-20)%', '貢禮數量增加25%'))
+    expect(unknownOf(up)).toEqual([])
+    expect(valuesOf(up, ref)).toEqual([25])
+  })
+
+  it.each([227, 228])('#%i 灰製「每級使所有能力值+-1」認得', (n) => {
+    const item = read(n)
+    expect(unknownOf(item)).toEqual([])
+    // 固定值的傳奇詞綴:勾了只送 id、不帶數值
+    expect(Object.keys(valuesSent(item))).toContain('explicit.stat_2333085568')
+  })
+})
+
+describe('兩洞裝備的插槽條件(2026-12-28 使用者回報)', () => {
+  const text = (rune: string) => ['物品種類: 長杖', '稀有度: 稀有', '腐敗 尖柱', '灰燼長杖', '--------', '插槽: S S ', '--------', '物品等級: 80', '--------',
+    ...(rune ? [`${rune} (rune)`, '--------'] : []), '{ 前綴 "壯碩的"(階層：1) — 生命 }', '+30(30-39)最大生命', '--------', '已汙染'].join('\r\n')
+  const sockets = (rune: string) => requestOf(parse(text(rune))).query.filters.equipment_filters?.filters
+
+  // 失敗代表:插了拔不起來的核心,交易站的「可增幅插槽」不算那一格,同款都查不到(實測兩洞 254 筆 vs 1005 筆)
+  it('有插槽綁定的核心 → 查總增幅插槽', () => {
+    const item = parse(text('可骰出毀滅詞綴'))
+    expect(unknownOf(item)).toEqual([])
+    expect(sockets('可骰出毀滅詞綴')).toEqual({ total_augment_sockets: { min: 2 } })
+  })
+  it('反例:空插槽、或插的是一般符文 → 照舊查可增幅插槽', () => {
+    expect(sockets('')).toEqual({ rune_sockets: { min: 2 } })
+    expect(sockets('+9點敏捷')).toEqual({ rune_sockets: { min: 2 } })
+  })
+})

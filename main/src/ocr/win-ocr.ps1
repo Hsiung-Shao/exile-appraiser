@@ -19,6 +19,8 @@
 # 語言:環境變數 EXILE_OCR_LANG(預設 zh-Hant-TW);ready 回的 lang = 實際用的語言包。
 
 $ErrorActionPreference = 'Stop'
+# 使用者的 PSModulePath 被改掉時 New-Object / Add-Type 都載不到(main/src/ps-modules.ts)
+$env:PSModulePath = [Environment]::SystemDirectory + '\WindowsPowerShell\v1.0\Modules'
 # 不設的話 stdout 被導向時 PowerShell 會在 stderr 印 `#< CLIXML` 進度記錄
 $ProgressPreference = 'SilentlyContinue'
 [Console]::InputEncoding = New-Object System.Text.UTF8Encoding($false)

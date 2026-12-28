@@ -8,6 +8,7 @@ import { spawn as nodeSpawn } from 'node:child_process'
 import { existsSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import type { OcrInstallResult } from '@ipc/types'
+import { encodePsScript } from '../ps-modules'
 
 export type OcrPackTag = 'zh-TW' | 'en-US'
 
@@ -16,7 +17,7 @@ export const EXIT_NOT_ELEVATED = 10
 /** 裝好了,要重新開機才生效 */
 export const EXIT_RESTART = 11
 
-const encode = (s: string): string => Buffer.from(s, 'utf16le').toString('base64')
+const encode = encodePsScript
 
 /**
  * Windows 的 OCR 元件(Windows.Media.Ocr.dll)寫死從 `C:\\Windows\\OCR` 讀語言資料;系統槽不是 C: 時裝到別槽,重開機也偵測不到

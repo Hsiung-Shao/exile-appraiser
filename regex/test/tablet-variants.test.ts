@@ -196,3 +196,18 @@ describe('實機碑牌的詞綴,碑牌頁單選都搜得到', () => {
     expect(hits(r.usedTokens, printed), `${r.query} 要命中「${printed}」`).toBe(true)
   })
 })
+
+// GitHub issue #226:畫面印「變動」、#158 的剪貼簿印「隨機」,只認一種的字串在另一種上一張都不亮
+describe('碑牌「地圖有#個額外…詞綴」兩種寫法', () => {
+  const p = page('tablet_mods')
+  const n = p.entries.findIndex(e => e.id === 'TowerMapAdditionalModifier')
+  it.each(['any', 'all'] as const)('%s:兩種都亮、別的額外詞綴不亮', (mode) => {
+    const { query } = combine({ lang: 'zh', mode, pages: [{ page: p, picks: [n] }] })
+    const lit = (line: string) => query.match(/"[^"]*"|\S+/g)!.map(t => t.replace(/"/g, ''))
+      .every(t => ['輻照碑牌', line].some(l => new RegExp(t, 'i').test(l)))
+    expect(lit('地圖有1個額外變動詞綴'), query).toBe(true)
+    expect(lit('地圖有2個額外隨機詞綴'), query).toBe(true)
+    expect(lit('傳奇怪物會擁有1個額外的詞綴'), query).toBe(false)
+    expect(lit('地圖內含有1個額外阿茲莫里魂靈'), query).toBe(false)
+  })
+})

@@ -1,0 +1,15 @@
+物品種類: 珠寶
+稀有度: 稀有
+精魂露水
+藍寶石
+--------
+物品等級: 82
+--------
+{ [STRING FORMAT ERROR: invalid format string  ORIGINAL TEXT: 前綴 "{0"}][STRING FORMAT ERROR: invalid format string  ORIGINAL TEXT: (階層：{0)}] — 能量護盾 }
+能量護盾開始充能速度加快13(10-15)%
+{ [STRING FORMAT ERROR: invalid format string  ORIGINAL TEXT: 後綴 "{0"}][STRING FORMAT ERROR: invalid format string  ORIGINAL TEXT: (階層：{0)}] — 生命 }
+增加10(10-15)%幽影最大生命
+{ [STRING FORMAT ERROR: invalid format string  ORIGINAL TEXT: 後綴 "{0"}][STRING FORMAT ERROR: invalid format string  ORIGINAL TEXT: (階層：{0)}] — 元素,火焰,冰冷,閃電,抗性,召喚物 }
+召喚物+8(6-9)%全部元素抗性
+--------
+放置到一個天賦樹的珠寶插槽中以產生效果。右鍵點擊以移出插槽。

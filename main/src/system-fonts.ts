@@ -9,6 +9,7 @@
  * - 沒有改用常駐 WinOcr 行程加指令:那個行程只在 PoE2 OCR 開著時存在,且忙碌時要排隊;一次性行程約 1.4 秒,只在開設定頁時跑一次。
  */
 import { spawn } from 'node:child_process'
+import { encodePsScript } from './ps-modules'
 
 /** 列字體的 PowerShell 腳本(輸出單行 base64) */
 export const LIST_FONTS_SCRIPT = [
@@ -51,7 +52,7 @@ export type RunScript = (script: string, timeoutMs: number) => Promise<string>
 /** 實際跑 PowerShell(`-EncodedCommand` = UTF-16LE base64,避免引號跳脫) */
 export const runPowerShell: RunScript = async (script, timeoutMs) => await new Promise<string>((resolve, reject) => {
   const proc = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass',
-    '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')], { windowsHide: true })
+    '-EncodedCommand', encodePsScript(script)], { windowsHide: true })
   let out = ''
   let err = ''
   const timer = setTimeout(() => { proc.kill(); reject(new Error(`timeout ${timeoutMs} ms`)) }, timeoutMs)

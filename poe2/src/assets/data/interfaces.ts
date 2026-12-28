@@ -111,6 +111,8 @@ export interface AugmentLineData {
   categories: ItemCategory[];
   string: string;
   values: number[];
+  /** exile-appraiser: 插槽綁定 = 裝上就拔不起來 */
+  socketBound?: boolean;
   tradeId?: string[];
 }
 

@@ -495,6 +495,35 @@ export class Corpus {
   }
 
   /**
+   * 本專案自加(GitHub issue #226):同一條詞綴的兩種寫法只差中間幾個字(「額外變動詞綴」/「額外隨機詞綴」),
+   * 沒有一個片段同時命中 → 每種寫法各挑一個最短的,以「|」合成一段。任一種寫法挑不到就回 null(照舊算無法單獨指定)。
+   */
+  private altPair (s: number, cands: readonly Candidate[], isSelected: readonly boolean[]): string | null {
+    if (this.alts[s].lines.length === 0) return null
+    const better = (a: Candidate, b: Candidate | null): boolean =>
+      !b || a.cost < b.cost || (a.cost === b.cost && lessCodePoint(a.rendered, b.rendered))
+    let own: Candidate | null = null
+    for (const c of cands) if (c.hits.length === 1 && c.hits[0] === s && !c.hiddenHits?.some(h => h !== s && !isSelected[h]) && better(c, own)) own = c
+    if (!own) return null
+    const picked = [own]
+    for (const ln of this.alts[s].lines) {
+      if (picked.some(c => alwaysMatchesLine(ln, c.tok))) continue
+      let best: Candidate | null = null
+      forEachToken({ lines: [ln], hasNumber: this.alts[s].hasNumber }, this.opt.maxTokenChars, this.opt.anchors, t => {
+        const key = tokenKey(t)
+        const c: Candidate = { tok: t, rendered: render(t), hits: this.index.get(key) ?? [], hiddenHits: null, cost: tokenChars(t) + 1 }
+        if (!better(c, best) || !alwaysMatchesLine(ln, t) || !this.safe(t, key, c.hits, isSelected)) return
+        // hiddenIndex 只收可見文字也有的片段,這裡的片段不一定在內 → 逐項看
+        if (this.hidden.some((h, i) => i !== s && !isSelected[i] && mayMatch(h, t))) return
+        best = c
+      })
+      if (!best) return null
+      picked.push(best)
+    }
+    return picked.map(c => c.rendered).join('|')
+  }
+
+  /**
    * regex_gen.cpp:445 `Corpus::Build`。
    * any/none:貪婪加權集合覆蓋,分數 = 新覆蓋勾選數 ÷ (字數+1),平手先字數再碼點序;
    * all:每項一段,只命中自己(可見命中恰為自己、hidden 命中只能是自己)。
@@ -550,7 +579,8 @@ export class Corpus {
           if (c.hiddenHits && c.hiddenHits.some(h => h !== s)) continue
           if (!best || c.cost < best.cost || (c.cost === best.cost && lessCodePoint(c.rendered, best.rendered))) best = c
         }
-        if (best) r.usedTokens.push(best.rendered)
+        const text = best?.rendered ?? this.altPair(s, cands, isSelected.map((_, i) => i === s))
+        if (text) r.usedTokens.push(text)
         else r.unresolved.push(s)
       }
       r.query = r.usedTokens.map(quoteIfNeeded).join(' ')
@@ -578,7 +608,12 @@ export class Corpus {
           if (isSelected[h] && !done[h] && this.coversAlts(h, best.tok)) { done[h] = true; left-- }
         }
       }
-      for (const s of picks) if (!done[s]) r.unresolved.push(s)
+      for (const s of picks) {
+        if (done[s]) continue
+        const pair = this.altPair(s, cands, isSelected)
+        if (pair) r.usedTokens.push(pair)
+        else r.unresolved.push(s)
+      }
       const alt = r.usedTokens.join('|')
       if (alt.length) r.query = `"${mode === 'none' ? '!' : ''}${alt}"`
     }

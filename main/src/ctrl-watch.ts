@@ -17,6 +17,7 @@
  * 狀態機與解析是純邏輯,行程以 `spawn` 注入(測試 `main/test/ctrl-watch.test.ts` 用假行程 + 假時鐘,不跑真的 PowerShell)。
  */
 import { spawn } from 'node:child_process'
+import { encodePsScript } from './ps-modules'
 
 /**
  * 輪詢間隔。按下 Ctrl 到回報的最壞延遲 ≈ 50 ms + Windows 計時器刻度(15.6 ms)+ 管線,< 100 ms。
@@ -98,7 +99,7 @@ export function spawnCtrlProc (): CtrlProc { return spawnPsPoller(CTRL_WATCH_SCR
 /** 常駐 PowerShell 輪詢器(stdout 逐行回報、stdin 一行一個指令);2026-12-21 手把輪詢器(gamepad.ts)共用 */
 export function spawnPsPoller (script: string): CtrlProc {
   const proc = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass',
-    '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')], { windowsHide: true })
+    '-EncodedCommand', encodePsScript(script)], { windowsHide: true })
   let buf = ''
   const lineFns: Array<(l: string) => void> = []
   const exitFns: Array<(r: string) => void> = []

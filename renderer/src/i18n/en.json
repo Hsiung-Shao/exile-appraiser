@@ -33,6 +33,7 @@
   "Not recognized modifier": "Not recognized modifier",
   "Refresh": "Refresh",
   "ppz": {
+    "total_augment_sockets": "Total Augment Sockets",
     "gamepad": {
       "title": "Gamepad",
       "help": "Works with Xbox controllers (XInput) and PS4 / PS5 controllers (DS4, DualSense; USB or Bluetooth, no Steam Input or DS4Windows needed). Only active while the game is in the foreground and does the same thing as the keyboard hotkey; when combinations overlap, only the one with the most buttons fires. The app only reads the controller state and never sends any controller or keyboard input.",
@@ -275,6 +276,9 @@
       "status_missing": "Traditional Chinese language pack missing (installed: {langs})",
       "status_missing_en": "English language pack en-US missing (installed: {langs})",
       "status_error": "Unavailable: {error}",
+      "status_ps_module": "Unavailable: PowerShell on this PC cannot load its built-in modules. Repair Windows with System File Checker (sfc /scannow), then try again",
+      "status_ps_restricted": "Unavailable: PowerShell is restricted on this PC (company / school policy or antivirus)",
+      "status_no_ocr_component": "Unavailable: this Windows has no OCR component (common on stripped-down editions)",
       "status_preview": "Cannot check from the browser preview",
       "check": "Check again",
       "region": {
