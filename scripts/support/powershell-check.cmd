@@ -139,7 +139,7 @@ function Events([string]$log, [string]$filter, [int]$max) {
   while ($n -lt $max -and ($null -ne ($e = $r.ReadEvent()))) {
     $m = $e.FormatDescription(); if (-not $m) { $m = (@($e.Properties | ForEach-Object { $_.Value }) -join ' | ') }
     $m = [regex]::Replace($m, '\s+', ' '); if ($m.Length -gt 220) { $m = $m.Substring(0, 220) }
-    if ($m -match 'KB2267602|\b9[A-Z0-9]{11}-') { continue } # 防毒病毒碼、商店 App
+    if ($m -match 'KB2267602|KB777778|\b9[A-Z0-9]{11}-') { continue } # 防毒病毒碼、商店 App
     $n++
     '{0:yyyy-MM-dd HH:mm:ss}  {1}  {2}' -f $e.TimeCreated, $e.Id, $m
   }
