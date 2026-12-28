@@ -7,7 +7,7 @@
  * 同日 v0.9.8 仍有使用者(同一則錯誤)路徑正確也載不到,模組本身壞了 / 被擋 → **常駐與偵測用的腳本不准用任何模組裡的指令**
  * (`New-Object` → `[T]::new()`、`Add-Type` → 下面的 `psCompile` / `Assembly.Load`、`Select-Object` → 索引、`Get-Process` → `Process.GetProcesses()`;
  * `ForEach-Object` / `Where-Object` 在引擎裡,可以用)。只有裝語言包(DISM)非用模組不可。
- * 這一行不能用到任何要載入模組的指令。`win-ocr.ps1` 與 `main/build/ocr-pack.ps1` 各有同一行。
+ * 這一行不能用到任何要載入模組的指令。`win-ocr.ps1` 有同一行。
  */
 export const PS_MODULE_PATH_LINE = "$env:PSModulePath = [Environment]::SystemDirectory + '\\WindowsPowerShell\\v1.0\\Modules'"
 

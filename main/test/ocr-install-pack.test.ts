@@ -44,6 +44,10 @@ describe('createOcrPackInstaller', () => {
     const m = /'ocr-install-pack': \{[\s\S]*?\n    \},/.exec(readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8'))?.[0] ?? ''
     expect(m).toContain('preview: false')
     expect(m).toContain('fn: async () =>')
+    // 確定缺少才動 Windows
+    const guard = m.indexOf("now.error !== 'lang-missing'")
+    expect(guard).toBeGreaterThan(0)
+    expect(m.indexOf('await installOcrPack(')).toBeGreaterThan(guard)
   })
 })
 
@@ -71,12 +75,10 @@ describe('Windows 不在 C: → 語言資料複製到 C:\\Windows\\OCR', () => {
       expect(readFileSync(dst, 'utf8')).toBe('old')
     } finally { rmSync(root, { recursive: true, force: true }) }
   }, 30000)
-  it('設定頁與安裝檔都會做,在回報「要重開機」之前', () => {
+  it('安裝時會做,在回報「要重開機」之前', () => {
     const s = installScript('zh-TW')
     expect(s.indexOf(COPY_OCR_DATA)).toBeGreaterThan(s.indexOf('Add-WindowsCapability'))
     expect(s.indexOf(COPY_OCR_DATA)).toBeLessThan(s.indexOf('RestartNeeded'))
-    const ps1 = readFileSync(new URL('../build/ocr-pack.ps1', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
-    expect(ps1).toContain(COPY_OCR_DATA)
   })
   it('仍偵測不到時的記錄:系統槽與兩個位置的內容', () => {
     const readdir = (p: string) => { if (p.startsWith('D:')) return ['zh-tw']; throw Object.assign(new Error('x'), { code: 'ENOENT' }) }

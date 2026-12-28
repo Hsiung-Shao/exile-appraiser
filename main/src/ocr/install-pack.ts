@@ -22,7 +22,6 @@ const encode = encodePsScript
 /**
  * Windows 的 OCR 元件(Windows.Media.Ocr.dll)寫死從 `C:\\Windows\\OCR` 讀語言資料;系統槽不是 C: 時裝到別槽,重開機也偵測不到
  * → 照微軟文件(PowerToys Text Extractor › Troubleshooting)複製過去,已經有的不覆蓋。`$tag` 由前面設定。
- * `main/build/ocr-pack.ps1` 有同一段(測試比對)。
  */
 export const COPY_OCR_DATA = `$src = Join-Path $env:SystemRoot "OCR\\$tag"
 $dst = "C:\\Windows\\OCR\\$tag"

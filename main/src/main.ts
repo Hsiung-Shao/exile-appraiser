@@ -2343,6 +2343,10 @@ if (!skipStartup) app.whenReady().then(() => {
       preview: false,
       fn: async () => {
         if (process.platform !== 'win32') return { kind: 'failed' }
+        // 動到 Windows 之前再確認一次真的缺(2026-12-28):已經有了就不裝;OCR 因其他原因起不來,裝語言包也沒用
+        const now = await winOcr.available({ fresh: true })
+        if (now.ok) return { kind: 'done' }
+        if (now.error !== 'lang-missing') { console.log(`[ocr] 不安裝語言包:不是缺語言包(${now.error})`); return { kind: 'failed' } }
         return await ocrPackResult(await installOcrPack(textLangFor(winOcr.lang) === 'en' ? 'en-US' : 'zh-TW'))
       }
     },

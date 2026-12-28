@@ -38,8 +38,6 @@ describe('PowerShell 模組路徑', () => {
 
   it('獨立的腳本檔也有同一行;啟動 PowerShell 的地方都帶', () => {
     expect(read('src/ocr/win-ocr.ps1')).toContain(PS_MODULE_PATH_LINE)
-    // 主體 + 提權後的內層
-    expect(read('build/ocr-pack.ps1').split("SystemDirectory + '\\WindowsPowerShell\\v1.0\\Modules'")).toHaveLength(3)
     for (const f of ['src/ctrl-watch.ts', 'src/system-fonts.ts', 'src/ocr/install-pack.ts']) expect(read(f), f).toContain('encodePsScript')
     for (const f of ['src/main.ts', 'src/windowing/GameDetector.ts']) expect(read(f), f).toContain('PS_MODULE_PATH_LINE + ')
   })
