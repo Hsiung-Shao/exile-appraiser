@@ -136,6 +136,8 @@ describe('RitualScan', () => {
     h.s.screen = panel
     h.scan.start()
     await h.clk.advance(10)
+    const pn = h.events[0].panel!
+    expect(Math.abs(pn.x - 756.5) + Math.abs(pn.y - 355.3) + Math.abs(pn.w - 842.4)).toBeLessThan(4)
     const orb = h.events[0].rewards[8]
     // 大幅提升之兆被拿走(格子變空)
     h.s.patches = [{ x: orb.x + 5, y: orb.y + 5, w: orb.w - 10, h: orb.h - 10, v: 5 }]

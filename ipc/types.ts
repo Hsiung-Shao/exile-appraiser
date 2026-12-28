@@ -375,6 +375,8 @@ export interface RitualScanEvent {
   client: { w: number, h: number }
   /** 每件獎勵的位置(client 實體像素)與可能的物品(英文 refName;灰色圖示分不出顏色時有好幾個) */
   rewards: Array<{ x: number, y: number, w: number, h: number, items: string[], unique: boolean }>
+  /** 整片獎勵格(client 實體像素;清單放在它旁邊) */
+  panel?: { x: number, y: number, w: number, h: number }
   /** 游標停在第幾件(遊戲說明框開著 → 只留那一件);沒有 = null */
   hover: number | null
   /** 要重讀畫面 → 暫時收起徽章 */

@@ -349,8 +349,9 @@
     },
     "ritual": {
       "section": "Ritual prices",
-      "hint": "While the Ritual favours panel is open, each reward shows its poe.ninja price.",
+      "hint": "While the Ritual favours panel is open, each reward shows a number and its poe.ninja price; a list beside the panel gives the name for each number.",
       "enabled": "Show prices automatically",
+      "more": "…{n} more possible",
       "help": "Items are recognised by their icon, not by text, so the game language does not matter. Rewards you cannot afford are drawn in grey; items that differ only by colour (such as some omens) then look the same and show a lowest–highest price. Rewards that are not recognised get no price. Unique prices are the going rate for the normal base and ignore the rolls; stacks show the price of one. If the prices do not follow the panel, press the \"read again\" hotkey (set it on the Hotkeys page). International realm only."
     },
     "runeshape": {

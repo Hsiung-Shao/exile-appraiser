@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { layoutRitualBadges, ritualPriceOf } from '../src/web/overlay/ritual-view'
+import { layoutRitualBadges, ritualList, ritualListPlace, ritualPriceOf } from '../src/web/overlay/ritual-view'
 
 const ROOT = path.resolve(__dirname, '../..')
 const e = (c: number, lc = false) => ({ c, lc, n: 9, t: 'x' })
@@ -42,12 +42,29 @@ describe('祭祀面板價格', () => {
     expect(lay({ rewards: [reward(['Omen A'])], snap: null })[0].status).toBe('loading')
     expect(lay({ rewards: [reward(['Omen A'])], peek: true })).toEqual([])
     const two = lay({ rewards: [reward(['Omen A']), reward(['Omen B'], false, 300)], hover: 1 })
-    expect(two.map(b => [b.key, b.refName, b.x])).toEqual([[1, 'Omen B', 167.5]])
+    expect(two.map(b => [b.key, b.no, b.refName, b.x])).toEqual([[1, 2, 'Omen B', 167.5]])
+  })
+  it('清單:編號與標籤相同、每種可能各一行、停格標出、件數多時只列一種', () => {
+    const list = (rewards: ReturnType<typeof reward>[], hover: number | null = null) => ritualList({ rewards, hover, snap, thresholds: { low: 1, high: 50 }, nameOf: r => r === 'Nope' ? undefined : `中${r}` })
+    const rows = list([reward(['Hiltless'], true), reward(['Omen A', 'Omen B', 'Nope', 'X'])], 1)
+    expect(rows.map(r => [r.no, r.hovered, r.more])).toEqual([[1, false, 0], [2, true, 1]])
+    expect(rows[0].lines).toEqual([{ name: '中Hiltless', status: 'ok', price: { value: '8', unit: 'ex' }, tier: 'mid', lowConfidence: false }])
+    expect(rows[1].lines.map(l => [l.name, l.price && `${l.price.value} ${l.price.unit}`, l.lowConfidence])).toEqual([['中Omen A', '20 ex', false], ['中Omen B', '2 div', true], ['Nope', undefined, false]])
+    const many = list(Array.from({ length: 13 }, () => reward(['Omen A', 'Omen B'])))
+    expect(many.map(r => r.no)).toEqual(Array.from({ length: 13 }, (_, i) => i + 1))
+    expect(many[0]).toMatchObject({ more: 1, lines: [{ name: '中Omen A', price: { value: '0.1–2', unit: 'div' } }] })
+  })
+  it('清單位置:左邊夠寬放左邊、不壓到面板外框;太窄放右邊', () => {
+    const client = { w: 2560, h: 1440 }; const viewport = { w: 1280, h: 720 }
+    const l = ritualListPlace({ x: 756, y: 355, w: 840, h: 700 }, client, viewport)
+    expect(l).toEqual({ right: 1280 - (378 - 31.5), top: 177.5, maxWidth: 378 - 31.5 - 8 })
+    const r = ritualListPlace({ x: 300, y: 355, w: 840, h: 700 }, client, viewport)
+    expect(r).toEqual({ left: 570 + 31.5, top: 177.5, maxWidth: 1280 - 601.5 - 8 })
   })
   it('字串三語都有;App 掛載、設定頁有開關', () => {
     for (const l of ['cmn-Hant', 'cmn-Hans', 'en']) {
       const p = JSON.parse(readFileSync(path.join(ROOT, `renderer/src/i18n/${l}.json`), 'utf8')).ppz
-      for (const k of ['section', 'hint', 'enabled', 'help']) expect(p.ritual[k], `${l} ${k}`).toBeTruthy()
+      for (const k of ['section', 'hint', 'enabled', 'help', 'more']) expect(p.ritual[k], `${l} ${k}`).toBeTruthy()
       expect(p.menu.tg_ritual).toBeTruthy()
     }
     expect(readFileSync(path.join(ROOT, 'renderer/src/web/App.vue'), 'utf8')).toContain('<ritual-prices v-if="isOverlay" />')

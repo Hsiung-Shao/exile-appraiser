@@ -331,7 +331,7 @@ export class RitualScan {
 
   private emit (): void {
     const sh = this.shown!
-    this.deps.send({ seq: ++this.seq, ts: this.clock.now(), reason: 'show', client: sh.client, rewards: sh.rewards, hover: sh.hover, ...(sh.peekAt != null ? { peek: true } : {}) })
+    this.deps.send({ seq: ++this.seq, ts: this.clock.now(), reason: 'show', client: sh.client, rewards: sh.rewards, panel: cellRect(sh.grid, 0, 0, COLS, ROWS), hover: sh.hover, ...(sh.peekAt != null ? { peek: true } : {}) })
   }
 
   /** 游標現在在哪一件獎勵上 */

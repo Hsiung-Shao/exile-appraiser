@@ -41,21 +41,25 @@ it('徽章、停格只留那一件(只有價格)、重讀收起、關閉', async
   const i18n = createI18n({ legacy: false, locale: 'cmn-Hant', missingWarn: false, fallbackWarn: false, messages: { 'cmn-Hant': load('cmn-Hant') } })
   const m = mount(RitualPrices, [i18n])
   const base: RitualScanEvent = {
-    seq: 1, ts: 0, reason: 'show', client: { w: 2560, h: 1440 }, hover: null,
+    seq: 1, ts: 0, reason: 'show', client: { w: 2560, h: 1440 }, hover: null, panel: { x: 756, y: 355, w: 842, h: 702 },
     rewards: [
       { x: 760, y: 430, w: 140, h: 280, items: ['Hiltless'], unique: true },
       { x: 900, y: 920, w: 70, h: 70, items: ['Omen of Greater Exaltation', 'Omen of Sinistral Alchemy'], unique: false }
     ]
   }
   const badges = () => findAll(m.container, byAttr('data-ritual'))
+  const rows = () => findAll(m.container, byAttr('data-ritual-row')).map(text)
   send(base); await nextTick(); await nextTick()
-  expect(badges().map(text)).toEqual(['8 ex', '0.1–2 div ?'])
+  expect(badges().map(text)).toEqual(['1 8 ex', '2 0.1–2 div ?'])
+  expect(rows()).toEqual(['1 長卷 8 ex', '2 大幅提升之兆 2 div 左旋煉金之兆 20 ex ?'])
   expect(overlayLayers.ritual).toBe(true)
   send({ ...base, seq: 2, hover: 1 }); await nextTick(); await nextTick()
   expect(badges()).toHaveLength(1)
-  expect(text(badges()[0])).toBe('0.1–2 div ?')
+  expect(text(badges()[0])).toBe('2 0.1–2 div ?')
+  expect(rows()).toHaveLength(2)
   send({ ...base, seq: 3, peek: true }); await nextTick(); await nextTick()
   expect(badges()).toHaveLength(0)
+  expect(rows()).toHaveLength(2)
   expect(overlayLayers.ritual).toBe(true)
   send({ ...base, seq: 4, reason: 'hide', rewards: [] }); await nextTick(); await nextTick()
   expect(overlayLayers.ritual).toBe(false)
