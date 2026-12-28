@@ -31,7 +31,7 @@ describe('祭祀面板價格', () => {
   })
   it('單一物品:換單位、顏色、CSS 座標', () => {
     const [b] = lay({ rewards: [reward(['Omen A'])] })
-    expect(b).toMatchObject({ status: 'ok', price: { value: '20', unit: 'ex' }, tier: 'mid', right: 135, center: 117.5, top: 235, width: 35, lowConfidence: false })
+    expect(b).toMatchObject({ status: 'ok', price: { value: '20', unit: 'ex' }, tier: 'mid', x: 117.5, y: 217.5, bottom: 235, width: 35, lowConfidence: false })
   })
   it('分不出的候選:最低–最高同一種單位;有一個查不到 → 標「?」', () => {
     expect(lay({ rewards: [reward(['Omen A', 'Omen B'])] })[0]).toMatchObject({ price: { value: '0.1–2', unit: 'div' }, tier: 'high', lowConfidence: true })

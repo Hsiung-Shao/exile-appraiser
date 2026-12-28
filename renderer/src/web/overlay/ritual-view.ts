@@ -12,10 +12,10 @@ export interface RitualAmount { value: string, unit: string }
 export interface RitualCandidate { refName: string, name: string, price?: RitualAmount, lowConfidence: boolean }
 export interface RitualBadgeView {
   key: number
-  /** CSS px:物品右緣、水平中心、下緣、寬 */
-  right: number
-  center: number
-  top: number
+  /** CSS px:物品中心、下緣、寬 */
+  x: number
+  y: number
+  bottom: number
   width: number
   status: 'ok' | 'no-price' | 'loading'
   price?: RitualAmount
@@ -78,9 +78,9 @@ export function layoutRitualBadges (o: {
     const all: Hit | null = known.length ? { low: Math.min(...known.map(h => h.low)), high: Math.max(...known.map(h => h.high)), lc: known.some(h => h.lc) } : null
     return [{
       key,
-      right: (r.x + r.w) * sx,
-      center: (r.x + r.w / 2) * sx,
-      top: (r.y + r.h) * sy,
+      x: (r.x + r.w / 2) * sx,
+      y: (r.y + r.h / 2) * sy,
+      bottom: (r.y + r.h) * sy,
       width: r.w * sx,
       status: all ? 'ok' as const : snap ? 'no-price' as const : 'loading' as const,
       ...(all ? { price: span(all) } : {}),
