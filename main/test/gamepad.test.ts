@@ -62,7 +62,7 @@ describe('按鍵名稱與組合', () => {
     // FILE_SHARE_READ | FILE_SHARE_WRITE(3)= 不影響遊戲、Steam 讀同一支手把
     expect(GAMEPAD_SCRIPT).toMatch(/CreateFile\(p, 0xC0000000, 3,/)
     for (const bad of ['WriteFile', 'HidD_SetFeature', 'HidD_SetOutputReport']) expect(GAMEPAD_SCRIPT).not.toContain(bad)
-    expect(GAMEPAD_SCRIPT).toContain(`[PpzPad]::Run(${GAMEPAD_POLL_MS}`)
+    expect(GAMEPAD_SCRIPT).toContain(`$type::Run(${GAMEPAD_POLL_MS}`)
     for (const bad of ['SetWindowsHookEx', 'SendInput', 'XInputSetState', 'keybd_event', 'SendKeys']) expect(GAMEPAD_SCRIPT).not.toContain(bad)
     expect(GAMEPAD_SCRIPT).toContain('quit = true')
   })

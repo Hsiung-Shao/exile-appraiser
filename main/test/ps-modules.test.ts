@@ -1,10 +1,13 @@
 // 2026-12-28 使用者回報:PSModulePath 被改掉 → PowerShell 5.1 載不到內建模組,OCR / 手把 / 字體全部不能用,而且掃描每幾秒重開一次
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import { PS_MODULE_PATH_LINE, encodePsScript } from '../src/ps-modules'
+import { CTRL_WATCH_SCRIPT } from '../src/ctrl-watch'
+import { GAMEPAD_SCRIPT } from '../src/gamepad'
+import { LIST_FONTS_SCRIPT, parseFontList } from '../src/system-fonts'
 import { ocrStartReason } from '../src/ocr/WinOcr'
 import { findTitlesWith, nativeFindTitles, type User32 } from '../src/windowing/window-titles'
 
@@ -67,4 +70,39 @@ describe('直接查視窗標題', () => {
     expect(find).not.toBeNull()
     expect(find!(['ppz 不存在的視窗 7f3a'])).toEqual([])
   })
+})
+
+// v0.9.8 仍有使用者載不到(模組路徑正確、模組本身壞了):把自動載入整個關掉 = 任何模組裡的指令都不存在
+describe.runIf(win)('腳本完全不需要 PowerShell 模組', () => {
+  const run = (script: string, input = '', env: NodeJS.ProcessEnv = {}) => spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-EncodedCommand',
+    encodePsScript("$PSModuleAutoLoadingPreference = 'None'\n" + script)], { input, encoding: 'utf8', timeout: 30_000, env: { ...process.env, ...env } })
+
+  it('對照:這樣關掉之後 New-Object 真的不能用', () => {
+    expect(run("$ErrorActionPreference = 'Stop'; $null = New-Object System.Object; 'ok'").stdout).not.toContain('ok')
+  }, 30_000)
+  it('Ctrl / 手把輪詢器編譯得起來、回報 ready,stdin 關閉就結束', () => {
+    for (const s of [CTRL_WATCH_SCRIPT, GAMEPAD_SCRIPT]) {
+      const r = run(s)
+      expect(r.stdout, r.stderr).toMatch(/^ready/)
+      expect(r.status).toBe(0)
+    }
+  }, 60_000)
+  it('字體清單列得出來', () => { expect(parseFontList(run(LIST_FONTS_SCRIPT).stdout).length).toBeGreaterThan(5) }, 30_000)
+  it('OCR:就緒,而且真的讀得出字', () => {
+    const img = path.join(__dirname, '../../poe2/test/runeshape/fixtures/ocr/runeshape-currency-en-05.png')
+    const r = run(read('src/ocr/win-ocr.ps1'), JSON.stringify({ id: '1', path: img }) + '\n', { EXILE_OCR_LANG: 'en-US' })
+    const out = r.stdout.trim().split(/\r?\n/).map(l => JSON.parse(l))
+    if (out[0].error === 'lang-missing') return // 這台沒裝英文語言包:走到這裡已經證明不需要模組
+    expect(out[0].ready, r.stderr).toBe(true)
+    expect(out[1].lines.map((l: { text: string }) => l.text).join('|')).toContain('Divine Orb')
+  }, 40_000)
+  it('查行程的指令(遊戲視窗確認、遊戲路徑)也不用模組', () => {
+    const cmds = [...read('src/windowing/GameDetector.ts').matchAll(/UTF8; ([^']+)'/g), ...read('src/main.ts').matchAll(/runPs\("([^"]+)"/g)].map(m => m[1])
+    expect(cmds).toHaveLength(3)
+    for (const c of cmds) {
+      const r = run(c, '', { PPZ_GAME_TITLE: 'ppz none' })
+      expect(r.stderr, c).not.toContain('FullyQualifiedErrorId')
+      expect(c).not.toMatch(/Get-Process|Select-Object/)
+    }
+  }, 60_000)
 })

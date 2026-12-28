@@ -14,6 +14,7 @@
  * 協定:stdout `ready` / `m<十進位遮罩>`;stdin `1`(開始輪詢,馬上回報目前組合)/ `0`(停止)。
  * 純邏輯(按鍵名稱 ↔ 遮罩、組合觸發判斷、輪詢器狀態機)有測試 `main/test/gamepad.test.ts`(假行程 + 假時鐘)。
  */
+import { psCompile } from './ps-modules'
 import { spawnPsPoller, START_TIMEOUT_MS, IDLE_EXIT_MS, MAX_FAILURES, type CtrlProc } from './ctrl-watch'
 
 /** 沒有綁任何手把熱鍵、只因為開過介面才啟動的行程,多久沒用就關 */
@@ -83,7 +84,7 @@ export function sonyKind (path: string): { kind: 'ds4' | 'dualsense', bluetooth:
 
 export const GAMEPAD_SCRIPT = [
   "$ErrorActionPreference = 'Stop'",
-  "Add-Type -TypeDefinition @'",
+  "$src = @'",
   'using System;',
   'using System.Collections.Generic;',
   'using System.Runtime.InteropServices;',
@@ -199,7 +200,8 @@ export const GAMEPAD_SCRIPT = [
   '  }',
   '}',
   "'@",
-  `[PpzPad]::Run(${GAMEPAD_POLL_MS}, ${TRIGGER_THRESHOLD})`
+  psCompile('PpzPad'),
+  `$type::Run(${GAMEPAD_POLL_MS}, ${TRIGGER_THRESHOLD})`
 ].join('\n')
 
 /** stdout 一行 → 事件 */

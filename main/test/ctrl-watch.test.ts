@@ -39,7 +39,7 @@ describe('腳本與解析', () => {
   })
   it('腳本只讀按鍵狀態:GetAsyncKeyState(VK_CONTROL),不裝掛鉤、不送輸入;輪詢間隔 ≤ 50 ms(+ 計時器刻度仍 < 100 ms)', () => {
     expect(CTRL_WATCH_SCRIPT).toContain('GetAsyncKeyState(0x11)')
-    expect(CTRL_WATCH_SCRIPT).toContain(`[PpzCtrlWatch]::Run(${POLL_MS})`)
+    expect(CTRL_WATCH_SCRIPT).toContain(`$type::Run(${POLL_MS})`)
     expect(POLL_MS).toBeLessThanOrEqual(50)
     for (const bad of ['SetWindowsHookEx', 'SendInput', 'keybd_event', 'mouse_event', 'SendKeys']) expect(CTRL_WATCH_SCRIPT).not.toContain(bad)
     // stdin 關閉 = 結束(main 結束時不留孤兒行程)

@@ -1664,10 +1664,10 @@ if (!skipStartup) app.whenReady().then(() => {
       })
   })
   const findGameExes = async (cfg: HostConfigForMain): Promise<string[]> => {
-    const byTitle = await runPs("Get-Process | Where-Object { $_.MainWindowTitle -eq $env:PPZ_GAME_TITLE } | ForEach-Object { $_.Path }",
+    const byTitle = await runPs("[Diagnostics.Process]::GetProcesses() | Where-Object { $_.MainWindowTitle -eq $env:PPZ_GAME_TITLE } | ForEach-Object { $_.Path }",
       { PPZ_GAME_TITLE: windowTitleFor(cfg, cfg.game) })
     if (byTitle.length) return byTitle
-    const all = await runPs("Get-Process -Name 'PathOfExile*' -ErrorAction SilentlyContinue | ForEach-Object { $_.Path }")
+    const all = await runPs("[Diagnostics.Process]::GetProcesses() | Where-Object { $_.ProcessName -like 'PathOfExile*' } | ForEach-Object { $_.Path }")
     return all.filter(p => /Path of Exile 2/i.test(p) === (cfg.game === 'poe2'))
   }
   let gameLogQueue: Promise<void> = Promise.resolve()

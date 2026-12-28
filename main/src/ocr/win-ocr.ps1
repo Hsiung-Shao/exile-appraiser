@@ -19,23 +19,23 @@
 # 語言:環境變數 EXILE_OCR_LANG(預設 zh-Hant-TW);ready 回的 lang = 實際用的語言包。
 
 $ErrorActionPreference = 'Stop'
-# 使用者的 PSModulePath 被改掉時 New-Object / Add-Type 都載不到(main/src/ps-modules.ts)
+# 有使用者的電腦載不到 PowerShell 內建模組(main/src/ps-modules.ts)→ 這支腳本不用任何模組裡的指令(New-Object / Add-Type / Select-Object 都不行)
 $env:PSModulePath = [Environment]::SystemDirectory + '\WindowsPowerShell\v1.0\Modules'
 # 不設的話 stdout 被導向時 PowerShell 會在 stderr 印 `#< CLIXML` 進度記錄
 $ProgressPreference = 'SilentlyContinue'
-[Console]::InputEncoding = New-Object System.Text.UTF8Encoding($false)
-[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)
+[Console]::InputEncoding = [System.Text.UTF8Encoding]::new($false)
+[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
-Add-Type -AssemblyName System.Runtime.WindowsRuntime
+$null = [Reflection.Assembly]::Load('System.Runtime.WindowsRuntime, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089')
 $null = [Windows.Media.Ocr.OcrEngine, Windows.Foundation, ContentType = WindowsRuntime]
 $null = [Windows.Globalization.Language, Windows.Globalization, ContentType = WindowsRuntime]
 $null = [Windows.Graphics.Imaging.BitmapDecoder, Windows.Graphics, ContentType = WindowsRuntime]
 $null = [Windows.Graphics.Imaging.SoftwareBitmap, Windows.Graphics, ContentType = WindowsRuntime]
 $null = [Windows.Storage.Streams.IRandomAccessStream, Windows.Storage.Streams, ContentType = WindowsRuntime]
 
-$asTaskGeneric = [System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object {
+$asTaskGeneric = @([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object {
   $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1'
-} | Select-Object -First 1
+})[0]
 
 # 三個用得到的 AsTask<T> 先建好(原本每次 Await-Op 都反射 MakeGenericMethod)
 $asTaskDecoder = $asTaskGeneric.MakeGenericMethod([Windows.Graphics.Imaging.BitmapDecoder])
@@ -50,7 +50,7 @@ function Await-Op($op, [Reflection.MethodInfo]$asTask) {
 
 # JSON 字串跳脫:`"` → `\"`、`\` → `\\`、控制字元與非 ASCII → `\uXXXX`(小寫十六進位,UTF-16 code unit);其餘原樣。
 # 與原本逐字元 StringBuilder 版逐位元組相同(0–0xFFFF 全部字元比對過),只是交給 .NET Regex 掃描,只有要跳脫的字元才進 PowerShell
-$reEsc = New-Object System.Text.RegularExpressions.Regex('[^\x20\x21\x23-\x5b\x5d-\x7e]')
+$reEsc = [System.Text.RegularExpressions.Regex]::new('[^\x20\x21\x23-\x5b\x5d-\x7e]')
 $escEval = [System.Text.RegularExpressions.MatchEvaluator] {
   param($m)
   $c = [int]$m.Value[0]
@@ -71,15 +71,15 @@ $langs = @([Windows.Media.Ocr.OcrEngine]::AvailableRecognizerLanguages | ForEach
 $langsJson = ($langs | ForEach-Object { '"' + (Esc $_) + '"' }) -join ','
 $wanted = $env:EXILE_OCR_LANG
 if (-not $wanted) { $wanted = 'zh-Hant-TW' }
-$lang = New-Object Windows.Globalization.Language($wanted)
+$lang = [Windows.Globalization.Language]::new($wanted)
 $engine = $null
 if ([Windows.Media.Ocr.OcrEngine]::IsLanguageSupported($lang)) {
   $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromLanguage($lang)
 }
 # 要英文而系統只裝別的英文地區(en-GB 等):同樣的字母,用哪個都行。中文不這樣退(簡中引擎讀不了繁中)
 if ($null -eq $engine -and $wanted -match '^en(-|$)') {
-  $alt = $langs | Where-Object { $_ -match '^en(-|$)' } | Select-Object -First 1
-  if ($alt) { $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromLanguage((New-Object Windows.Globalization.Language($alt))) }
+  $alt = @($langs | Where-Object { $_ -match '^en(-|$)' })[0]
+  if ($alt) { $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromLanguage(([Windows.Globalization.Language]::new($alt))) }
 }
 if ($null -eq $engine) {
   Emit ('{"error":"lang-missing","lang":"' + (Esc $wanted) + '","langs":[' + $langsJson + ']}')
@@ -112,16 +112,16 @@ while ($true) {
       $bytes = [Convert]::FromBase64String($mp.Groups[1].Value)
     }
     $withWords = -not $reNoWords.IsMatch($req)
-    $ms = New-Object System.IO.MemoryStream(, $bytes)
+    $ms = [System.IO.MemoryStream]::new($bytes)
     $ras = [System.IO.WindowsRuntimeStreamExtensions]::AsRandomAccessStream($ms)
     $decoder = Await-Op ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($ras)) $asTaskDecoder
     $bitmap = Await-Op ($decoder.GetSoftwareBitmapAsync()) $asTaskBitmap
     $result = Await-Op ($engine.RecognizeAsync($bitmap)) $asTaskOcr
-    $linesOut = New-Object System.Collections.Generic.List[string]
+    $linesOut = [System.Collections.Generic.List[string]]::new()
     foreach ($line in $result.Lines) {
       $x0 = [double]::MaxValue; $y0 = [double]::MaxValue; $x1 = 0.0; $y1 = 0.0
       $nWords = 0
-      $wordsOut = New-Object System.Collections.Generic.List[string]
+      $wordsOut = [System.Collections.Generic.List[string]]::new()
       foreach ($w in $line.Words) {
         $r = $w.BoundingRect
         if ($r.X -lt $x0) { $x0 = $r.X }

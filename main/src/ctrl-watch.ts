@@ -17,7 +17,7 @@
  * 狀態機與解析是純邏輯,行程以 `spawn` 注入(測試 `main/test/ctrl-watch.test.ts` 用假行程 + 假時鐘,不跑真的 PowerShell)。
  */
 import { spawn } from 'node:child_process'
-import { encodePsScript } from './ps-modules'
+import { encodePsScript, psCompile } from './ps-modules'
 
 /**
  * 輪詢間隔。按下 Ctrl 到回報的最壞延遲 ≈ 50 ms + Windows 計時器刻度(15.6 ms)+ 管線,< 100 ms。
@@ -34,7 +34,7 @@ export const MAX_FAILURES = 3
 /** C# 輪詢器(`Add-Type` 編譯;只用 user32 GetAsyncKeyState,不裝任何掛鉤、不送輸入) */
 export const CTRL_WATCH_SCRIPT = [
   "$ErrorActionPreference = 'Stop'",
-  "Add-Type -TypeDefinition @'",
+  "$src = @'",
   'using System;',
   'using System.Runtime.InteropServices;',
   'using System.Threading;',
@@ -61,7 +61,8 @@ export const CTRL_WATCH_SCRIPT = [
   '  }',
   '}',
   "'@",
-  `[PpzCtrlWatch]::Run(${POLL_MS})`
+  psCompile('PpzCtrlWatch'),
+  `$type::Run(${POLL_MS})`
 ].join('\n')
 
 /** stdout 一行 → 事件(其他內容忽略) */

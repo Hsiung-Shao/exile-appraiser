@@ -136,7 +136,7 @@ export function decideSwitch (names: readonly string[], current: GameId, titles:
 /** 各行程主視窗標題(含最小化視窗)。失敗回 null(呼叫端退回只用 desktopCapturer)。 */
 function processWindowTitles (): Promise<string[] | null> {
   if (process.platform !== 'win32') return Promise.resolve(null)
-  const script = PS_MODULE_PATH_LINE + '; [Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-Process | Where-Object MainWindowTitle | Select-Object -ExpandProperty MainWindowTitle'
+  const script = PS_MODULE_PATH_LINE + '; [Console]::OutputEncoding=[Text.Encoding]::UTF8; [Diagnostics.Process]::GetProcesses() | ForEach-Object { $_.MainWindowTitle } | Where-Object { $_ }'
   return new Promise((resolve) => {
     execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script],
       { windowsHide: true, timeout: 8000, encoding: 'utf8' },

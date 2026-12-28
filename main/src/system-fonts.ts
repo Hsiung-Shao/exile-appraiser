@@ -13,8 +13,8 @@ import { encodePsScript } from './ps-modules'
 
 /** 列字體的 PowerShell 腳本(輸出單行 base64) */
 export const LIST_FONTS_SCRIPT = [
-  'Add-Type -AssemblyName System.Drawing',
-  '$n = (New-Object System.Drawing.Text.InstalledFontCollection).Families | ForEach-Object { $_.Name }',
+  "$null = [Reflection.Assembly]::Load('System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a')",
+  '$n = [System.Drawing.Text.InstalledFontCollection]::new().Families | ForEach-Object { $_.Name }',
   '[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(($n -join [char]10)))'
 ].join('; ')
 
