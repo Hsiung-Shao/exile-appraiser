@@ -8,7 +8,7 @@
 <template>
   <overlay-gate v-if="!config.overlayMode" />
   <template v-else>
-    <page-hotkeys :ids="['ocr', 'region', 'runeshape', 'runeRegion']" />
+    <page-hotkeys :ids="['ocr', 'region', 'runeshape', 'runeRegion', 'ritualRefresh']" />
     <ocr-shared-section />
 
     <!-- WP-S:靈魂之井褻瀆自動辨識 -->

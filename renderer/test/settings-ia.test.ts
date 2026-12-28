@@ -110,6 +110,7 @@ function fullConfig (game: 'poe1' | 'poe2', over: Partial<HotkeyConfigLike> = {}
     hotkeyOcrRegion: 'F6',
     hotkeyRuneshapeToggle: 'F7',
     hotkeyRuneshapeRegion: 'F8',
+    hotkeyRitualRefresh: 'Ctrl + F8',
     revealAutoEnabled: true,
     runeshapeEnabled: true,
     hotkeyStashToggle: 'F9',
@@ -146,8 +147,8 @@ describe('熱鍵總表', () => {
   })
   it('辨識功能關著時暫停鍵仍列在總表(可先設好),並標記 needs;PoE1 自動辨識組 = 倉庫價格兩列', () => {
     const rows = hotkeyTable(fullConfig('poe2', { revealAutoEnabled: false, runeshapeEnabled: false }), { overlay: true }).find(g => g.id === 'scan')!.rows
-    expect(rows.map(r => r.id)).toEqual(['ocr', 'region', 'runeshape', 'runeRegion'])
-    expect(rows.filter(r => r.kind === 'edit' && r.needs).map(r => r.id)).toEqual(['ocr', 'runeshape'])
+    expect(rows.map(r => r.id)).toEqual(['ocr', 'region', 'runeshape', 'runeRegion', 'ritualRefresh'])
+    expect(rows.filter(r => r.kind === 'edit' && r.needs).map(r => r.id)).toEqual(['ocr', 'runeshape', 'ritualRefresh'])
     expect(hotkeyTable(fullConfig('poe1'), { overlay: true }).map(g => g.id)).toEqual(['price', 'menu', 'scan', 'stash', 'regex', 'tools', 'timer', 'guide'])
     const p1 = hotkeyTable(fullConfig('poe1', { stashPricesEnabled: false }), { overlay: true }).find(g => g.id === 'scan')!.rows
     // 少列 / 欄位接錯 → 使用者在總表找不到倉庫價格熱鍵
@@ -185,7 +186,7 @@ describe('熱鍵總表', () => {
     expect(groups.find(g => g.id === 'stash')!.tab).toBe('stash')
     const fields = rows.flatMap(r => r.kind === 'edit' ? [r.field] : [])
     expect(new Set(fields).size).toBe(fields.length)
-    expect(fields.sort()).toEqual(['hotkey', 'hotkeyGuideNext', 'hotkeyGuidePrev', 'hotkeyGuideToggle', 'hotkeyLocked', 'hotkeyOcrRegion', 'hotkeyOcrReveal', 'hotkeyPoedb', 'hotkeyRegexQuick', 'hotkeyRuneshapeRegion', 'hotkeyRuneshapeToggle', 'hotkeyTimerPause', 'hotkeyTimerReset', 'hotkeyTimerSkip', 'hotkeyTimerToggle', 'hotkeyTimerUndo', 'hotkeyWiki', 'overlayKey'])
+    expect(fields.sort()).toEqual(['hotkey', 'hotkeyGuideNext', 'hotkeyGuidePrev', 'hotkeyGuideToggle', 'hotkeyLocked', 'hotkeyOcrRegion', 'hotkeyOcrReveal', 'hotkeyPoedb', 'hotkeyRegexQuick', 'hotkeyRitualRefresh', 'hotkeyRuneshapeRegion', 'hotkeyRuneshapeToggle', 'hotkeyTimerPause', 'hotkeyTimerReset', 'hotkeyTimerSkip', 'hotkeyTimerToggle', 'hotkeyTimerUndo', 'hotkeyWiki', 'overlayKey'])
     // 只列目前遊戲、熱鍵非空的書籤
     expect(rows.filter(r => r.id.startsWith('rxbm:')).map(r => r.id)).toEqual(['rxbm:1'])
   })
@@ -208,7 +209,7 @@ describe('熱鍵總表', () => {
     const strips: Array<[string, string]> = [
       ['PriceCheck', "['quick', 'locked']"],
       ['Stash', "['stashToggle', 'stashRegion']"],
-      ['Recognition', "['ocr', 'region', 'runeshape', 'runeRegion']"],
+      ['Recognition', "['ocr', 'region', 'runeshape', 'runeRegion', 'ritualRefresh']"],
       ['Timer', "['timerToggle', 'timerReset', 'timerPause', 'timerUndo', 'timerSkip']"],
       ['Regex', "['regexQuick', 'map-check']"]
     ]
@@ -225,14 +226,14 @@ describe('熱鍵總表', () => {
     const { config } = _roundTripForTest(null)
     const rows = hotkeyTable(fullConfig('poe2'), { overlay: true }).flatMap(g => g.rows)
     const edits = rows.flatMap(r => r.kind === 'edit' ? [r] : [])
-    expect(edits.length).toBe(18)
+    expect(edits.length).toBe(19)
     for (const r of edits) {
       const def = (config as unknown as Record<string, unknown>)[r.field]
       expect(typeof def, r.field).toBe('string')
       expect(r.optional === true, r.field).toBe(def === '')
       expect(OPTIONAL_HOTKEY_FIELDS.includes(r.field), r.field).toBe(def === '')
     }
-    expect([...OPTIONAL_HOTKEY_FIELDS].sort()).toEqual(['hotkeyGuideNext', 'hotkeyGuidePrev', 'hotkeyGuideToggle', 'hotkeyMapCheck', 'hotkeyOcrRegion', 'hotkeyPoedb', 'hotkeyRegexQuick', 'hotkeyRuneshapeRegion', 'hotkeyRuneshapeToggle', 'hotkeyStashRegion', 'hotkeyStashToggle', 'hotkeyTimerPause', 'hotkeyTimerReset', 'hotkeyTimerSkip', 'hotkeyTimerToggle', 'hotkeyTimerUndo', 'hotkeyWiki'])
+    expect([...OPTIONAL_HOTKEY_FIELDS].sort()).toEqual(['hotkeyGuideNext', 'hotkeyGuidePrev', 'hotkeyGuideToggle', 'hotkeyMapCheck', 'hotkeyOcrRegion', 'hotkeyPoedb', 'hotkeyRegexQuick', 'hotkeyRitualRefresh', 'hotkeyRuneshapeRegion', 'hotkeyRuneshapeToggle', 'hotkeyStashRegion', 'hotkeyStashToggle', 'hotkeyTimerPause', 'hotkeyTimerReset', 'hotkeyTimerSkip', 'hotkeyTimerToggle', 'hotkeyTimerUndo', 'hotkeyWiki'])
     // PoE1 倉庫價格兩個熱鍵同樣預設空 = 選填
     const p1 = hotkeyTable(fullConfig('poe1'), { overlay: true }).flatMap(g => g.rows).flatMap(r => r.kind === 'edit' ? [r] : [])
     for (const r of p1) expect(r.optional === true, r.field).toBe((config as unknown as Record<string, unknown>)[r.field] === '')

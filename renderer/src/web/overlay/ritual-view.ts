@@ -7,12 +7,14 @@ import type { NinjaSnapshot } from '@exile-appraiser/core/ninja'
 import type { RitualScanEvent } from '@ipc/types'
 import { formatAmount, pickUnit, priceTier, type PriceTier, type RuneThresholds } from './runeshape-view'
 
+/** `unit` = 英文代稱(ex / div / c),直接顯示(2026-12-28 使用者裁定:中文太寬,擋到圖示) */
 export interface RitualAmount { value: string, unit: string }
 export interface RitualCandidate { refName: string, name: string, price?: RitualAmount, lowConfidence: boolean }
 export interface RitualBadgeView {
   key: number
-  /** CSS px:物品水平中心、下緣、寬 */
-  left: number
+  /** CSS px:物品右緣、水平中心、下緣、寬 */
+  right: number
+  center: number
   top: number
   width: number
   status: 'ok' | 'no-price' | 'loading'
@@ -76,7 +78,8 @@ export function layoutRitualBadges (o: {
     const all: Hit | null = known.length ? { low: Math.min(...known.map(h => h.low)), high: Math.max(...known.map(h => h.high)), lc: known.some(h => h.lc) } : null
     return [{
       key,
-      left: (r.x + r.w / 2) * sx,
+      right: (r.x + r.w) * sx,
+      center: (r.x + r.w / 2) * sx,
       top: (r.y + r.h) * sy,
       width: r.w * sx,
       status: all ? 'ok' as const : snap ? 'no-price' as const : 'loading' as const,

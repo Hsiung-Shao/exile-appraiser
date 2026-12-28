@@ -126,6 +126,8 @@ export interface HostConfigForMain {
   realm?: 'intl' | 'tw'
   /** 2026-10-01:框選符文塑形面板區域的熱鍵(預設空 = 不註冊;註冊條件同 `hotkeyOcrRegion`:overlay + PoE2 + 遊戲前景)。 */
   hotkeyRuneshapeRegion?: string
+  /** 2026-12-28:PoE2 祭祀面板重新辨識(預設空) */
+  hotkeyRitualRefresh?: string
   /** 2026-10-14:PoE1 倉庫價格暫停 / 繼續熱鍵(預設空 = 不註冊;overlay + PoE1 就註冊,功能關著時按下 = 啟動)。 */
   hotkeyStashToggle?: string
   /** 2026-10-14:框選倉庫 OCR 區域的熱鍵(預設空 = 不註冊;overlay + PoE1 才註冊)。 */

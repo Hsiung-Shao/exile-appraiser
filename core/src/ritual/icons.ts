@@ -12,7 +12,7 @@ export interface RitualIcon {
   w: number
   h: number
   unique: boolean
-  /** 用這張圖的物品(英文 refName) */
+  /** 用這張圖的物品(英文 refName);傳奇藥劑有兩張:裝滿的(CDN)與空瓶(祭祀給的是 0 充能,資料檔標 `e`) */
   items: string[]
   /** RGB,(w × n) × (h × n) 像素,n = `cellPx(w, h)` */
   sig: Uint8Array

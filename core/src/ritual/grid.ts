@@ -205,16 +205,19 @@ export function panelPrint (p: Pixels, g: RitualGrid): Float32Array {
   return out
 }
 
-/** `a` 沒有徽章、`b` 有:被 `skip`(自己的徽章)碰到的塊不比 */
-export function panelChanged (a: Float32Array, b: Float32Array, g: RitualGrid, skip: readonly Rect[] = []): boolean {
-  let o = 0
+/** 內容不同的格(欄 + 列 × COLS);被 `skip`(自己的徽章)碰到的塊不比 */
+export function changedCells (a: Float32Array, b: Float32Array, g: RitualGrid, skip: readonly Rect[] = []): number[] {
+  const out: number[] = []
+  let o = 0; let i = 0
   for (const r of blockRects(g)) {
     const at = o
+    const cell = Math.floor(i++ / (BLOCKS * BLOCKS))
     o += 3
+    if (out[out.length - 1] === cell) continue
     if (Math.max(Math.abs(a[at] - b[at]), Math.abs(a[at + 1] - b[at + 1]), Math.abs(a[at + 2] - b[at + 2])) < 10) continue
-    if (!skip.some(m => m.x < r.x + r.w && m.x + m.w > r.x && m.y < r.y + r.h && m.y + m.h > r.y)) return true
+    if (!skip.some(m => m.x < r.x + r.w && m.x + m.w > r.x && m.y < r.y + r.h && m.y + m.h > r.y)) out.push(cell)
   }
-  return false
+  return out
 }
 
 /** 每格去掉格線邊緣後的 4×4 塊 */

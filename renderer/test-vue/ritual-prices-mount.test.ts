@@ -49,7 +49,7 @@ it('徽章、停格列出名稱與候選、重讀收起、關閉', async () => {
   }
   const badges = () => findAll(m.container, byAttr('data-ritual'))
   send(base); await nextTick(); await nextTick()
-  expect(badges().map(text)).toEqual(['8 崇高', '0.1–2 神聖 ?'])
+  expect(badges().map(text)).toEqual(['8 ex', '0.1–2 div ?'])
   expect(overlayLayers.ritual).toBe(true)
   send({ ...base, seq: 2, hover: 1 }); await nextTick(); await nextTick()
   expect(badges()).toHaveLength(1)

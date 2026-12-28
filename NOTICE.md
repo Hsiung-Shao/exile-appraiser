@@ -14,7 +14,7 @@
 | Exile UI(Lailloken) | PoE1 倉庫價格疊層:`data/poe1/stash/layouts.json`(由 `data/global/[stash-ninja] tabs.json` 的碎片頁三子頁轉出)與格子換算規則(`core/src/stash/layout.ts`,移植自 `modules/stash-ninja.ahk`) | MIT | https://github.com/Lailloken/Exile-UI |
 
 PoE2 祭祀面板價格(`core/src/ritual/`)的做法參考 portlek/scalpel-ritual-ninja(MIT,https://github.com/portlek/scalpel-ritual-ninja ),未使用其程式碼或資料;
-`data/poe2/ritual/icons.json` 由 GGG 官方圖片 CDN 的物品圖示縮小而成。
+`data/poe2/ritual/icons.json` 由 GGG 官方圖片 CDN 的物品圖示縮小而成(傳奇藥劑的空瓶取自遊戲檔)。
 
 懸浮選單內建的密教速查表圖片 `renderer/public/cheatsheets/syndicate-3.29.webp` 由 El Rincón del Exiliado 產生
 (https://pathofexile.elrincondelexiliado.com/syndicate ,圖上保留其來源標示 elrincondelexiliado.com/syndicate),

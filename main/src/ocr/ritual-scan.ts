@@ -2,30 +2,41 @@
  * PoE2 祭祀面板(恩賜之物)自動查價:找到獎勵格 → 用圖示認出每件物品(core `ritual/`)→ 送位置與物品給 renderer 畫價格。
  * 不用 OCR、不送任何輸入;只看畫面。
  * - 沒開面板:每 `RITUAL_IDLE_MS` 擷取一次找格線(畫面沒變就不找)。
- * - 顯示中:每 `RITUAL_SHOWN_MS` 確認格線還在。內容變了(重擲、延後、貢禮變少)→ 先請 renderer 收起徽章(`peek`),
- *   用沒有被自己徽章蓋住的畫面重讀;連續重讀都一樣就越隔越久才再讀,避免徽章一直閃。
- * - 游標停在某件獎勵上:遊戲說明框會蓋住別的格子 → 只留那一件的徽章,而且不重讀。
+ * - 顯示中:每 `RITUAL_SHOWN_MS` 確認格線還在。內容變了(重擲、延後、貢禮變少)→ 馬上請 renderer 收起徽章(`peek`),
+ *   等畫面停下來(連續兩張相同)再用沒有自己徽章的畫面重讀。
+ * - 重讀結果相同 = 只是畫面在動 → **只有那幾格**越隔越久才再看,避免徽章一直閃。不可整個面板一起延後:
+ *   2026-12-28 使用者回報「重擲後卡在上一輪」就是這樣(先前的小變動把下次重讀往後推到 30 秒)。
+ * - 游標停在某件獎勵上:遊戲說明框會蓋住別的格子 → 停滿 `RITUAL_HOVER_MS` 才只留那一件(快速掃過不跟著切換),期間不重讀。
+ * - 熱鍵 `refresh()`:不管有沒有看到變化,重找面板並重讀一次。
  */
 import type { RitualScanEvent, RuneshapeUiState } from '@ipc/types'
-import { cellRect, findRitualGrid, gridShare, panelChanged, panelPrint, ritualSearchRect, type Pixels, type RitualGrid } from '../../../core/src/ritual/grid'
+import { COLS, ROWS, cellRect, changedCells, findRitualGrid, gridShare, panelPrint, ritualSearchRect, type Pixels, type RitualGrid } from '../../../core/src/ritual/grid'
 import type { RitualMatcher, RitualReading } from '../../../core/src/ritual/read'
 import { HOTKEY_HOLD_RETRY_MS, yieldToEvents } from '../hotkey-priority'
 import { BLOCKED_FALLBACK_MS, frameDiff, isChanged, isLargeChange, type Fingerprint, type ScanCapture, type ScanClock, type ScanEnv } from './panel-scan'
-import { MASK_LINGER_MS } from './scan-mask'
 import type { PhysRect } from './strategy'
 
-export const RITUAL_IDLE_MS = 3000
-export const RITUAL_SHOWN_MS = 800
-export const RITUAL_CURSOR_MS = 100
+export const RITUAL_IDLE_MS = 2000
+export const RITUAL_SHOWN_MS = 400
+export const RITUAL_CURSOR_MS = 50
+/** 游標停在同一件(或離開)這麼久才切換徽章 */
+export const RITUAL_HOVER_MS = 200
 /** 顯示中:看得到的格線少於這個比例 = 面板關了(說明框蓋住一大塊時仍高於此) */
 export const RITUAL_MIN_SHARE = 0.15
 export const RITUAL_MISS_LIMIT = 2
 /** 面板剛開還在淡入 → 有認不出的格子就再讀幾次才顯示 */
 const FIRST_READ_TRIES = 3
 const FIRST_READ_RETRY_MS = 300
-/** 重讀結果相同時,下次重讀至少隔多久(每次加倍) */
-const REREAD_MIN_MS = 1000
-const REREAD_MAX_MS = 30_000
+/** 收起徽章後多久才看畫面(renderer 已回報畫完,再留幾幀) */
+const PEEK_MS = 200
+/** 等畫面停下來:每隔多久看一次、最多等多久 */
+const SETTLE_MS = 150
+const SETTLE_MAX_MS = 1200
+/** 面板剛消失:可能只是左右移動(開了背包)→ 很快再找一次 */
+const REFIND_MS = 300
+/** 重讀結果相同的格:下次隔多久才再看(每次加倍) */
+const NOISE_MIN_MS = 1000
+const NOISE_MAX_MS = 8000
 
 export type RitualBlock = 'disabled' | 'not-poe2' | 'not-intl' | 'not-overlay' | 'no-window' | 'game-inactive' | 'ui-open' | 'capture-black'
 /** 停用 / 不是 PoE2 / 台服(沒有 poe.ninja 價格)→ 不排計時器,等設定改變 */
@@ -73,17 +84,25 @@ interface Shown {
   grid: RitualGrid
   client: { w: number, h: number }
   rewards: RitualScanEvent['rewards']
+  /** 畫面上只留哪一件 */
   hover: number | null
+  /** 游標現在在哪一件、從何時開始 */
+  over: number | null
+  overAt: number
   /** 讀這次內容時每格的顏色(當時沒有自己的徽章) */
   print: Float32Array
   /** 已請 renderer 收起徽章,等重讀;值 = 送出時間 */
   peekAt: number | null
-  /** 最早何時可以再重讀 */
-  rereadAt: number
-  sameReads: number
+  /** 收起後上一張畫面;與現在相同 = 停下來了 */
+  settle: Float32Array | null
+  /** 這次重讀是哪幾格引起的 */
+  cause: number[]
+  /** 每格:何時起才再看、連續幾次重讀都一樣 */
+  quietUntil: Float64Array
+  sameReads: Uint8Array
 }
 
-export type RitualTickResult = 'overlap' | 'blocked' | 'waiting' | 'unchanged' | 'none' | 'retry' | 'shown' | 'kept' | 'peek' | 'miss' | 'hidden' | 'error'
+export type RitualTickResult = 'overlap' | 'blocked' | 'waiting' | 'unchanged' | 'none' | 'retry' | 'shown' | 'kept' | 'peek' | 'settling' | 'miss' | 'hidden' | 'error'
 
 export class RitualScan {
   private readonly clock: ScanClock
@@ -98,6 +117,8 @@ export class RitualScan {
   private idlePrint: { key: string, print: Fingerprint } | null = null
   private misses = 0
   private tries = 0
+  /** 使用者按了重新辨識 */
+  private forced = false
   private seq = 0
 
   constructor (private readonly deps: RitualScanDeps) {
@@ -124,6 +145,15 @@ export class RitualScan {
     if (this.running && !this.ticking) this.schedule(0)
   }
 
+  /** 使用者按熱鍵:重找面板並重讀(游標停在獎勵上時等移開才讀) */
+  refresh (): void {
+    this.deps.log?.(`[ritual] 使用者要求重新辨識(${this.shown ? '顯示中' : this.block ? `暫停中:${this.block}` : '沒有面板'})`)
+    this.forced = this.shown != null
+    this.idlePrint = null
+    this.tries = 0
+    this.poke()
+  }
+
   /** 視窗事件:只在被擋下時才重看 */
   wake (): void { if (this.block) this.poke() }
 
@@ -143,7 +173,9 @@ export class RitualScan {
           this.schedule(this.block === 'capture-black' ? Math.min(BLOCKED_FALLBACK_MS, this.blackMs) : BLOCKED_FALLBACK_MS)
         } else if (r === 'waiting') this.schedule(HOTKEY_HOLD_RETRY_MS)
         else if (r === 'retry') this.schedule(FIRST_READ_RETRY_MS)
-        else if (r === 'peek') this.schedule(MASK_LINGER_MS + 50)
+        else if (r === 'peek') this.schedule(PEEK_MS)
+        else if (r === 'settling') this.schedule(SETTLE_MS)
+        else if (r === 'hidden') this.schedule(REFIND_MS)
         else this.schedule(this.shown ? RITUAL_SHOWN_MS : RITUAL_IDLE_MS)
       })
     }, ms)
@@ -209,10 +241,11 @@ export class RitualScan {
     if (!reading.rewards.length) return 'none'
     this.misses = 0
     this.shown = {
-      grid, client: { ...cap.client }, rewards: toRewards(grid, reading), hover: null,
-      print: panelPrint(p, grid), peekAt: null, rereadAt: 0, sameReads: 0
+      grid, client: { ...cap.client }, rewards: toRewards(grid, reading), hover: null, over: null, overAt: this.clock.now(),
+      print: panelPrint(p, grid), peekAt: null, settle: null, cause: [],
+      quietUntil: new Float64Array(COLS * ROWS), sameReads: new Uint8Array(COLS * ROWS)
     }
-    this.shown.hover = this.hoverIndex()
+    this.forced = false
     this.logReading('找到祭祀面板', cap, grid, reading, performance.now() - t0)
     this.emit()
     this.startCursor()
@@ -221,44 +254,74 @@ export class RitualScan {
 
   /** 顯示中:面板還在嗎、內容變了嗎 */
   private watch (cap: ScanCapture, sh: Shown): RitualTickResult {
-    const p = grab(cap, searchArea(cap))
+    const g = sh.grid
+    const p = grab(cap, this.forced
+      ? searchArea(cap)
+      : toImage(cap, { x: g.x - g.pitch / 2, y: g.y - g.pitch / 2, w: (COLS + 1) * g.pitch, h: (ROWS + 1) * g.pitch }))
     const skip = (cap.maskRects ?? []).map(m => ({ x: m.x + cap.offset.x, y: m.y + cap.offset.y, w: m.w, h: m.h }))
-    if (gridShare(p, sh.grid, cap.client.h, skip) < RITUAL_MIN_SHARE) {
+    if (gridShare(p, g, cap.client.h, skip) < RITUAL_MIN_SHARE) {
       if (++this.misses < RITUAL_MISS_LIMIT) return 'miss'
       this.hide('面板關閉')
       return 'hidden'
     }
     this.misses = 0
-    const print = panelPrint(p, sh.grid)
     const now = this.clock.now()
-    if (sh.peekAt != null) {
-      // 游標剛移上去(說明框)就先不讀,下一輪再說
-      const matcher = sh.hover == null ? this.deps.matcher() : null
-      sh.peekAt = null
-      if (matcher) {
-        const t0 = performance.now()
-        const reading = matcher.read(p, sh.grid, cap.client.h)
-        const rewards = toRewards(sh.grid, reading)
-        const same = JSON.stringify(rewards) === JSON.stringify(sh.rewards)
-        sh.sameReads = same ? sh.sameReads + 1 : 0
-        sh.rewards = rewards
-        sh.print = print
-        if (!same) this.logReading('內容改變', cap, sh.grid, reading, performance.now() - t0)
-      }
-      sh.rereadAt = now + Math.min(REREAD_MAX_MS, REREAD_MIN_MS * 2 ** sh.sameReads)
+    this.trackCursor(sh, now)
+    // 說明框蓋著別的格子(剛移開時可能還沒消失)→ 先不看;已經收起的徽章也不放回來,內容可能已經不是那些了
+    if (sh.over != null || sh.hover != null || now - sh.overAt < RITUAL_HOVER_MS) return sh.peekAt != null ? 'settling' : 'kept'
+    const print = panelPrint(p, g)
+    if (sh.peekAt == null) {
+      const cells = changedCells(sh.print, print, g, skip)
+      if (!this.forced && !cells.some(c => now >= sh.quietUntil[c])) return 'kept'
+      sh.cause = cells
+      sh.peekAt = now
+      sh.settle = null
       this.emit()
-      return 'shown'
+      return 'peek'
     }
-    if (sh.hover != null || now < sh.rereadAt || !panelChanged(sh.print, print, sh.grid, skip)) return 'kept'
-    sh.peekAt = now
+    const still = sh.settle != null && !changedCells(sh.settle, print, g).length
+    sh.settle = print
+    if (!still && now - sh.peekAt < SETTLE_MAX_MS) return 'settling'
+    this.reread(cap, sh, p, now)
+    return 'shown'
+  }
+
+  /** 徽章已收起、畫面停下來了 → 重讀 */
+  private reread (cap: ScanCapture, sh: Shown, p: Pixels, now: number): void {
+    const forced = this.forced
+    this.forced = false
+    sh.peekAt = null
+    if (forced) sh.grid = findRitualGrid(p, cap.client.h) ?? sh.grid
+    const matcher = this.deps.matcher()
+    if (matcher) {
+      const t0 = performance.now()
+      const reading = matcher.read(p, sh.grid, cap.client.h)
+      const rewards = toRewards(sh.grid, reading)
+      sh.print = panelPrint(p, sh.grid)
+      if (JSON.stringify(rewards) !== JSON.stringify(sh.rewards) || forced) {
+        sh.quietUntil.fill(0)
+        sh.sameReads.fill(0)
+        this.logReading(forced ? '重新辨識' : '內容改變', cap, sh.grid, reading, performance.now() - t0)
+      } else {
+        for (const c of sh.cause) {
+          sh.sameReads[c] = Math.min(sh.sameReads[c] + 1, 10)
+          sh.quietUntil[c] = now + Math.min(NOISE_MAX_MS, NOISE_MIN_MS * 2 ** sh.sameReads[c])
+        }
+        this.deps.log?.(`[ritual] 畫面有變(${sh.cause.length} 格),重讀結果相同`)
+      }
+      sh.rewards = rewards
+    }
+    sh.hover = null
+    sh.over = this.overIndex()
+    sh.overAt = now
     this.emit()
-    return 'peek'
   }
 
   private hide (why: string): void {
     if (!this.shown) return
     const client = this.shown.client
     this.shown = null
+    this.forced = false
     this.misses = 0
     this.idlePrint = null
     this.stopCursor()
@@ -271,12 +334,18 @@ export class RitualScan {
     this.deps.send({ seq: ++this.seq, ts: this.clock.now(), reason: 'show', client: sh.client, rewards: sh.rewards, hover: sh.hover, ...(sh.peekAt != null ? { peek: true } : {}) })
   }
 
-  private hoverIndex (): number | null {
+  /** 游標現在在哪一件獎勵上 */
+  private overIndex (): number | null {
     const b = this.deps.env().bounds
     if (!this.shown || !b) return null
     const c = this.deps.cursor()
     const i = this.shown.rewards.findIndex(r => c.x - b.x >= r.x && c.x - b.x < r.x + r.w && c.y - b.y >= r.y && c.y - b.y < r.y + r.h)
     return i < 0 ? null : i
+  }
+
+  private trackCursor (sh: Shown, now: number): void {
+    const over = this.overIndex()
+    if (over !== sh.over) { sh.over = over; sh.overAt = now }
   }
 
   private startCursor (): void {
@@ -285,8 +354,9 @@ export class RitualScan {
       this.cursorTimer = null
       const sh = this.shown
       if (!sh || !this.running) return
-      const hover = this.block ? sh.hover : this.hoverIndex()
-      if (hover !== sh.hover) { sh.hover = hover; this.emit() }
+      const now = this.clock.now()
+      if (!this.block) this.trackCursor(sh, now)
+      if (sh.peekAt == null && sh.over !== sh.hover && now - sh.overAt >= RITUAL_HOVER_MS) { sh.hover = sh.over; this.emit() }
       this.startCursor()
     }, RITUAL_CURSOR_MS)
   }

@@ -12,7 +12,7 @@ import { parseRitualIcons } from '../../core/src/ritual/icons'
 import { RitualMatcher } from '../../core/src/ritual/read'
 import { PREVIEW_EVENTS } from '../src/host-handlers'
 import { bgraToGray, type Fingerprint, type ScanCapture, type ScanClock, type ScanEnv } from '../src/ocr/panel-scan'
-import { RITUAL_CURSOR_MS, RITUAL_IDLE_MS, RITUAL_SHOWN_MS, RitualScan, ritualBlock, type RitualScanConfig } from '../src/ocr/ritual-scan'
+import { RITUAL_HOVER_MS, RITUAL_IDLE_MS, RITUAL_SHOWN_MS, RitualScan, ritualBlock, type RitualScanConfig } from '../src/ocr/ritual-scan'
 import { sanitizeMaskReport } from '../src/ocr/scan-mask'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
@@ -112,7 +112,7 @@ const last = (e: RitualScanEvent[]) => e[e.length - 1]
 const names = (e: RitualScanEvent) => e.rewards.map(r => r.items.join('/'))
 
 describe('RitualScan', () => {
-  it('沒開面板:每 3 秒看一次、不送事件;打開 → 9 件;關掉 → 收起', async () => {
+  it('沒開面板:每 2 秒看一次、不送事件;打開 → 9 件;關掉 → 收起', async () => {
     const h = harness()
     h.scan.start()
     await h.clk.advance(RITUAL_IDLE_MS * 4 + 10)
@@ -149,7 +149,7 @@ describe('RitualScan', () => {
     expect(names(last(h.events))).toEqual(names(h.events[0]).slice(0, 8))
   })
 
-  it('一直在動但內容沒變 → 重讀越隔越久(1 分鐘內 ≤ 8 次)', async () => {
+  it('一直在動但內容沒變 → 重讀越隔越久(30 秒內 ≤ 6 次)', async () => {
     const h = harness()
     h.s.screen = panel
     h.scan.start()
@@ -158,7 +158,7 @@ describe('RitualScan', () => {
     for (let i = 0; i < 75; i++) { v = v === 5 ? 60 : 5; h.s.patches = [{ x: 990, y: 385, w: 40, h: 40, v }]; await h.clk.advance(RITUAL_SHOWN_MS) }
     const peeks = h.events.filter(e => e.peek).length
     expect(peeks).toBeGreaterThan(0)
-    expect(peeks).toBeLessThanOrEqual(8)
+    expect(peeks).toBeLessThanOrEqual(6)
   })
 
   it('游標停在獎勵上 → 只留那一件;說明框蓋住別格也不重讀、不收起;移開 → 全部回來', async () => {
@@ -168,7 +168,7 @@ describe('RitualScan', () => {
     await h.clk.advance(10)
     const r = h.events[0].rewards[7]
     h.s.cursor = { x: r.x + 20, y: r.y + 20 }
-    await h.clk.advance(RITUAL_CURSOR_MS)
+    await h.clk.advance(RITUAL_HOVER_MS + 100)
     expect(last(h.events).hover).toBe(7)
     const n = h.events.length
     h.s.patches = [{ x: 760, y: 360, w: 600, h: 350, v: 3 }]
@@ -180,6 +180,73 @@ describe('RitualScan', () => {
     expect(last(h.events)).toMatchObject({ hover: null, reason: 'show' })
     expect(last(h.events).rewards).toHaveLength(9)
     expect(h.events.some(e => e.peek)).toBe(false)
+  })
+
+  /** 拿走第 4 件以後的全部獎勵(= 重擲後的新內容) */
+  const reroll = (h: ReturnType<typeof harness>) => h.events[0].rewards.slice(4).map(r => ({ x: r.x + 4, y: r.y + 4, w: r.w - 8, h: r.h - 8, v: 5 }))
+
+  it('重擲前有小地方一直在動 → 重擲後 1.5 秒內仍換成新內容(不卡在上一輪)', async () => {
+    const h = harness()
+    h.s.screen = panel
+    h.scan.start()
+    await h.clk.advance(10)
+    let v = 5
+    for (let i = 0; i < 60; i++) { v = v === 5 ? 60 : 5; h.s.patches = [{ x: 990, y: 385, w: 40, h: 40, v }]; await h.clk.advance(500) }
+    expect(last(h.events).rewards).toHaveLength(9)
+    h.s.patches = [...h.s.patches, ...reroll(h)]
+    await h.clk.advance(1500)
+    expect(last(h.events).peek).toBeUndefined()
+    expect(names(last(h.events))).toEqual(names(h.events[0]).slice(0, 4))
+  })
+
+  it('內容改變:0.5 秒內先收掉舊價格;新內容還在變就等停下來才讀,只讀一次', async () => {
+    const h = harness()
+    h.s.screen = panel
+    h.scan.start()
+    await h.clk.advance(10)
+    const gone = reroll(h)
+    // 一件一件消失,每件隔 100 ms
+    for (let i = 1; i <= gone.length; i++) { h.s.patches = gone.slice(0, i); await h.clk.advance(100) }
+    expect(last(h.events).peek).toBe(true)
+    await h.clk.advance(1000)
+    expect(h.events.slice(1).map(e => e.peek === true)).toEqual([true, false])
+    expect(last(h.events).rewards).toHaveLength(4)
+  })
+
+  it('游標快速掃過 → 徽章不跟著切換;重擲後停在獎勵上 → 不放回舊價格,移開才讀新的', async () => {
+    const h = harness()
+    h.s.screen = panel
+    h.scan.start()
+    await h.clk.advance(10)
+    for (const r of h.events[0].rewards) { h.s.cursor = { x: r.x + 20, y: r.y + 20 }; await h.clk.advance(RITUAL_HOVER_MS - 60) }
+    h.s.cursor = { x: 0, y: 0 }
+    await h.clk.advance(1000)
+    expect(h.events).toHaveLength(1)
+    h.s.patches = reroll(h)
+    while (!last(h.events).peek) await h.clk.advance(50)
+    const n = h.events.length
+    h.s.cursor = { x: h.events[0].rewards[0].x + 20, y: h.events[0].rewards[0].y + 20 }
+    await h.clk.advance(3000)
+    expect(h.events).toHaveLength(n)
+    h.s.cursor = { x: 0, y: 0 }
+    await h.clk.advance(1500)
+    expect(last(h.events)).toMatchObject({ hover: null })
+    expect(last(h.events).rewards).toHaveLength(4)
+  })
+
+  it('重新辨識熱鍵:顯示中 → 收起重讀;沒面板 → 馬上找', async () => {
+    const h = harness()
+    h.scan.start()
+    await h.clk.advance(10)
+    h.s.screen = panel
+    h.scan.refresh()
+    await h.clk.advance(10)
+    expect(h.events).toHaveLength(1)
+    h.scan.refresh()
+    await h.clk.advance(1000)
+    expect(h.events.map(e => e.peek === true)).toEqual([false, true, false])
+    expect(last(h.events).rewards).toHaveLength(9)
+    expect(h.logs.some(l => l.includes('重新辨識('))).toBe(true)
   })
 
   it('停用 / PoE1 / 台服:收起、不排計時器;失焦、查價面板開著:徽章留著', async () => {
@@ -212,7 +279,7 @@ describe('接線', () => {
     expect(PREVIEW_EVENTS.has('ritual-scan-result')).toBe(false)
     expect(sanitizeMaskReport({ source: 'ritual', viewport: { w: 1, h: 1 }, rects: [], seq: 1 })?.source).toBe('ritual')
     const main = read('main/src/main.ts')
-    for (const s of ['ritualScan.start(', 'ritualScan.stop()', 'ritualScan.wake()', 'ritualScan.setUiState(s)', "scanMask.noteSent('ritual'"]) expect(main).toContain(s)
+    for (const s of ['ritualScan.start(', 'ritualScan.stop()', 'ritualScan.wake()', 'ritualScan.setUiState(s)', 'onRitualRefresh: () => { ritualScan.refresh() }', "scanMask.noteSent('ritual'"]) expect(main).toContain(s)
     expect(main.match(/ritualScan\.poke\(\)/g)!.length).toBeGreaterThanOrEqual(3)
     expect(read('main/src/ocr/ritual-scan.ts')).not.toMatch(/uiohook|keyTap|SendInput/)
   })

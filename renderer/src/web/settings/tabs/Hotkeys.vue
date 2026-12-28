@@ -88,6 +88,7 @@ const FIELD_DS: Record<HotkeyField, string> = {
   hotkeyOcrRegion: 'hotkey-ocr-region',
   hotkeyRuneshapeToggle: 'hotkey-runeshape-toggle',
   hotkeyRuneshapeRegion: 'hotkey-runeshape-region',
+  hotkeyRitualRefresh: 'hotkey-ritual-refresh',
   hotkeyRegexQuick: 'hotkey-regex-quick',
   hotkeyStashToggle: 'hotkey-stash-toggle',
   hotkeyStashRegion: 'hotkey-stash-region',

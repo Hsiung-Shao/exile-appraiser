@@ -88,6 +88,38 @@ describe('祭祀面板:真實截圖', () => {
   })
 })
 
+describe('傳奇藥劑:祭祀給的是 0 充能,遊戲畫成空瓶', () => {
+  // 使用者 2026-12-28 的截圖(一格約 49 px,放大貼到 1440p 面板的空位)
+  const at = async () => {
+    const g = findRitualGrid(await screen(), 1440)!
+    const b = cellRect(g, 6, 2, 1, 2)
+    const flask = await sharp(path.join(HERE, 'fixtures/blood-of-the-warrior-01.png')).resize(Math.round(b.w), Math.round(b.h), { fit: 'fill' }).png().toBuffer()
+    const full = await sharp({ create: { width: 2560, height: 1440, channels: 3, background: BLANK } })
+      .composite([{ input: FIXTURE, left: LEFT, top: 216 }, { input: flask, left: Math.round(b.x), top: Math.round(b.y) }]).png().toBuffer()
+    return { p: await pixels(full, 2560, 1440), g }
+  }
+  it('戰士之血認得出、其他 9 件不受影響;只有裝滿的圖時認不出', async () => {
+    const { p, g } = await at()
+    const r = matcher.read(p, g, 1440)
+    expect(r.unknownCells).toBe(0)
+    expect(r.rewards).toHaveLength(10)
+    const f = r.rewards.find(x => x.col === 6)!
+    expect(f).toMatchObject({ row: 2, w: 1, h: 2, unique: true, items: ['Blood of the Warrior'] })
+    expect(f.score).toBeGreaterThan(0.95)
+    const doc = JSON.parse(readFileSync(path.join(ROOT, 'data/poe2/ritual/icons.json'), 'utf8'))
+    const old = new RitualMatcher(parseRitualIcons({ ...doc, groups: doc.groups.filter((x: { e?: number }) => !x.e) })).read(p, g, 1440)
+    expect(old.rewards.some(x => x.items.includes('Blood of the Warrior'))).toBe(false)
+  })
+  it('每種傳奇藥劑都有空瓶圖', () => {
+    const doc = JSON.parse(readFileSync(path.join(ROOT, 'data/poe2/ritual/icons.json'), 'utf8'))
+    const have = doc.groups.filter((x: { e?: number }) => x.e).flatMap((x: { items: string[] }) => x.items)
+    const rows = readFileSync(path.join(ROOT, 'data/poe2/en/items.ndjson'), 'utf8').split(/\r?\n/).filter(Boolean).map(l => JSON.parse(l))
+    const flasks = rows.filter(r => r.namespace === 'UNIQUE' && / Flask$/.test(r.unique?.base ?? '')).map(r => r.refName)
+    expect(flasks.length).toBeGreaterThanOrEqual(7)
+    expect(have).toEqual(expect.arrayContaining([...new Set(flasks)]))
+  })
+})
+
 describe('不是祭祀面板 → 找不到格線', () => {
   const dirs = ['poe2/test/desecration/fixtures/ocr', 'poe2/test/runeshape/fixtures/ocr', 'core/test/stash/fixtures/ocr', 'core/test/stash/fixtures/qty', 'core/test/stash/fixtures/qty-native']
   const files = dirs.map(d => path.join(ROOT, d)).filter(d => existsSync(d)).flatMap(d => readdirSync(d).filter(f => /\.(png|webp|jpg)$/.test(f)).map(f => path.join(d, f)))

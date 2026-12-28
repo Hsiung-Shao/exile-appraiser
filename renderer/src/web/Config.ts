@@ -146,6 +146,8 @@ export interface Config {
   hotkeyRuneshapeToggle: string
   /** 2026-10-01:框選符文塑形面板區域的熱鍵(預設空 = 不註冊;overlay 模式 + PoE2 才註冊)。 */
   hotkeyRuneshapeRegion: string
+  /** 2026-12-28:PoE2 祭祀面板重新辨識(預設空) */
+  hotkeyRitualRefresh: string
   /** 2026-10-14:PoE1 倉庫價格暫停 / 繼續熱鍵(預設空 = 不註冊;overlay 模式 + PoE1 就註冊;倉庫價格關著時按下 = 啟動)。 */
   hotkeyStashToggle: string
   /** 2026-10-14:框選倉庫 OCR 區域的熱鍵(預設空 = 不註冊;overlay 模式 + PoE1 才註冊)。 */
@@ -443,6 +445,7 @@ function createConfig (): Config {
     ocrBadgeStyle: defaultOcrBadgeStyle(),
     hotkeyRuneshapeToggle: '',
     hotkeyRuneshapeRegion: '',
+    hotkeyRitualRefresh: '',
     hotkeyStashToggle: '',
     hotkeyStashRegion: '',
     autoUpdate: true,
@@ -553,6 +556,7 @@ function serialize (): string {
     ocrBadgeStyle: config.ocrBadgeStyle,
     hotkeyRuneshapeToggle: config.hotkeyRuneshapeToggle,
     hotkeyRuneshapeRegion: config.hotkeyRuneshapeRegion,
+    hotkeyRitualRefresh: config.hotkeyRitualRefresh,
     hotkeyStashToggle: config.hotkeyStashToggle,
     hotkeyStashRegion: config.hotkeyStashRegion,
     autoUpdate: config.autoUpdate,
@@ -707,6 +711,7 @@ function applyLoaded (raw: string) {
   config.hotkeyRuneshapeToggle = typeof loaded.hotkeyRuneshapeToggle === 'string' ? loaded.hotkeyRuneshapeToggle : fresh.hotkeyRuneshapeToggle
   // 2026-10-01:符文塑形框選熱鍵(舊設定檔沒有 → 空字串 = 不註冊)
   config.hotkeyRuneshapeRegion = typeof loaded.hotkeyRuneshapeRegion === 'string' ? loaded.hotkeyRuneshapeRegion : fresh.hotkeyRuneshapeRegion
+  config.hotkeyRitualRefresh = typeof loaded.hotkeyRitualRefresh === 'string' ? loaded.hotkeyRitualRefresh : fresh.hotkeyRitualRefresh
   // 2026-10-14:倉庫價格暫停 / 框選熱鍵(舊設定檔沒有 → 空字串 = 不註冊)
   config.hotkeyStashToggle = typeof loaded.hotkeyStashToggle === 'string' ? loaded.hotkeyStashToggle : fresh.hotkeyStashToggle
   config.hotkeyStashRegion = typeof loaded.hotkeyStashRegion === 'string' ? loaded.hotkeyStashRegion : fresh.hotkeyStashRegion
@@ -851,6 +856,7 @@ export function hostConfigOf (c: Config, regexHotkeys: readonly RegexBookmarkHot
     runeshapeIntervalMs: c.runeshapeIntervalMs,
     hotkeyRuneshapeToggle: c.hotkeyRuneshapeToggle,
     hotkeyRuneshapeRegion: c.hotkeyRuneshapeRegion,
+    hotkeyRitualRefresh: c.hotkeyRitualRefresh,
     hotkeyStashToggle: c.hotkeyStashToggle,
     hotkeyStashRegion: c.hotkeyStashRegion,
     stashPricesEnabled: c.stashPricesEnabled,
