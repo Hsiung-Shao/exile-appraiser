@@ -21,7 +21,7 @@ PoE2 靈魂之井的「三選一」揭露面板無法複製文字。擷取遊戲
 使用者回報 `exit 1` 一天 4398 次:`PSModulePath` 被別的程式改掉,PowerShell 5.1 載入不了 `Microsoft.PowerShell.Utility`(`CouldNotAutoloadMatchingModule`),OCR、手把、Ctrl 偵測、字體清單全部失效。
 
 - 每支 PowerShell 腳本開頭把模組路徑設成 Windows 內建的資料夾(`main/src/ps-modules.ts`;`win-ocr.ps1`、`ocr-pack.ps1` 各有同一行)。**新增會啟動 PowerShell 的地方要一起帶**(守門 `main/test/ps-modules.test.ts`,用壞的路徑實跑)。
-- **v0.9.8 只設路徑還不夠**(同日,另一次回報截圖:新版仍是同一個原因):模組本身壞了 / 被擋時路徑對也載不到 → OCR、手把、Ctrl 偵測、字體、查行程的腳本**完全不用模組裡的指令**(`New-Object` → `[T]::new()`、`Add-Type` → `psCompile`、`Get-Process` → `Process.GetProcesses()`)。測試以 `$PSModuleAutoLoadingPreference = 'None'` 實跑整支腳本。裝語言包仍需要 DISM 模組。
+- **v0.9.8 只設路徑還不夠**(同日,另一次回報截圖:新版仍是同一個原因):診斷檔(`scripts/support/powershell-check.cmd`)查明是系統的 `Microsoft.PowerShell.Commands.Utility.dll` 損壞(`BadImageFormatException`),路徑對也載不到 → OCR、手把、Ctrl 偵測、字體、查行程的腳本**完全不用模組裡的指令**(`New-Object` → `[T]::new()`、`Add-Type` → `psCompile`、`Get-Process` → `Process.GetProcesses()`)。測試以 `$PSModuleAutoLoadingPreference = 'None'` 實跑整支腳本。裝語言包仍需要 DISM 模組。
 - 就緒前就失敗:第二次馬上再試,之後隔 30 秒、5 分鐘(`START_RETRY_MS`);按「重新檢查」、換語言或成功就歸零。
 - 設定頁依 `reason` 顯示實際原因(模組載入不了 / 被限制執行 / Windows 沒有 OCR 元件),不再一律說缺語言包。
 
