@@ -52,7 +52,7 @@ function Reg([string]$path, [string]$name) {
   if ($null -ne $v) { Say "   $path\$name = $v" }
 }
 
-Say "ExileAppraiser PowerShell check 1  $([DateTime]::Now.ToString('yyyy-MM-dd HH:mm'))"
+Say "ExileAppraiser PowerShell check 2  $([DateTime]::Now.ToString('yyyy-MM-dd HH:mm'))"
 Head 'environment'
 Say "   PS $($PSVersionTable.PSVersion)  CLR $($PSVersionTable.CLRVersion)  edition $($PSVersionTable.PSEdition)  64bit $([Environment]::Is64BitProcess)/$([Environment]::Is64BitOperatingSystem)"
 Say "   language mode $($ExecutionContext.SessionState.LanguageMode)  system dir $([Environment]::SystemDirectory)  PSHOME $PSHOME"
@@ -111,6 +111,63 @@ Head 'security software'
 Step 'list' {
   $null = [Reflection.Assembly]::Load('System.Management, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a')
   foreach ($p in [Management.ManagementObjectSearcher]::new('root\SecurityCenter2', 'SELECT displayName FROM AntiVirusProduct').Get()) { "$($p['displayName'])" }
+}
+Head 'timeline: files'
+function When([string]$p) {
+  $i = if ([IO.Directory]::Exists($p)) { [IO.DirectoryInfo]::new($p) } elseif ([IO.File]::Exists($p)) { [IO.FileInfo]::new($p) } else { Say "   MISSING $p"; return }
+  Say ('   created {0:yyyy-MM-dd HH:mm:ss}  written {1:yyyy-MM-dd HH:mm:ss}  {2}' -f $i.CreationTime, $i.LastWriteTime, $p)
+}
+foreach ($a in 'Microsoft.PowerShell.Commands.Utility', 'Microsoft.PowerShell.Commands.Management', 'System.Management.Automation') {
+  if ([IO.Directory]::Exists("$gac\$a")) { foreach ($f in [IO.Directory]::GetFiles("$gac\$a", '*.dll', 'AllDirectories')) { When $f } }
+}
+foreach ($d in "$env:SystemRoot\OCR", 'C:\Windows\OCR') {
+  if ([IO.Directory]::Exists($d)) { foreach ($x in [IO.Directory]::GetDirectories($d)) { When $x } }
+}
+# 損壞的樣子:開頭是不是程式檔、有多少是 0(寫到一半斷掉常見)
+Step 'content of Commands.Utility.dll' {
+  foreach ($f in [IO.Directory]::GetFiles("$gac\Microsoft.PowerShell.Commands.Utility", '*.dll', 'AllDirectories')) {
+    $b = [IO.File]::ReadAllBytes($f); $zero = 0; $blocks = [Math]::Floor($b.Length / 4096)
+    for ($i = 0; $i -lt $blocks; $i++) { if (-not [Array]::Exists([byte[]]$b[($i * 4096)..($i * 4096 + 63)], [Predicate[byte]] { param($v) $v -ne 0 })) { $zero++ } }
+    "first bytes $([BitConverter]::ToString($b, 0, 16))  empty blocks $zero / $blocks"
+  }
+}
+
+Head 'timeline: Windows component installs and updates since 12-10'
+function Events([string]$log, [string]$filter, [int]$max) {
+  $q = [Diagnostics.Eventing.Reader.EventLogQuery]::new($log, 'LogName', $filter); $q.ReverseDirection = $true
+  $r = [Diagnostics.Eventing.Reader.EventLogReader]::new($q); $n = 0
+  while ($n -lt $max -and ($null -ne ($e = $r.ReadEvent()))) {
+    $m = $e.FormatDescription(); if (-not $m) { $m = (@($e.Properties | ForEach-Object { $_.Value }) -join ' | ') }
+    $m = [regex]::Replace($m, '\s+', ' '); if ($m.Length -gt 220) { $m = $m.Substring(0, 220) }
+    if ($m -match 'KB2267602|\b9[A-Z0-9]{11}-') { continue } # 防毒病毒碼、商店 App
+    $n++
+    '{0:yyyy-MM-dd HH:mm:ss}  {1}  {2}' -f $e.TimeCreated, $e.Id, $m
+  }
+  if ($n -eq 0) { 'none' }
+}
+$since = "TimeCreated[@SystemTime>='2026-12-10T00:00:00.000Z']"
+Step 'Setup log' { Events 'Setup' "*[System[$since]]" 60 }
+Step 'Windows Update' { Events 'System' "*[System[Provider[@Name='Microsoft-Windows-WindowsUpdateClient'] and (EventID=19 or EventID=20) and $since]]" 40 }
+Step 'crash or power loss' { Events 'System' "*[System[(EventID=41 or EventID=6008 or EventID=1001) and $since]]" 20 }
+Step 'disk errors' { Events 'System' "*[System[(Provider[@Name='disk'] or Provider[@Name='Ntfs'] or Provider[@Name='Microsoft-Windows-Ntfs']) and (Level=1 or Level=2 or Level=3) and $since]]" 20 }
+
+Head 'timeline: ExileAppraiser (only OCR start / fail / install lines are read out)'
+Step 'app logs' {
+  $dir = "$env:APPDATA\exile-appraiser\logs"
+  $files = [IO.Directory]::GetFiles($dir, 'exile-appraiser-*.log*'); [Array]::Sort($files)
+  foreach ($f in $files) {
+    $fs = [IO.FileStream]::new($f, 'Open', 'Read', 'ReadWrite'); $sr = [IO.StreamReader]::new($fs, [Text.Encoding]::UTF8)
+    $first = @{}; $count = @{}; $last = @{}; $extra = [Collections.Generic.List[string]]::new()
+    while ($null -ne ($l = $sr.ReadLine())) {
+      $k = if ($l.Contains('CouldNotAutoloadMatchingModule')) { 'module FAIL' } elseif ($l.Contains('[ocr] 行程就緒')) { 'OCR ready' } elseif ($l.Contains('[ocr] 行程結束(exit 1)')) { 'OCR exit 1' } else { $null }
+      if ($k) { if (-not $first[$k]) { $first[$k] = $l.Substring(0, 19) }; $last[$k] = $l.Substring(0, 19); $count[$k]++ }
+      elseif ($l.Contains('lastRunVersion=') -or $l.Contains('安裝語言包') -or $l.Contains('lang-missing')) { if ($extra.Count -lt 25) { $extra.Add($l.Substring(0, [Math]::Min(180, $l.Length))) } }
+    }
+    $sr.Dispose()
+    "-- $([IO.Path]::GetFileName($f))"
+    foreach ($k in $first.Keys) { "   $k x$($count[$k])  first $($first[$k])  last $($last[$k])" }
+    foreach ($x in $extra) { "   $x" }
+  }
 }
 Say ''
 Say '== end'
