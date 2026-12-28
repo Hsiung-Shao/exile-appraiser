@@ -1,4 +1,4 @@
-/** PoE2 祭祀面板價格徽章真掛載:事件 → 徽章(假快照、繁中名稱)、停格列名、收起、overlay 顯示回報 */
+/** PoE2 祭祀面板價格徽章真掛載:事件 → 徽章(假快照)、停格、收起、overlay 顯示回報 */
 import * as fs from 'node:fs'
 import * as path from 'node:path'
 import { beforeAll, expect, it } from 'vitest'
@@ -37,7 +37,7 @@ beforeAll(async () => {
   }
 })
 
-it('徽章、停格列出名稱與候選、重讀收起、關閉', async () => {
+it('徽章、停格只留那一件(只有價格)、重讀收起、關閉', async () => {
   const i18n = createI18n({ legacy: false, locale: 'cmn-Hant', missingWarn: false, fallbackWarn: false, messages: { 'cmn-Hant': load('cmn-Hant') } })
   const m = mount(RitualPrices, [i18n])
   const base: RitualScanEvent = {
@@ -53,7 +53,7 @@ it('徽章、停格列出名稱與候選、重讀收起、關閉', async () => {
   expect(overlayLayers.ritual).toBe(true)
   send({ ...base, seq: 2, hover: 1 }); await nextTick(); await nextTick()
   expect(badges()).toHaveLength(1)
-  expect(text(badges()[0])).toContain('大幅提升之兆')
+  expect(text(badges()[0])).toBe('0.1–2 div ?')
   send({ ...base, seq: 3, peek: true }); await nextTick(); await nextTick()
   expect(badges()).toHaveLength(0)
   expect(overlayLayers.ritual).toBe(true)

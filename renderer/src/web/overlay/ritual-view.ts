@@ -1,7 +1,7 @@
 /**
  * PoE2 祭祀面板價格徽章的純邏輯(`RitualPrices.vue` 用;`renderer/test/ritual-prices.test.ts` 測)。
  * 價格 = poe.ninja 快照:傳奇以一般底材計(符鍛 / 符煉底材不算),其他物品一個的單價。
- * 灰色圖示分不出的多個候選 → 顯示最低–最高,游標停上去逐一列出。
+ * 灰色圖示分不出的多個候選 → 顯示最低–最高。只顯示價格、不列物品名稱(2026-12-28 使用者裁定)。
  */
 import type { NinjaSnapshot } from '@exile-appraiser/core/ninja'
 import type { RitualScanEvent } from '@ipc/types'
@@ -9,20 +9,18 @@ import { formatAmount, pickUnit, priceTier, type PriceTier, type RuneThresholds 
 
 /** `unit` = 英文代稱(ex / div / c),直接顯示(2026-12-28 使用者裁定:中文太寬,擋到圖示) */
 export interface RitualAmount { value: string, unit: string }
-export interface RitualCandidate { refName: string, name: string, price?: RitualAmount, lowConfidence: boolean }
 export interface RitualBadgeView {
   key: number
-  /** CSS px:物品中心、下緣、寬 */
+  /** 第一個可能的物品(英文;只當 DOM 標記) */
+  refName: string
+  /** CSS px:物品中心、寬 */
   x: number
   y: number
-  bottom: number
   width: number
   status: 'ok' | 'no-price' | 'loading'
   price?: RitualAmount
   tier: PriceTier
   lowConfidence: boolean
-  hovered: boolean
-  candidates: RitualCandidate[]
 }
 
 type Snap = Pick<NinjaSnapshot, 'prices' | 'divineRate' | 'exaltedRate'>
@@ -59,7 +57,6 @@ export function layoutRitualBadges (o: {
   viewport: { w: number, h: number }
   /** null = 還沒載入 */
   snap: Snap | null
-  nameOf: (refName: string, unique: boolean) => string | undefined
   thresholds: RuneThresholds
 }): RitualBadgeView[] {
   if (o.peek || !(o.client.w > 0 && o.client.h > 0)) return []
@@ -78,17 +75,15 @@ export function layoutRitualBadges (o: {
     const all: Hit | null = known.length ? { low: Math.min(...known.map(h => h.low)), high: Math.max(...known.map(h => h.high)), lc: known.some(h => h.lc) } : null
     return [{
       key,
+      refName: r.items[0],
       x: (r.x + r.w / 2) * sx,
       y: (r.y + r.h / 2) * sy,
-      bottom: (r.y + r.h) * sy,
       width: r.w * sx,
       status: all ? 'ok' as const : snap ? 'no-price' as const : 'loading' as const,
       ...(all ? { price: span(all) } : {}),
       tier: priceTier(all && snap?.exaltedRate ? all.high / snap.exaltedRate : undefined, o.thresholds),
       // 有候選查不到價格時,範圍不完整,一樣標「?」
-      lowConfidence: all != null && (all.lc || known.length < hits.length),
-      hovered: o.hover === key,
-      candidates: r.items.map((refName, i) => ({ refName, name: o.nameOf(refName, r.unique) ?? refName, ...(hits[i] ? { price: span(hits[i]!) } : {}), lowConfidence: hits[i]?.lc ?? false }))
+      lowConfidence: all != null && (all.lc || known.length < hits.length)
     }]
   })
 }

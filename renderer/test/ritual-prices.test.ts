@@ -19,7 +19,7 @@ const snap = {
 } as unknown as Parameters<typeof ritualPriceOf>[0]
 const reward = (items: string[], unique = false, x = 200) => ({ x, y: 400, w: 70, h: 70, items, unique })
 const lay = (over: Partial<Parameters<typeof layoutRitualBadges>[0]>) => layoutRitualBadges({
-  rewards: [], hover: null, peek: false, client: { w: 2560, h: 1440 }, viewport: { w: 1280, h: 720 }, snap, nameOf: r => `中${r}`, thresholds: { low: 1, high: 50 }, ...over
+  rewards: [], hover: null, peek: false, client: { w: 2560, h: 1440 }, viewport: { w: 1280, h: 720 }, snap, thresholds: { low: 1, high: 50 }, ...over
 })
 
 describe('祭祀面板價格', () => {
@@ -31,7 +31,7 @@ describe('祭祀面板價格', () => {
   })
   it('單一物品:換單位、顏色、CSS 座標', () => {
     const [b] = lay({ rewards: [reward(['Omen A'])] })
-    expect(b).toMatchObject({ status: 'ok', price: { value: '20', unit: 'ex' }, tier: 'mid', x: 117.5, y: 217.5, bottom: 235, width: 35, lowConfidence: false })
+    expect(b).toMatchObject({ status: 'ok', price: { value: '20', unit: 'ex' }, tier: 'mid', x: 117.5, y: 217.5, width: 35, lowConfidence: false })
   })
   it('分不出的候選:最低–最高同一種單位;有一個查不到 → 標「?」', () => {
     expect(lay({ rewards: [reward(['Omen A', 'Omen B'])] })[0]).toMatchObject({ price: { value: '0.1–2', unit: 'div' }, tier: 'high', lowConfidence: true })
@@ -42,12 +42,12 @@ describe('祭祀面板價格', () => {
     expect(lay({ rewards: [reward(['Omen A'])], snap: null })[0].status).toBe('loading')
     expect(lay({ rewards: [reward(['Omen A'])], peek: true })).toEqual([])
     const two = lay({ rewards: [reward(['Omen A']), reward(['Omen B'], false, 300)], hover: 1 })
-    expect(two.map(b => [b.key, b.hovered, b.candidates[0].name])).toEqual([[1, true, '中Omen B']])
+    expect(two.map(b => [b.key, b.refName, b.x])).toEqual([[1, 'Omen B', 167.5]])
   })
   it('字串三語都有;App 掛載、設定頁有開關', () => {
     for (const l of ['cmn-Hant', 'cmn-Hans', 'en']) {
       const p = JSON.parse(readFileSync(path.join(ROOT, `renderer/src/i18n/${l}.json`), 'utf8')).ppz
-      for (const k of ['section', 'hint', 'enabled', 'help', 'several', 'more']) expect(p.ritual[k], `${l} ${k}`).toBeTruthy()
+      for (const k of ['section', 'hint', 'enabled', 'help']) expect(p.ritual[k], `${l} ${k}`).toBeTruthy()
       expect(p.menu.tg_ritual).toBeTruthy()
     }
     expect(readFileSync(path.join(ROOT, 'renderer/src/web/App.vue'), 'utf8')).toContain('<ritual-prices v-if="isOverlay" />')
