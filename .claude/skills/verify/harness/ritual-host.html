@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html>
+  <head><meta charset="utf-8"><title>verify sheet</title></head>
+  <body>
+    <!-- 暫時的驗證頁(不 commit):假 host(overlay 模式)讓懸浮選單在純瀏覽器裡叫得出來 -->
+    <div id="app"></div>
+    <script>
+      window.__cbs = {}
+      window.__picks = []
+      var P = { 'unique|Hiltless|Ultra Greatsword': [4, false], 'currency|Omen of Greater Exaltation': [200, false], 'currency|Omen of Sinistral Alchemy': [10, true], 'currency|Greater Chaos Orb': [3, false], 'currency|Divine Orb': [100, false], 'currency|Exalted Orb': [0.5, false], 'unique|Polcirkeln|Sapphire Ring': [1, false] }
+      window.__snap = function (game, league) { var p = {}; Object.keys(P).forEach(function (k) { p[k] = { c: P[k][0], n: 9, lc: P[k][1], t: k.indexOf('unique') === 0 ? 'UniqueWeapon' : 'Currency' } }); return JSON.stringify({ schema: 4, game: game, league: league, fetchedAt: Date.now(), divineRate: 100, exaltedRate: 0.5, prices: p }) }
+      window.__ritual = function (o) { var W = innerWidth, H = innerHeight, c = H * 0.0488, x = W * 0.42, y = H * 0.247; var n = [['Greater Chaos Orb'], ['Hiltless', 1], ['Polcirkeln', 1], ['Omen of Sinistral Alchemy', 0, 'Omen of Greater Exaltation'], ['Divine Orb'], ['Innsmouth', 1]]
+        window.__cbs.onRitualScanResult(Object.assign({ seq: (window.__seq = (window.__seq || 0) + 1), ts: 0, reason: 'show', client: { w: W, h: H }, hover: null, panel: { x: x, y: y, w: c * 12, h: c * 10 }, rewards: n.map(function (r, i) { return { x: x + i * c, y: y, w: c, h: c, items: [r[0]].concat(r[2] || []), unique: !!r[1] } }) }, o || {}))
+        var b = document.getElementById('zzp') || document.body.appendChild(document.createElement('div')); b.id = 'zzp'; b.style.cssText = 'position:fixed;z-index:0;pointer-events:none;left:' + x + 'px;top:' + y + 'px;width:' + c * 12 + 'px;height:' + c * 10 + 'px;background:repeating-linear-gradient(0deg,#665 0 1px,transparent 1px ' + c + 'px),repeating-linear-gradient(90deg,#665 0 1px,#0a0f24 1px ' + c + 'px)' }
+      var real = {
+        version: 'verify', windowMode: 'overlay', isPreview: false,
+        loadConfig: function () { return Promise.resolve(localStorage.getItem('zz.config')) },
+        saveConfig: function (c) { localStorage.setItem('zz.config', c); return Promise.resolve() },
+        regexStateLoad: function () { return Promise.resolve(null) },
+        updateHostConfig: function () { return Promise.resolve({ ok: true }) },
+        fetch: function (u) { var ok = /leagues/.test(u); return Promise.resolve({ status: ok ? 200 : 404, statusText: '', headers: {}, body: ok ? JSON.stringify({ result: [{ id: 'Standard', realm: 'poe2', text: 'Standard' }] }) : '' }) },
+        ninjaCacheLoad: function (g, l) { return Promise.resolve(window.__snap(g, l)) },
+        sheetPick: function (keep) { window.__lastKeep = keep; return Promise.resolve(window.__picks) }
+      }
+      window.host = new Proxy(real, {
+        get: function (t, p) {
+          if (p in t) return t[p]
+          if (typeof p === 'string' && /^on[A-Z]/.test(p)) return function (cb) { window.__cbs[p] = cb; return function () {} }
+          if (typeof p !== 'string' || p === 'then') return undefined
+          return function () { return Promise.resolve(undefined) }
+        },
+        has: function () { return true }
+      })
+    </script>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

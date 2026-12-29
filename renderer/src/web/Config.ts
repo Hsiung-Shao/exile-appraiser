@@ -27,8 +27,8 @@ import { RELATED_SCALE_DEFAULT, normRelatedItemsScale } from './related-items-sc
 import { normFloatMenuPos, normOverlayPos, type FloatMenuPos, type OverlayPos } from './overlay/float-menu-geom'
 import { defaultGuideConfig, normGuideConfig, type CampaignGuideConfig } from './overlay/guide-config'
 import { RUNE_UNIT_AUTO, normRuneUnit } from './overlay/rune-unit'
-import { normRitualLabelSource, normRitualMin, normRitualUnitLang, type RitualMin, type RitualUnitLang } from './overlay/ritual-config'
-import { normRunePriceShow, type RunePriceShow, type RuneSource } from './overlay/rune-price'
+import { normRitualMin, normRitualUnitLang, type RitualMin, type RitualUnitLang } from './overlay/ritual-config'
+import { normRunePriceShow, type RunePriceShow } from './overlay/rune-price'
 import { defaultRatePairs, normRatePairs, type RatePairConfig } from './overlay/market-rate'
 import { defaultPriceTrack, normPriceTrack, type PriceTrackConfig } from './overlay/price-track'
 import { TIMER_DISPLAYS, TIMER_MODES, TIMER_SCALE_DEFAULT, TIMER_SCALE_MAX, TIMER_SCALE_MIN, clampInt, normTimerSound, type TimerDisplay, type TimerMode, type TimerSound } from './overlay/timer-display'
@@ -127,10 +127,10 @@ export interface Config {
   /** PoE2 祭祀面板價格(預設開;只在 PoE2 + overlay + 國際服有作用) */
   ritualPricesEnabled: boolean
   ritualRegion: OcrRegion | null
-  /** 祭祀面板上的標籤顯示哪個來源(預設 `exchange`),那一邊沒有才用另一邊;旁邊的清單兩個都列。傳奇不在交易所買賣,一律 poe.ninja */
-  ritualLabelSource: RuneSource
+  /** 祭祀價格清單的位置(overlay 內左上角比例;null = 面板旁邊,跟著面板走);顯示時夾回畫面內、不回寫。不進 host-config */
+  ritualListPos: OverlayPos | null
   ritualMin: RitualMin
-  /** 祭祀標籤的來源簡稱與通貨單位:`auto` = 跟著介面語言(預設)、`en` = CX / N、ex / div、`zh` = 通 / N、崇高 / 神聖 */
+  /** 祭祀清單的來源簡稱與通貨單位:`auto` = 跟著介面語言(預設)、`en` = CX / N、ex / div、`zh` = 通 / N、崇高 / 神聖 */
   ritualUnitLang: RitualUnitLang
   /** PoE1 倉庫價格疊層:掃描間隔 ms(100–3000,預設 1000)。 */
   stashPricesIntervalMs: number
@@ -444,7 +444,7 @@ function createConfig (): Config {
     stashPricesEnabled: true,
     ritualPricesEnabled: true,
     ritualRegion: null as OcrRegion | null,
-    ritualLabelSource: 'exchange' as RuneSource,
+    ritualListPos: null as OverlayPos | null,
     ritualMin: normRitualMin(null),
     ritualUnitLang: 'auto' as RitualUnitLang,
     stashPricesIntervalMs: DEFAULT_RUNESHAPE_INTERVAL_MS,
@@ -559,7 +559,7 @@ function serialize (): string {
     stashPricesEnabled: config.stashPricesEnabled,
     ritualPricesEnabled: config.ritualPricesEnabled,
     ritualRegion: config.ritualRegion,
-    ritualLabelSource: config.ritualLabelSource,
+    ritualListPos: config.ritualListPos,
     ritualMin: { ...config.ritualMin },
     ritualUnitLang: config.ritualUnitLang,
     stashPricesIntervalMs: config.stashPricesIntervalMs,
@@ -716,7 +716,7 @@ function applyLoaded (raw: string) {
   config.stashPricesEnabled = loaded.stashPricesEnabled !== false
   config.ritualPricesEnabled = loaded.ritualPricesEnabled !== false
   config.ritualRegion = normOcrRegion(loaded.ritualRegion)
-  config.ritualLabelSource = normRitualLabelSource(loaded.ritualLabelSource)
+  config.ritualListPos = normOverlayPos(loaded.ritualListPos)
   config.ritualMin = normRitualMin(loaded.ritualMin)
   config.ritualUnitLang = normRitualUnitLang(loaded.ritualUnitLang)
   config.stashPricesIntervalMs = clampRuneshapeInterval(loaded.stashPricesIntervalMs)

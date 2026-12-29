@@ -1,9 +1,8 @@
 /**
- * PoE2 祭祀面板價格徽章的純邏輯(`RitualPrices.vue` 用;`renderer/test/ritual-prices.test.ts` 測)。
- * 價格:傳奇 = poe.ninja 一般底材(符鍛 / 符煉底材不算);其他 = 一個的單價。清單兩個來源都列(通貨交易所上 1 小時均價、poe.ninja),只有 poe.ninja 有的另外標出;
- * 面板上的標籤只顯示設定選的那一個(2026-12-29 使用者要求;兩個都放會重疊)。每個價格前面都標來源簡稱(`ritualSourceTag`)。
- * 灰色圖示分不出的多個候選 → 顯示最低–最高。
- * 標籤只有編號 + 價格(2026-12-28 使用者裁定不放名稱);名稱在面板旁邊的清單,用同一個編號對(2026-12-29 使用者要求)。
+ * PoE2 祭祀面板旁價格清單的純邏輯(`RitualPrices.vue` 用;`renderer/test/ritual-prices.test.ts` 測)。
+ * 價格:傳奇 = poe.ninja 一般底材(符鍛 / 符煉底材不算);其他 = 一個的單價。兩個來源都列(通貨交易所上 1 小時均價、poe.ninja),只有 poe.ninja 有的另外標出;
+ * 每個價格前面都標來源簡稱(`ritualSourceTag`)。灰色圖示分不出的多個候選 → 各列一行,放不下時顯示最低–最高。
+ * 物品上不放標籤、清單依最高價格由高到低(2026-12-29 使用者裁定);「最高價格」= 兩個來源、所有候選裡最高的那個。
  */
 import type { CxHour } from '@exile-appraiser/core/exchange'
 import type { NinjaSnapshot } from '@exile-appraiser/core/ninja'
@@ -23,21 +22,6 @@ export const ritualSourceTag = (source: RuneSource, lang: LabelLang): string =>
 
 /** `unit` = ex / div / c;顯示的字由 `ritualUnit` 依設定換 */
 export interface RitualAmount { source: RuneSource, value: string, unit: string, tier: PriceTier, lowConfidence: boolean }
-export interface RitualBadgeView {
-  key: number
-  /** 編號(1 起,跟清單相同;遊戲的擺放順序 = 一欄一欄由上往下) */
-  no: number
-  /** 第一個可能的物品(英文;只當 DOM 標記) */
-  refName: string
-  /** CSS px:物品右下角 */
-  x: number
-  y: number
-  /** 物品高(標籤只在自己的物品範圍內往上錯開) */
-  h: number
-  status: 'ok' | 'no-price' | 'loading'
-  price?: RitualAmount
-}
-
 type Snap = Pick<NinjaSnapshot, 'prices' | 'divineRate' | 'exaltedRate'>
 interface Hit { low: number, high: number, lc: boolean }
 type SourcedHit = Hit & { source: RuneSource }
@@ -115,8 +99,8 @@ function amountsOf (hits: SourcedHit[], rates: Partial<RuneRates>, thresholds: R
   })
 }
 
-export interface RitualListLine { name: string, status: RitualBadgeView['status'], prices: RitualAmount[], /** 只有 poe.ninja 有價格 */ ninjaOnly: boolean }
-export interface RitualListRow { key: number, no: number, hovered: boolean, lines: RitualListLine[], /** 還有幾種可能沒列出 */ more: number }
+export interface RitualListLine { name: string, status: 'ok' | 'no-price' | 'loading', prices: RitualAmount[], /** 只有 poe.ninja 有價格 */ ninjaOnly: boolean }
+export interface RitualListRow { /** 第幾件獎勵(面板順序) */ key: number, hovered: boolean, lines: RitualListLine[], /** 還有幾種可能沒列出 */ more: number }
 
 const LIST_LINES = 3
 /** 一欄最多幾件 */
@@ -138,51 +122,53 @@ function spansOf (r: RitualScanEvent['rewards'][number], prices: RitualPrices): 
   })
 }
 
-/** 標籤顯示的那個來源;那一邊沒有才用另一邊 */
-const labelHit = (r: RitualScanEvent['rewards'][number], prices: RitualPrices, source: RuneSource): SourcedHit | undefined => {
-  const all = spansOf(r, prices)
-  return all.find(h => h.source === source) ?? all[0]
-}
+/** 最高價格(混沌石):兩個來源、所有候選裡最高的;-1 = 沒有價格 */
+const topPrice = (items: readonly string[], unique: boolean, prices: RitualPrices): number =>
+  Math.max(-1, ...items.flatMap(i => prices.of(i, unique)).map(h => h.high))
 
-/** 沒到最低顯示價值、不顯示的獎勵(索引)。看標籤上的價格,範圍看最高價;確定沒有價格的也不顯示;價格或匯率還沒讀到 = 不能判斷,照常顯示 */
-export function ritualHidden (rewards: RitualScanEvent['rewards'], prices: RitualPrices, source: RuneSource, min: RitualMin): Set<number> {
+/** 沒到最低顯示價值、不顯示的獎勵(索引)。看最高價格;確定沒有價格的也不顯示;價格或匯率還沒讀到 = 不能判斷,照常顯示 */
+export function ritualHidden (rewards: RitualScanEvent['rewards'], prices: RitualPrices, min: RitualMin): Set<number> {
   const rate = min.unit === 'div' ? prices.rates.divine : prices.rates.exalted
   if (!(min.value > 0) || !rate) return new Set()
   return new Set(rewards.flatMap((r, i) => {
-    const hit = labelHit(r, prices, source)
+    const top = topPrice(r.items, r.unique, prices)
     // 容許浮點誤差:剛好等於門檻要顯示
-    return (hit ? hit.high / rate < min.value * (1 - 1e-9) : !prices.loading) ? [i] : []
+    return (top >= 0 ? top / rate < min.value * (1 - 1e-9) : !prices.loading) ? [i] : []
   }))
 }
 
-/** 面板旁的清單:一件一列;灰色分不出的把可能的物品各列一次 */
+/** 面板旁的清單:一件一列,最高價格由高到低(同價照面板順序);灰色分不出的把可能的物品各列一次,貴的在前 */
 export function ritualList (o: {
   rewards: RitualScanEvent['rewards']
   hidden?: ReadonlySet<number>
   hover: number | null
   prices: RitualPrices
-  /** 一欄放得下幾件;每種可能各列一次放不下 → 每件只列一次(分不出的寫「第一種 +N」與價格範圍) */
+  /** 一欄放得下幾件;每種可能各列一次放不下 → 每件只列一次(分不出的寫「最貴那種 +N」與價格範圍) */
   rows: number
   thresholds: RuneThresholds
   nameOf: (refName: string, unique: boolean) => string | undefined
 }): RitualListRow[] {
-  const need = o.rewards.reduce((n, r, i) => o.hidden?.has(i) ? n : n + Math.min(r.items.length, LIST_LINES + 1), 0)
+  const shown = o.rewards.flatMap((r, key) => o.hidden?.has(key) ? [] : [{ r, key, top: topPrice(r.items, r.unique, o.prices) }])
+  const need = shown.reduce((n, { r }) => n + Math.min(r.items.length, LIST_LINES + 1), 0)
   const cap = need > o.rows ? 1 : LIST_LINES
-  return o.rewards.flatMap((r, key) => o.hidden?.has(key) ? [] : [{
+  return shown.sort((a, b) => b.top - a.top || a.key - b.key).map(({ r, key }) => ({
     key,
-    no: key + 1,
     hovered: o.hover === key,
     more: Math.max(0, r.items.length - cap),
-    lines: r.items.slice(0, cap).map(ref => {
-      const hits = cap === 1 ? spansOf(r, o.prices) : o.prices.of(ref, r.unique)
-      return {
-        name: o.nameOf(ref, r.unique) ?? ref,
-        status: hits.length ? 'ok' as const : o.prices.loading ? 'loading' as const : 'no-price' as const,
-        prices: amountsOf(hits, o.prices.rates, o.thresholds),
-        ninjaOnly: hits.length > 0 && hits.every(h => h.source === 'ninja') && (r.unique || o.prices.exchangeKnown)
-      }
-    })
-  }])
+    lines: r.items
+      .map(ref => ({ ref, top: topPrice([ref], r.unique, o.prices) }))
+      .sort((a, b) => b.top - a.top)
+      .slice(0, cap)
+      .map(({ ref }) => {
+        const hits = cap === 1 ? spansOf(r, o.prices) : o.prices.of(ref, r.unique)
+        return {
+          name: o.nameOf(ref, r.unique) ?? ref,
+          status: hits.length ? 'ok' as const : o.prices.loading ? 'loading' as const : 'no-price' as const,
+          prices: amountsOf(hits, o.prices.rates, o.thresholds),
+          ninjaOnly: hits.length > 0 && hits.every(h => h.source === 'ninja') && (r.unique || o.prices.exchangeKnown)
+        }
+      })
+  }))
 }
 
 /** 面板外框約 0.8 格寬 */
@@ -205,69 +191,10 @@ export function ritualListPlace (panel: NonNullable<RitualScanEvent['panel']>, c
     : { left: rightEdge, top, maxWidth: Math.max(0, roomR) }
 }
 
-export function layoutRitualBadges (o: {
-  rewards: RitualScanEvent['rewards']
-  hidden?: ReadonlySet<number>
-  hover: number | null
-  peek: boolean
-  client: { w: number, h: number }
-  viewport: { w: number, h: number }
-  prices: RitualPrices
-  source: RuneSource
-  thresholds: RuneThresholds
-}): RitualBadgeView[] {
-  if (o.peek || !(o.client.w > 0 && o.client.h > 0)) return []
-  const sx = o.viewport.w / o.client.w; const sy = o.viewport.h / o.client.h
-  const { prices } = o
-  return o.rewards.flatMap((r, key) => {
-    if ((o.hover != null && o.hover !== key) || o.hidden?.has(key)) return []
-    const hit = labelHit(r, prices, o.source)
-    return [{
-      key,
-      no: key + 1,
-      refName: r.items[0],
-      x: (r.x + r.w) * sx,
-      y: (r.y + r.h) * sy,
-      h: r.h * sy,
-      status: hit ? 'ok' as const : prices.loading ? 'loading' as const : 'no-price' as const,
-      price: hit && amountsOf([hit], prices.rates, o.thresholds)[0]
-    }]
-  })
-}
-
-/** 標籤最多縮到幾成 */
-const MIN_SCALE = 0.5
-
-/**
- * 標籤互相不重疊(2026-12-29 使用者要求):由右到左排,會撞到就往上移到對方上緣,但不離開自己的物品;
- * 有任何一枚排不下 → 全部一起縮小再排(維持同一個字級)。`w` / `h` = 畫出來量到的大小,`dy` = 往上移幾 px。
- */
-export function spreadRitualBadges (items: ReadonlyArray<{ x: number, y: number, itemH: number, w: number, h: number }>): { scale: number, dy: number[] } {
-  const order = items.map((_, i) => i).sort((a, b) => items[b].x - items[a].x || items[b].y - items[a].y)
-  const place = (scale: number): { dy: number[], fits: boolean } => {
-    const dy = items.map(() => 0)
-    const placed: Array<{ l: number, r: number, t: number, b: number }> = []
-    let fits = true
-    for (const i of order) {
-      const { x, y, itemH, w, h } = items[i]
-      const l = x - w * scale
-      const top = (b: number) => b - h * scale
-      const near = placed.filter(p => p.l < x && p.r > l)
-      let b = y
-      for (;;) {
-        const hit = near.filter(p => p.t < b - 0.01 && p.b > top(b) + 0.01)
-        if (!hit.length) break
-        b = Math.min(...hit.map(p => p.t))
-        if (top(b) < y - itemH - 0.01) { b = y; fits = false; break }
-      }
-      dy[i] = y - b
-      placed.push({ l, r: x, t: top(b), b })
-    }
-    return { dy, fits }
-  }
-  for (let k = 20; ; k--) {
-    const scale = k / 20
-    const { dy, fits } = place(scale)
-    if (fits || scale <= MIN_SCALE) return { scale, dy }
-  }
+interface CssBox { left: number, top: number, w: number, h: number }
+/** 清單蓋住獎勵格的幾成(0–1) */
+export function ritualListCover (list: CssBox, panel: CssBox): number {
+  const w = Math.min(list.left + list.w, panel.left + panel.w) - Math.max(list.left, panel.left)
+  const h = Math.min(list.top + list.h, panel.top + panel.h) - Math.max(list.top, panel.top)
+  return w > 0 && h > 0 ? w * h / (panel.w * panel.h) : 0
 }

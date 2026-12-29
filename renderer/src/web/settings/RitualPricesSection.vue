@@ -1,4 +1,4 @@
-<!-- 設定 › 自動辨識(PoE2):祭祀面板價格的開關、標籤顯示的來源、標籤語言(字體大小用「徽章外觀」)。2026-12-29 使用者要求加框選區域;不用文字辨識 → 沒有間隔 / 語言可調 -->
+<!-- 設定 › 自動辨識(PoE2):祭祀面板價格清單的開關、位置、最低顯示價值、來源與單位文字(字體大小用「徽章外觀」)。2026-12-29 使用者要求加框選區域;不用文字辨識 → 沒有間隔 / 語言可調 -->
 <template>
   <section class="card scan-card" data-setting="ritual-section">
     <div class="card-head scan-head">
@@ -21,11 +21,10 @@
     </div>
     <p v-if="!canPick" class="foot ocr-pick-na" data-setting="ritual-region-pick-unavailable">{{ t(isBrowser ? 'ppz.ocr.region.pick_preview' : 'ppz.ocr.region.pick_window') }}</p>
     <div class="srow">
-      <span class="k">{{ t('ppz.ritual.label_source') }} <help-tip id="ritual-price-source" :text="t('ppz.ritual.price_source_hint')" /></span>
+      <span class="k">{{ t('ppz.ritual.list_pos') }} <help-tip id="ritual-list-pos" :text="t('ppz.ritual.list_pos_hint')" /></span>
       <div class="ctl">
-        <div class="seg" data-setting="ritual-price-source">
-          <button v-for="s in RUNE_SOURCES" :key="s" :class="{ on: config.ritualLabelSource === s }" :data-value="s" @click="config.ritualLabelSource = s">{{ t(`ppz.runeshape.price_source_${s}`) }}</button>
-        </div>
+        <span class="dim">{{ t(config.ritualListPos ? 'ppz.ritual.list_pos_set' : 'ppz.ritual.list_pos_auto') }}</span>
+        <button class="btn sm" data-action="ritual-list-reset" :disabled="!config.ritualListPos" @click="config.ritualListPos = null">{{ t('ppz.menu.stash_card_reset') }}</button>
       </div>
     </div>
     <div class="srow">
@@ -57,7 +56,6 @@ import { Host } from '@/web/background/IPC'
 import { openRegionPicker } from '@/web/overlay/ocr-reveal'
 import { regionPercent } from '@/web/overlay/region-geom'
 import { normRitualMin, RITUAL_MIN_UNITS, RITUAL_UNIT_LANGS } from '@/web/overlay/ritual-config'
-import { RUNE_SOURCES } from '@/web/overlay/rune-price'
 import HelpTip from './HelpTip.vue'
 
 export default defineComponent({
@@ -72,7 +70,7 @@ export default defineComponent({
       // 壞值會變回 0,跟原本的 0 相同時畫面不會自己更新
       el.value = String(config.ritualMin.value)
     }
-    return { t: useI18n().t, config, setMin, RITUAL_MIN_UNITS, RITUAL_UNIT_LANGS, RUNE_SOURCES, isBrowser, canPick: !isBrowser && Host.isOverlay, openRegionPicker, regionPercent }
+    return { t: useI18n().t, config, setMin, RITUAL_MIN_UNITS, RITUAL_UNIT_LANGS, isBrowser, canPick: !isBrowser && Host.isOverlay, openRegionPicker, regionPercent }
   }
 })
 </script>

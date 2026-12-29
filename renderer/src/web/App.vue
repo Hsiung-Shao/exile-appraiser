@@ -200,7 +200,7 @@
     <!-- PoE1 倉庫價格疊層(碎片頁「一般」;呈現照符文徽章)。懸浮選單開著 = overlay 可互動 → 本頁價值卡可拖曳(H2) -->
     <stash-prices v-if="isOverlay" :interactive="floatMenuOpen" />
     <!-- PoE2 祭祀面板(恩賜之物)價格徽章 -->
-    <ritual-prices v-if="isOverlay" />
+    <ritual-prices v-if="isOverlay" :interactive="floatMenuOpen" />
     <!-- 2026-11-09:計時器(移植 APT 碼表;懸浮選單開著時可拖曳、按按鈕) -->
     <timer-widget v-if="isOverlay" :interactive="floatMenuOpen" />
     <!-- 2026-12-06 章節助手(只 PoE1;顯示條件在元件內) -->
