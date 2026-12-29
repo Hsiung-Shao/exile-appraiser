@@ -5,8 +5,8 @@ import { describe, expect, it } from 'vitest'
 import { parseCxHour } from '@exile-appraiser/core/exchange'
 import { HOST_CONFIG_IMMEDIATE_KEYS, _roundTripForTest } from '../src/web/Config'
 import { REGION_PICKER_SPECS } from '../src/web/overlay/ocr-reveal'
-import { layoutRitualBadges, ritualList, ritualListPlace, ritualListRows, ritualPriceOf, ritualPrices, ritualSourceTag, ritualUnit, spreadRitualBadges } from '../src/web/overlay/ritual-view'
-import { normRitualLabelSource, normRitualUnitLang, ritualLabelLang } from '../src/web/overlay/ritual-config'
+import { layoutRitualBadges, ritualHidden, ritualList, ritualListPlace, ritualListRows, ritualPriceOf, ritualPrices, ritualSourceTag, ritualUnit, spreadRitualBadges } from '../src/web/overlay/ritual-view'
+import { normRitualLabelSource, normRitualMin, normRitualUnitLang, ritualLabelLang } from '../src/web/overlay/ritual-config'
 
 const ROOT = path.resolve(__dirname, '../..')
 const e = (c: number, lc = false) => ({ c, lc, n: 9, t: 'x' })
@@ -147,5 +147,44 @@ describe('框選區域', () => {
     expect(HOST_CONFIG_IMMEDIATE_KEYS).toContain('ritualRegion')
     expect(REGION_PICKER_SPECS.ritual).toMatchObject({ field: 'ritualRegion', afterConfirm: 'focus-game', showLastDetected: false })
     expect(readFileSync(path.join(ROOT, 'main/src/main.ts'), 'utf8')).toContain('region: hostCfg?.ritualRegion ?? null')
+  })
+})
+
+describe('最低顯示價值(2026-12-29 使用者要求)', () => {
+  // Hiltless 4c = 8 ex;Omen A 10c = 20 ex;Omen B 200c = 400 ex = 2 div
+  const rewards = [reward(['Hiltless'], true), reward(['Omen A']), reward(['Omen B']), reward(['Omen A', 'Omen B']), reward(['Nope'])]
+  const hidden = (value: number, unit: 'ex' | 'div', p = prices()) => [...ritualHidden(rewards, p, 'exchange', { value, unit })]
+  it('0 = 全部顯示;到門檻就顯示;崇高 / 神聖切換;範圍看最高價;沒有價格的不顯示', () => {
+    expect(hidden(0, 'ex')).toEqual([])
+    expect(hidden(20, 'ex')).toEqual([0, 4])
+    expect(hidden(21, 'ex')).toEqual([0, 1, 4])
+    expect(hidden(2, 'div')).toEqual([0, 1, 4])
+    expect(hidden(2.5, 'div')).toEqual([0, 1, 2, 3, 4])
+  })
+  it('價格或匯率還沒讀到 → 不能判斷,照常顯示', () => {
+    expect(hidden(20, 'ex', prices(null))).toEqual([])
+    expect(hidden(20, 'div', prices({ ...snap, divineRate: undefined } as unknown as typeof snap))).toEqual([])
+  })
+  it('以標籤上顯示的那個來源為準', () => {
+    const p = { ...prices(), of: () => [{ source: 'exchange' as const, low: 5, high: 5, lc: false }, { source: 'ninja' as const, low: 50, high: 50, lc: false }] }
+    const one = [reward(['Omen A'])]
+    expect([...ritualHidden(one, p, 'exchange', { value: 20, unit: 'ex' })]).toEqual([0])
+    expect([...ritualHidden(one, p, 'ninja', { value: 20, unit: 'ex' })]).toEqual([])
+  })
+  it('標籤與清單一起過濾,編號不變', () => {
+    const h = ritualHidden(rewards, prices(), 'exchange', { value: 20, unit: 'ex' })
+    expect(lay({ rewards, hidden: h }).map(b => b.no)).toEqual([2, 3, 4])
+    expect(ritualList({ rewards, hidden: h, hover: 1, prices: prices(), rows: 24, thresholds: { low: 1, high: 50 }, nameOf: r => r }).map(r => [r.no, r.hovered])).toEqual([[2, true], [3, false], [4, false]])
+  })
+  it('設定:預設 0 崇高、往返、壞值回預設', () => {
+    expect(_roundTripForTest(null).config.ritualMin).toEqual({ value: 0, unit: 'ex' })
+    const rt = _roundTripForTest(JSON.stringify({ ritualMin: { value: 1.5, unit: 'div' } }))
+    expect(rt.config.ritualMin).toEqual({ value: 1.5, unit: 'div' })
+    expect(JSON.parse(rt.serialized).ritualMin).toEqual({ value: 1.5, unit: 'div' })
+    for (const bad of [null, 3, { value: -1, unit: 'x' }, { value: 'a' }, { value: '' }]) expect(normRitualMin(bad)).toEqual({ value: 0, unit: 'ex' })
+    for (const l of ['cmn-Hant', 'cmn-Hans', 'en']) {
+      const p = JSON.parse(readFileSync(path.join(ROOT, `renderer/src/i18n/${l}.json`), 'utf8')).ppz.ritual
+      for (const k of ['min', 'min_hint', 'min_all', 'min_ex', 'min_div', 'min_note']) expect(p[k], `${l} ${k}`).toBeTruthy()
+    }
   })
 })

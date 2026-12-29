@@ -9,3 +9,10 @@ export type LabelLang = 'en' | 'zh'
 export const RITUAL_UNIT_LANGS: readonly RitualUnitLang[] = ['auto', 'en', 'zh']
 export const normRitualUnitLang = (v: unknown): RitualUnitLang => v === 'zh' || v === 'en' ? v : 'auto'
 export const ritualLabelLang = (v: RitualUnitLang, uiLanguage: string): LabelLang => v === 'auto' ? (uiLanguage === 'en' ? 'en' : 'zh') : v
+/** 最低顯示價值:標籤價格到這個數字才顯示(2026-12-29 使用者要求);0 = 全部顯示 */
+export interface RitualMin { value: number, unit: 'ex' | 'div' }
+export const RITUAL_MIN_UNITS: ReadonlyArray<RitualMin['unit']> = ['ex', 'div']
+export function normRitualMin (v: unknown): RitualMin {
+  const o = (v ?? {}) as Partial<RitualMin>
+  return { value: typeof o.value === 'number' && o.value > 0 && o.value <= 1e6 ? o.value : 0, unit: o.unit === 'div' ? 'div' : 'ex' }
+}

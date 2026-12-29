@@ -29,6 +29,16 @@
       </div>
     </div>
     <div class="srow">
+      <span class="k">{{ t('ppz.ritual.min') }} <help-tip id="ritual-min" :text="t('ppz.ritual.min_hint')" /></span>
+      <div class="ctl">
+        <input :value="config.ritualMin.value" class="input sm rs-num" type="number" min="0" step="any" :aria-label="t('ppz.ritual.min')" data-setting="ritual-min" @change="setMin">
+        <div class="seg" data-setting="ritual-min-unit">
+          <button v-for="u in RITUAL_MIN_UNITS" :key="u" :class="{ on: config.ritualMin.unit === u }" :data-value="u" @click="config.ritualMin = { ...config.ritualMin, unit: u }">{{ t(`ppz.ritual.min_${u}`) }}</button>
+        </div>
+        <span v-if="!config.ritualMin.value" class="dim">{{ t('ppz.ritual.min_all') }}</span>
+      </div>
+    </div>
+    <div class="srow">
       <span class="k">{{ t('ppz.ritual.unit_lang') }}</span>
       <div class="ctl">
         <div class="seg" data-setting="ritual-unit-lang">
@@ -46,7 +56,7 @@ import { AppConfig } from '@/web/Config'
 import { Host } from '@/web/background/IPC'
 import { openRegionPicker } from '@/web/overlay/ocr-reveal'
 import { regionPercent } from '@/web/overlay/region-geom'
-import { RITUAL_UNIT_LANGS } from '@/web/overlay/ritual-config'
+import { normRitualMin, RITUAL_MIN_UNITS, RITUAL_UNIT_LANGS } from '@/web/overlay/ritual-config'
 import { RUNE_SOURCES } from '@/web/overlay/rune-price'
 import HelpTip from './HelpTip.vue'
 
@@ -55,7 +65,14 @@ export default defineComponent({
   setup () {
     // 框選層只有 Electron overlay 有(同 OcrScanSection)
     const isBrowser = Host.isPreview || !Host.isElectron
-    return { t: useI18n().t, config: AppConfig(), RITUAL_UNIT_LANGS, RUNE_SOURCES, isBrowser, canPick: !isBrowser && Host.isOverlay, openRegionPicker, regionPercent }
+    const config = AppConfig()
+    function setMin (e: Event) {
+      const el = e.target as HTMLInputElement
+      config.ritualMin = normRitualMin({ ...config.ritualMin, value: Number(el.value) })
+      // 壞值會變回 0,跟原本的 0 相同時畫面不會自己更新
+      el.value = String(config.ritualMin.value)
+    }
+    return { t: useI18n().t, config, setMin, RITUAL_MIN_UNITS, RITUAL_UNIT_LANGS, RUNE_SOURCES, isBrowser, canPick: !isBrowser && Host.isOverlay, openRegionPicker, regionPercent }
   }
 })
 </script>

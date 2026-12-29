@@ -58,6 +58,17 @@ it('徽章、停格只留那一件(只有價格)、重讀收起、關閉', async
   expect(overlayLayers.ritual).toBe(true)
   AppConfig().ritualUnitLang = 'zh'; await nextTick()
   expect(badges().map(text)).toEqual(['1 | N 8 崇高', '2 | N 0.1–2 神聖 ?'])
+  // 最低顯示價值:長卷 8 崇高不到 → 標籤與清單都收起,編號不變、寫還有幾件
+  AppConfig().ritualMin = { value: 1, unit: 'div' }; await nextTick()
+  expect(badges().map(text)).toEqual(['2 | N 0.1–2 神聖 ?'])
+  expect(rows()).toHaveLength(1)
+  const note = () => findAll(m.container, byAttr('data-ritual-hidden')).map(text)
+  expect(note()).toEqual(['另有 1 件未達 1 神聖 或沒有價格'])
+  AppConfig().ritualMin = { value: 50, unit: 'div' }; await nextTick()
+  expect([badges().length, rows().length, note()]).toEqual([0, 0, ['另有 2 件未達 50 神聖 或沒有價格']])
+  AppConfig().ritualMin = { value: 8, unit: 'ex' }; await nextTick()
+  expect([badges().length, rows().length, note()]).toEqual([2, 2, []])
+  AppConfig().ritualMin = { value: 0, unit: 'ex' }; await nextTick()
   AppConfig().ritualUnitLang = 'en'
   send({ ...base, seq: 2, hover: 1 }); await nextTick(); await nextTick()
   expect(badges()).toHaveLength(1)

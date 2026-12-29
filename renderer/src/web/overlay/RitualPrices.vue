@@ -3,6 +3,7 @@
   - 每件物品右下角一枚「編號|來源簡稱 價格」,單行、同一個字級,只顯示一個來源(設定 `ritualLabelSource`,那一邊沒有才用另一邊)。畫出來後量大小,會重疊就往上錯開(`spreadRitualBadges`)。簡稱與通貨用中文或英文(設定 `ritualUnitLang`)。游標停在某件上 → 只留那一件(不蓋住遊戲說明框)。
   - 字體 / 字級 / 顏色都跟「徽章外觀」(與符文徽章同一組)。有用到交易所價 → 清單下面固定寫時段與「非即時」。
   - 面板旁邊的清單:一件兩行,「編號|物品名稱」、下一行「通 價格|N 價格」(2026-12-29 使用者指定),只有 poe.ninja 有價格的標「僅 ninja」;停格時標出那一列。
+  - 設定 `ritualMin`(最低顯示價值):沒到的標籤與清單都不顯示,清單最下面寫還有幾件沒顯示;編號不變。
   - `peek`(main 要重讀畫面)→ 徽章全部收起、清單變淡(清單不在獎勵格上,不影響讀取)。整層點擊穿透,不送任何輸入。
 -->
 <template>
@@ -13,8 +14,8 @@
       <template v-if="b.price"><span class="rt-tag">{{ tag(b.price.source) }}</span>{{ b.price.value }}<span class="rs-unit">{{ unit(b.price.unit) }}</span><span v-if="b.price.lowConfidence" class="rs-lc">?</span></template>
       <template v-else>{{ b.status === 'loading' ? '…' : t('ppz.runeshape.no_price') }}</template>
     </div>
-    <div v-if="list.length && place" class="rt-list" :class="{ stale: shown.peek }" data-ritual-list :style="[place.box, { transform: `scale(${listScale})` }]">
-      <div class="rt-grid" :style="{ gridTemplateRows: `repeat(${Math.min(place.rows, list.length)}, auto)` }">
+    <div v-if="(list.length || hidden.size) && place" class="rt-list" :class="{ stale: shown.peek }" data-ritual-list :style="[place.box, { transform: `scale(${listScale})` }]">
+      <div v-if="list.length" class="rt-grid" :style="{ gridTemplateRows: `repeat(${Math.min(place.rows, list.length)}, auto)` }">
       <div v-for="r in list" :key="r.key" class="rt-row" :class="{ hovered: r.hovered }" :data-ritual-row="r.no">
         <template v-for="(l, i) in r.lines" :key="i">
           <div class="rt-name"><template v-if="i === 0"><span>{{ r.no }}</span><span class="rt-sep">|</span></template>{{ l.name }}<span v-if="r.more && r.lines.length === 1" class="rt-more"> +{{ r.more }}</span></div>
@@ -27,6 +28,7 @@
         <div v-if="r.more && r.lines.length > 1" class="rt-more">{{ t('ppz.ritual.more', { n: r.more }) }}</div>
       </div>
       </div>
+      <div v-if="hidden.size" class="rt-note" data-ritual-hidden>{{ t('ppz.ritual.min_note', { n: hidden.size, min: `${config.ritualMin.value} ${unit(config.ritualMin.unit)}` }) }}</div>
       <div v-if="cxNote" class="rt-note" data-ritual-note>{{ t('ppz.runeshape.cx_note', cxNote) }}</div>
     </div>
   </div>
@@ -46,7 +48,7 @@ import { useCurrencyExchange } from '../background/currency-exchange'
 import { loadedGame } from '../games/active'
 import { badgeStyleVars } from './badge-style'
 import { overlayLayers } from './overlay-content'
-import { layoutRitualBadges, ritualList, ritualListPlace, ritualListRows, ritualPrices, ritualSourceTag, ritualUnit, spreadRitualBadges } from './ritual-view'
+import { layoutRitualBadges, ritualHidden, ritualList, ritualListPlace, ritualListRows, ritualPrices, ritualSourceTag, ritualUnit, spreadRitualBadges } from './ritual-view'
 import { ritualLabelLang } from './ritual-config'
 import { dataGeneration } from './scan-dedupe'
 import { useScanLayer } from './useScanLayer'
@@ -82,18 +84,21 @@ export default defineComponent({
     const tag = (s: RuneSource) => ritualSourceTag(s, labelLang.value)
     const nameOf = (refName: string, unique: boolean) =>
       config.uiLanguage === 'en' ? refName : itemByRef(unique ? 'UNIQUE' : 'ITEM', refName)?.name
+    const hidden = computed(() => ritualHidden(shown.value?.rewards ?? [], prices.value, config.ritualLabelSource, config.ritualMin))
     const list = computed(() => {
       const e = shown.value
       if (!e) return []
       void dataGeneration.value
-      return ritualList({ rewards: e.rewards, hover: e.hover, prices: prices.value, rows: place.value?.rows ?? 1, thresholds: config.runeshapeThresholds, nameOf })
+      return ritualList({ rewards: e.rewards, hidden: hidden.value, hover: e.hover, prices: prices.value, rows: place.value?.rows ?? 1, thresholds: config.runeshapeThresholds, nameOf })
     })
     const place = computed(() => {
       const e = shown.value
       if (!e?.panel || !(e.client.w > 0 && e.client.h > 0)) return null
       const p = ritualListPlace(e.panel, e.client, viewport.value)
+      const font = config.ocrBadgeStyle.fontSize ?? config.fsBase
       return {
-        rows: ritualListRows(p.top, viewport.value.h, config.ocrBadgeStyle.fontSize ?? config.fsBase),
+        // 有門檻 → 最下面多一行「還有幾件沒顯示」
+        rows: ritualListRows(p.top, viewport.value.h - (config.ritualMin.value > 0 ? font * 1.5 : 0), font),
         box: { ...(p.left != null ? { left: `${p.left}px` } : { right: `${p.right}px` }), top: `${p.top}px`, transformOrigin: p.left != null ? '0 0' : '100% 0' },
         maxWidth: p.maxWidth
       }
@@ -110,6 +115,7 @@ export default defineComponent({
       if (!e) return []
       return layoutRitualBadges({
         rewards: e.rewards,
+        hidden: hidden.value,
         hover: e.hover,
         peek: e.peek === true,
         client: e.client,
@@ -149,13 +155,13 @@ export default defineComponent({
       source: 'ritual',
       subscribe: cb => Host.onRitualScanResult?.(cb) ?? (() => {}),
       handleEvent: onScan,
-      drawn: [badges, spread, listScale, list, place, cxNote, styleVars, labelLang],
+      drawn: [badges, spread, listScale, list, hidden, place, cxNote, styleVars, labelLang],
       showing: () => shown.value != null,
       beforeAck: respread,
       onFontsLoaded: () => { if (!respread()) report() }
     })
     // DOM 更新後、paint 前重排
-    watch([layer, badges, list, place, styleVars, labelLang, () => config.fsBase, () => config.uiLanguage], () => { respread() }, { flush: 'post' })
+    watch([layer, badges, list, hidden, place, styleVars, labelLang, () => config.fsBase, () => config.uiLanguage], () => { respread() }, { flush: 'post' })
 
     const onResize = () => { viewport.value = { w: window.innerWidth, h: window.innerHeight } }
     onMounted(() => { window.addEventListener('resize', onResize) })
@@ -167,7 +173,7 @@ export default defineComponent({
     // 重讀(peek)時仍算有內容:overlay 視窗不要跟著閃
     watch(() => shown.value != null, (v) => { overlayLayers.ritual = v }, { immediate: true })
 
-    return { t, config, layer, shown, badges, spread, listScale, list, place, cxNote, unit, tag, styleVars }
+    return { t, config, layer, shown, badges, spread, listScale, list, hidden, place, cxNote, unit, tag, styleVars }
   }
 })
 </script>

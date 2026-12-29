@@ -8,7 +8,7 @@
 import type { CxHour } from '@exile-appraiser/core/exchange'
 import type { NinjaSnapshot } from '@exile-appraiser/core/ninja'
 import type { RitualScanEvent } from '@ipc/types'
-import type { LabelLang } from './ritual-config'
+import type { LabelLang, RitualMin } from './ritual-config'
 import { cxPriceOf, cxRates, RUNE_SOURCES, type RuneRates, type RuneSource } from './rune-price'
 import { formatAmount, pickUnit, priceTier, type PriceTier, type RuneThresholds } from './runeshape-view'
 
@@ -138,9 +138,27 @@ function spansOf (r: RitualScanEvent['rewards'][number], prices: RitualPrices): 
   })
 }
 
+/** 標籤顯示的那個來源;那一邊沒有才用另一邊 */
+const labelHit = (r: RitualScanEvent['rewards'][number], prices: RitualPrices, source: RuneSource): SourcedHit | undefined => {
+  const all = spansOf(r, prices)
+  return all.find(h => h.source === source) ?? all[0]
+}
+
+/** 沒到最低顯示價值、不顯示的獎勵(索引)。看標籤上的價格,範圍看最高價;確定沒有價格的也不顯示;價格或匯率還沒讀到 = 不能判斷,照常顯示 */
+export function ritualHidden (rewards: RitualScanEvent['rewards'], prices: RitualPrices, source: RuneSource, min: RitualMin): Set<number> {
+  const rate = min.unit === 'div' ? prices.rates.divine : prices.rates.exalted
+  if (!(min.value > 0) || !rate) return new Set()
+  return new Set(rewards.flatMap((r, i) => {
+    const hit = labelHit(r, prices, source)
+    // 容許浮點誤差:剛好等於門檻要顯示
+    return (hit ? hit.high / rate < min.value * (1 - 1e-9) : !prices.loading) ? [i] : []
+  }))
+}
+
 /** 面板旁的清單:一件一列;灰色分不出的把可能的物品各列一次 */
 export function ritualList (o: {
   rewards: RitualScanEvent['rewards']
+  hidden?: ReadonlySet<number>
   hover: number | null
   prices: RitualPrices
   /** 一欄放得下幾件;每種可能各列一次放不下 → 每件只列一次(分不出的寫「第一種 +N」與價格範圍) */
@@ -148,9 +166,9 @@ export function ritualList (o: {
   thresholds: RuneThresholds
   nameOf: (refName: string, unique: boolean) => string | undefined
 }): RitualListRow[] {
-  const need = o.rewards.reduce((n, r) => n + Math.min(r.items.length, LIST_LINES + 1), 0)
+  const need = o.rewards.reduce((n, r, i) => o.hidden?.has(i) ? n : n + Math.min(r.items.length, LIST_LINES + 1), 0)
   const cap = need > o.rows ? 1 : LIST_LINES
-  return o.rewards.map((r, key) => ({
+  return o.rewards.flatMap((r, key) => o.hidden?.has(key) ? [] : [{
     key,
     no: key + 1,
     hovered: o.hover === key,
@@ -164,7 +182,7 @@ export function ritualList (o: {
         ninjaOnly: hits.length > 0 && hits.every(h => h.source === 'ninja') && (r.unique || o.prices.exchangeKnown)
       }
     })
-  }))
+  }])
 }
 
 /** 面板外框約 0.8 格寬 */
@@ -189,6 +207,7 @@ export function ritualListPlace (panel: NonNullable<RitualScanEvent['panel']>, c
 
 export function layoutRitualBadges (o: {
   rewards: RitualScanEvent['rewards']
+  hidden?: ReadonlySet<number>
   hover: number | null
   peek: boolean
   client: { w: number, h: number }
@@ -201,9 +220,8 @@ export function layoutRitualBadges (o: {
   const sx = o.viewport.w / o.client.w; const sy = o.viewport.h / o.client.h
   const { prices } = o
   return o.rewards.flatMap((r, key) => {
-    if (o.hover != null && o.hover !== key) return []
-    const all = spansOf(r, prices)
-    const hit = all.find(h => h.source === o.source) ?? all[0]
+    if ((o.hover != null && o.hover !== key) || o.hidden?.has(key)) return []
+    const hit = labelHit(r, prices, o.source)
     return [{
       key,
       no: key + 1,

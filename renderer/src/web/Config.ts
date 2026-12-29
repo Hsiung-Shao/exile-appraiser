@@ -27,7 +27,7 @@ import { RELATED_SCALE_DEFAULT, normRelatedItemsScale } from './related-items-sc
 import { normFloatMenuPos, normOverlayPos, type FloatMenuPos, type OverlayPos } from './overlay/float-menu-geom'
 import { defaultGuideConfig, normGuideConfig, type CampaignGuideConfig } from './overlay/guide-config'
 import { RUNE_UNIT_AUTO, normRuneUnit } from './overlay/rune-unit'
-import { normRitualLabelSource, normRitualUnitLang, type RitualUnitLang } from './overlay/ritual-config'
+import { normRitualLabelSource, normRitualMin, normRitualUnitLang, type RitualMin, type RitualUnitLang } from './overlay/ritual-config'
 import { normRunePriceShow, type RunePriceShow, type RuneSource } from './overlay/rune-price'
 import { defaultRatePairs, normRatePairs, type RatePairConfig } from './overlay/market-rate'
 import { defaultPriceTrack, normPriceTrack, type PriceTrackConfig } from './overlay/price-track'
@@ -129,6 +129,7 @@ export interface Config {
   ritualRegion: OcrRegion | null
   /** 祭祀面板上的標籤顯示哪個來源(預設 `exchange`),那一邊沒有才用另一邊;旁邊的清單兩個都列。傳奇不在交易所買賣,一律 poe.ninja */
   ritualLabelSource: RuneSource
+  ritualMin: RitualMin
   /** 祭祀標籤的來源簡稱與通貨單位:`auto` = 跟著介面語言(預設)、`en` = CX / N、ex / div、`zh` = 通 / N、崇高 / 神聖 */
   ritualUnitLang: RitualUnitLang
   /** PoE1 倉庫價格疊層:掃描間隔 ms(100–3000,預設 1000)。 */
@@ -444,6 +445,7 @@ function createConfig (): Config {
     ritualPricesEnabled: true,
     ritualRegion: null as OcrRegion | null,
     ritualLabelSource: 'exchange' as RuneSource,
+    ritualMin: normRitualMin(null),
     ritualUnitLang: 'auto' as RitualUnitLang,
     stashPricesIntervalMs: DEFAULT_RUNESHAPE_INTERVAL_MS,
     stashRegion: null as OcrRegion | null,
@@ -558,6 +560,7 @@ function serialize (): string {
     ritualPricesEnabled: config.ritualPricesEnabled,
     ritualRegion: config.ritualRegion,
     ritualLabelSource: config.ritualLabelSource,
+    ritualMin: { ...config.ritualMin },
     ritualUnitLang: config.ritualUnitLang,
     stashPricesIntervalMs: config.stashPricesIntervalMs,
     stashRegion: config.stashRegion,
@@ -714,6 +717,7 @@ function applyLoaded (raw: string) {
   config.ritualPricesEnabled = loaded.ritualPricesEnabled !== false
   config.ritualRegion = normOcrRegion(loaded.ritualRegion)
   config.ritualLabelSource = normRitualLabelSource(loaded.ritualLabelSource)
+  config.ritualMin = normRitualMin(loaded.ritualMin)
   config.ritualUnitLang = normRitualUnitLang(loaded.ritualUnitLang)
   config.stashPricesIntervalMs = clampRuneshapeInterval(loaded.stashPricesIntervalMs)
   config.stashRegion = normOcrRegion(loaded.stashRegion)
