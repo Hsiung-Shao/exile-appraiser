@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { parseCxHour } from '@exile-appraiser/core/exchange'
+import { HOST_CONFIG_IMMEDIATE_KEYS, _roundTripForTest } from '../src/web/Config'
+import { REGION_PICKER_SPECS } from '../src/web/overlay/ocr-reveal'
 import { layoutRitualBadges, ritualList, ritualListPlace, ritualListRows, ritualPriceOf, ritualPrices, ritualSourceTag, ritualUnit, spreadRitualBadges } from '../src/web/overlay/ritual-view'
 import { normRitualLabelSource, normRitualUnitLang, ritualLabelLang } from '../src/web/overlay/ritual-config'
 
@@ -125,10 +127,25 @@ describe('祭祀面板價格', () => {
   it('字串三語都有;App 掛載、設定頁有開關', () => {
     for (const l of ['cmn-Hant', 'cmn-Hans', 'en']) {
       const p = JSON.parse(readFileSync(path.join(ROOT, `renderer/src/i18n/${l}.json`), 'utf8')).ppz
-      for (const k of ['section', 'hint', 'enabled', 'help', 'more', 'label_source', 'ninja_only', 'price_source_hint', 'unit_lang', 'unit_lang_auto', 'unit_lang_en', 'unit_lang_zh']) expect(p.ritual[k], `${l} ${k}`).toBeTruthy()
+      for (const k of ['section', 'hint', 'enabled', 'help', 'more', 'label_source', 'ninja_only', 'price_source_hint', 'unit_lang', 'unit_lang_auto', 'unit_lang_en', 'unit_lang_zh', 'region', 'region_unset', 'region_hint']) expect(p.ritual[k], `${l} ${k}`).toBeTruthy()
       expect(p.menu.tg_ritual).toBeTruthy()
+      expect(p.ritual.picker.help && p.ritual.picker.sub).toBeTruthy()
     }
     expect(readFileSync(path.join(ROOT, 'renderer/src/web/App.vue'), 'utf8')).toContain('<ritual-prices v-if="isOverlay" />')
     expect(readFileSync(path.join(ROOT, 'renderer/src/web/settings/tabs/Recognition.vue'), 'utf8')).toContain('<ritual-prices-section')
+  })
+})
+
+describe('框選區域', () => {
+  it('預設 null(自動找)、存讀往返、壞值回 null、送給 main;框選層寫 ritualRegion', () => {
+    expect(_roundTripForTest(null).config.ritualRegion).toBeNull()
+    const r = { x: 0.15, y: 0.24, w: 0.35, h: 0.5 }
+    const rt = _roundTripForTest(JSON.stringify({ ritualRegion: r }))
+    expect(rt.config.ritualRegion).toEqual(r)
+    expect(JSON.parse(rt.serialized).ritualRegion).toEqual(r)
+    expect(_roundTripForTest(JSON.stringify({ ritualRegion: { x: 2 } })).config.ritualRegion).toBeNull()
+    expect(HOST_CONFIG_IMMEDIATE_KEYS).toContain('ritualRegion')
+    expect(REGION_PICKER_SPECS.ritual).toMatchObject({ field: 'ritualRegion', afterConfirm: 'focus-game', showLastDetected: false })
+    expect(readFileSync(path.join(ROOT, 'main/src/main.ts'), 'utf8')).toContain('region: hostCfg?.ritualRegion ?? null')
   })
 })

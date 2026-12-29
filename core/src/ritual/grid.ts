@@ -34,12 +34,29 @@ const MIN_SHARE = 0.5
 /** 格子外的那一列 / 欄位還看得到這麼多條垂直線 = 更大的格子(倉庫、商店) */
 const OUTSIDE_SHARE = 0.6
 
-/** 要擷取的範圍:整個寬度 × 獎勵格上下各多一列 */
-export function ritualSearchRect (client: { w: number, h: number }): Rect {
+/** 使用者框的範圍(client 比例 0–1) */
+export interface Region { x: number, y: number, w: number, h: number }
+/** 獎勵格要有這麼多落在框內才算。倉庫與祭祀的格子有一半重疊 → 不能只要求一半 */
+const REGION_SHARE = 0.7
+
+/** 要擷取的範圍:獎勵格上下各多一列;寬度 = 整個畫面,有框就只看框附近(至少放得下整個獎勵格) */
+export function ritualSearchRect (client: { w: number, h: number }, region?: Region | null): Rect {
   const p = PITCH * client.h
   const drift = DRIFT * client.h / 1440
   const y = Math.max(0, Math.floor(TOP * client.h - p - drift))
-  return { x: 0, y, w: client.w, h: Math.min(client.h, Math.ceil((TOP * client.h) + (ROWS + 1) * p + drift)) - y }
+  const h = Math.min(client.h, Math.ceil((TOP * client.h) + (ROWS + 1) * p + drift)) - y
+  if (!region) return { x: 0, y, w: client.w, h }
+  const w = Math.min(client.w, Math.ceil(Math.max(region.w * client.w, COLS * p) + (COLS / 2) * p))
+  const x = Math.round(Math.min(Math.max((region.x + region.w / 2) * client.w - w / 2, 0), client.w - w))
+  return { x, y, w, h }
+}
+
+/** 獎勵格是不是在使用者框的範圍裡 */
+export function gridInRegion (g: RitualGrid, region: Region, client: { w: number, h: number }): boolean {
+  const w = COLS * g.pitch; const h = ROWS * g.pitch
+  const ox = Math.min(g.x + w, (region.x + region.w) * client.w) - Math.max(g.x, region.x * client.w)
+  const oy = Math.min(g.y + h, (region.y + region.h) * client.h) - Math.max(g.y, region.y * client.h)
+  return ox > 0 && oy > 0 && ox * oy >= REGION_SHARE * w * h
 }
 
 export function cellRect (g: RitualGrid, col: number, row: number, w = 1, h = 1): Rect {

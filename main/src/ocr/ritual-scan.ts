@@ -7,10 +7,13 @@
  * - 重讀結果相同 = 只是畫面在動 → **只有那幾格**越隔越久才再看,避免徽章一直閃。不可整個面板一起延後:
  *   2026-12-28 使用者回報「重擲後卡在上一輪」就是這樣(先前的小變動把下次重讀往後推到 30 秒)。
  * - 游標停在某件獎勵上:遊戲說明框會蓋住別的格子 → 停滿 `RITUAL_HOVER_MS` 才只留那一件(快速掃過不跟著切換),期間不重讀。
+ * - 面板還在不在:格線之外還要「原本的獎勵至少一件沒變」或「重找得到獎勵格」。只看格線不夠:換成別的畫面時碰巧有幾條直線就
+ *   一直當成開著、不停重讀(2026-12-28 使用者的記錄:0 件、認不出 120 格,近兩分鐘)。游標停在獎勵位置上時也照樣檢查。
+ * - 使用者框了區域(`region`)→ 只在框附近找,獎勵格不在框內就不算;沒框 = 自動找。
  * - 熱鍵 `refresh()`:不管有沒有看到變化,重找面板並重讀一次。
  */
-import type { RitualScanEvent, RuneshapeUiState } from '@ipc/types'
-import { COLS, ROWS, cellRect, changedCells, findRitualGrid, gridShare, panelPrint, ritualSearchRect, type Pixels, type RitualGrid } from '../../../core/src/ritual/grid'
+import type { OcrRegion, RitualScanEvent, RuneshapeUiState } from '@ipc/types'
+import { COLS, ROWS, cellRect, changedCells, findRitualGrid, gridInRegion, gridShare, panelPrint, ritualSearchRect, type Pixels, type RitualGrid } from '../../../core/src/ritual/grid'
 import type { RitualMatcher, RitualReading } from '../../../core/src/ritual/read'
 import { HOTKEY_HOLD_RETRY_MS, yieldToEvents } from '../hotkey-priority'
 import { BLOCKED_FALLBACK_MS, frameDiff, isChanged, isLargeChange, type Fingerprint, type ScanCapture, type ScanClock, type ScanEnv } from './panel-scan'
@@ -43,7 +46,7 @@ export type RitualBlock = 'disabled' | 'not-poe2' | 'not-intl' | 'not-overlay' |
 const IDLE_STOP: ReadonlySet<RitualBlock> = new Set<RitualBlock>(['disabled', 'not-poe2', 'not-intl'])
 const CLEARING: ReadonlySet<RitualBlock> = new Set<RitualBlock>(['disabled', 'not-poe2', 'not-intl', 'not-overlay', 'no-window'])
 
-export interface RitualScanConfig { enabled: boolean, game: string, realm: 'intl' | 'tw' }
+export interface RitualScanConfig { enabled: boolean, game: string, realm: 'intl' | 'tw', region?: OcrRegion | null }
 
 export function ritualBlock (cfg: RitualScanConfig, env: ScanEnv, ui: RuneshapeUiState): RitualBlock | null {
   if (!cfg.enabled) return 'disabled'
@@ -215,20 +218,32 @@ export class RitualScan {
       await yieldToEvents()
       if (this.deps.hotkeyHold()) return 'waiting'
     }
+    const region = this.deps.config().region
+    if (this.shown && region && !gridInRegion(this.shown.grid, region, cap.client)) this.hide('不在框選區域內')
     if (this.shown && (this.shown.client.w !== cap.client.w || this.shown.client.h !== cap.client.h)) this.hide('遊戲視窗大小改變')
     return this.shown ? this.watch(cap, this.shown) : this.find(cap)
   }
 
+  private searchArea (cap: ScanCapture): PhysRect {
+    return toImage(cap, ritualSearchRect(cap.client, this.deps.config().region))
+  }
+
+  private locate (p: Pixels, cap: ScanCapture): RitualGrid | null {
+    const region = this.deps.config().region
+    const grid = findRitualGrid(p, cap.client.h)
+    return grid && region && !gridInRegion(grid, region, cap.client) ? null : grid
+  }
+
   /** 沒顯示:找面板 */
   private find (cap: ScanCapture): RitualTickResult {
-    const area = searchArea(cap)
-    const key = `${cap.client.w}x${cap.client.h}@${cap.offset.x},${cap.offset.y}`
+    const area = this.searchArea(cap)
+    const key = `${cap.client.w}x${cap.client.h}@${cap.offset.x},${cap.offset.y}|${area.x},${area.width}`
     const print = cap.fingerprint(area)
     const prev = this.idlePrint?.key === key ? this.idlePrint.print : null
     this.idlePrint = { key, print }
     if (prev && !differs(prev, print)) return 'unchanged'
     const p = grab(cap, area)
-    const grid = findRitualGrid(p, cap.client.h)
+    const grid = this.locate(p, cap)
     if (!grid) { this.tries = 0; return 'none' }
     const matcher = this.deps.matcher()
     if (!matcher) return 'none'
@@ -256,10 +271,14 @@ export class RitualScan {
   private watch (cap: ScanCapture, sh: Shown): RitualTickResult {
     const g = sh.grid
     const p = grab(cap, this.forced
-      ? searchArea(cap)
+      ? this.searchArea(cap)
       : toImage(cap, { x: g.x - g.pitch / 2, y: g.y - g.pitch / 2, w: (COLS + 1) * g.pitch, h: (ROWS + 1) * g.pitch }))
     const skip = (cap.maskRects ?? []).map(m => ({ x: m.x + cap.offset.x, y: m.y + cap.offset.y, w: m.w, h: m.h }))
-    if (gridShare(p, g, cap.client.h, skip) < RITUAL_MIN_SHARE) {
+    const print = panelPrint(p, g)
+    const cells = changedCells(sh.print, print, g, skip)
+    const open = gridShare(p, g, cap.client.h, skip) >= RITUAL_MIN_SHARE &&
+      (anyUnchanged(sh, cells) || this.locate(this.forced ? p : grab(cap, this.searchArea(cap)), cap) != null)
+    if (!open) {
       if (++this.misses < RITUAL_MISS_LIMIT) return 'miss'
       this.hide('面板關閉')
       return 'hidden'
@@ -269,9 +288,7 @@ export class RitualScan {
     this.trackCursor(sh, now)
     // 說明框蓋著別的格子(剛移開時可能還沒消失)→ 先不看;已經收起的徽章也不放回來,內容可能已經不是那些了
     if (sh.over != null || sh.hover != null || now - sh.overAt < RITUAL_HOVER_MS) return sh.peekAt != null ? 'settling' : 'kept'
-    const print = panelPrint(p, g)
     if (sh.peekAt == null) {
-      const cells = changedCells(sh.print, print, g, skip)
       if (!this.forced && !cells.some(c => now >= sh.quietUntil[c])) return 'kept'
       sh.cause = cells
       sh.peekAt = now
@@ -291,7 +308,7 @@ export class RitualScan {
     const forced = this.forced
     this.forced = false
     sh.peekAt = null
-    if (forced) sh.grid = findRitualGrid(p, cap.client.h) ?? sh.grid
+    if (forced) sh.grid = this.locate(p, cap) ?? sh.grid
     const matcher = this.deps.matcher()
     if (matcher) {
       const t0 = performance.now()
@@ -379,7 +396,15 @@ function toImage (cap: ScanCapture, r: { x: number, y: number, w: number, h: num
   const x = Math.max(0, Math.floor(r.x - cap.offset.x)); const y = Math.max(0, Math.floor(r.y - cap.offset.y))
   return { x, y, width: Math.min(cap.size.w, Math.ceil(r.x - cap.offset.x + r.w)) - x, height: Math.min(cap.size.h, Math.ceil(r.y - cap.offset.y + r.h)) - y }
 }
-const searchArea = (cap: ScanCapture): PhysRect => toImage(cap, ritualSearchRect(cap.client))
+/** 原本的獎勵至少還有一件(有一格)跟上次讀的時候一樣 */
+function anyUnchanged (sh: Shown, changed: number[]): boolean {
+  const set = new Set(changed); const g = sh.grid
+  return sh.rewards.some(r => {
+    const c0 = Math.round((r.x - g.x) / g.pitch); const r0 = Math.round((r.y - g.y) / g.pitch)
+    for (let y = r0; y < r0 + Math.round(r.h / g.pitch); y++) for (let x = c0; x < c0 + Math.round(r.w / g.pitch); x++) if (!set.has(y * COLS + x)) return true
+    return false
+  })
+}
 
 function grab (cap: ScanCapture, area: PhysRect): Pixels {
   const p = cap.pixels!(area)

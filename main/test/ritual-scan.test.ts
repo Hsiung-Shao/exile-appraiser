@@ -8,11 +8,12 @@ import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { RitualScanEvent } from '@ipc/types'
+import { gridShare } from '../../core/src/ritual/grid'
 import { parseRitualIcons } from '../../core/src/ritual/icons'
 import { RitualMatcher } from '../../core/src/ritual/read'
 import { PREVIEW_EVENTS } from '../src/host-handlers'
 import { bgraToGray, type Fingerprint, type ScanCapture, type ScanClock, type ScanEnv } from '../src/ocr/panel-scan'
-import { RITUAL_HOVER_MS, RITUAL_IDLE_MS, RITUAL_SHOWN_MS, RitualScan, ritualBlock, type RitualScanConfig } from '../src/ocr/ritual-scan'
+import { RITUAL_HOVER_MS, RITUAL_IDLE_MS, RITUAL_MIN_SHARE, RITUAL_SHOWN_MS, RitualScan, ritualBlock, type RitualScanConfig } from '../src/ocr/ritual-scan'
 import { sanitizeMaskReport } from '../src/ocr/scan-mask'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
@@ -182,6 +183,51 @@ describe('RitualScan', () => {
     expect(last(h.events)).toMatchObject({ hover: null, reason: 'show' })
     expect(last(h.events).rewards).toHaveLength(9)
     expect(h.events.some(e => e.peek)).toBe(false)
+  })
+
+  // 使用者 2026-12-28 的記錄:面板關了換成別的畫面,仍讀到「0 件、認不出 120 格」並一直重讀近兩分鐘
+  it.each([['游標在別處', false], ['游標停在原本獎勵的位置', true]])('面板換成別的畫面(碰巧有幾條直線;%s)→ 收起、不再重讀', async (_n, over) => {
+    const h = harness()
+    h.s.screen = panel
+    h.scan.start()
+    await h.clk.advance(10)
+    const scene = Buffer.alloc(W * H * 4)
+    let seed = 7
+    const cols = Array.from({ length: W }, () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return 60 + (seed >> 8) % 150 })
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) scene.fill(cols[x], (y * W + x) * 4, (y * W + x) * 4 + 4)
+    const px = { data: scene, width: W, height: H, channels: 4, bgr: true, x: 0, y: 0 }
+    expect(gridShare(px, { x: h.events[0].panel!.x, y: h.events[0].panel!.y, pitch: 70.2 }, H)).toBeGreaterThan(RITUAL_MIN_SHARE)
+    const r0 = h.events[0].rewards[3]
+    if (over) h.s.cursor = { x: r0.x + 10, y: r0.y + 10 }
+    h.s.screen = scene
+    await h.clk.advance(3000)
+    expect(last(h.events).reason).toBe('hide')
+    expect(h.scan.showing).toBe(false)
+    const n = h.events.length
+    await h.clk.advance(20000)
+    expect(h.events).toHaveLength(n)
+    // 面板再打開照樣找得到
+    h.s.cursor = { x: 0, y: 0 }
+    h.s.screen = panel
+    await h.clk.advance(RITUAL_IDLE_MS + 10)
+    expect(last(h.events).rewards).toHaveLength(9)
+  })
+
+  it('框選區域:面板不在框內 → 不辨識;在框內 → 照常;顯示中改框到別處 → 收起', async () => {
+    const h = harness()
+    h.s.screen = panel
+    h.cfg.region = { x: 0, y: 0.2, w: 0.25, h: 0.6 }
+    h.scan.start()
+    await h.clk.advance(RITUAL_IDLE_MS * 3)
+    expect(h.events).toEqual([])
+    h.cfg.region = { x: 0.28, y: 0.22, w: 0.37, h: 0.55 }
+    h.scan.poke()
+    await h.clk.advance(10)
+    expect(last(h.events).rewards).toHaveLength(9)
+    h.cfg.region = { x: 0.7, y: 0.2, w: 0.3, h: 0.6 }
+    h.scan.poke()
+    await h.clk.advance(10)
+    expect(last(h.events).reason).toBe('hide')
   })
 
   /** 拿走第 4 件以後的全部獎勵(= 重擲後的新內容) */

@@ -360,6 +360,13 @@
       "hint": "While the Ritual favours panel is open, each reward shows a number and its price; a list beside the panel gives the name for each number.",
       "enabled": "Show prices automatically",
       "more": "…{n} more possible",
+      "region": "Panel area",
+      "region_unset": "Not set (found automatically)",
+      "region_hint": "Once you mark the reward grid of the favours panel, prices are only read when the panel appears there; the stash, shops and other screens are ignored. The panel moves sideways depending on which side windows are open, so mark it the way you normally play (for example with the inventory open). If it moves, mark it again or clear the area to go back to automatic.",
+      "picker": {
+        "help": "Drag around the reward grid of the Ritual favours panel · Enter to confirm · Esc to cancel",
+        "sub": "Roughly around the 12 × 10 cells is enough, a bit more is fine; leave out the stash and shop position"
+      },
       "label_source": "Label price source",
       "ninja_only": "ninja only",
       "price_source_hint": "Labels on the items show only the source chosen here, and use the other one when it has no price; the list beside the panel always shows both. CX (通 in Chinese) is the official currency exchange average over the last full hour, and the list shows which hour; N is the reference price from poe.ninja. Neither is live. Items marked “ninja only” in the list have no price on the currency exchange: uniques are not sold there, and other items had no trades in that hour.",

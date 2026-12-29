@@ -7,7 +7,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
 import { describe, expect, it } from 'vitest'
-import { cellRect, findRitualGrid, gridShare, ritualSearchRect, type Pixels } from '../../src/ritual/grid'
+import { cellRect, findRitualGrid, gridInRegion, gridShare, ritualSearchRect, type Pixels } from '../../src/ritual/grid'
 import { ITEM_BG, cellPx, parseRitualIcons } from '../../src/ritual/icons'
 import { RitualMatcher } from '../../src/ritual/read'
 
@@ -146,6 +146,30 @@ describe('不是祭祀面板 → 找不到格線', () => {
     data.fill(8)
     draw(10, 355)
     expect(findRitualGrid(await at(), H)).not.toBeNull()
+  })
+})
+
+describe('框選區域', () => {
+  const client = { w: 2560, h: 1440 }
+  const g = { x: 408, y: 355, pitch: 70.2 } // 開著背包時的實際位置
+  it('獎勵格大部分在框內才算;框大一點、小一點、歪一點都可以;倉庫的位置不算', () => {
+    const at = (x: number, y: number, w: number, h: number) => gridInRegion(g, { x: x / 2560, y: y / 1440, w: w / 2560, h: h / 1440 }, client)
+    expect(at(408, 355, 842, 702)).toBe(true)
+    expect(at(330, 200, 1000, 1000)).toBe(true)
+    expect(at(450, 380, 760, 640)).toBe(true)
+    expect(at(24, 168, 842, 842)).toBe(false)
+    expect(at(1700, 355, 842, 702)).toBe(false)
+  })
+  it('只搜尋框附近:比整個寬度窄,但一定放得下整個獎勵格', () => {
+    const r = ritualSearchRect(client, { x: 0.18, y: 0.25, w: 0.3, h: 0.5 })
+    const all = ritualSearchRect(client)
+    expect([r.y, r.h]).toEqual([all.y, all.h])
+    expect(r.w).toBeLessThan(all.w * 0.6)
+    expect(r.x).toBeLessThanOrEqual(408 - 20)
+    expect(r.x + r.w).toBeGreaterThanOrEqual(408 + 842 + 20)
+    const edge = ritualSearchRect(client, { x: 0.95, y: 0.3, w: 0.05, h: 0.1 })
+    expect(edge.x + edge.w).toBe(2560)
+    expect(edge.w).toBeGreaterThan(842 + 40)
   })
 })
 

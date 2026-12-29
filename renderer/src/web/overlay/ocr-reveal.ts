@@ -280,12 +280,12 @@ export const regionPickerClosed = shallowRef<{ source: RegionPickerSource | null
 // ---- WP-R2:框選層參數化(同一個 OcrRegionPicker.vue 框兩種區域) ----
 
 /** 框哪一種區域:`reveal` = 靈魂之井揭露面板(WP-S2);`runeshape` = 符文塑形面板(WP-R2);`stash` = PoE1 倉庫碎片頁格子大概範圍(2026-10-14;2026-11-26 前是按鈕列) */
-export type RegionPickerTarget = 'reveal' | 'runeshape' | 'stash'
+export type RegionPickerTarget = 'reveal' | 'runeshape' | 'stash' | 'ritual'
 
 export interface RegionPickerSpec {
   target: RegionPickerTarget
   /** 存到設定的哪個欄位(client 比例) */
-  field: 'ocrRegion' | 'runeshapeRegion' | 'stashRegion'
+  field: 'ocrRegion' | 'runeshapeRegion' | 'stashRegion' | 'ritualRegion'
   /** 說明條標題 / 副標(i18n 鍵) */
   titleKey: string
   subKey: string
@@ -314,6 +314,14 @@ export const REGION_PICKER_SPECS: Readonly<Record<RegionPickerTarget, RegionPick
     field: 'runeshapeRegion',
     titleKey: 'ppz.runeshape.picker.help',
     subKey: 'ppz.runeshape.picker.sub',
+    afterConfirm: 'focus-game',
+    showLastDetected: false
+  },
+  ritual: {
+    target: 'ritual',
+    field: 'ritualRegion',
+    titleKey: 'ppz.ritual.picker.help',
+    subKey: 'ppz.ritual.picker.sub',
     afterConfirm: 'focus-game',
     showLastDetected: false
   },

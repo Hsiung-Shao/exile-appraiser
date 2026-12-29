@@ -114,6 +114,8 @@ export interface HostConfigForMain {
   stashPricesEnabled?: boolean
   /** PoE2 祭祀面板價格(預設開) */
   ritualPricesEnabled?: boolean
+  /** 祭祀面板區域(client 比例);null / 省略 = 自動找 */
+  ritualRegion?: OcrRegion | null
   /** PoE1 倉庫價格疊層掃描間隔(ms,100–3000,預設 1000) */
   stashPricesIntervalMs?: number
   /** PoE1 倉庫價格疊層搜尋區域(client 比例;倉庫格子大概範圍,只當擬合的先驗;null / 省略 = 預設倉庫面板區,舊版按鈕列區域也當預設) */

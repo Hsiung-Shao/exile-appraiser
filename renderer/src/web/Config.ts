@@ -126,6 +126,7 @@ export interface Config {
   stashPricesEnabled: boolean
   /** PoE2 祭祀面板價格(預設開;只在 PoE2 + overlay + 國際服有作用) */
   ritualPricesEnabled: boolean
+  ritualRegion: OcrRegion | null
   /** 祭祀面板上的標籤顯示哪個來源(預設 `exchange`),那一邊沒有才用另一邊;旁邊的清單兩個都列。傳奇不在交易所買賣,一律 poe.ninja */
   ritualLabelSource: RuneSource
   /** 祭祀標籤的來源簡稱與通貨單位:`auto` = 跟著介面語言(預設)、`en` = CX / N、ex / div、`zh` = 通 / N、崇高 / 神聖 */
@@ -441,6 +442,7 @@ function createConfig (): Config {
     runeshapePriceShow: 'both' as RunePriceShow,
     stashPricesEnabled: true,
     ritualPricesEnabled: true,
+    ritualRegion: null as OcrRegion | null,
     ritualLabelSource: 'exchange' as RuneSource,
     ritualUnitLang: 'auto' as RitualUnitLang,
     stashPricesIntervalMs: DEFAULT_RUNESHAPE_INTERVAL_MS,
@@ -554,6 +556,7 @@ function serialize (): string {
     runeshapePriceShow: config.runeshapePriceShow,
     stashPricesEnabled: config.stashPricesEnabled,
     ritualPricesEnabled: config.ritualPricesEnabled,
+    ritualRegion: config.ritualRegion,
     ritualLabelSource: config.ritualLabelSource,
     ritualUnitLang: config.ritualUnitLang,
     stashPricesIntervalMs: config.stashPricesIntervalMs,
@@ -709,6 +712,7 @@ function applyLoaded (raw: string) {
   // PoE1 倉庫價格疊層(舊設定檔沒有 → 開、1000 ms、顯示名稱、預設門檻)
   config.stashPricesEnabled = loaded.stashPricesEnabled !== false
   config.ritualPricesEnabled = loaded.ritualPricesEnabled !== false
+  config.ritualRegion = normOcrRegion(loaded.ritualRegion)
   config.ritualLabelSource = normRitualLabelSource(loaded.ritualLabelSource)
   config.ritualUnitLang = normRitualUnitLang(loaded.ritualUnitLang)
   config.stashPricesIntervalMs = clampRuneshapeInterval(loaded.stashPricesIntervalMs)
@@ -872,6 +876,7 @@ export function hostConfigOf (c: Config, regexHotkeys: readonly RegexBookmarkHot
     hotkeyStashRegion: c.hotkeyStashRegion,
     stashPricesEnabled: c.stashPricesEnabled,
     ritualPricesEnabled: c.ritualPricesEnabled,
+    ritualRegion: c.ritualRegion ? { ...c.ritualRegion } : null,
     stashPricesIntervalMs: c.stashPricesIntervalMs,
     stashRegion: c.stashRegion ? { ...c.stashRegion } : null,
     stashReadQuantity: c.stashReadQuantity,
@@ -924,7 +929,7 @@ export const HOST_CONFIG_IMMEDIATE_KEYS: ReadonlyArray<keyof HostConfigForMain> 
   'game', 'overlayMode', 'ocrLang',
   'revealAutoEnabled', 'revealIntervalMs', 'ocrRegion',
   'runeshapeEnabled', 'runeshapeRegion', 'runeshapeIntervalMs',
-  'stashPricesEnabled', 'stashPricesIntervalMs', 'stashRegion', 'stashReadQuantity', 'stashTriggerMode', 'ritualPricesEnabled', 'realm'
+  'stashPricesEnabled', 'stashPricesIntervalMs', 'stashRegion', 'stashReadQuantity', 'stashTriggerMode', 'ritualPricesEnabled', 'ritualRegion', 'realm'
 ]
 
 /** 設定頁每改一個欄位 watch 都會觸發:相同內容不送、一般欄位 300 ms trailing debounce;第一次與 `HOST_CONFIG_IMMEDIATE_KEYS` 立刻送 */
