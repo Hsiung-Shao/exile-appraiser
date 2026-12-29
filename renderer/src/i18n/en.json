@@ -352,10 +352,11 @@
       "hint": "While the Ritual favours panel is open, each reward shows a number and its price; a list beside the panel gives the name for each number.",
       "enabled": "Show prices automatically",
       "more": "…{n} more possible",
-      "price_source_hint": "poe.ninja is the reference price from that site; Currency exchange is the official average over the last full hour, and the list shows which hour. Neither is live. Items without a price on the chosen side use the other one, marked in the list. Uniques are not sold on the currency exchange, so they always use poe.ninja.",
-      "unit_lang": "Price units",
-      "unit_lang_en": "English (ex / div)",
-      "unit_lang_zh": "Chinese (崇高 / 神聖)",
+      "price_both": "Both",
+      "price_source_hint": "Each price is marked with its source: CX (通 in Chinese) is the official currency exchange average over the last full hour, and the list shows which hour; N is the reference price from poe.ninja. Neither is live. With Both, an item priced on only one side shows just that one; with a single source, the other is used only when the chosen one has no price. Uniques are not sold on the currency exchange, so they only have a poe.ninja price.",
+      "unit_lang": "Label language",
+      "unit_lang_en": "English (CX / N, ex / div)",
+      "unit_lang_zh": "Chinese (通 / N, 崇高 / 神聖)",
       "help": "Items are recognised by their icon, not by text, so the game language does not matter. Rewards you cannot afford are drawn in grey; items that differ only by colour (such as some omens) then look the same and show a lowest–highest price. Rewards that are not recognised get no price. Unique prices are the going rate for the normal base and ignore the rolls; stacks show the price of one. If the prices do not follow the panel, press the \"read again\" hotkey (set it on the Hotkeys page). International realm only."
     },
     "runeshape": {

@@ -1,4 +1,4 @@
-<!-- 設定 › 自動辨識(PoE2):祭祀面板價格的開關、價格來源、單位(字體大小用「徽章外觀」)。面板位置固定、不用框選,也不用文字辨識 → 沒有間隔 / 區域 / 語言可調 -->
+<!-- 設定 › 自動辨識(PoE2):祭祀面板價格的開關、價格來源、標籤語言(字體大小用「徽章外觀」)。面板位置固定、不用框選,也不用文字辨識 → 沒有間隔 / 區域 / 語言可調 -->
 <template>
   <section class="card scan-card" data-setting="ritual-section">
     <div class="card-head scan-head">
@@ -15,7 +15,7 @@
       <span class="k">{{ t('ppz.runeshape.price_source') }} <help-tip id="ritual-price-source" :text="t('ppz.ritual.price_source_hint')" /></span>
       <div class="ctl">
         <div class="seg" data-setting="ritual-price-source">
-          <button v-for="s in RUNE_SOURCES" :key="s" :class="{ on: config.ritualPriceSource === s }" :data-value="s" @click="config.ritualPriceSource = s">{{ t(`ppz.runeshape.price_source_${s}`) }}</button>
+          <button v-for="s in RITUAL_PRICE_SHOWS" :key="s" :class="{ on: config.ritualPriceShow === s }" :data-value="s" @click="config.ritualPriceShow = s">{{ t(s === 'both' ? 'ppz.ritual.price_both' : `ppz.runeshape.price_source_${s}`) }}</button>
         </div>
       </div>
     </div>
@@ -34,12 +34,11 @@
 import { defineComponent } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { AppConfig } from '@/web/Config'
-import { RITUAL_UNIT_LANGS } from '@/web/overlay/ritual-view'
-import { RUNE_SOURCES } from '@/web/overlay/rune-price'
+import { RITUAL_PRICE_SHOWS, RITUAL_UNIT_LANGS } from '@/web/overlay/ritual-view'
 import HelpTip from './HelpTip.vue'
 
 export default defineComponent({
   components: { HelpTip },
-  setup () { return { t: useI18n().t, config: AppConfig(), RITUAL_UNIT_LANGS, RUNE_SOURCES } }
+  setup () { return { t: useI18n().t, config: AppConfig(), RITUAL_PRICE_SHOWS, RITUAL_UNIT_LANGS } }
 })
 </script>
