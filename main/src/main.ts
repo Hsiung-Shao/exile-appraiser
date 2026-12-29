@@ -80,7 +80,7 @@ import { knownFolder, type KnownFolder } from './known-folder'
 import { PerfMonitor, RendererPerfAccumulator, bgActiveFromConfigText, formatPerfSummary, isPerfFile, perfFileName, perfSummarySections, scanSnapshotOf, stashSnapshotOf, type ScenarioInput } from './perf/perf-monitor'
 import {
   TOAST_FADE_MS, TOAST_VISIBLE_MS, configRecoveredToastMessage, diskShortageToastMessage, gameNoAccessToastMessage, hotkeyTakenToastMessage, isFirstRunAfterUpdate, needsOcrPack, ocrLangMissingToastMessage, ocrRegionPicked, parseLastRun, priceCheckHotkeyLabel, scanToastMessage, serializeLastRun,
-  shouldShowGameAttachToast, shouldShowStartupToast, startupInstallToastMessage, stashArmMissToastMessage, toastBounds, toastHtml, toastLang, toastMessage, toastWorkArea, type ScanToastKind, type ToastMessage
+  shouldShowGameAttachToast, shouldShowStartupToast, startupInstallToastMessage, stashArmMissToastMessage, ritualRefreshToastMessage, toastBounds, toastHtml, toastLang, toastMessage, toastWorkArea, type ScanToastKind, type ToastMessage
 } from './startup-toast'
 
 // WP-S:`--ocr-selftest <png>`:無視窗跑 OCR(capture 以外的整條)後結束;不拿單一實例鎖、不建視窗/托盤/熱鍵。
@@ -1056,7 +1056,9 @@ if (!skipStartup) app.whenReady().then(() => {
     send: (ev) => {
       scanMask.noteSent('ritual', ev.seq, Date.now())
       send('ritual-scan-result', ev)
-    }
+    },
+    // 2026-12-29:按了重新辨識一定有回應(右下角提示)
+    onRefresh: r => { presentToast(ritualRefreshToastMessage(toastLang(hostCfg?.uiLanguage), r), gameToastArea()) }
   })
   if (windowMode === 'overlay') {
     // 掃描同時開著時錯開起始,輪流使用 WinOcr(倉庫只在 PoE1、另兩個只在 PoE2,實際不會三個一起跑)

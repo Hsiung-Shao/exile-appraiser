@@ -10,7 +10,8 @@
  * - 面板還在不在:格線之外還要「原本的獎勵至少一件沒變」或「重找得到獎勵格」。只看格線不夠:換成別的畫面時碰巧有幾條直線就
  *   一直當成開著、不停重讀(2026-12-28 使用者的記錄:0 件、認不出 120 格,近兩分鐘)。游標停在獎勵位置上時也照樣檢查。
  * - 使用者框了區域(`region`)→ 只在框附近找,獎勵格不在框內就不算;沒框 = 自動找。
- * - 熱鍵 `refresh()`:不管有沒有看到變化,重找面板並重讀一次。
+ * - 熱鍵 `refresh()`:不管有沒有看到變化,重找面板並重讀一次。按下當下就收起標籤,結果一律經 `onRefresh` 回報(main 顯示右下角提示):
+ *   2026-12-29 使用者回報「熱鍵似乎沒有反應」——結果相同、找不到面板、被暫停、游標停在獎勵上時原本都沒有任何表示。
  */
 import type { OcrRegion, RitualScanEvent, RuneshapeUiState } from '@ipc/types'
 import { COLS, ROWS, cellRect, changedCells, findRitualGrid, gridInRegion, gridShare, panelPrint, ritualSearchRect, type Pixels, type RitualGrid } from '../../../core/src/ritual/grid'
@@ -59,6 +60,14 @@ export function ritualBlock (cfg: RitualScanConfig, env: ScanEnv, ui: RuneshapeU
   return null
 }
 
+/** 按了重新辨識的結果;`hover` = 游標停在獎勵上(說明框會蓋住別的格子),移開後才讀 */
+export type RitualRefreshResult =
+  | { kind: 'read', count: number }
+  | { kind: 'hover' }
+  | { kind: 'none', region: boolean }
+  | { kind: 'blocked', block: RitualBlock }
+  | { kind: 'error' }
+
 export interface RitualScanDeps {
   clock?: ScanClock
   config: () => RitualScanConfig
@@ -74,6 +83,7 @@ export interface RitualScanDeps {
   /** 游標(螢幕實體像素) */
   cursor: () => { x: number, y: number }
   send: (ev: RitualScanEvent) => void
+  onRefresh?: (r: RitualRefreshResult) => void
   log?: (msg: string) => void
 }
 
@@ -122,6 +132,8 @@ export class RitualScan {
   private tries = 0
   /** 使用者按了重新辨識 */
   private forced = false
+  /** 按了重新辨識、還沒回報結果 */
+  private asked = false
   private seq = 0
 
   constructor (private readonly deps: RitualScanDeps) {
@@ -152,9 +164,35 @@ export class RitualScan {
   refresh (): void {
     this.deps.log?.(`[ritual] 使用者要求重新辨識(${this.shown ? '顯示中' : this.block ? `暫停中:${this.block}` : '沒有面板'})`)
     this.forced = this.shown != null
+    this.asked = true
     this.idlePrint = null
     this.tries = 0
+    const sh = this.shown
+    if (sh && !this.block) {
+      this.trackCursor(sh, this.clock.now())
+      if (sh.over != null) {
+        this.deps.onRefresh?.({ kind: 'hover' })
+      } else if (sh.hover == null && sh.peekAt == null) {
+        this.beginPeek(sh, [], this.clock.now())
+        if (this.running && !this.ticking) this.schedule(PEEK_MS)
+        return
+      }
+    }
     this.poke()
+  }
+
+  private answer (r: RitualRefreshResult): void {
+    if (!this.asked) return
+    this.asked = false
+    this.deps.onRefresh?.(r)
+  }
+
+  /** 請 renderer 收起徽章,之後用乾淨的畫面重讀 */
+  private beginPeek (sh: Shown, cause: number[], now: number): void {
+    sh.cause = cause
+    sh.peekAt = now
+    sh.settle = null
+    this.emit()
   }
 
   /** 視窗事件:只在被擋下時才重看 */
@@ -192,6 +230,7 @@ export class RitualScan {
       return await this.run()
     } catch (e) {
       this.deps.log?.(`[ritual] 掃描失敗:${e instanceof Error ? e.message : String(e)}`)
+      this.answer({ kind: 'error' })
       return 'error'
     } finally {
       this.ticking = false
@@ -207,21 +246,27 @@ export class RitualScan {
       this.block = block
       this.idlePrint = null
       if (CLEARING.has(block)) this.hide(`停止:${block}`)
+      this.answer({ kind: 'blocked', block })
       return 'blocked'
     }
     if (this.block) { this.block = null; this.deps.log?.('[ritual] 繼續掃描') }
-    if (this.deps.hotkeyHold?.() || this.deps.drawPending?.()) return 'waiting'
+    // 使用者按了重新辨識 → 這一次不讓:熱鍵常含 Ctrl,還按著會等到 1.5 秒
+    const hold = (): boolean => !(this.asked && this.shown?.over == null) && this.deps.hotkeyHold?.() === true
+    if (hold() || this.deps.drawPending?.()) return 'waiting'
 
     const cap = await this.deps.capture(env.bounds!)
-    if (!cap.pixels) return 'error'
+    if (!cap.pixels) { this.answer({ kind: 'error' }); return 'error' }
     if (this.deps.hotkeyHold) {
       await yieldToEvents()
-      if (this.deps.hotkeyHold()) return 'waiting'
+      if (hold()) return 'waiting'
     }
     const region = this.deps.config().region
     if (this.shown && region && !gridInRegion(this.shown.grid, region, cap.client)) this.hide('不在框選區域內')
     if (this.shown && (this.shown.client.w !== cap.client.w || this.shown.client.h !== cap.client.h)) this.hide('遊戲視窗大小改變')
-    return this.shown ? this.watch(cap, this.shown) : this.find(cap)
+    if (this.shown) return this.watch(cap, this.shown)
+    const r = this.find(cap)
+    if (r === 'none' || r === 'unchanged') this.answer({ kind: 'none', region: region != null })
+    return r
   }
 
   private searchArea (cap: ScanCapture): PhysRect {
@@ -264,6 +309,7 @@ export class RitualScan {
     this.logReading('找到祭祀面板', cap, grid, reading, performance.now() - t0)
     this.emit()
     this.startCursor()
+    this.answer({ kind: 'read', count: this.shown.rewards.length })
     return 'shown'
   }
 
@@ -290,10 +336,7 @@ export class RitualScan {
     if (sh.over != null || sh.hover != null || now - sh.overAt < RITUAL_HOVER_MS) return sh.peekAt != null ? 'settling' : 'kept'
     if (sh.peekAt == null) {
       if (!this.forced && !cells.some(c => now >= sh.quietUntil[c])) return 'kept'
-      sh.cause = cells
-      sh.peekAt = now
-      sh.settle = null
-      this.emit()
+      this.beginPeek(sh, cells, now)
       return 'peek'
     }
     const still = sh.settle != null && !changedCells(sh.settle, print, g).length
@@ -332,6 +375,7 @@ export class RitualScan {
     sh.over = this.overIndex()
     sh.overAt = now
     this.emit()
+    if (forced) this.answer({ kind: 'read', count: sh.rewards.length })
   }
 
   private hide (why: string): void {

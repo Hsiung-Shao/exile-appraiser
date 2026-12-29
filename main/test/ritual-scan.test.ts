@@ -13,7 +13,8 @@ import { parseRitualIcons } from '../../core/src/ritual/icons'
 import { RitualMatcher } from '../../core/src/ritual/read'
 import { PREVIEW_EVENTS } from '../src/host-handlers'
 import { bgraToGray, type Fingerprint, type ScanCapture, type ScanClock, type ScanEnv } from '../src/ocr/panel-scan'
-import { RITUAL_HOVER_MS, RITUAL_IDLE_MS, RITUAL_MIN_SHARE, RITUAL_SHOWN_MS, RitualScan, ritualBlock, type RitualScanConfig } from '../src/ocr/ritual-scan'
+import { RITUAL_HOVER_MS, RITUAL_IDLE_MS, RITUAL_MIN_SHARE, RITUAL_SHOWN_MS, RitualScan, ritualBlock, type RitualRefreshResult, type RitualScanConfig } from '../src/ocr/ritual-scan'
+import { ritualRefreshToastMessage } from '../src/startup-toast'
 import { sanitizeMaskReport } from '../src/ocr/scan-mask'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
@@ -44,7 +45,7 @@ function fakeClock () {
     setTimeout: (fn, ms) => { timers.set(++id, { at: t + ms, fn }); return id },
     clearTimeout: (h) => { timers.delete(h as number) }
   }
-  const flush = async () => { for (let i = 0; i < 30; i++) await Promise.resolve() }
+  const flush = async () => { for (let i = 0; i < 30; i++) await Promise.resolve(); await new Promise(resolve => setImmediate(resolve)); await Promise.resolve() }
   return {
     clock,
     pending: () => timers.size,
@@ -65,11 +66,13 @@ function harness () {
   const clk = fakeClock()
   const cfg: RitualScanConfig = { enabled: true, game: 'poe2', realm: 'intl' }
   const env: ScanEnv = { overlay: true, gameActive: true, bounds: { x: 100, y: 50, width: W, height: H } }
-  const s = { screen: blank, patches: [] as Array<Box & { v: number }>, cursor: { x: 0, y: 0 }, captures: 0, badges: [] as Box[] }
+  const s = { screen: blank, patches: [] as Array<Box & { v: number }>, cursor: { x: 0, y: 0 }, captures: 0, badges: [] as Box[], hold: false, fail: false }
+  const results: RitualRefreshResult[] = []
   const events: RitualScanEvent[] = []
   const logs: string[] = []
   const capture = async (): Promise<ScanCapture> => {
     s.captures++
+    if (s.fail) throw new Error('擷取失敗')
     const img = Buffer.from(s.screen)
     const fill = (b: Box, v: number) => { for (let y = Math.round(b.y); y < b.y + b.h; y++) img.fill(v, (y * W + Math.round(b.x)) * 4, (y * W + Math.round(b.x + b.w)) * 4) }
     for (const p of s.patches) fill(p, p.v)
@@ -100,14 +103,14 @@ function harness () {
   }
   const scan = new RitualScan({
     clock: clk.clock, config: () => cfg, env: () => env, capture, matcher: () => matcher,
-    cursor: () => ({ x: s.cursor.x + 100, y: s.cursor.y + 50 }), log: m => logs.push(m),
+    cursor: () => ({ x: s.cursor.x + 100, y: s.cursor.y + 50 }), log: m => logs.push(m), hotkeyHold: () => s.hold, onRefresh: r => results.push(r),
     send: (e) => {
       events.push(e)
       // 假 renderer:立刻畫 / 收徽章(每件右下角 24 px 高)
       s.badges = e.reason !== 'show' || e.peek ? [] : e.rewards.filter((_, i) => e.hover == null || e.hover === i).map(r => ({ x: r.x, y: r.y + r.h - 24, w: r.w, h: 24 }))
     }
   })
-  return { clk, cfg, env, s, events, logs, scan }
+  return { clk, cfg, env, s, events, logs, scan, results }
 }
 const last = (e: RitualScanEvent[]) => e[e.length - 1]
 const names = (e: RitualScanEvent) => e.rewards.map(r => r.items.join('/'))
@@ -297,6 +300,85 @@ describe('RitualScan', () => {
     expect(h.logs.some(l => l.includes('重新辨識('))).toBe(true)
   })
 
+  // 2026-12-29 使用者回報「重新辨識的熱鍵似乎沒有反應」
+  describe('重新辨識熱鍵一定看得到反應', () => {
+    it('顯示中:按下當下就收起標籤,讀完回報幾件(含 Ctrl 的熱鍵還按著也不等)', async () => {
+      const h = harness()
+      h.s.screen = panel
+      h.scan.start()
+      await h.clk.advance(10)
+      h.s.hold = true
+      h.scan.refresh()
+      expect(last(h.events).peek).toBe(true)
+      await h.clk.advance(800)
+      expect(last(h.events).peek).toBeUndefined()
+      expect(last(h.events).rewards).toHaveLength(9)
+      expect(h.results).toEqual([{ kind: 'read', count: 9 }])
+      // 只有這一次不等:之後照樣讓查價熱鍵優先
+      const n = h.s.captures
+      await h.clk.advance(3000)
+      expect(h.s.captures).toBe(n)
+    })
+    it('游標停在獎勵上 → 馬上說要移開;移開後自動讀', async () => {
+      const h = harness()
+      h.s.screen = panel
+      h.scan.start()
+      await h.clk.advance(10)
+      const r = h.events[0].rewards[7]
+      h.s.cursor = { x: r.x + 20, y: r.y + 20 }
+      await h.clk.advance(RITUAL_HOVER_MS + 100)
+      h.scan.refresh()
+      expect(h.results).toEqual([{ kind: 'hover' }])
+      await h.clk.advance(3000)
+      expect(h.results).toHaveLength(1)
+      h.s.cursor = { x: 0, y: 0 }
+      await h.clk.advance(1500)
+      expect(h.results).toEqual([{ kind: 'hover' }, { kind: 'read', count: 9 }])
+    })
+    it('找不到面板 / 有框選區域時找不到 / 查價面板開著 / 讀畫面失敗 → 都有回報,只報一次', async () => {
+      const h = harness()
+      h.scan.start()
+      await h.clk.advance(10)
+      h.scan.refresh()
+      await h.clk.advance(5000)
+      expect(h.results).toEqual([{ kind: 'none', region: false }])
+      h.cfg.region = { x: 0, y: 0.2, w: 0.25, h: 0.6 }
+      h.scan.refresh()
+      await h.clk.advance(5000)
+      expect(h.results[1]).toEqual({ kind: 'none', region: true })
+      h.scan.setUiState({ panel: true, settings: false, picker: false })
+      h.scan.refresh()
+      await h.clk.advance(100)
+      expect(h.results[2]).toEqual({ kind: 'blocked', block: 'ui-open' })
+      h.scan.setUiState({ panel: false, settings: false, picker: false })
+      h.s.fail = true
+      h.scan.refresh()
+      await h.clk.advance(100)
+      expect(h.results[3]).toEqual({ kind: 'error' })
+      h.s.fail = false
+      await h.clk.advance(10000)
+      expect(h.results).toHaveLength(4)
+    })
+    it('沒按熱鍵時不回報', async () => {
+      const h = harness()
+      h.s.screen = panel
+      h.scan.start()
+      await h.clk.advance(5000)
+      h.s.screen = blank
+      await h.clk.advance(5000)
+      expect(h.results).toEqual([])
+    })
+    it('提示文字:每種結果中英都有', () => {
+      const all: RitualRefreshResult[] = [{ kind: 'read', count: 9 }, { kind: 'hover' }, { kind: 'none', region: false }, { kind: 'none', region: true }, { kind: 'error' }, { kind: 'blocked', block: 'ui-open' }, { kind: 'blocked', block: 'not-intl' }, { kind: 'blocked', block: 'capture-black' }, { kind: 'blocked', block: 'game-inactive' }]
+      for (const lang of ['cmn-Hant', 'en'] as const) {
+        const m = all.map(r => ritualRefreshToastMessage(lang, r))
+        expect(m.every(x => x.title && x.lang === lang)).toBe(true)
+        expect(new Set(m.map(x => x.title + x.hint)).size).toBeGreaterThanOrEqual(8)
+        expect(m[0].title).toContain('9')
+      }
+    })
+  })
+
   it('停用 / PoE1 / 台服:收起、不排計時器;失焦、查價面板開著:徽章留著', async () => {
     const h = harness()
     h.s.screen = panel
@@ -327,7 +409,7 @@ describe('接線', () => {
     expect(PREVIEW_EVENTS.has('ritual-scan-result')).toBe(false)
     expect(sanitizeMaskReport({ source: 'ritual', viewport: { w: 1, h: 1 }, rects: [], seq: 1 })?.source).toBe('ritual')
     const main = read('main/src/main.ts')
-    for (const s of ['ritualScan.start(', 'ritualScan.stop()', 'ritualScan.wake()', 'ritualScan.setUiState(s)', 'onRitualRefresh: () => { ritualScan.refresh() }', "scanMask.noteSent('ritual'"]) expect(main).toContain(s)
+    for (const s of ['ritualScan.start(', 'ritualScan.stop()', 'ritualScan.wake()', 'ritualScan.setUiState(s)', 'onRitualRefresh: () => { ritualScan.refresh() }', 'onRefresh: r => { presentToast(ritualRefreshToastMessage(', "scanMask.noteSent('ritual'"]) expect(main).toContain(s)
     expect(main.match(/ritualScan\.poke\(\)/g)!.length).toBeGreaterThanOrEqual(3)
     expect(read('main/src/ocr/ritual-scan.ts')).not.toMatch(/uiohook|keyTap|SendInput/)
   })

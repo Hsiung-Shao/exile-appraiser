@@ -13,6 +13,7 @@
 import { mergeTwoHotkeys } from '@ipc/KeyToCode'
 import type { HostConfigForMain } from '@ipc/types'
 import { normalizeHotkey } from './shortcut-actions'
+import type { RitualRefreshResult } from './ocr/ritual-scan'
 import { pickDisplayIndex, type PhysRect } from './ocr/overlay-shot'
 
 export type ToastLang = 'cmn-Hant' | 'en'
@@ -186,6 +187,26 @@ export function stashArmMissToastMessage (lang: ToastLang): ToastMessage {
   return lang === 'en'
     ? { lang, kind: 'scan', title: 'Stash prices: no stash detected', hint: '' }
     : { lang, kind: 'scan', title: '倉庫價格:沒有偵測到倉庫', hint: '' }
+}
+
+/** 2026-12-29 祭祀面板「重新辨識」熱鍵的結果(使用者回報按了沒反應) */
+export function ritualRefreshToastMessage (lang: ToastLang, r: RitualRefreshResult): ToastMessage {
+  const en = lang === 'en'
+  const make = (zh: [string, string?], e: [string, string?]): ToastMessage => ({ lang, title: (en ? e : zh)[0], hint: (en ? e : zh)[1] ?? '' })
+  switch (r.kind) {
+    case 'read': return make([`祭祀價格:已重新辨識,共 ${r.count} 件獎勵`], [`Ritual prices: read again, ${r.count} rewards`])
+    case 'hover': return make(['祭祀價格:把滑鼠移開獎勵後重新辨識', '遊戲說明框會蓋住其他獎勵'], ['Ritual prices: move the cursor off the rewards', 'The game tooltip covers other rewards'])
+    case 'none': return r.region
+      ? make(['祭祀價格:框選的區域內沒有找到面板', '面板位置變了的話,到 設定 › 自動辨識 重新框選或清除'], ['Ritual prices: no panel inside the marked area', 'Mark it again or clear it in Settings › Auto recognition'])
+      : make(['祭祀價格:沒有找到祭祀面板', '請先打開「恩賜之物」面板'], ['Ritual prices: no panel found', 'Open the Ritual favours panel first'])
+    case 'error': return make(['祭祀價格:讀取遊戲畫面失敗,請再試一次'], ['Ritual prices: could not read the game screen, please try again'])
+    case 'blocked': switch (r.block) {
+      case 'ui-open': return make(['祭祀價格:暫停中', '先關閉查價面板或設定視窗'], ['Ritual prices: paused', 'Close the price panel or settings first'])
+      case 'not-intl': return make(['祭祀價格:只支援國際服'], ['Ritual prices: international realm only'])
+      case 'capture-black': return make(['祭祀價格:讀不到遊戲畫面', '請把遊戲改成無邊框視窗'], ['Ritual prices: the game screen is black', 'Set the game to windowed fullscreen'])
+      default: return make(['祭祀價格:目前無法辨識'], ['Ritual prices: not available right now'])
+    }
+  }
 }
 
 /** 2026-12-23 開啟程式時安裝上次下載好的新版 */
