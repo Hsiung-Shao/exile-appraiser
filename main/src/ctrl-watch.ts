@@ -1,69 +1,21 @@
 /**
  * 第五輪 30.1:不靠全域掛鉤偵測 Ctrl 有沒有按著(倉庫頁籤捲動只在「遊戲前景 + 按住 Ctrl」時才持有 uiohook 掛鉤)。
+ * 需要時每 `POLL_MS` 讀一次 `GetAsyncKeyState`(`win-native.ts`),狀態改變才回報。
  *
- * 為什麼是常駐 PowerShell + 內嵌 C#(`Add-Type`)輪詢 `GetAsyncKeyState`(調查見 docs/perf/changes-round5.md 30.1):
- * - uiohook-napi(libuiohook)`start()` 一律同時裝 `WH_KEYBOARD_LL` + `WH_MOUSE_LL`,沒有只掛鍵盤的選項(要改得自編原生碼);
- * - electron-overlay-window 原生只匯出 start / activateOverlay / focusTarget / screenshot,沒有按鍵狀態;
- * - Electron `globalShortcut`(RegisterHotKey)不能註冊單獨的修飾鍵;`before-input-event` 只有 overlay 有焦點時才收得到;
- * - 當時專案沒有 koffi / ffi 之類的 FFI 套件(2026-12-28 起有了,這裡還沒改用)—— PowerShell 5.1 是 Windows 內建,本專案已用它跑 OCR / 列字體 / 偵測行程。
- * 輪詢在 C# 的迴圈裡做(每 `POLL_MS` 一次 `GetAsyncKeyState(VK_CONTROL)`),只有狀態改變才印一行;
- * main 不需要時送 `0` 讓迴圈停在 WaitHandle 上(不輪詢),需要時送 `1`。stdin 關閉(main 結束)= 行程自己結束。
- * 代價:一個常駐 powershell.exe(工作集約 80 MB;啟動含 C# 編譯約 0.9 秒),閒置(不需要)`IDLE_EXIT_MS` 後關掉。
- *
- * 失敗(沒有 powershell.exe(例如 Wine)、Add-Type 被擋、啟動逾時、反覆崩潰)→ `unavailable`:
- * 呼叫端退回改版前行為(遊戲前景期間一直持有掛鉤),功能不會因此失效。
- *
- * 協定:stdout 一行 `ready` / `c1`(按著)/ `c0`(放開);stdin 一行 `1`(開始輪詢,馬上回報目前狀態)/ `0`(停止輪詢)。
- * 狀態機與解析是純邏輯,行程以 `spawn` 注入(測試 `main/test/ctrl-watch.test.ts` 用假行程 + 假時鐘,不跑真的 PowerShell)。
+ * 用不了(非 Windows、DLL 載入不了)→ `unavailable`:呼叫端退回「遊戲前景期間一直持有掛鉤」,功能不會因此失效。
+ * 協定(與手把輪詢器共用 `CtrlProc`):收 `1` / `0` = 開始 / 停止;送 `ready` / `c1`(按著)/ `c0`(放開)。
+ * 狀態機是純邏輯,輪詢器以 `spawn` 注入(測試 `main/test/ctrl-watch.test.ts` 用假的 + 假時鐘)。
  */
-import { spawn } from 'node:child_process'
-import { encodePsScript, psCompile } from './ps-modules'
+import { isCtrlDown } from './win-native'
 
-/**
- * 輪詢間隔。按下 Ctrl 到回報的最壞延遲 ≈ 50 ms + Windows 計時器刻度(15.6 ms)+ 管線,< 100 ms。
- * 2026-10-04 本機實測(輪詢中 30 秒 GetProcessTimes):30 ms ≈ 2.6 ms CPU / 秒、50 ms ≈ 1.0 ms CPU / 秒(約 0.1 % 單核),停止輪詢時 0;工作集約 80 MB。
- */
+/** 輪詢間隔;按下 Ctrl 到回報的最壞延遲 ≈ 50 ms + Windows 計時器刻度(15.6 ms),< 100 ms */
 export const POLL_MS = 50
-/** 等 `ready` 的上限(PowerShell 啟動 + Add-Type 編譯) */
+/** 等 `ready` 的上限 */
 export const START_TIMEOUT_MS = 15_000
 /** 不需要輪詢持續多久就關掉行程(釋放記憶體;下次需要再啟動) */
 export const IDLE_EXIT_MS = 10 * 60_000
 /** 啟動失敗 / 崩潰幾次後放棄(本次執行改為 unavailable) */
 export const MAX_FAILURES = 3
-
-/** C# 輪詢器(`Add-Type` 編譯;只用 user32 GetAsyncKeyState,不裝任何掛鉤、不送輸入) */
-export const CTRL_WATCH_SCRIPT = [
-  "$ErrorActionPreference = 'Stop'",
-  "$src = @'",
-  'using System;',
-  'using System.Runtime.InteropServices;',
-  'using System.Threading;',
-  'public static class PpzCtrlWatch {',
-  '  [DllImport("user32.dll")] static extern short GetAsyncKeyState(int vk);',
-  '  static volatile bool on = false;',
-  '  static volatile bool quit = false;',
-  '  static readonly AutoResetEvent wake = new AutoResetEvent(false);',
-  '  public static void Run(int ms) {',
-  '    var reader = new Thread(() => {',
-  '      string l;',
-  '      while ((l = Console.In.ReadLine()) != null) { l = l.Trim(); if (l == "1") on = true; else if (l == "0") on = false; wake.Set(); }',
-  '      quit = true; wake.Set();',
-  '    });',
-  '    reader.IsBackground = true; reader.Start();',
-  '    Console.Out.WriteLine("ready"); Console.Out.Flush();',
-  '    int last = -1;',
-  '    while (!quit) {',
-  '      if (!on) { last = -1; wake.WaitOne(); continue; }',
-  '      int down = (GetAsyncKeyState(0x11) & 0x8000) != 0 ? 1 : 0;',
-  '      if (down != last) { last = down; Console.Out.WriteLine(down == 1 ? "c1" : "c0"); Console.Out.Flush(); }',
-  '      wake.WaitOne(ms);',
-  '    }',
-  '  }',
-  '}',
-  "'@",
-  psCompile('PpzCtrlWatch'),
-  `$type::Run(${POLL_MS})`
-].join('\n')
 
 /** stdout 一行 → 事件(其他內容忽略) */
 export function parseCtrlLine (line: string): 'ready' | 'down' | 'up' | null {
@@ -94,38 +46,23 @@ export interface CtrlWatcherDeps {
   log?: (msg: string) => void
 }
 
-/** 實際的 PowerShell 行程(`-EncodedCommand`,stdin 留給控制指令) */
-export function spawnCtrlProc (): CtrlProc { return spawnPsPoller(CTRL_WATCH_SCRIPT) }
-
-/** 常駐 PowerShell 輪詢器(stdout 逐行回報、stdin 一行一個指令);2026-12-21 手把輪詢器(gamepad.ts)共用 */
-export function spawnPsPoller (script: string): CtrlProc {
-  const proc = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass',
-    '-EncodedCommand', encodePsScript(script)], { windowsHide: true })
-  let buf = ''
-  const lineFns: Array<(l: string) => void> = []
-  const exitFns: Array<(r: string) => void> = []
-  let exited = false
-  let err = ''
-  const exit = (r: string) => { if (exited) return; exited = true; for (const f of exitFns) f(r) }
-  proc.stdout.setEncoding('ascii')
-  proc.stdout.on('data', (d: string) => {
-    buf += d
-    let i: number
-    while ((i = buf.indexOf('\n')) >= 0) {
-      const line = buf.slice(0, i)
-      buf = buf.slice(i + 1)
-      for (const f of lineFns) f(line)
-    }
-  })
-  proc.stderr.on('data', (d: Buffer) => { if (err.length < 400) err += d.toString() })
-  proc.stdin.on('error', () => {})
-  proc.on('error', (e) => { exit(`spawn: ${e.message}`) })
-  proc.on('close', (code) => { exit(`exit ${String(code)}${err ? `: ${err.trim().slice(0, 200)}` : ''}`) })
+/** 在主程式裡每 `POLL_MS` 讀一次 Ctrl(`GetAsyncKeyState`,一次約 1 µs);載入不了 → 丟例外 */
+export function startCtrlPoller (down: () => boolean = isCtrlDown()): CtrlProc {
+  let timer: NodeJS.Timeout | undefined
+  let last: boolean | undefined
+  const fns: Array<(l: string) => void> = []
+  const emit = (l: string) => { for (const f of fns) f(l) }
+  const poll = () => {
+    const d = down()
+    if (d !== last) { last = d; emit(d ? 'c1' : 'c0') }
+  }
+  const stop = () => { clearInterval(timer); timer = undefined; last = undefined }
+  const first = setImmediate(() => { emit('ready') })
   return {
-    write: (line) => { try { proc.stdin.write(line + '\n') } catch {} },
-    kill: () => { try { proc.stdin.end() } catch {}; try { proc.kill() } catch {} },
-    onLine: (fn) => { lineFns.push(fn) },
-    onExit: (fn) => { exitFns.push(fn) }
+    write: (line) => { stop(); if (line === '1') { timer = setInterval(poll, POLL_MS); poll() } },
+    kill: () => { clearImmediate(first); stop(); fns.length = 0 },
+    onLine: (fn) => { fns.push(fn) },
+    onExit: () => {}
   }
 }
 
@@ -148,7 +85,7 @@ export class CtrlWatcher {
   private readonly log: (msg: string) => void
 
   constructor (deps: CtrlWatcherDeps = {}) {
-    this.spawnFn = deps.spawn ?? spawnCtrlProc
+    this.spawnFn = deps.spawn ?? startCtrlPoller
     this.setTimer = deps.setTimer ?? ((fn, ms) => setTimeout(fn, ms))
     this.clearTimer = deps.clearTimer ?? ((t) => { clearTimeout(t as ReturnType<typeof setTimeout>) })
     this.log = deps.log ?? ((m) => { console.log(m) })

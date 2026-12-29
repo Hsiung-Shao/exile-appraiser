@@ -29,8 +29,7 @@ const common = {
   platform: 'node',
   target: 'node24',
   external: ['electron', 'uiohook-napi', 'electron-overlay-window', 'koffi'],
-  // WP-S:main/src/ocr/win-ocr.ps1 以字串內嵌(scripts/ocr-fixture.mjs 讀同一個檔)
-  loader: { '.ps1': 'text', '.jxa': 'text' },
+  loader: { '.jxa': 'text' },
   define: {
     'process.env.VITE_DEV_SERVER_URL': isDev ? '"http://localhost:5173"' : 'null'
   }
@@ -39,6 +38,8 @@ const common = {
 const preload = await esbuild.context({ ...common, entryPoints: ['src/preload.ts'], outfile: 'dist/preload.js', format: 'cjs' })
 // OCR 子行程(create-ocr.ts 以 utilityProcess 啟動)
 const ocrWorker = await esbuild.context({ ...common, entryPoints: ['src/ocr/ocr-worker.ts'], outfile: 'dist/ocr-worker.js', format: 'cjs' })
+// 手把輪詢子行程(gamepad-proc.ts 啟動)
+const gamepadWorker = await esbuild.context({ ...common, entryPoints: ['src/gamepad-worker.ts'], outfile: 'dist/gamepad-worker.js', format: 'cjs' })
 const main = await esbuild.context({
   ...common,
   entryPoints: ['src/main.ts'],
@@ -57,9 +58,11 @@ const main = await esbuild.context({
 if (isDev) {
   await preload.watch()
   await ocrWorker.watch()
+  await gamepadWorker.watch()
   await main.watch()
 } else {
   await preload.rebuild(); preload.dispose()
   await ocrWorker.rebuild(); ocrWorker.dispose()
+  await gamepadWorker.rebuild(); gamepadWorker.dispose()
   await main.rebuild(); main.dispose()
 }

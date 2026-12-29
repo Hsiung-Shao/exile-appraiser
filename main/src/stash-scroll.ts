@@ -19,7 +19,7 @@
  * - 送鍵用注入的 `tap`(main.ts 給 uiohook `keyTap`);**單元測試只給假的 tap,不送任何真實輸入**。
  * - **第五輪 30.1(使用者裁定)**:有 `ctrl` 來源(`ctrl-watch.ts`,不靠掛鉤輪詢 Ctrl)時,改成「開著 + 遊戲前景 + **按住 Ctrl**」才持有掛鉤,
  *   放開 Ctrl / 失焦 / detach 就 release(gate 歸零後照樣延遲 5 秒 stop,連續 Ctrl + 滾輪不會反覆 start / stop)。
- *   只有遊戲前景 + 功能開著時才請 `ctrl` 來源輪詢(`setWanted`)。`ctrl` 回報 `unavailable`(沒有 PowerShell 等)→ 退回上一條的舊行為。
+ *   只有遊戲前景 + 功能開著時才請 `ctrl` 來源輪詢(`setWanted`)。`ctrl` 回報 `unavailable`→ 退回上一條的舊行為。
  *   掛鉤開始時 libuiohook 以 `GetAsyncKeyState` 初始化修飾鍵(`initialize_modifiers`),所以先按 Ctrl 再開掛鉤,wheel 事件的 `ctrlKey` 仍正確。
  * - **第 33 步**:正則書籤一鍵貼進遊戲會自己送 Ctrl+F / Ctrl+V(`regex-paste.ts`),Ctrl 輪詢器看得到這個 Ctrl。
  *   送鍵期間 `quietCtrl(true)` → 掛鉤持有狀態凍結在當下(不因自己送的 Ctrl 去 acquire / release),`quietCtrl(false)` 後照實際 Ctrl 重新判斷。

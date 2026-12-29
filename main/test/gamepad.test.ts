@@ -4,8 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CtrlProc } from '../src/ctrl-watch'
 import { IDLE_EXIT_MS, MAX_FAILURES } from '../src/ctrl-watch'
 import {
-  BUTTON_BITS, GAMEPAD_POLL_MS, GAMEPAD_SCRIPT, STICK_BITS, PS_LABELS, SONY_PIDS, sonyButtonOffset, sonyKind, sonyMask, GamepadHotkeys, GamepadWatcher, comboMask, maskToCombo, newlyPressed, normGamepadCombo, parseGamepadLine, recordStep, type GamepadAction
+  BUTTON_BITS, STICK_BITS, PS_LABELS, sonyButtonOffset, sonyKind, sonyMask, GamepadHotkeys, GamepadWatcher, comboMask, maskToCombo, newlyPressed, normGamepadCombo, parseGamepadLine, recordStep, type GamepadAction
 } from '../src/gamepad'
+import { sonyKey, xinputMask } from '../src/gamepad-native'
 import { buildShortcutActions, gamepadEntry } from '../src/shortcut-actions'
 import { PS_LABELS as RENDERER_PS_LABELS } from '../../renderer/src/web/gamepad-bindings'
 
@@ -55,21 +56,16 @@ describe('按鍵名稱與組合', () => {
     expect(parseGamepadLine('eds4')).toEqual({ type: 'error', kind: 'ds4' })
     expect(parseGamepadLine('#< CLIXML')).toBeNull()
   })
-  it('腳本只讀 XInput 狀態與 Sony 手把的輸入報告,不裝掛鉤、不送輸入;共用開啟不獨占;stdin 關閉就結束', () => {
-    expect(GAMEPAD_SCRIPT).toContain('XInputGetState')
-    expect(GAMEPAD_SCRIPT).toContain('vid_054c')
-    for (const pid of [...SONY_PIDS.ds4, ...SONY_PIDS.dualsense]) expect(GAMEPAD_SCRIPT).toContain(`"${pid}"`)
-    // FILE_SHARE_READ | FILE_SHARE_WRITE(3)= 不影響遊戲、Steam 讀同一支手把
-    expect(GAMEPAD_SCRIPT).toMatch(/CreateFile\(p, 0xC0000000, 3,/)
-    for (const bad of ['WriteFile', 'HidD_SetFeature', 'HidD_SetOutputReport']) expect(GAMEPAD_SCRIPT).not.toContain(bad)
-    expect(GAMEPAD_SCRIPT).toContain(`$type::Run(${GAMEPAD_POLL_MS}`)
-    for (const bad of ['SetWindowsHookEx', 'SendInput', 'XInputSetState', 'keybd_event', 'SendKeys']) expect(GAMEPAD_SCRIPT).not.toContain(bad)
-    expect(GAMEPAD_SCRIPT).toContain('quit = true')
+  it('只讀手把,不裝掛鉤、不送輸入、不寫裝置;共用開啟不獨占', () => {
+    const src = readFileSync(new URL('../src/gamepad-native.ts', import.meta.url), 'utf8')
+    expect(src).toContain('const SHARE_READ_WRITE = 3')
+    expect(src).toContain('createFile(p, access, SHARE_READ_WRITE,')
+    for (const bad of ['WriteFile', 'HidD_Set', 'SetWindowsHookEx', 'SendInput', 'XInputSetState', 'keybd_event']) expect(src).not.toContain(bad)
   })
 })
 
 describe('Sony 手把(DS4 / DualSense)', () => {
-  it('按鍵起點:DS4 USB / 藍牙簡短 5、DS4 藍牙 7、DualSense USB 8、DualSense 藍牙 9 / 簡短 5;腳本裡的規則相同', () => {
+  it('按鍵起點:DS4 USB / 藍牙簡短 5、DS4 藍牙 7、DualSense USB 8、DualSense 藍牙 9 / 簡短 5', () => {
     expect(sonyButtonOffset(false, false, 0x01)).toBe(5)
     expect(sonyButtonOffset(false, true, 0x11)).toBe(7)
     expect(sonyButtonOffset(true, false, 0x01)).toBe(8)
@@ -77,15 +73,12 @@ describe('Sony 手把(DS4 / DualSense)', () => {
     expect(sonyButtonOffset(true, true, 0x01)).toBe(5)
     expect(sonyButtonOffset(true, true, 0x31)).toBe(9)
     expect(sonyButtonOffset(false, false, 0x05)).toBe(-1)
-    expect(GAMEPAD_SCRIPT).toContain('static int Off(bool ds, bool bt, int rid) { if (rid == 0x11) return 7; if (rid == 0x31) return 9; if (rid == 0x01) return ds && !bt ? 8 : 5; return -1; }')
   })
   it('裝置路徑:USB 與藍牙兩種寫法都認得(實機藍牙 DualSense 的路徑)', () => {
     expect(sonyKind('\\\\?\\hid#{00001124-0000-1000-8000-00805f9b34fb}_vid&0002054c_pid&0ce6#c&1a2a64cb&1&0000#{4d1e55b2-f16f-11cf-88cb-001111000030}')).toEqual({ kind: 'dualsense', bluetooth: true })
     expect(sonyKind('\\\\?\\HID#VID_054C&PID_09CC&MI_03#7&1&0000#{4d1e55b2}')).toEqual({ kind: 'ds4', bluetooth: false })
     expect(sonyKind('\\\\?\\hid#vid_1532&pid_0088&mi_00#a')).toBeNull()
     expect(sonyKind('\\\\?\\hid#vid_054c&pid_0268#a')).toBeNull()
-    expect(GAMEPAD_SCRIPT).toContain('p.IndexOf("vid&0002054c")')
-    expect(GAMEPAD_SCRIPT).toContain('p.IndexOf("pid&" + x)')
   })
   it('按鍵位元 → 與 Xbox 相同位置的按鍵', () => {
     const none = 0x08 // 方向鍵沒按
@@ -131,9 +124,32 @@ describe('搖桿方向(介面操控用)', () => {
     expect(newlyPressed({ menu: 'Y' }, 0, STICK_BITS.LLeft)).toEqual([])
     expect(STICK_BITS.LUp & BUTTON_BITS).toBe(0)
   })
-  it('腳本:XInput 左右搖桿、Sony 搖桿位元組(依報告種類找起點)', () => {
-    expect(GAMEPAD_SCRIPT).toContain('if (s.pad.ly > 16000) mask |= 0x40000;')
-    expect(GAMEPAD_SCRIPT).toContain("int sb = b[0] == 0x11 ? 3 : b[0] == 0x31 ? 2 : 1;")
+  it('XInput 狀態 → 按鍵、板機、搖桿方向', () => {
+    const st = (o: { b?: number, lt?: number, rt?: number, lx?: number, ly?: number, rx?: number, ry?: number }) => {
+      const s = Buffer.alloc(16)
+      s.writeUInt16LE(o.b ?? 0, 4); s[6] = o.lt ?? 0; s[7] = o.rt ?? 0
+      s.writeInt16LE(o.lx ?? 0, 8); s.writeInt16LE(o.ly ?? 0, 10); s.writeInt16LE(o.rx ?? 0, 12); s.writeInt16LE(o.ry ?? 0, 14)
+      return xinputMask(s)
+    }
+    expect(st({ b: 0x1100, lt: 100 })).toBe(0x1100)
+    expect(st({ lt: 101, rt: 255 })).toBe(0x30000)
+    expect([st({ ly: 20000 }), st({ ly: -20000 }), st({ lx: -20000 }), st({ lx: 20000 }), st({ ry: 20000 }), st({ ry: -20000 })])
+      .toEqual([STICK_BITS.LUp, STICK_BITS.LDown, STICK_BITS.LLeft, STICK_BITS.LRight, STICK_BITS.RUp, STICK_BITS.RDown])
+    expect(st({ lx: 9000, ly: -9000, rx: 32000 })).toBe(0)
+  })
+  it('Sony 輸入報告:USB / 藍牙各種報告的按鍵與搖桿位置;別種報告不算', () => {
+    const rep = (id: number, stick: number, key: number, lx = 128, ly = 128, ry = 128) => {
+      const b = Buffer.alloc(78)
+      b[0] = id; b[stick] = lx; b[stick + 1] = ly; b[stick + 2] = 128; b[stick + 3] = ry; b[key] = 0x28; b[key + 1] = 0x01
+      return b
+    }
+    const cross = (k: number | null) => maskToCombo(sonyMask(k!) & BUTTON_BITS)
+    for (const [id, s, k, ds, bt] of [[0x01, 1, 5, false, false], [0x11, 3, 7, false, true], [0x01, 1, 8, true, false], [0x31, 2, 9, true, true], [0x01, 1, 5, true, true]] as const) {
+      expect(cross(sonyKey(rep(id, s, k), 78, ds, bt)), `${id} ${ds} ${bt}`).toBe('LB + A')
+    }
+    expect(sonyMask(sonyKey(rep(0x31, 2, 9, 0, 128, 255), 78, true, true)!) & ~BUTTON_BITS).toBe(STICK_BITS.LLeft | STICK_BITS.RDown)
+    expect(sonyKey(rep(0x05, 1, 5), 78, false, false)).toBeNull()
+    expect(sonyKey(rep(0x31, 2, 9), 10, true, true)).toBeNull()
   })
   it('錄製時推搖桿不算按鍵', () => {
     const s = hotkeys()
@@ -394,7 +410,7 @@ describe('接到 Shortcuts', () => {
     expect(src).toMatch(/triggerGamepad[\s\S]{0,200}if \(!this\.isRegistered\) return/)
     expect(src).toMatch(/if \(fromGamepad\) \{[\s\S]{0,80}\} else if \(entry\.keepModKeys/)
     const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8')
-    expect(main).toMatch(/windowMode === 'overlay' && poeWindow \? new GamepadWatcher\(\)/)
+    expect(main).toMatch(/windowMode === 'overlay' && poeWindow \? new GamepadWatcher\(\{ spawn: spawnGamepadProc \}\)/)
     expect(main).toMatch(/'gamepad-record': \{\s*kind: 'send',\s*preview: false/)
     expect(main).toContain('gamepad?.setBindings(cfg.gamepad)')
   })

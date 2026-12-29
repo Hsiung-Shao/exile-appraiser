@@ -1,21 +1,20 @@
 /**
  * 2026-12-21 使用者要求:熱鍵可以設定成手把按鍵(查價、鎖定查價、懸浮選單);使用者裁定一定要支援 DS4。
  *
- * 讀法同 `ctrl-watch.ts`:常駐 PowerShell + `Add-Type` C#,只有按鍵組合改變才印一行。
+ * 讀取在子行程 `gamepad-worker.ts`(`gamepad-native.ts` 直接呼叫 Windows),只有按鍵組合改變才送一行。
  * - Electron `globalShortcut` / uiohook 都收不到手把;Chromium Gamepad API 只給有焦點的頁面(overlay 平常沒焦點、閒置還會藏起來)。
  * - Xbox 手把:輪詢 XInput(`XInputGetState`)。
- * - PS4 / PS5 手把(DS4、DualSense,USB 或藍牙):直接讀 HID 輸入報告(SetupDi 找 VID 054C 的裝置 → 共用讀寫開啟 → 每支一個執行緒 ReadFile),
+ * - PS4 / PS5 手把(DS4、DualSense,USB 或藍牙):直接讀 HID 輸入報告(SetupDi 找 VID 054C 的裝置 → 共用讀寫開啟 → 重疊讀取),
  *   不需要 Steam Input / DS4Windows,也不影響遊戲或 Steam 讀同一支手把;按鍵兩個位元組送給 TS 換成與 Xbox 相同位置的按鍵(`sonyMask`)。
  *   被 DS4Windows 獨占時開不了 → 改讀它轉出的 XInput。其他 DirectInput 手把(Switch Pro 等)不支援。
- * - 只在「overlay 模式 + 有設定手把按鍵 + 遊戲在前景」或設定頁正在錄製時輪詢;其他時候停在 WaitHandle 上,10 分鐘不需要就關掉行程。
+ * - 只在「overlay 模式 + 有設定手把按鍵 + 遊戲在前景」或設定頁正在錄製時輪詢;10 分鐘不需要就關掉行程。
  * - 沒插手把的槽位每 2 秒才檢查一次(XInputGetState 對沒連接的槽位很慢)。
- * - 不送任何輸入、不裝掛鉤。用不了(沒有 PowerShell、沒有 XInput DLL)→ `unavailable`,鍵盤熱鍵照常。
+ * - 不送任何輸入、不裝掛鉤。用不了(沒有 XInput DLL)→ `unavailable`,鍵盤熱鍵照常。
  *
- * 協定:stdout `ready` / `m<十進位遮罩>`;stdin `1`(開始輪詢,馬上回報目前組合)/ `0`(停止)。
+ * 協定:送出 `ready` 與 `parseGamepadLine` 的各種行;收 `1`(開始輪詢,馬上回報目前組合)/ `0`(停止)。
  * 純邏輯(按鍵名稱 ↔ 遮罩、組合觸發判斷、輪詢器狀態機)有測試 `main/test/gamepad.test.ts`(假行程 + 假時鐘)。
  */
-import { psCompile } from './ps-modules'
-import { spawnPsPoller, START_TIMEOUT_MS, IDLE_EXIT_MS, MAX_FAILURES, type CtrlProc } from './ctrl-watch'
+import { START_TIMEOUT_MS, IDLE_EXIT_MS, MAX_FAILURES, type CtrlProc } from './ctrl-watch'
 
 /** 沒有綁任何手把熱鍵、只因為開過介面才啟動的行程,多久沒用就關 */
 export const UNBOUND_IDLE_EXIT_MS = 60_000
@@ -81,128 +80,6 @@ export function sonyKind (path: string): { kind: 'ds4' | 'dualsense', bluetooth:
   if (SONY_PIDS.dualsense.some(hasPid)) return { kind: 'dualsense', bluetooth }
   return null
 }
-
-export const GAMEPAD_SCRIPT = [
-  "$ErrorActionPreference = 'Stop'",
-  "$src = @'",
-  'using System;',
-  'using System.Collections.Generic;',
-  'using System.Runtime.InteropServices;',
-  'using System.Threading;',
-  'public static class PpzPad {',
-  '  [StructLayout(LayoutKind.Sequential)] public struct Pad { public ushort b; public byte lt; public byte rt; public short lx; public short ly; public short rx; public short ry; }',
-  '  [StructLayout(LayoutKind.Sequential)] public struct St { public uint packet; public Pad pad; }',
-  '  [DllImport("xinput1_4.dll", EntryPoint = "XInputGetState")] static extern int Get14(int i, out St s);',
-  '  [DllImport("xinput9_1_0.dll", EntryPoint = "XInputGetState")] static extern int Get910(int i, out St s);',
-  '  [StructLayout(LayoutKind.Sequential)] struct IfData { public int cbSize; public Guid cls; public int flags; public IntPtr reserved; }',
-  '  [DllImport("hid.dll")] static extern void HidD_GetHidGuid(out Guid g);',
-  '  [DllImport("setupapi.dll", CharSet = CharSet.Unicode)] static extern IntPtr SetupDiGetClassDevs(ref Guid g, IntPtr e, IntPtr p, int f);',
-  '  [DllImport("setupapi.dll")] static extern bool SetupDiEnumDeviceInterfaces(IntPtr s, IntPtr d, ref Guid g, int i, ref IfData data);',
-  '  [DllImport("setupapi.dll", CharSet = CharSet.Unicode)] static extern bool SetupDiGetDeviceInterfaceDetail(IntPtr s, ref IfData data, IntPtr detail, int size, out int req, IntPtr dev);',
-  '  [DllImport("setupapi.dll")] static extern bool SetupDiDestroyDeviceInfoList(IntPtr s);',
-  '  [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern IntPtr CreateFile(string p, uint acc, uint share, IntPtr sa, uint disp, uint flags, IntPtr t);',
-  '  [DllImport("kernel32.dll")] static extern bool ReadFile(IntPtr h, byte[] b, int n, out int read, IntPtr ov);',
-  '  [DllImport("kernel32.dll")] static extern bool CancelIoEx(IntPtr h, IntPtr ov);',
-  '  [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);',
-  '  static bool old = false;',
-  '  static int Get(int i, out St s) { if (!old) { try { return Get14(i, out s); } catch (DllNotFoundException) { old = true; } } return Get910(i, out s); }',
-  '  static volatile bool on = false;',
-  '  static volatile bool quit = false;',
-  '  static readonly AutoResetEvent wake = new AutoResetEvent(false);',
-  '  static readonly object outLock = new object();',
-  '  static void Out(string s) { lock (outLock) { Console.Out.WriteLine(s); Console.Out.Flush(); } }',
-  '  class Dev { public string path; public int id; public IntPtr h; public bool ds; public bool bt; public volatile bool closed; }',
-  '  static readonly Dictionary<string, Dev> devs = new Dictionary<string, Dev>();',
-  '  static readonly Dictionary<string, DateTime> failed = new Dictionary<string, DateTime>();',
-  '  static int nextId = 0;',
-  `  static readonly string[] ds4 = { ${SONY_PIDS.ds4.map(p => `"${p}"`).join(', ')} };`,
-  `  static readonly string[] dsense = { ${SONY_PIDS.dualsense.map(p => `"${p}"`).join(', ')} };`,
-  '  static bool Bt(string p) { return p.IndexOf("vid&0002054c") >= 0; }',
-  '  static bool Pid(string p, string x) { return p.IndexOf("pid_" + x) >= 0 || p.IndexOf("pid&" + x) >= 0; }',
-  '  static int Kind(string p) { if (p.IndexOf("vid_054c") < 0 && !Bt(p)) return 0; foreach (var x in ds4) if (Pid(p, x)) return 1; foreach (var x in dsense) if (Pid(p, x)) return 2; return 0; }',
-  '  static int Off(bool ds, bool bt, int rid) { if (rid == 0x11) return 7; if (rid == 0x31) return 9; if (rid == 0x01) return ds && !bt ? 8 : 5; return -1; }',
-  '  static List<string> Paths() {',
-  '    var list = new List<string>(); Guid g; HidD_GetHidGuid(out g);',
-  '    IntPtr set = SetupDiGetClassDevs(ref g, IntPtr.Zero, IntPtr.Zero, 0x12);',
-  '    if (set == new IntPtr(-1)) return list;',
-  '    try {',
-  '      for (int i = 0; ; i++) {',
-  '        var d = new IfData(); d.cbSize = Marshal.SizeOf(d);',
-  '        if (!SetupDiEnumDeviceInterfaces(set, IntPtr.Zero, ref g, i, ref d)) break;',
-  '        int req; SetupDiGetDeviceInterfaceDetail(set, ref d, IntPtr.Zero, 0, out req, IntPtr.Zero);',
-  '        if (req <= 4) continue;',
-  '        IntPtr buf = Marshal.AllocHGlobal(req);',
-  '        try {',
-  '          Marshal.WriteInt32(buf, IntPtr.Size == 8 ? 8 : 6);',
-  '          if (SetupDiGetDeviceInterfaceDetail(set, ref d, buf, req, out req, IntPtr.Zero)) list.Add(Marshal.PtrToStringUni(new IntPtr(buf.ToInt64() + 4)).ToLowerInvariant());',
-  '        } finally { Marshal.FreeHGlobal(buf); }',
-  '      }',
-  '    } finally { SetupDiDestroyDeviceInfoList(set); }',
-  '    return list;',
-  '  }',
-  '  static void Scan() {',
-  '    var now = DateTime.UtcNow;',
-  '    foreach (var p in Paths()) {',
-  '      int k = Kind(p); if (k == 0) continue;',
-  '      lock (devs) { if (devs.ContainsKey(p)) continue; }',
-  '      DateTime t; if (failed.TryGetValue(p, out t) && now < t) continue;',
-  '      IntPtr h = CreateFile(p, 0xC0000000, 3, IntPtr.Zero, 3, 0, IntPtr.Zero);',
-  '      if (h == new IntPtr(-1)) h = CreateFile(p, 0x80000000, 3, IntPtr.Zero, 3, 0, IntPtr.Zero);',
-  '      if (h == new IntPtr(-1)) { failed[p] = now.AddSeconds(30); Out("e" + (k == 2 ? "dualsense" : "ds4")); continue; }',
-  '      var d = new Dev(); d.path = p; d.h = h; d.ds = k == 2; d.bt = Bt(p); d.id = nextId++;',
-  '      lock (devs) devs[p] = d;',
-  '      Out("o" + d.id + " " + (d.ds ? "dualsense" : "ds4") + (d.bt ? " bt" : " usb"));',
-  '      var th = new Thread(() => Read(d)); th.IsBackground = true; th.Start();',
-  '    }',
-  '  }',
-  '  static void Read(Dev d) {',
-  '    var b = new byte[1024]; int last = -1;',
-  '    while (!d.closed) {',
-  '      int n; if (!ReadFile(d.h, b, b.Length, out n, IntPtr.Zero) || n <= 0) break;',
-  '      int off = Off(d.ds, d.bt, b[0]); if (off < 0 || off + 2 > n) continue;',
-  '      int sb = b[0] == 0x11 ? 3 : b[0] == 0x31 ? 2 : 1;',
-  '      int st = 0; if (sb + 3 < n) { if (b[sb + 1] < 64) st |= 1; if (b[sb + 1] > 192) st |= 2; if (b[sb] < 64) st |= 4; if (b[sb] > 192) st |= 8; if (b[sb + 3] < 64) st |= 16; if (b[sb + 3] > 192) st |= 32; }',
-  '      int key = b[off] | (b[off + 1] << 8) | (st << 16);',
-  '      if (key != last) { last = key; if (!d.closed) Out("h" + d.id + " " + key); }',
-  '    }',
-  '    lock (devs) { Dev cur; if (devs.TryGetValue(d.path, out cur) && cur == d) devs.Remove(d.path); }',
-  '    CloseHandle(d.h);',
-  '    Out("g" + d.id);',
-  '  }',
-  '  static void CloseAll() { lock (devs) { foreach (var d in devs.Values) { d.closed = true; CancelIoEx(d.h, IntPtr.Zero); } devs.Clear(); } }',
-  '  public static void Run(int ms, int trig) {',
-  '    var reader = new Thread(() => {',
-  '      string l;',
-  '      while ((l = Console.In.ReadLine()) != null) { l = l.Trim(); if (l == "1") on = true; else if (l == "0") on = false; wake.Set(); }',
-  '      quit = true; wake.Set();',
-  '    });',
-  '    reader.IsBackground = true; reader.Start();',
-  '    St probe; Get(0, out probe);',
-  '    Out("ready");',
-  '    long last = -1; var conn = new bool[4]; var next = new DateTime[4]; var nextScan = DateTime.MinValue;',
-  '    while (!quit) {',
-  '      if (!on) { last = -1; CloseAll(); nextScan = DateTime.MinValue; wake.WaitOne(); continue; }',
-  '      long mask = 0; var now = DateTime.UtcNow;',
-  '      if (now >= nextScan) { nextScan = now.AddSeconds(2); try { Scan(); } catch (Exception) { } }',
-  '      for (int i = 0; i < 4; i++) {',
-  '        if (!conn[i] && now < next[i]) continue;',
-  '        St s; int r = Get(i, out s);',
-  '        if (r != 0) { conn[i] = false; next[i] = now.AddSeconds(2); continue; }',
-  '        conn[i] = true;',
-  '        mask |= s.pad.b; if (s.pad.lt > trig) mask |= 0x10000; if (s.pad.rt > trig) mask |= 0x20000;',
-  '        if (s.pad.ly > 16000) mask |= 0x40000; if (s.pad.ly < -16000) mask |= 0x80000; if (s.pad.lx < -16000) mask |= 0x100000; if (s.pad.lx > 16000) mask |= 0x200000;',
-  '        if (s.pad.ry > 16000) mask |= 0x400000; if (s.pad.ry < -16000) mask |= 0x800000;',
-  '      }',
-  '      if (mask != last) { last = mask; Out("x" + mask); }',
-  '      wake.WaitOne(ms);',
-  '    }',
-  '    CloseAll();',
-  '  }',
-  '}',
-  "'@",
-  psCompile('PpzPad'),
-  `$type::Run(${GAMEPAD_POLL_MS}, ${TRIGGER_THRESHOLD})`
-].join('\n')
 
 /** stdout 一行 → 事件 */
 export type GamepadLine =
@@ -325,7 +202,8 @@ export function recordStep (state: { best: number }, rawMask: number): { live: s
 export type GamepadState = 'idle' | 'ready' | 'unavailable'
 
 export interface GamepadWatcherDeps {
-  spawn?: () => CtrlProc
+  /** 啟動輪詢子行程(正式:`gamepad-proc.ts`) */
+  spawn: () => CtrlProc
   platform?: NodeJS.Platform
   setTimer?: (fn: () => void, ms: number) => unknown
   clearTimer?: (t: unknown) => void
@@ -351,8 +229,8 @@ export class GamepadWatcher {
   private readonly clearTimer: (t: unknown) => void
   private readonly log: (msg: string) => void
 
-  constructor (deps: GamepadWatcherDeps = {}) {
-    this.spawnFn = deps.spawn ?? (() => spawnPsPoller(GAMEPAD_SCRIPT))
+  constructor (deps: GamepadWatcherDeps) {
+    this.spawnFn = deps.spawn
     this.setTimer = deps.setTimer ?? ((fn, ms) => setTimeout(fn, ms))
     this.clearTimer = deps.clearTimer ?? ((t) => { clearTimeout(t as ReturnType<typeof setTimeout>) })
     this.log = deps.log ?? ((m) => { console.log(m) })

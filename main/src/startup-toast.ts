@@ -164,15 +164,15 @@ export function scanToastMessage (lang: ToastLang, items: Array<{ kind: ScanToas
   return { lang, kind: 'scan', title: lines[0] ?? '', hint: lines.slice(1).join(' / ') }
 }
 
-/** 2026-12-25 使用者按了繼續辨識 / 改了辨識區域,但 Windows 沒裝要用的 OCR 語言包(原本只顯示「已啟動」,看不出為什麼沒反應) */
-export function ocrLangMissingToastMessage (lang: ToastLang, wantsEnglish: boolean): ToastMessage {
+/** 使用者按了繼續辨識 / 改了辨識區域,但內建辨識起不來(只顯示「已啟動」看不出為什麼沒反應) */
+export function ocrFailedToastMessage (lang: ToastLang): ToastMessage {
   return lang === 'en'
-    ? { lang, title: `Detection unavailable: ${wantsEnglish ? 'English' : 'Traditional Chinese'} OCR pack missing`, hint: 'Install it with one click in Settings › Auto recognition' }
-    : { lang, title: `無法辨識:Windows 沒有安裝${wantsEnglish ? '英文' : '繁體中文'} OCR 語言包`, hint: '可到 設定 › 自動辨識 一鍵安裝' }
+    ? { lang, title: 'Detection unavailable: built-in text recognition could not start', hint: 'See Settings › Auto recognition › OCR status' }
+    : { lang, title: '無法辨識:內建的辨識程式起不來', hint: '原因見 設定 › 自動辨識 的「OCR 狀態」' }
 }
 
-/** 啟動時的必要檢查:目前的設定會不會用到 Windows OCR 語言包(PoE1 倉庫價格不用) */
-export function needsOcrPack (cfg: Pick<HostConfigForMain, 'game' | 'revealAutoEnabled' | 'runeshapeEnabled'>, mode: 'overlay' | 'window'): boolean {
+/** 啟動時的必要檢查:目前的設定會不會用到文字辨識(PoE1 倉庫價格不用) */
+export function needsOcr (cfg: Pick<HostConfigForMain, 'game' | 'revealAutoEnabled' | 'runeshapeEnabled'>, mode: 'overlay' | 'window'): boolean {
   return mode === 'overlay' && cfg.game === 'poe2' && (cfg.revealAutoEnabled !== false || cfg.runeshapeEnabled === true)
 }
 

@@ -9,7 +9,7 @@ import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
-import { WinOcr } from '../../../main/src/ocr/WinOcr.ts'
+import { modelOcr } from '../../../scripts/model-ocr.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..')
 const args = process.argv.slice(2)
@@ -55,7 +55,7 @@ const log = []
 let failed = 0
 const check = (ok, msg) => { log.push(`${ok ? 'PASS' : 'FAIL'} ${msg}`); if (!ok) failed++ }
 
-const ocr = new WinOcr(readFileSync(path.join(ROOT, 'main/src/ocr/win-ocr.ps1'), 'utf8'), { timeoutMs: 60_000, lang: 'zh-Hant-TW' })
+const ocr = modelOcr()
 await ocr.start()
 const ocrLines = async (png, scale) => {
   const meta = await sharp(png).metadata()

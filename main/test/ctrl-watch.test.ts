@@ -1,6 +1,6 @@
-// 第五輪 30.1:Ctrl 偵測(ctrl-watch.ts)—— 假行程 + 假時鐘,不跑真的 PowerShell、不送任何輸入。
+// 第五輪 30.1:Ctrl 偵測(ctrl-watch.ts)—— 假行程 + 假時鐘,不送任何輸入。
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { CTRL_WATCH_SCRIPT, CtrlWatcher, IDLE_EXIT_MS, MAX_FAILURES, POLL_MS, START_TIMEOUT_MS, parseCtrlLine, type CtrlProc, type CtrlState } from '../src/ctrl-watch'
+import { CtrlWatcher, IDLE_EXIT_MS, MAX_FAILURES, POLL_MS, START_TIMEOUT_MS, parseCtrlLine, startCtrlPoller, type CtrlProc, type CtrlState } from '../src/ctrl-watch'
 
 class FakeProc implements CtrlProc {
   written: string[] = []
@@ -37,13 +37,34 @@ describe('腳本與解析', () => {
     expect(parseCtrlLine(' c0 ')).toBe('up')
     expect(parseCtrlLine('#< CLIXML')).toBeNull()
   })
-  it('腳本只讀按鍵狀態:GetAsyncKeyState(VK_CONTROL),不裝掛鉤、不送輸入;輪詢間隔 ≤ 50 ms(+ 計時器刻度仍 < 100 ms)', () => {
-    expect(CTRL_WATCH_SCRIPT).toContain('GetAsyncKeyState(0x11)')
-    expect(CTRL_WATCH_SCRIPT).toContain(`$type::Run(${POLL_MS})`)
-    expect(POLL_MS).toBeLessThanOrEqual(50)
-    for (const bad of ['SetWindowsHookEx', 'SendInput', 'keybd_event', 'mouse_event', 'SendKeys']) expect(CTRL_WATCH_SCRIPT).not.toContain(bad)
-    // stdin 關閉 = 結束(main 結束時不留孤兒行程)
-    expect(CTRL_WATCH_SCRIPT).toContain('quit = true')
+  it('輪詢器:開始就回報目前狀態、之後只有改變才回報;停止 / 關掉後不再讀', () => {
+    vi.useFakeTimers()
+    try {
+      let down = false
+      let reads = 0
+      const p = startCtrlPoller(() => { reads++; return down })
+      const got: string[] = []
+      p.onLine(l => { got.push(l) })
+      vi.advanceTimersByTime(1)
+      expect(got).toEqual(['ready'])
+      expect(reads).toBe(0)
+      p.write('1')
+      expect(got).toEqual(['ready', 'c0'])
+      down = true
+      vi.advanceTimersByTime(POLL_MS * 3)
+      expect(got).toEqual(['ready', 'c0', 'c1'])
+      p.write('0')
+      const n = reads
+      vi.advanceTimersByTime(POLL_MS * 5)
+      expect(reads).toBe(n)
+      p.write('1')
+      expect(got.at(-1)).toBe('c1')
+      p.kill()
+      down = false
+      vi.advanceTimersByTime(POLL_MS * 5)
+      expect(got).toHaveLength(4)
+      expect(POLL_MS).toBeLessThanOrEqual(50)
+    } finally { vi.useRealTimers() }
   })
 })
 
@@ -122,7 +143,7 @@ describe('CtrlWatcher', () => {
     expect(s.procs.length).toBe(2)
   })
 
-  it('spawn 丟例外(沒有 powershell.exe)→ 3 次後 unavailable;非 Windows 一開始就 unavailable', () => {
+  it('spawn 丟例外(DLL 載入不了)→ 3 次後 unavailable;非 Windows 一開始就 unavailable', () => {
     const a = setup({ spawnThrows: true })
     a.w.setWanted(true)
     expect(a.w.state).toBe('unavailable')

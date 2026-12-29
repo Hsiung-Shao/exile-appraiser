@@ -6,30 +6,10 @@ import type { HostConfigForMain } from '@ipc/types'
 import { effectiveOcrLang as mainEffective } from '../../main/src/ocr/ocr-lang'
 import { HOST_CONFIG_IMMEDIATE_KEYS, _roundTripForTest, hostConfigOf, normOcrLang } from '../src/web/Config'
 import { createHostConfigSync } from '../src/web/host-config-sync'
-import { displayOcrText, effectiveOcrLang, ocrTextLangOf, ocrWantsEnglish } from '../src/web/ocr-lang'
+import { displayOcrText, effectiveOcrLang, ocrTextLangOf } from '../src/web/ocr-lang'
 
 const I18N = path.resolve(__dirname, '../src/i18n')
 const ocrStrings = (lang: string) => (JSON.parse(fs.readFileSync(path.join(I18N, `${lang}.json`), 'utf8')) as { ppz: { ocr: Record<string, string> } }).ppz.ocr
-
-describe('設定頁:缺的是哪個語言包', () => {
-  it('main 回報想用的語言包優先(en-US → 英文提示;zh-Hant-TW → 繁中提示)', () => {
-    expect(ocrWantsEnglish({ ok: false, error: 'lang-missing', lang: 'en-US', langs: ['zh-Hant-TW'] }, 'cmn-Hant')).toBe(true)
-    expect(ocrWantsEnglish({ ok: false, error: 'lang-missing', lang: 'zh-Hant-TW', langs: ['en-US'] }, 'en')).toBe(false)
-  })
-  it('舊 main 沒回報 / 還沒檢查 → 依目前的客戶端語言', () => {
-    expect(ocrWantsEnglish({ ok: false, error: 'lang-missing', langs: [] }, 'en')).toBe(true)
-    expect(ocrWantsEnglish(null, 'en')).toBe(true)
-    expect(ocrWantsEnglish(undefined, 'cmn-Hant')).toBe(false)
-    expect(ocrWantsEnglish({ ok: true, lang: 'en-US', langs: ['en-US'] }, 'cmn-Hant')).toBe(false)
-  })
-  it('兩種介面語言都有英文語言包的狀態', () => {
-    for (const lang of ['cmn-Hant', 'en']) {
-      const s = ocrStrings(lang)
-      expect(s.status_missing_en, lang).toContain('{langs}')
-      expect(s.status_missing, lang).toBeTruthy()
-    }
-  })
-})
 
 describe('displayOcrText:徽章上的 OCR 原文', () => {
   it('繁中:刪掉字間空白(與改版前相同)', () => {
@@ -60,12 +40,6 @@ describe('有效辨識語言(effectiveOcrLang;與 main/src/ocr/ocr-lang.ts 同�
         expect(effectiveOcrLang(ocrLang, language)).toBe(mainEffective({ language, ocrLang }))
       }
     }
-  })
-  it('缺語言包的提示:main 回報優先;沒回報 → 依有效辨識語言(手動指定蓋過客戶端語言)', () => {
-    expect(ocrWantsEnglish(null, 'cmn-Hant', 'en')).toBe(true)
-    expect(ocrWantsEnglish(null, 'en', 'cmn-Hant')).toBe(false)
-    expect(ocrWantsEnglish(null, 'en', 'follow')).toBe(true)
-    expect(ocrWantsEnglish({ ok: false, error: 'lang-missing', lang: 'zh-Hant-TW', langs: [] }, 'en', 'cmn-Hant')).toBe(false)
   })
 })
 

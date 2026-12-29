@@ -1,5 +1,5 @@
 <!--
-  自動辨識共用卡片(辨識語言 `ocrLang`、OCR 語言包狀態、隱私與 CPU 各一句)。
+  自動辨識共用卡片(辨識語言 `ocrLang`、OCR 狀態、隱私與 CPU 各一句)。
   2026-11-18 設定重整:從 tabs/Recognition.vue 抽出,PoE2 在「自動辨識」頁、PoE1 在「倉庫」頁(倉庫價格也用 OCR)。
 -->
 <template>
@@ -26,8 +26,6 @@
         <button v-if="canCheck" class="btn ghost sm" data-action="ocr-check" :disabled="checking" @click="checkOcr">{{ t('ppz.ocr.check') }}</button>
       </div>
     </div>
-    <!-- 語言包只有 PoE2 的褻瀆 / 符文辨識需要(PoE1 倉庫價格不用) -->
-    <ocr-install-row v-if="config.game === 'poe2' && langMissing" :english="ocrWantsEn" :none-found="noneFound" @installed="checkOcr" />
   </section>
 </template>
 
@@ -37,19 +35,17 @@ import { useI18n } from 'vue-i18n'
 import type { OcrAvailability } from '@ipc/types'
 import { AppConfig, hostConfigSettled } from '@/web/Config'
 import { afterHostConfigApplied } from '@/web/host-config-sync'
-import { ocrWantsEnglish } from '@/web/ocr-lang'
 import { Host } from '@/web/background/IPC'
 import HelpTip from './HelpTip.vue'
-import OcrInstallRow from './OcrInstallRow.vue'
-import { ocrPackMissing, ocrUnavailable } from './ocr-pack-state'
+import { ocrUnavailable } from './ocr-pack-state'
 
 export default defineComponent({
-  components: { HelpTip, OcrInstallRow },
+  components: { HelpTip },
   setup () {
     const { t } = useI18n()
     const config = AppConfig()
 
-    // ---- WP-S:OCR 語言包狀態(褻瀆 / 符文 / 倉庫價格共用) ----
+    // ---- WP-S:OCR 狀態(褻瀆 / 符文 / 倉庫價格共用) ----
     const ocrAvail = shallowRef<OcrAvailability | undefined | null>(null)
     const checking = shallowRef(false)
     const canCheck = Host.isElectron && !Host.isPreview
@@ -65,35 +61,23 @@ export default defineComponent({
       }
     }
     onMounted(() => { void checkOcr() })
-    // 第 22 步:OCR 語言包跟著客戶端語言;第 25 步起可用 `ocrLang` 獨立指定(main 收到設定後換語言包)→ 設定送到 main 之後重新檢查
+    // 第 22 步:辨識語言跟著客戶端語言;第 25 步起可用 `ocrLang` 獨立指定(main 收到設定後換語言包)→ 設定送到 main 之後重新檢查
     watch(() => [config.language, config.ocrLang], () => {
       if (canCheck) void afterHostConfigApplied(hostConfigSettled, () => { void checkOcr() }, 0)
     })
-    /** 缺的是英文語言包(main 回報想用的語言包;舊 main 沒回報 → 依目前的客戶端語言) */
-    const ocrWantsEn = computed(() => ocrWantsEnglish(ocrAvail.value, config.language, config.ocrLang))
     const ocrStatus = computed(() => {
       if (!canCheck) return { kind: 'dim', text: t('ppz.ocr.status_preview') }
       const a = ocrAvail.value
       if (checking.value || a === null) return { kind: 'dim', text: t('ppz.ocr.status_checking') }
       if (a === undefined) return { kind: 'dim', text: t('ppz.ocr.status_preview') }
       if (a.ok) return { kind: 'good', text: t('ppz.ocr.status_ok', { lang: a.lang }) }
-      if (a.error === 'lang-missing') return { kind: 'bad', text: t(ocrWantsEn.value ? 'ppz.ocr.status_missing_en' : 'ppz.ocr.status_missing', { langs: a.langs?.join(', ') || '—' }) }
       if (a.reason) return { kind: 'bad', text: t(`ppz.ocr.status_${a.reason.replace(/-/g, '_')}`) }
       return { kind: 'bad', text: t('ppz.ocr.status_error', { error: a.message ?? a.error }) }
     })
 
-    const langMissing = computed(() => {
-      const a = ocrAvail.value
-      return a != null && !a.ok && a.error === 'lang-missing'
-    })
-    const noneFound = computed(() => {
-      const a = ocrAvail.value
-      return a != null && !a.ok && a.langs?.length === 0
-    })
-    watch(langMissing, (v) => { ocrPackMissing.value = v }, { immediate: true })
-    watch(ocrAvail, (a) => { ocrUnavailable.value = a != null && !a.ok && a.error !== 'lang-missing' }, { immediate: true })
+    watch(ocrAvail, (a) => { ocrUnavailable.value = a != null && !a.ok }, { immediate: true })
 
-    return { t, config, langMissing, noneFound, ocrStatus, ocrWantsEn, checking, canCheck, checkOcr }
+    return { t, config, ocrStatus, checking, canCheck, checkOcr }
   }
 })
 </script>

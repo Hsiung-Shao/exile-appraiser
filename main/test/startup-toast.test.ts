@@ -2,7 +2,7 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
-  STARTUP_ATTACH_GRACE_MS, TOAST_MARGIN, TOAST_SIZE, compareVersions, escapeHtml, gameNoAccessToastMessage, isFirstRunAfterUpdate, needsOcrPack, ocrLangMissingToastMessage, ocrRegionPicked, parseLastRun, priceCheckHotkeyLabel,
+  STARTUP_ATTACH_GRACE_MS, TOAST_MARGIN, TOAST_SIZE, compareVersions, escapeHtml, gameNoAccessToastMessage, isFirstRunAfterUpdate, needsOcr, ocrFailedToastMessage, ocrRegionPicked, parseLastRun, priceCheckHotkeyLabel,
   scanToastMessage, serializeLastRun, shouldShowGameAttachToast, shouldShowStartupToast, toastBounds, toastHtml, toastLang, toastMessage,
   toastWorkArea, type GameAttachToastEnv, type ToastStartupEnv
 } from '../src/startup-toast'
@@ -167,26 +167,18 @@ describe('shouldShowGameAttachToast', () => {
   })
 })
 
-describe('缺 OCR 語言包的提示(使用者操作辨識時)', () => {
-  it('寫明缺哪一種語言(兩語)', () => {
-    expect(ocrLangMissingToastMessage('cmn-Hant', false).title).toContain('繁體中文')
-    expect(ocrLangMissingToastMessage('cmn-Hant', true).title).toContain('英文')
-    expect(ocrLangMissingToastMessage('en', false).title).toContain('Traditional Chinese')
-  })
-  it('開 Windows 語言設定的 IPC:位址寫死、不收參數、預覽端不開放', () => {
-    const src = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8')
-    const m = /'open-language-settings': \{[\s\S]*?\n    \},/.exec(src)?.[0] ?? ''
-    expect(m).toContain('preview: false')
-    expect(m).toContain('fn: async () =>')
-    expect(m).toContain("'ms-settings:regionlanguage'")
+describe('內建辨識起不來的提示(使用者操作辨識時)', () => {
+  it('兩語都指到設定頁', () => {
+    expect(ocrFailedToastMessage('cmn-Hant')).toMatchObject({ title: expect.stringContaining('起不來'), hint: expect.stringContaining('自動辨識') })
+    expect(ocrFailedToastMessage('en').hint).toContain('Auto recognition')
   })
   it('啟動檢查只在會用到辨識時做:PoE2 + overlay + 至少開一種', () => {
     const on = { game: 'poe2', revealAutoEnabled: true, runeshapeEnabled: false } as const
-    expect(needsOcrPack(on, 'overlay')).toBe(true)
-    expect(needsOcrPack({ ...on, revealAutoEnabled: false, runeshapeEnabled: true }, 'overlay')).toBe(true)
-    expect(needsOcrPack({ ...on, revealAutoEnabled: false }, 'overlay')).toBe(false)
-    expect(needsOcrPack(on, 'window')).toBe(false)
-    expect(needsOcrPack({ ...on, game: 'poe1' }, 'overlay')).toBe(false)
+    expect(needsOcr(on, 'overlay')).toBe(true)
+    expect(needsOcr({ ...on, revealAutoEnabled: false, runeshapeEnabled: true }, 'overlay')).toBe(true)
+    expect(needsOcr({ ...on, revealAutoEnabled: false }, 'overlay')).toBe(false)
+    expect(needsOcr(on, 'window')).toBe(false)
+    expect(needsOcr({ ...on, game: 'poe1' }, 'overlay')).toBe(false)
   })
   it('只有框了新的區域才算;啟動第一份設定、其他設定變動、清除區域都不算', () => {
     const a = { x: 0, y: 0, w: 0.3, h: 0.5 }

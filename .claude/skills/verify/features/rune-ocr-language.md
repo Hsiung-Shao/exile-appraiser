@@ -4,7 +4,7 @@
 改到 OCR、面板判定或辨識語言時,**中英都要測,而且要測「先繁中、再切成英文」**,不能只用英文語言包直接讀。
 
 ## 準備
-- Windows 要裝繁中與英文兩個 OCR 語言包(`--runeshape-selftest` 會印 `langs=…`)。
+- 先跑過 `npm run build-ocr`(內建模型,不需要語言包)。
 - `( cd main && node build/script.mjs --prod )`。不開視窗、不送輸入、不連網。
 
 ## 旅程(真的 Windows OCR,約一分鐘,多半是等 OCR 行程啟動)

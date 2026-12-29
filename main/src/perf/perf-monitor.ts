@@ -8,7 +8,7 @@
  * - uiohook 每秒事件數(開著時才掛 `input` 監聽)、uiohookGate 是否持有;
  * - 兩個 PanelScan(褻瀆 reveal / 符文 rune)與 PoE1 倉庫 StashScan(B8)每秒擷取 / OCR 次數、被擋下的原因統計;
  * - B8:renderer 回報(IPC `perf-renderer`,`RendererPerfAccumulator`):longtask、rAF 幀間隔、查價延遲、背景圖預先處理耗時;
- * - GameDetector 視窗列舉 / PowerShell 確認次數;overlay 視窗是否 visible;WinOcr PowerShell 行程在不在(pid);
+ * - GameDetector 視窗列舉 / 標題確認次數;overlay 視窗是否 visible;OCR 行程在不在(pid);
  * - **情境標記**(`deriveScenario`):遊戲在不在 / 前景、查價面板、設定視窗、褻瀆 / 符文 OCR、背景圖、overlay / window 模式。
  * 寫到 app-log 一行摘要(`[perf] …`)與 `userData/logs/perf-<YYYY-MM-DD>.log`(JSONL,一行一筆;
  * 沿用 app-log 的 `LogFileWriter`:非同步寫、20 MB 輪替、保留 7 天)。

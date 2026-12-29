@@ -10,18 +10,17 @@
  * 查不了時退回 `desktopCapturer.getSources({ types: ['window'] })` 取所有頂層視窗名稱(螢幕擷取功能,較重);
  * 某遊戲「存在」= 有名稱**完全等於** `windowTitleBy[game]` 的視窗(與原生碼的 strcmp 同語意)。
  * 目前遊戲不在、另一款在,**連續 2 次**成立才觸發;兩款都在或都不在 → 不動。
- * desktopCapturer 不列最小化視窗,候選成立時另以 PowerShell `Get-Process` 的 MainWindowTitle(含最小化)確認。
+ * desktopCapturer 不列最小化視窗,候選成立時另向 Windows 查標題(含最小化)確認。
  *
  * 第 30.3 步(閒置降耗):兩款遊戲的視窗都不在清單裡時,列舉間隔退避 2 → 5 → 10 秒(`absentDelayMs`,上限 10 秒);
  * 清單裡有任一款(含候選成立的確認期)→ 回到每 2 秒,所以「連續 2 次」的切換條件與確認間隔不變。
  * 退避中收到前景相關訊號(`nudge()`:遊戲 attach / detach / 前景變化、系統喚醒 / 解鎖)→ 立刻查一次並重設退避。
- * 遊戲啟動後被偵測到的最壞延遲:退避上限 10 秒 + 第 2 次確認 2 秒 ≈ 12 秒(另加列舉 / PowerShell 確認本身的時間)。
+ * 遊戲啟動後被偵測到的最壞延遲:退避上限 10 秒 + 第 2 次確認 2 秒 ≈ 12 秒。
  */
 import { desktopCapturer } from 'electron'
 import { execFile } from 'node:child_process'
 import type { GameId } from '@ipc/types'
 import { nativeFindTitles } from './window-titles'
-import { PS_MODULE_PATH_LINE } from '../ps-modules'
 
 export const GAMES: readonly GameId[] = ['poe1', 'poe2']
 export const INTERVAL_MS = 2000
@@ -40,7 +39,7 @@ export function anyGamePresent (names: readonly string[], titles: Record<GameId,
 }
 /**
  * 否決(視窗只是最小化)結果的沿用時間(code review 第 B 批):
- * - `VETO_MIN_MS` 內一律沿用,不看視窗清單(無關視窗標題常常在變 —— 瀏覽器分頁、播放器 —— 只看簽章最壞每 2 秒 spawn 一次 PowerShell);
+ * - `VETO_MIN_MS` 內一律沿用,不看視窗清單(無關視窗標題常常在變 —— 瀏覽器分頁、播放器 —— 只看簽章最壞每 2 秒確認一次);
  * - 之後到 `VETO_MS` 為止,視窗清單(標題集合)與否決當時相同才沿用,清單變了就重查;
  * - 目前遊戲的視窗 detach(`invalidateVeto`,遊戲被關掉)→ 立即失效,不必等滿 10 秒才切換。
  */
@@ -55,7 +54,7 @@ export const UNATTACHED_LOG_AFTER_MS = 60_000
 const MAX_FOREGROUND_SKIPS = 15
 
 /**
- * 第 29 步效能診斷(`perf/perf-monitor.ts`)讀的模組層級計數:視窗列舉(`getSources`)與 PowerShell 行程標題確認的累計次數。
+ * 第 29 步效能診斷(`perf/perf-monitor.ts`)讀的模組層級計數:視窗列舉(`getSources`)與標題確認的累計次數。
  * 只有 `++`,不建物件、不開計時器;診斷關著也照常累加(成本可忽略)。
  */
 export const detectorCounters = { enums: 0, processProbes: 0 }
@@ -67,14 +66,14 @@ export interface GameDetectorOpts {
   onSwitch: (game: GameId) => void
   /**
    * overlay 模式下「目前綁定的遊戲視窗正在前景」。為 true 時視窗必定存在(且未最小化)→ 判定必為「不切換」,
-   * 該 tick 跳過視窗列舉與 PowerShell。沒提供 / window 模式回 false。
+   * 該 tick 跳過視窗列舉。沒提供 / window 模式回 false。
    */
   isCurrentGameForeground?: () => boolean
   /** overlay 是否已附著到遊戲視窗(診斷用:標題在清單裡但沒附著 → 記一次 log)。沒提供 = 不診斷。 */
   isAttached?: () => boolean
   /** 測試注入:頂層視窗名稱 / 行程視窗標題 / 時鐘。 */
   listWindowNames?: (titles: readonly string[]) => Promise<string[]>
-  processTitles?: () => Promise<string[] | null>
+  processTitles?: (titles: readonly string[]) => Promise<string[] | null>
   now?: () => number
   /** 測試注入:計時器(預設全域 setTimeout / clearTimeout) */
   setTimeout?: (fn: () => void, ms: number) => unknown
@@ -133,18 +132,9 @@ export function decideSwitch (names: readonly string[], current: GameId, titles:
   return !present(current) && present(other) ? other : null
 }
 
-/** 各行程主視窗標題(含最小化視窗)。失敗回 null(呼叫端退回只用 desktopCapturer)。 */
-export function processWindowTitles (): Promise<string[] | null> {
-  if (process.platform !== 'win32') return Promise.resolve(null)
-  const script = PS_MODULE_PATH_LINE + '; [Console]::OutputEncoding=[Text.Encoding]::UTF8; [Diagnostics.Process]::GetProcesses() | ForEach-Object { $_.MainWindowTitle } | Where-Object { $_ }'
-  return new Promise<string[] | null>((resolve) => {
-    execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script],
-      { windowsHide: true, timeout: 8000, encoding: 'utf8' },
-      (err, stdout) => {
-        if (err) { console.warn('[detect] 取行程視窗標題失敗,只用 desktopCapturer 判定', err.message); resolve(null); return }
-        resolve(stdout.split(/\r?\n/).filter(Boolean))
-      })
-  }).catch((e: Error) => { console.warn('[detect] 啟動不了 PowerShell', e.message); return null })
+/** 再向 Windows 確認一次(含最小化的視窗);查不了回 null(呼叫端只用視窗清單) */
+export async function processWindowTitles (titles: readonly string[]): Promise<string[] | null> {
+  return nativeFindTitles()?.(titles) ?? null
 }
 
 export class GameDetector {
@@ -280,8 +270,8 @@ export class GameDetector {
       let target = decideSwitch(names, current, titles)
       if (target != null) {
         // desktopCapturer 不列**最小化**的視窗(實測);全螢幕 PoE 切出去會最小化 → 誤判「目前遊戲不在」。
-        // 候選成立時再用行程主視窗標題(含最小化)確認一次;只在候選時跑,平常不 spawn。
-        // 確認後否決的:10 秒內一律沿用;之後「視窗清單(標題集合)不變」才沿用到 60 秒(視窗一直最小化時不必反覆 spawn PowerShell);
+        // 候選成立時再向 Windows 查標題(含最小化)確認一次。
+        // 確認後否決的:10 秒內一律沿用;之後「視窗清單(標題集合)不變」才沿用到 60 秒(視窗一直最小化時不必反覆確認);
         // 遊戲視窗 detach 時 invalidateVeto() 立即作廢。
         const sig = namesSignature(names)
         const age = this.veto ? now() - this.veto.at : Infinity
@@ -290,7 +280,7 @@ export class GameDetector {
         } else {
           this.veto = null
           detectorCounters.processProbes++
-          const extra = await (this.opts.processTitles ?? processWindowTitles)()
+          const extra = await (this.opts.processTitles ?? processWindowTitles)(Object.values(titles))
           if (extra) {
             target = decideSwitch([...names, ...extra], current, titles)
             if (target == null) {

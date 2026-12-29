@@ -1,4 +1,4 @@
-// exile-appraiser(效能修正第 18 步):徽章自我擷取循環的合成驗證(需 Windows + zh-Hant-TW OCR 語言包;不開視窗、不送任何輸入)。
+// exile-appraiser(效能修正第 18 步):徽章自我擷取循環的合成驗證(先跑 `npm run build-ocr`;不開視窗、不送任何輸入)。
 //   node scripts/ocr-mask-check.mjs [--fill ring-median,dark,feather] [--dpr 1,1.5] [--control] [--keep <輸出資料夾>]
 // 對每張正樣本 fixture:
 //   ① 原圖(沒有徽章)OCR → 褻瀆:`matchReveal` 分組;符文:含 CJK 的行 + `isPanelRow`。
@@ -13,7 +13,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
-import { WinOcr } from '../main/src/ocr/WinOcr.ts'
+import { modelOcr } from './model-ocr.mjs'
 import { ScanMaskStore, fillMaskRects } from '../main/src/ocr/scan-mask.ts'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -26,7 +26,7 @@ const arg = (name, def) => {
 const FILLS = arg('--fill', 'feather').split(',')
 const DPRS = arg('--dpr', '1,1.5').split(',').map(Number)
 const KEEP = arg('--keep', '')
-/** 對照組:原圖的掃描區平移 1 px 再 OCR 一次(量 WinRT 對微小像素變化本來就有多少雜字) */
+/** 對照組:原圖的掃描區平移 1 px 再 OCR 一次(量辨識對微小像素變化本來就有多少雜字) */
 const CONTROL = argv.includes('--control')
 if (KEEP) mkdirSync(KEEP, { recursive: true })
 
@@ -59,10 +59,11 @@ const runeIdx = M.buildRuneshapeIndex(
 const i18n = JSON.parse(readFileSync(path.join(root, 'renderer/src/i18n/cmn-Hant.json'), 'utf8'))
 const t = (k) => k.split('.').reduce((o, p) => (o ? o[p] : undefined), i18n) ?? k
 
-const scaleFor = (w, h) => Math.max(1, Math.min(3, Math.floor(9000 / Math.max(w, h))))
+/** 內建模型不放大 */
+const scaleFor = () => 1
 const norm = (s) => s.replace(/\s+/g, '')
 
-const ocr = new WinOcr(readFileSync(path.join(root, 'main/src/ocr/win-ocr.ps1'), 'utf8'), { timeoutMs: 60_000 })
+const ocr = modelOcr()
 await ocr.start()
 
 /** RGBA raw 影像的某塊 ×s OCR → 行(座標換回原圖像素) */

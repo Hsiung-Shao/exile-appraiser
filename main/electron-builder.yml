@@ -15,7 +15,7 @@ files:
   - "package.json"
   - from: "dist"
     to: "."
-    filter: ["main.js", "preload.js", "ocr-worker.js"]
+    filter: ["main.js", "preload.js", "ocr-worker.js", "gamepad-worker.js"]
   - from: "../renderer/dist"
     to: "."
 # MIT 要求著作權聲明**與授權全文**隨副本出貨;`copyright:` 只寫進 exe 的 VERSIONINFO,不算。

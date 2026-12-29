@@ -14,14 +14,15 @@ import fsSync from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { format } from 'node:util'
-import type { ClientLogStatus, ConfigChangedEvent, GameId, GuideLogReplay, GuideLogRequest, HostConfigForMain, HostFetchInit, HotkeyRegistration, ItemTextEvent, OcrInstallResult, PerfState, RegexPasteResult, RuneshapeUiState, SettingsTabId, TrackAreaOpts, WindowMode } from '@ipc/types'
+import type { ClientLogStatus, ConfigChangedEvent, GameId, GuideLogReplay, GuideLogRequest, HostConfigForMain, HostFetchInit, HotkeyRegistration, ItemTextEvent, PerfState, RegexPasteResult, RuneshapeUiState, SettingsTabId, TrackAreaOpts, WindowMode } from '@ipc/types'
 import { abortHostFetch, abortKeyOf, hostFetch, installCookiePatch } from './http'
 import { Shortcuts, normalizeHotkey } from './Shortcuts'
 import { nextScanPaused, stashHotkeyAction } from './shortcut-actions'
 import { RegexPaster, regexToastMessage } from './regex-paste'
 import { scanConfigKey } from './scan-config'
 import { GameWindow } from './windowing/GameWindow'
-import { PS_MODULE_PATH_LINE } from './ps-modules'
+import { findGameExePaths } from './win-native'
+import { spawnGamepadProc } from './gamepad-proc'
 import { GameDetector, detectorCounters } from './windowing/GameDetector'
 import { OverlayWindow, type SendToRenderer } from './windowing/OverlayWindow'
 import { WidgetAreaTracker } from './windowing/WidgetAreaTracker'
@@ -51,7 +52,6 @@ import {
   reminderMessage, type ReminderAction, type ReminderButton, type ReminderMessage, type ReminderTarget
 } from './update-reminder'
 import { ConfigFile, writeFileAtomic } from './config-file'
-import { createOcrPackInstaller, findOcrData, ocrPackFacts } from './ocr/install-pack'
 import { APP_USER_MODEL_ID, createDesktopShortcut } from './desktop-shortcut'
 import { FilterSyncService } from './filter-sync/service'
 import { filterSyncBaseFrom } from './filter-sync/core'
@@ -61,7 +61,6 @@ import { DEFAULT_SCAN_INTERVAL_MS, RuneshapeScan } from './ocr/runeshape-scan'
 import { StashScan } from './ocr/stash-scan'
 import { DEFAULT_CLIENT_LOGS, GameLogWatcher, resolveClientLogPath } from './game-log'
 import { readGuideLog } from './guide-log'
-import { execFile } from 'node:child_process'
 import { isStashCaptureFile, saveStashDump, type StashDumpData } from './ocr/stash-dump'
 import { StashCursor } from './stash-cursor'
 import { RitualScan } from './ocr/ritual-scan'
@@ -77,7 +76,7 @@ import os from 'node:os'
 import { knownFolder, type KnownFolder } from './known-folder'
 import { PerfMonitor, RendererPerfAccumulator, bgActiveFromConfigText, formatPerfSummary, isPerfFile, perfFileName, perfSummarySections, scanSnapshotOf, stashSnapshotOf, type ScenarioInput } from './perf/perf-monitor'
 import {
-  TOAST_FADE_MS, TOAST_VISIBLE_MS, configRecoveredToastMessage, diskShortageToastMessage, gameNoAccessToastMessage, hotkeyTakenToastMessage, isFirstRunAfterUpdate, needsOcrPack, ocrLangMissingToastMessage, ocrRegionPicked, parseLastRun, priceCheckHotkeyLabel, scanToastMessage, serializeLastRun,
+  TOAST_FADE_MS, TOAST_VISIBLE_MS, configRecoveredToastMessage, diskShortageToastMessage, gameNoAccessToastMessage, hotkeyTakenToastMessage, isFirstRunAfterUpdate, needsOcr, ocrFailedToastMessage, ocrRegionPicked, parseLastRun, priceCheckHotkeyLabel, scanToastMessage, serializeLastRun,
   shouldShowGameAttachToast, shouldShowStartupToast, startupInstallToastMessage, stashArmMissToastMessage, ritualRefreshToastMessage, toastBounds, toastHtml, toastLang, toastMessage, toastWorkArea, type ScanToastKind, type ToastMessage
 } from './startup-toast'
 
@@ -693,9 +692,8 @@ async function runToastSelftest (out: string): Promise<number> {
   const scanItems = (scanArg ?? '').split(',').map(x => x.trim().split(':'))
     .filter(([k]) => k === 'reveal' || k === 'rune' || k === 'stash')
     .map(([k, v]) => ({ kind: k as ScanToastKind, paused: v === 'paused' }))
-  // `--toast-ocr-missing=zh|en` → 缺 OCR 語言包的提示
-  const missingArg = argValue('--toast-ocr-missing=')
-  const msg = missingArg != null ? ocrLangMissingToastMessage(toastLang(argValue('--toast-lang=')), missingArg === 'en') : scanArg != null ? scanToastMessage(toastLang(argValue('--toast-lang=')), scanItems) : toastMessage({
+  // `--toast-ocr-failed` → 內建辨識起不來的提示
+  const msg = process.argv.includes('--toast-ocr-failed') ? ocrFailedToastMessage(toastLang(argValue('--toast-lang='))) : scanArg != null ? scanToastMessage(toastLang(argValue('--toast-lang=')), scanItems) : toastMessage({
     lang: toastLang(argValue('--toast-lang=')),
     version: app.getVersion(),
     // 預設 = 設定預設值(按住 Ctrl + D)
@@ -891,15 +889,14 @@ if (!skipStartup) app.whenReady().then(() => {
     app.on('will-quit', () => { idle.dispose() })
   }
 
-  // WP-S:OCR 常駐 PowerShell 行程(第一次辨識才啟動,閒置 10 分鐘自動結束);褻瀆與符文塑形兩個掃描共用
+  // WP-S:OCR 子行程(第一次辨識才啟動,閒置 10 分鐘自動結束);褻瀆與符文塑形兩個掃描共用
   // 第 22 步:語言包跟著設定的客戶端語言(`ocr-lang.ts`;PoE2 英文 → en-US、其他 → zh-Hant-TW);host-config 到了才知道,之前掃描本來就不跑
   const winOcr = createOcr({ idleMs: 10 * 60_000 })
-  const installOcrPack = createOcrPackInstaller()
   // macOS 擷取要螢幕錄製權限,啟動時記一行狀態
   macScreenPermissionLog()
   /** 兩個掃描的偵測器語言 = WinOcr 目前的語言包(換語言時兩者一起換) */
   const ocrTextLang = () => textLangFor(winOcr.lang)
-  /** 第 11 步:設定頁「徽章外觀」的系統字體清單(一次性 PowerShell,成功後快取) */
+  /** 第 11 步:設定頁「徽章外觀」的系統字體清單(成功後快取) */
   const fontLister = createFontLister()
   app.on('will-quit', () => { winOcr.close('app quit') })
   const gameBounds = () => {
@@ -1161,13 +1158,13 @@ if (!skipStartup) app.whenReady().then(() => {
   // uiohook 掛鉤不在啟動時開:只在 WidgetAreaTracker 追蹤查價面板期間開(uiohook-gate.ts;送鍵不需要掛鉤)。
   // 例外(第 15 步):倉庫頁籤捲動開著時,遊戲在前景期間也持有一份(要收 wheel 事件);關著時維持上述行為。
   // 開關在第一次 host-config 才設(之前 enabled = false,不持有)。
-  // 第五輪 30.1(使用者裁定):再縮小為「遊戲前景 + 按住 Ctrl」才持有;Ctrl 由常駐 PowerShell 輪詢 GetAsyncKeyState 偵測(ctrl-watch.ts,
-  // 只在遊戲前景 + 功能開著時輪詢,不裝掛鉤);輪詢器用不了(沒有 PowerShell 等)→ 退回前景期間一直持有
+  // 第五輪 30.1(使用者裁定):再縮小為「遊戲前景 + 按住 Ctrl」才持有;Ctrl 由 GetAsyncKeyState 輪詢偵測(ctrl-watch.ts,
+  // 只在遊戲前景 + 功能開著時輪詢,不裝掛鉤);輪詢器用不了→ 退回前景期間一直持有
   const ctrlWatch = windowMode === 'overlay' && poeWindow ? new CtrlWatcher() : undefined
   ctrlWatch?.onState((s) => { hotkeyPriority.setCtrl(s) })
   app.on('will-quit', () => { ctrlWatch?.dispose() })
   // 2026-12-21 手把熱鍵(gamepad.ts):只在 overlay 模式;有設定手把按鍵且遊戲在前景、或設定頁在錄製時才輪詢 XInput
-  const gamepadWatcher = windowMode === 'overlay' && poeWindow ? new GamepadWatcher() : undefined
+  const gamepadWatcher = windowMode === 'overlay' && poeWindow ? new GamepadWatcher({ spawn: spawnGamepadProc }) : undefined
   const gamepad = gamepadWatcher
     ? new GamepadHotkeys({
       watcher: gamepadWatcher,
@@ -1560,38 +1557,38 @@ if (!skipStartup) app.whenReady().then(() => {
   /** 第 16 步:辨識暫停 / 繼續的通知(語言跟 `uiLanguage`;熱鍵只在收到 host-config 後才註冊,hostCfg 一定有值) */
   function notifyScan (items: Array<{ kind: ScanToastKind, paused: boolean }>): void {
     presentToast(scanToastMessage(toastLang(hostCfg?.uiLanguage), items), gameToastArea())
-    // 倉庫價格不用 OCR 語言包
-    if (items.some(it => !it.paused && it.kind !== 'stash')) void notifyOcrLangMissing()
+    // 倉庫價格不用 OCR
+    if (items.some(it => !it.paused && it.kind !== 'stash')) void notifyOcrFailed()
   }
 
   /**
-   * 必要檢查(每次啟動一次):會用到辨識而語言包沒裝 → 提示。等啟動提示收掉才查;遊戲在前景時先不跳,切出遊戲才顯示。
+   * 必要檢查(每次啟動一次):會用到辨識而內建模型起不來 → 提示。等啟動提示收掉才查;遊戲在前景時先不跳,切出遊戲才顯示。
    * 啟動提示關著的人只看設定頁與操作後的提示。
    */
   let ocrStartupChecked = false
-  let ocrMissingPending = false
-  function checkOcrPackAtStartup (cfg: HostConfigForMain): void {
-    if (ocrStartupChecked || process.platform !== 'win32' || PREVIEW_ON_START || cfg.startupToast === false || !needsOcrPack(cfg, windowMode)) return
+  let ocrFailedPending = false
+  function checkOcrAtStartup (cfg: HostConfigForMain): void {
+    if (ocrStartupChecked || process.platform !== 'win32' || PREVIEW_ON_START || cfg.startupToast === false || !needsOcr(cfg, windowMode)) return
     ocrStartupChecked = true
     setTimeout(() => {
       void winOcr.available().then((r) => {
-        if (r.ok || r.error !== 'lang-missing') return
-        if (poeWindow?.isActive) ocrMissingPending = true
-        else void notifyOcrLangMissing()
+        if (r.ok) return
+        if (poeWindow?.isActive) ocrFailedPending = true
+        else void notifyOcrFailed()
       })
     }, TOAST_VISIBLE_MS + TOAST_FADE_MS + 1500)
   }
   poeWindow?.on('active-change', () => {
-    if (!ocrMissingPending || poeWindow?.isActive) return
-    ocrMissingPending = false
-    void notifyOcrLangMissing()
+    if (!ocrFailedPending || poeWindow?.isActive) return
+    ocrFailedPending = false
+    void notifyOcrFailed()
   })
 
-  /** 語言包沒裝 → 提示(啟動檢查、使用者按繼續 / 框區域後);每次掃描失敗不提示 */
-  async function notifyOcrLangMissing (): Promise<void> {
+  /** 辨識起不來 → 提示(啟動檢查、使用者按繼續 / 框區域後);每次掃描失敗不提示 */
+  async function notifyOcrFailed (): Promise<void> {
     const r = await winOcr.available({ fresh: true })
-    if (r.ok || r.error !== 'lang-missing') return
-    presentToast(ocrLangMissingToastMessage(toastLang(hostCfg?.uiLanguage), textLangFor(r.lang) === 'en'), gameToastArea())
+    if (r.ok) return
+    presentToast(ocrFailedToastMessage(toastLang(hostCfg?.uiLanguage)), gameToastArea())
   }
 
   // 第 16 步:遊戲視窗從「不在」變成「附著到」→ 再顯示一次「已在背景執行」(startup-toast.ts `shouldShowGameAttachToast`)
@@ -1677,25 +1674,18 @@ if (!skipStartup) app.whenReady().then(() => {
     log: (m) => { console.log(m) }
   })
   let clientLogStatus: ClientLogStatus = { path: null, reason: 'off' }
-  /**
-   * 執行中遊戲程式的路徑(一次性 PowerShell,只讀);遊戲附著時重找。
-   * 先找視窗標題 = overlay 綁定標題的程式(不管裝在哪個資料夾;標題經環境變數傳,不拼進指令),
-   * 找不到才退回依程式名 + 資料夾名分代(審查 2026-11-10)
-   */
+  /** 執行中遊戲程式的路徑;遊戲附著時重找。先找視窗標題 = overlay 綁定標題的程式,找不到才依程式名 + 資料夾名分代 */
   let gameExes: string[] | null = null
-  const runPs = (command: string, env: Record<string, string> = {}): Promise<string[]> => new Promise<string[]>((resolve) => {
-    // 輸出改 UTF-8(同 GameDetector):遊戲裝在中文路徑時,PowerShell 5.1 預設以系統字碼頁輸出,Node 讀回會是亂碼(審查 2026-11-10 第 4 輪)
-    execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', PS_MODULE_PATH_LINE + '; [Console]::OutputEncoding = [Text.Encoding]::UTF8; ' + command],
-      { timeout: 5000, windowsHide: true, env: { ...process.env, ...env } }, (err, stdout) => {
-        resolve(err ? [] : String(stdout).split(/\r?\n/).map(s => s.trim()).filter(Boolean))
-      })
-  }).catch(() => [])
-  const findGameExes = async (cfg: HostConfigForMain): Promise<string[]> => {
-    const byTitle = await runPs("[Diagnostics.Process]::GetProcesses() | Where-Object { $_.MainWindowTitle -eq $env:PPZ_GAME_TITLE } | ForEach-Object { $_.Path }",
-      { PPZ_GAME_TITLE: windowTitleFor(cfg, cfg.game) })
-    if (byTitle.length) return byTitle
-    const all = await runPs("[Diagnostics.Process]::GetProcesses() | Where-Object { $_.ProcessName -like 'PathOfExile*' } | ForEach-Object { $_.Path }")
-    return all.filter(p => /Path of Exile 2/i.test(p) === (cfg.game === 'poe2'))
+  const findGameExes = (cfg: HostConfigForMain): string[] => {
+    if (process.platform !== 'win32') return []
+    try {
+      const title = windowTitleFor(cfg, cfg.game)
+      const found = findGameExePaths(title, n => /^PathOfExile/i.test(n))
+      return found.byTitle ? found.paths : found.paths.filter(p => /Path of Exile 2/i.test(p) === (cfg.game === 'poe2'))
+    } catch (e) {
+      console.warn('[main] 找不到遊戲程式路徑', (e as Error).message)
+      return []
+    }
   }
   let gameLogQueue: Promise<void> = Promise.resolve()
   const syncGameLog = (refreshExes = false): void => {
@@ -1749,7 +1739,7 @@ if (!skipStartup) app.whenReady().then(() => {
       revealScan.ocrLangChanged()
       runeshapeScan.ocrLangChanged()
     }
-    if (regionPicked) void notifyOcrLangMissing()
+    if (regionPicked) void notifyOcrFailed()
     // 開關 / 區域 / 間隔改了 → 立刻重新判斷(停用時即時清徽章;區域改了差分基準的鍵就不同,自然重看)
     // 只在影響掃描的欄位(開關 / 遊戲 / 區域 / 間隔)變了或第一次才 poke;設定頁每打一個字都會來,poke 會清計時器立刻 tick
     const scanKey = scanConfigKey(cfg)
@@ -1828,7 +1818,7 @@ if (!skipStartup) app.whenReady().then(() => {
       }
     }
     applyDetector(cfg)
-    checkOcrPackAtStartup(cfg)
+    checkOcrAtStartup(cfg)
     return result
   }
 
@@ -1997,19 +1987,6 @@ if (!skipStartup) app.whenReady().then(() => {
     const opts = { title: 'Path of Exile 過濾器資料夾', properties: ['openDirectory' as const] }
     const res = win && !win.isDestroyed() ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts)
     return res.canceled || !res.filePaths.length ? null : res.filePaths[0]
-  }
-
-  /** 裝好 / 複製好之後重新偵測;還是抓不到 → `missing` 並記下兩個位置的內容 */
-  const ocrPackResult = async (r: OcrInstallResult): Promise<OcrInstallResult> => {
-    if (r.kind !== 'done') return r
-    const a = await winOcr.available({ fresh: true })
-    if (!a.ok && a.error === 'lang-missing') {
-      console.warn(`[ocr] 語言包裝好了但偵測不到:${ocrPackFacts()}`)
-      return { kind: 'missing' }
-    }
-    revealScan.poke()
-    runeshapeScan.poke()
-    return r
   }
 
   // ---- 所有 IPC handler 的登錄表(ipcMain 與瀏覽器預覽共用;見 host-handlers.ts) ----
@@ -2362,47 +2339,8 @@ if (!skipStartup) app.whenReady().then(() => {
     'preview-url': { kind: 'invoke', fn: () => preview && !preview.closed ? preview.url : null },
     // 第 11 步:系統已安裝字體(設定 › 徽章外觀的字體下拉);唯讀,預覽端可用;失敗回 []
     'list-fonts': { kind: 'invoke', fn: async () => await fontLister.list() },
-    // WP-S:設定頁顯示 OCR 語言包狀態;預覽端不開放(shim 回 undefined)
+    // WP-S:設定頁顯示 OCR 狀態;預覽端不開放(shim 回 undefined)
     'ocr-available': { kind: 'invoke', preview: false, fn: () => winOcr.available({ fresh: true }) },
-    // 設定 › 自動辨識的安裝步驟:開 Windows 語言設定(固定位址,不收參數)
-    // 一鍵安裝:裝哪一個由 main 依目前的辨識語言決定
-    'ocr-install-pack': {
-      kind: 'invoke',
-      preview: false,
-      fn: async () => {
-        if (process.platform !== 'win32') return { kind: 'failed' }
-        // 動到 Windows 之前再確認一次真的缺(2026-12-28):已經有了就不裝;OCR 因其他原因起不來,裝語言包也沒用
-        const now = await winOcr.available({ fresh: true })
-        if (now.ok) return { kind: 'done' }
-        if (now.error !== 'lang-missing') { console.log(`[ocr] 不安裝語言包:不是缺語言包(${now.error})`); return { kind: 'failed' } }
-        return await ocrPackResult(await installOcrPack(textLangFor(winOcr.lang) === 'en' ? 'en-US' : 'zh-TW'))
-      }
-    },
-    // 2026-12-27:偵測不到語言包時由使用者選資料夾(路徑只來自這裡開的對話框,不收 renderer 參數);取消 → null
-    'ocr-pick-folder': {
-      kind: 'invoke',
-      preview: false,
-      fn: async () => {
-        if (process.platform !== 'win32') return { kind: 'failed' }
-        const opts = { title: 'Windows OCR', defaultPath: path.join(process.env.SystemRoot || 'C:\\Windows', 'OCR'), properties: ['openDirectory' as const] }
-        const res = win && !win.isDestroyed() ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts)
-        if (res.canceled || !res.filePaths.length) return null
-        const tag = textLangFor(winOcr.lang) === 'en' ? 'en-US' : 'zh-TW'
-        const file = findOcrData(res.filePaths[0], tag)
-        if (!file) {
-          console.warn(`[ocr] 選的資料夾沒有 ${tag} 的語言資料:${res.filePaths[0]}`)
-          return { kind: 'not-found' }
-        }
-        // 選到的就是 Windows 讀的位置 → 不用複製,直接重新偵測
-        const already = path.win32.dirname(path.win32.dirname(file)).toLowerCase() === 'c:\\windows\\ocr'
-        return await ocrPackResult(already ? { kind: 'done' } : await installOcrPack(tag, file))
-      }
-    },
-    'open-language-settings': {
-      kind: 'invoke',
-      preview: false,
-      fn: async () => { if (process.platform === 'win32') await shell.openExternal('ms-settings:regionlanguage') }
-    },
     // WP-S2:框選層開啟時讓 overlay 取得焦點(可點擊);預覽端不開放
     'overlay-activate': { kind: 'invoke', preview: false, fn: () => { overlay?.assertOverlayActive() } },
     // 一鍵從 PobTools 送正則分享碼:Electron renderer 掛好 `regex-share` 監聽後拿走啟動時留著的那一筆(之後的直接送事件);

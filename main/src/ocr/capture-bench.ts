@@ -8,12 +8,9 @@
  *   --bench-attach-sec=<秒>     等 attach 的上限(預設 10)
  *   --bench-fixture=<a,b,...>   每張圖以 1:1 實體像素顯示在不搶焦點、不可點擊的置頂視窗(副螢幕左上;只有一個螢幕才用主螢幕),
  *                               以 getSources 與 overlay 路徑各擷取,跟原圖(同頁 canvas 解碼)逐像素比對,再走三條 OCR 路徑比對
- *   --bench-blt=<ps1>           overlay 路徑的像素來源改用這支 PowerShell(`scripts/capture-bench-bitblt.ps1`,與原生 `ow_screenshot` 相同的 GDI 呼叫序列),
- *                               給「attach 的視窗不在螢幕上」時比對像素;BGRA 經暫存檔傳回、讀完立即刪除
  *   --bench-overlay-probe       另開一個透明、不可點擊的置頂視窗畫紅塊蓋在 fixture 上,看兩種擷取是否包含 overlay 視窗的內容
  */
 import { app, BrowserWindow, nativeImage, screen, type Display, type NativeImage } from 'electron'
-import { execFile } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -21,9 +18,8 @@ import { OverlayController } from 'electron-overlay-window'
 import { captureGameClientViaSources, createOverlayClientCapture, displayPhysRect, pickDisplay, rectRecognizer } from './capture'
 import { loadLocateIndex } from './locate-data'
 import { createGameClientCapture } from './overlay-shot'
-import { WIN_OCR_SCRIPT } from './script'
+import { createOcr } from './create-ocr'
 import { PanelRegionCache, cacheKey, smartRecognize, type PhysRect } from './strategy'
-import { WinOcr } from './WinOcr'
 import { LagProbe } from '../perf/lag-probe'
 
 const sleep = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms))
@@ -134,16 +130,6 @@ function redRatio (img: NativeImage, dx = 0, dy = 0): number {
   return n ? red / n : 0
 }
 
-function runBlt (ps1: string, rect: PhysRect, out: string, n = 1): Promise<{ ms: number[], alphaSample0: number, alphaSample255: number }> {
-  return new Promise((resolve, reject) => {
-    execFile('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ps1, '-X', String(rect.x), '-Y', String(rect.y), '-W', String(rect.width), '-H', String(rect.height), '-Out', out, '-N', String(n)],
-      { windowsHide: true, maxBuffer: 1 << 20 }, (err, stdout) => {
-        if (err) { reject(err); return }
-        try { resolve(JSON.parse(stdout.trim().split(/\r?\n/).at(-1)!)) } catch (e) { reject(e) }
-      })
-  })
-}
-
 export async function runCaptureBench (argv: string[]): Promise<number> {
   await app.whenReady()
   // fixture / 探測視窗關掉時不要因「所有視窗都關了」而結束(預設行為)
@@ -153,7 +139,6 @@ export async function runCaptureBench (argv: string[]): Promise<number> {
   const title = opt('bench-title')
   const attachSec = Number(opt('bench-attach-sec') ?? 10)
   const fixtures = (opt('bench-fixture') ?? '').split(',').filter(Boolean)
-  const bltPs1 = opt('bench-blt')
   const overlayProbe = argv.includes('--bench-overlay-probe')
   const log = (s: string) => { process.stdout.write(s + '\n') }
   const result: Record<string, unknown> = { at: new Date().toISOString(), electron: process.versions.electron, platform: process.platform }
@@ -164,7 +149,7 @@ export async function runCaptureBench (argv: string[]): Promise<number> {
   const primary = screen.getPrimaryDisplay()
   const probe = new LagProbe()
   probe.start()
-  const ocr = new WinOcr(WIN_OCR_SCRIPT, { timeoutMs: 60_000, log })
+  const ocr = createOcr({ timeoutMs: 60_000, log })
   // 原生只在該標題的視窗是前景的那一刻 attach:一開始就 attach(前景可能隨時換掉)
   const attached = title
     ? new Promise<boolean>(resolve => {
@@ -231,13 +216,6 @@ export async function runCaptureBench (argv: string[]): Promise<number> {
       save()
     }
 
-    // ---- 3. GDI 序列(與 ow_screenshot 相同)在另一個行程的耗時:主螢幕整塊 ----
-    if (bltPs1) {
-      const r = await runBlt(bltPs1, pb, 'none', 10)
-      result.bltHarness = { rect: pb, ms: summarize(r.ms), alphaSample0: r.alphaSample0, alphaSample255: r.alphaSample255 }
-      log(`[bench] GDI 序列(另一行程)${pb.width}x${pb.height} ${JSON.stringify(summarize(r.ms))} alpha0=${r.alphaSample0} alpha255=${r.alphaSample255}`)
-    }
-
     // ---- 4. fixture:像素 + OCR 一致性(先擷取、關掉顯示視窗,再跑 OCR —— 置頂視窗只在畫面上停留約 2 秒) ----
     if (fixtures.length) {
       await ocr.start()
@@ -253,7 +231,7 @@ export async function runCaptureBench (argv: string[]): Promise<number> {
         // 使用者要求(2026-10-02):量測視窗一律開在副螢幕;原生來源只在 attach 的視窗就在副螢幕時用
         const tbPicked = att?.ok ? pickDisplay(tb) : null
         const tbDisplay = tbPicked && tbPicked.display.id === fxDisplay.id ? tbPicked : null
-        const source = tbDisplay ? 'native' : bltPs1 ? 'gdi-harness' : 'none'
+        const source = tbDisplay ? 'native' : 'none'
         if (source === 'none') { log('[bench] 沒有 overlay 像素來源,跳過 fixture'); break }
         const pr = displayPhysRect(fxDisplay)
         const at = tbDisplay
@@ -278,23 +256,7 @@ export async function runCaptureBench (argv: string[]): Promise<number> {
             const c = await cap.capture(tb)
             ovImg = c.image.crop({ x: R.x - tb.x - c.offset.x, y: R.y - tb.y - c.offset.y, width: R.width, height: R.height })
             ovStats = cap.stats
-          } else {
-            R = fb
-            const tmp = path.join(os.tmpdir(), 'exile-appraiser-capture-bench', `blt-${process.pid}.bgra`)
-            await runBlt(bltPs1!, fb, tmp)
-            const buf = fs.readFileSync(tmp)
-            fs.unlinkSync(tmp)
-            const cap = createGameClientCapture<NativeImage>({
-              screenshot: () => buf,
-              shotBounds: () => fb,
-              display: b => pickDisplay(b)?.rect ?? null,
-              fromBitmap: (b, width, height) => nativeImage.createFromBitmap(b, { width, height }),
-              fallback: captureGameClientViaSources,
-              log
-            })
-            ovImg = (await cap.capture(fb)).image
-            ovStats = cap.stats
-          }
+          } else throw new Error('沒有 overlay 像素來源')
           gs = (await captureGameClientViaSources(R)).image
           selfDiff.gs = pixelDiff(gs.toBitmap(), (await captureGameClientViaSources(R)).image.toBitmap()).differing
           if (tbDisplay) {
@@ -310,13 +272,7 @@ export async function runCaptureBench (argv: string[]): Promise<number> {
                 const cap = createOverlayClientCapture({ screenshot: () => OverlayController.screenshot(), shotBounds: () => OverlayController.targetBounds })
                 const c = await cap.capture(tb)
                 ov2 = c.image.crop({ x: R.x - tb.x - c.offset.x, y: R.y - tb.y - c.offset.y, width: R.width, height: R.height })
-              } else {
-                const tmp = path.join(os.tmpdir(), 'exile-appraiser-capture-bench', `blt-${process.pid}.bgra`)
-                await runBlt(bltPs1!, R, tmp)
-                const buf = fs.readFileSync(tmp)
-                fs.unlinkSync(tmp)
-                ov2 = nativeImage.createFromBitmap(buf, { width: R.width, height: R.height })
-              }
+              } else throw new Error('沒有 overlay 像素來源')
               const gs2 = (await captureGameClientViaSources(R)).image
               probeRes = { overlayRedPct: r1(redRatio(ov2) * 100), getSourcesRedPct: r1(redRatio(gs2) * 100) }
               log(`[bench] 透明置頂視窗(紅塊)是否被擷取 ${JSON.stringify(probeRes)}`)

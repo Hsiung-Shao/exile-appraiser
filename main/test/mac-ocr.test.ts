@@ -78,7 +78,7 @@ describe('WinOcr:darwin', () => {
   })
 
   it('WinOcr 在 darwin(改版前的行為)→ unsupported-platform,不 spawn', async () => {
-    const ocr = new WinOcr('# ps', { log: () => {} })
+    const ocr = new WinOcr('', { log: () => {} })
     await expect(ocr.start()).rejects.toMatchObject({ kind: 'unsupported-platform' })
     expect(spawnMock).not.toHaveBeenCalled()
   })

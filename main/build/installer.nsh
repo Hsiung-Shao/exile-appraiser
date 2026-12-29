@@ -25,7 +25,9 @@ Var pid
 !define EA_NEED_MB_INSTALL 700
 
 !macro customCheckAppRunning
-  !insertmacro IS_POWERSHELL_AVAILABLE
+  ; 不啟動 PowerShell(使用者 2026-12-29 裁定)→ 範本改用 tasklist / taskkill 找執行中的程式
+  Var /GLOBAL IsPowerShellAvailable
+  StrCpy $IsPowerShellAvailable 1
   !insertmacro _CHECK_APP_RUNNING
   !ifndef BUILD_UNINSTALLER
     !insertmacro eaGuardUpgrade

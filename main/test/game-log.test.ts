@@ -242,11 +242,8 @@ describe('main.ts 接線(使用者 2026-11-10 裁定)', () => {
     expect(block).toMatch(/if \(!gameAttached\) \{[\s\S]*?reason: 'no-game'[\s\S]*?await stop\(\)/)
     expect(block).toMatch(/poeWindow\?\.onDetach\(\(\) => \{ syncGameLog\(\) \}\)/)
   })
-  it('先用 overlay 綁定的視窗標題找遊戲程式,標題經環境變數傳、不拼進指令', () => {
-    expect(src).toMatch(/MainWindowTitle -eq \$env:PPZ_GAME_TITLE/)
-    expect(src).toMatch(/PPZ_GAME_TITLE: windowTitleFor\(cfg, cfg\.game\)/)
-  })
-  it('PowerShell 輸出設成 UTF-8(遊戲裝在中文路徑時路徑才不會變亂碼)', () => {
-    expect(src).toMatch(/'-Command', PS_MODULE_PATH_LINE \+ '; \[Console\]::OutputEncoding = \[Text\.Encoding\]::UTF8; ' \+ command/)
+  it('先用 overlay 綁定的視窗標題找遊戲程式', () => {
+    expect(src).toMatch(/findGameExePaths\(title, /)
+    expect(src).toMatch(/const title = windowTitleFor\(cfg, cfg\.game\)/)
   })
 })

@@ -297,7 +297,7 @@ export interface RuneshapeTimings {
   diffMs: number
   /** 前處理 + OCR + 傳輸(wall clock) */
   ocrWallMs?: number
-  /** OCR 本身(PowerShell 行程內量測) */
+  /** OCR 本身(子行程內量測) */
   ocrMs?: number
   totalMs: number
   /** 差分結果(平均絕對差 0–255、變動像素比例 0–1);沒有基準時省略 */
@@ -306,7 +306,7 @@ export interface RuneshapeTimings {
   mode?: 'manual' | 'auto'
   /** 這次有跑自動定位(整個 client ×1 OCR)時的 wall clock */
   locateMs?: number
-  /** WinRT 把區域當成直書 → 改走 ×1 定位 + 裁切重辨識 */
+  /** 把區域當成直書 → 改走 ×1 定位 + 裁切重辨識 */
   retry?: 'vertical'
   /** 有詞綴行漏讀數字 → 同一區域 ×1 補讀了幾行(GitHub issue #121) */
   reread?: number
@@ -519,14 +519,8 @@ export interface OcrRevealLine {
 /** `ocrRevealAvailable()` 的結果(設定頁顯示)。 */
 export type OcrAvailability =
   | { ok: true, lang: string, langs: string[] }
-  /** `lang`(第 22 步)= 想用的語言包(`zh-Hant-TW` / `en-US`,跟著客戶端語言);舊 main 沒有 */
-  | { ok: false, error: string, lang?: string, langs?: string[], message?: string, reason?: 'ps-module' | 'ps-restricted' | 'no-ocr-component' | 'ps-blocked' }
-
-/** 一鍵安裝 OCR 語言包的結果;`missing` = 安裝成功但 Windows 還認不到;`code` = Windows 錯誤碼 */
-export type OcrInstallResult =
-  /** `not-found` = 使用者選的資料夾裡沒有這個語言的資料 */
-  | { kind: 'done' | 'restart' | 'cancelled' | 'missing' | 'not-found' }
-  | { kind: 'failed', code?: string }
+  /** `reason: 'model-load'` = 內建辨識起不來(檔案被防毒刪除 / 封鎖等) */
+  | { ok: false, error: string, lang?: string, message?: string, reason?: 'model-load' }
 
 /** `host-config` 的回傳 = main `Shortcuts.updateActions` 的熱鍵註冊結果(設定頁「熱鍵與視窗」顯示)。 */
 export interface HotkeyRegistration {
@@ -730,14 +724,8 @@ export interface HostApi {
   onRevealScanResult?: (cb: (e: RevealScanEvent) => void) => () => void
   /** 褻瀆自動辨識統計(設定頁);預覽端回 undefined。 */
   revealStats?: () => Promise<RuneshapeStats | undefined>
-  /** WP-S:Windows OCR 繁中語言包是否可用(會視需要啟動 OCR 行程;瀏覽器預覽端回 undefined)。 */
+  /** WP-S:內建辨識是否可用(會視需要啟動 OCR 行程;瀏覽器預覽端回 undefined)。 */
   ocrRevealAvailable: () => Promise<OcrAvailability | undefined>
-  /** 開 Windows 設定 › 語言與地區(固定位址);預覽端沒有 */
-  openLanguageSettings?: () => Promise<void>
-  /** 安裝目前辨識語言的 Windows OCR 語言包(會跳 UAC;裝完才回);預覽端沒有 */
-  ocrInstallPack?: () => Promise<OcrInstallResult>
-  /** 偵測不到語言包時由使用者選資料夾(main 開對話框);取消 → null */
-  ocrPickFolder?: () => Promise<OcrInstallResult | null>
   /** WP-S2:overlay 取得焦點(可點擊;main `assertOverlayActive`)。框選層開啟時呼叫;預覽端 no-op。 */
   overlayActivate: () => Promise<void>
   /** WP-S2:框選確認後請褻瀆自動辨識立刻重看一次(丟掉差分基準 / 退回狀態)。沒有遊戲視窗 / 不是 PoE2 overlay 時回 false;預覽端 no-op。 */

@@ -1,6 +1,6 @@
 // 常駐 macOS OCR 服務(JXA + Vision VNRecognizeTextRequest;與 Live Text / 預覽程式選取文字同一個引擎)。
 //
-// 協定與 `win-ocr.ps1` 逐欄相同,`WinOcr.ts` 同一個用戶端兩個平台共用:
+// 協定見 `WinOcr.ts` 檔頭,`WinOcr.ts` 同一個用戶端兩個平台共用:
 //   由 WinOcr.ts 以 `/usr/bin/osascript -l JavaScript -e <本檔>` 啟動(esbuild text loader 內嵌進 main.js);stdin 留給資料。
 //   啟動:stdout `{"ready":true,"lang":"zh-Hant-TW","langs":[...],"maxDim":N}`;
 //         Vision 不支援要的語言 `{"error":"lang-unsupported: ...","lang":...,"langs":[...]}` 後結束(exit 3)。
@@ -30,7 +30,7 @@ function getenv(name) {
 var stdout = $.NSFileHandle.fileHandleWithStandardOutput;
 var stdin = $.NSFileHandle.fileHandleWithStandardInput;
 
-// 輸出一律 ASCII(與 win-ocr.ps1 相同:非 ASCII 以 \uXXXX 跳脫)
+// 輸出一律 ASCII(非 ASCII 以 \uXXXX 跳脫)
 function emit(obj) {
     var s = JSON.stringify(obj).replace(/[\u007f-￿]/g, function (c) {
         return '\\u' + ('0000' + c.charCodeAt(0).toString(16)).slice(-4);

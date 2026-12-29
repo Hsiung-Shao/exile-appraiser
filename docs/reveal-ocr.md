@@ -16,44 +16,21 @@ PoE2 靈魂之井的「三選一」揭露面板無法複製文字。擷取遊戲
 - **符文塑形**:見 `docs/runeshape.md`「辨識語言獨立設定」。
 - 台服不受影響(只有繁中客戶端、預設 follow = 繁中);使用者手動選 English 辨識也照做。
 
-## OCR 行程起不來(2026-12-28)
+## 內建模型與起不來時(2026-12-29)
 
-使用者回報 `exit 1` 一天 4398 次:`PSModulePath` 被別的程式改掉,PowerShell 5.1 載入不了 `Microsoft.PowerShell.Utility`(`CouldNotAutoloadMatchingModule`),OCR、手把、Ctrl 偵測、字體清單全部失效。
+使用者裁定「拔掉任何會呼叫 Windows OCR 和 PowerShell 的呼叫」:以前的問題(缺語言包、`PSModulePath` 被改掉、系統檔案損壞、防毒擋 `spawn EPERM`)都出在這兩樣。
+守門 `main/test/no-powershell.test.ts`(掃整個程式、介面、安裝檔)。
 
-- 每支 PowerShell 腳本開頭把模組路徑設成 Windows 內建的資料夾(`main/src/ps-modules.ts`;`win-ocr.ps1` 有同一行)。**新增會啟動 PowerShell 的地方要一起帶**(守門 `main/test/ps-modules.test.ts`,用壞的路徑實跑)。
-- **v0.9.8 只設路徑還不夠**(同日,另一次回報截圖:新版仍是同一個原因):診斷檔(`scripts/support/powershell-check.cmd`)查明是系統的 `Microsoft.PowerShell.Commands.Utility.dll` 損壞(`BadImageFormatException`),路徑對也載不到 → OCR、手把、Ctrl 偵測、字體、查行程的腳本**完全不用模組裡的指令**(`New-Object` → `[T]::new()`、`Add-Type` → `psCompile`、`Get-Process` → `Process.GetProcesses()`)。測試以 `$PSModuleAutoLoadingPreference = 'None'` 實跑整支腳本。裝語言包仍需要 DISM 模組。
-- **2026-12-29 起優先用內建模型**(Rust 模組 `native/ocr`,napi-rs + `oar-ocr` + PP-OCRv6 small,只用 CPU;`main/src/ocr/rust-ocr.ts`):一個模型讀繁中與英文,**不需要語言包**。順序:內建模型 → 直接呼叫 Windows OCR → PowerShell,起不來或連續當掉 3 次換下一種(記錄「內建模型 不能用(…),改用 …」),「重新檢查」從頭再試。
-  - 建置:`npm run build-ocr`(`npm run package` 會先跑;Rust 1.95 + Visual Studio C++)→ `main/dist/ocr/`(安裝版 `resources/ocr/`,放 asar 外面)。模型不進 git,來源與 sha256 在 `native/ocr/models.json`。沒建置也能開發(退回 Windows OCR)。
-  - 模型不需要放大(`maxScale: 1`);文字框比 Windows 的高約 1.3 倍 → `tighten` 收緊,否則分組的行距比例會錯;偶爾讀成簡體字 → `toTraditional`。偵測長邊 1280(1600 結果相同、CPU 近兩倍)。
+- Windows 只用內建模型(Rust 模組 `native/ocr`,napi-rs + `oar-ocr` + PP-OCRv6 small,只用 CPU;`main/src/ocr/rust-ocr.ts`):一個模型讀繁中與英文,**不需要語言包**,沒有別的退路。
+  - 建置:`npm run build-ocr`(`npm run package` 會先跑;Rust 1.95 + Visual Studio C++)→ `main/dist/ocr/`(安裝版 `resources/ocr/`,放 asar 外面)。模型不進 git,來源與 sha256 在 `native/ocr/models.json`。沒建置就沒有 OCR(設定頁顯示起不來),其他功能照常。
+  - 模型不需要放大(`maxScale: 1`);文字框比 Windows 的高約 1.3 倍 → `tighten` 收緊,否則分組的行距比例會錯;偶爾讀成簡體字(「辅助」)→ `toTraditional`(對照由遊戲繁中用字產生)。偵測長邊 1280(1600 結果相同、CPU 近兩倍)。
   - 用量(16 執行緒的電腦,4 緒):面板區約 70 ms、整個 2560×1440 約 0.2 秒;CPU 時間約是 Windows OCR 的 4–8 倍、記憶體約 0.5 GB(Windows OCR 約 0.15 GB)。執行緒 = 核心數 ÷ 4、上限 4,優先權低於一般,閒置 10 分鐘結束。
-  - 準度:`poe2/test/ocr-model-fixtures.test.ts`(15 張真實截圖,對人工核對的答案;換模型後 `node scripts/ocr-fixture.mjs --set all --model --with-locate` 重產)。既有的 `*.ocr.json` 是 Windows OCR 的結果,退路仍要用,不要刪。
-- **退路:直接呼叫 Windows OCR,不經過 PowerShell**(2026-12-29):`create-ocr.ts` 以 Electron `utilityProcess` 啟動 `ocr-worker.js`(建置與 `electron-builder.yml` `files` 都要有它),`winrt-ocr.ts` 經 koffi 直接呼叫系統 OCR。
-  協定與 `win-ocr.ps1` 相同;起不來、或辨識中連續當掉 3 次才換 PowerShell(記錄「直接呼叫 Windows OCR 不能用(…),改用 PowerShell」,按「重新檢查」會再試);缺語言包不換。
-  起因的記錄(v0.9.10):Ctrl 偵測的 PowerShell 編譯 C#(`csc.exe`)被擋,同時起所有 PowerShell 都 `spawn EPERM`。**Ctrl 偵測、手把、字體清單仍用 PowerShell**。
-  改 `winrt-ocr.ts` 或升級 koffi 後跑 `node scripts/ocr-native-check.mjs`(兩種方式對全部截圖樣本逐字比對;2026-12-29:30 / 30 相同)。
-- **連啟動都被拒絕**(`spawn EPERM` / `EACCES`,2026-12-29 使用者截圖;reason `ps-blocked`):防毒或管理原則不准本程式開 PowerShell。Node 對 EPERM 是**當場拋出**、不走 `error` 事件 → 原本沒記失敗,掃描每秒重試;每個 `spawn` / `execFile` 都要接住。受影響:褻瀆 / 符文辨識、手把、系統字體清單、一鍵裝語言包、自動找 Client.txt;查價、祭祀、倉庫價格不受影響。
-- OCR 不能用時兩張辨識卡片顯示「OCR 無法使用」(`ocrUnavailable`),不顯示綠色「尋找中」。
-- 就緒前就失敗:第二次馬上再試,之後隔 30 秒、5 分鐘(`START_RETRY_MS`);按「重新檢查」、換語言或成功就歸零。
-- 設定頁依 `reason` 顯示實際原因(模組載入不了 / 被限制執行 / Windows 沒有 OCR 元件),不再一律說缺語言包。
-
-## 缺 OCR 語言包(2026-12-25)
-
-使用者回報(記錄截圖:`[ocr] 無法啟動:lang-missing 已安裝 en-GB` 一直重複):英文 Windows 沒有繁中 OCR 語言包,辨識完全不會動;遊戲裡沒有任何說明,按繼續熱鍵還顯示「已啟動」,重框區域也沒用。
-
-- **必要檢查**(使用者要求):每次啟動檢查一次(`main.ts` `checkOcrPackAtStartup`,條件 `needsOcrPack`:PoE2 + overlay + 褻瀆或符文至少開一種;PoE1 倉庫價格不用 OCR)。等啟動提示收掉才查;缺語言包就在右下角提示(`ocrLangMissingToastMessage`),**遊戲在前景時先不跳,切出遊戲才顯示**。關掉「啟動提示」的人不做這個檢查。
-- **操作後的提示**:按熱鍵繼續褻瀆 / 符文辨識、或框了新的區域(`ocrRegionPicked`)後再查一次,缺就提示。每次掃描失敗不提示。
-- **設定頁**(`OcrInstallRow.vue`,只 PoE2):缺語言包時狀態列下方只有「一鍵安裝…語言包」與一句說明;已安裝時不多顯示。安裝失敗才出現「開啟 Windows 語言設定」(IPC `open-language-settings`,固定開 `ms-settings:regionlanguage`,`preview: false`)。原本的手動步驟使用者嫌太多,已移除(2026-12-25)。
-- **一鍵安裝**(使用者要求;`main/src/ocr/install-pack.ts`,IPC `ocr-install-pack`):跳一次 UAC,使用者按「是」後執行 `Add-WindowsCapability`(從 Windows Update 下載,只裝 OCR)。UAC 省不掉:安裝 Windows 功能一定要系統管理員權限。裝哪一個由 main 依辨識語言決定,指令寫死、不收 renderer 參數。結果用結束碼傳回:裝好 → 自動重新檢查並恢復掃描;按「否」、要重新開機、失敗(附 Windows 錯誤碼,例 `0x800f0954` = 公司的更新政策擋住)各有說明。
-- **Windows 不在 C: 時要另外複製(2026-12-27,使用者回報裝好、重開機仍「缺少語言包(已安裝:—)」)**:`Windows.Media.Ocr.dll` 寫死從 `C:\Windows\OCR` 讀語言資料(本機檢查 DLL 內字串;微軟 PowerToys Text Extractor 的 Troubleshooting 也寫要複製),系統槽是 D: 等其他槽時一種語言都偵測不到。一鍵安裝與安裝檔在提權那一段裝完後,把 `%SystemRoot%\OCR\<語言>` 複製過去(已經有的不覆蓋;`COPY_OCR_DATA`)。裝好仍偵測不到 → 記錄一行 `[ocr] 語言包裝好了但偵測不到:Windows 在 …`(兩個位置各有哪些語言)。**待使用者實機確認**(手邊沒有 Windows 不在 C: 的電腦)。
-- **自己選語言包資料夾(2026-12-27,使用者要求)**:Windows 一種語言都沒回報(正常至少一種)、或安裝失敗 / 裝了仍偵測不到時,多一顆「選擇語言包資料夾…」(IPC `ocr-pick-folder`,`preview: false`,路徑只來自 main 開的對話框)。可選 Windows 槽 / `Windows` / `OCR` / 語言資料夾,`findOcrData` 確認有該語言的 `MsOcrRes.orp` → 跳 UAC → 只複製這一個檔到 `C:\Windows\OCR\<語言>`(`copyScript`,路徑以 base64 帶入)。Windows 的元件不能指定讀取位置,所以選好是「複製過去」不是「改讀那裡」。
-- **缺語言包時兩張辨識卡片顯示「缺少語言包」**(`ocr-pack-state.ts`),不再顯示綠色「尋找中」。
-
-- **確定缺少才提示安裝**(2026-12-28 使用者裁定:有問題的時候才需要):安裝檔不再檢查 / 詢問(v0.9.4–v0.9.8 有,`ocr-pack.ps1` 已刪除;不用辨識的人也會被問)。只有 Windows 明確回報 `lang-missing` 時設定頁才有按鈕、右下角才提示;OCR 因其他原因起不來不叫人裝語言包。
-- **重新檢查**不沿用 30 秒內的缺包結果(`WinOcr.available({ fresh: true })`),剛裝好按下去就有結果。
-- **記錄**寫明需要哪一個:`無法啟動:lang-missing 需要 zh-Hant-TW,已安裝 en-GB`。
-- **英文地區不挑**:本機實測 Windows 只裝 `en-US` 時要 `en-GB` 會給 `en-US` 引擎;`win-ocr.ps1` 另有退路,要英文而建不出引擎時用任何已安裝的 `en-*`。中文不退(簡中引擎讀不了繁中)。`ready.lang` 是實際用的語言包。
-- 系統管理員 PowerShell 也能裝:`Add-WindowsCapability -Online -Name "Language.OCR~~~zh-TW~0.0.1.0"`(英文 `en-US`)。
-- 提示截圖:`--toast-selftest <png> --toast-ocr-missing=zh|en [--toast-lang=en]`。
+  - 準度:`poe2/test/ocr-model-fixtures.test.ts`(15 張真實截圖,對人工核對的答案;換模型後 `node scripts/ocr-fixture.mjs --set all --with-locate` 重產)。既有的 `*.ocr.json` 是 Windows OCR 的結果,比對規則的測試仍在用。
+- 起不來(檔案被防毒刪除 / 封鎖等)→ `reason: 'model-load'`:設定頁說明加入排除清單後重裝,辨識卡片顯示「OCR 無法使用」;PoE2 啟動時與按繼續 / 框區域後各檢查一次,失敗跳提示(`ocrFailedToastMessage`,截圖 `--toast-selftest <png> --toast-ocr-failed`)。
+- 重試間隔 0 / 30 秒 / 5 分鐘(`START_RETRY_MS`);辨識中連續當掉 3 次停 5 分鐘;按「重新檢查」、換語言或成功就歸零。
+- 其他原本用 PowerShell 的功能改成直接呼叫 Windows(koffi):Ctrl 偵測、字體清單、遊戲程式路徑在 `main/src/win-native.ts`;手把在子行程 `gamepad-worker.ts`(`gamepad-native.ts`);視窗標題 `windowing/window-titles.ts`。安裝程式改用 tasklist(`installer.nsh`)。
+- 更新套件 `electron-updater` 自帶的簽章驗證會用 PowerShell,只有設定發行者才會執行;現在沒有簽章所以不會跑。**以後加簽章要先換掉驗證方式,不可直接關掉驗證**。
+- 下面各節提到語言包、WinRT、PowerShell 的是 2026-12-29 以前的紀錄。
 
 ## 英文客戶端(第 22 步,2026-10-02)
 
