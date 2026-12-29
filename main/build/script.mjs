@@ -2,6 +2,7 @@
 import child_process from 'node:child_process'
 import electron from 'electron'
 import esbuild from 'esbuild'
+import { updaterVerifierPlugin } from './updater-verifier.mjs'
 
 const isDev = !process.argv.includes('--prod')
 // 其餘參數轉給 Electron(例:`npm run dev:main -- --window` 用備援視窗模式)
@@ -45,14 +46,14 @@ const main = await esbuild.context({
   entryPoints: ['src/main.ts'],
   outfile: 'dist/main.js',
   format: 'cjs',
-  plugins: isDev
+  plugins: [updaterVerifierPlugin, ...(isDev
     ? [{
         name: 'electron-runner',
         setup (build) {
           build.onEnd((result) => { if (!result.errors.length) electronRunner.restart() })
         }
       }]
-    : []
+    : [])]
 })
 
 if (isDev) {

@@ -29,7 +29,7 @@ PoE2 靈魂之井的「三選一」揭露面板無法複製文字。擷取遊戲
 - 起不來(檔案被防毒刪除 / 封鎖等)→ `reason: 'model-load'`:設定頁說明加入排除清單後重裝,辨識卡片顯示「OCR 無法使用」;PoE2 啟動時與按繼續 / 框區域後各檢查一次,失敗跳提示(`ocrFailedToastMessage`,截圖 `--toast-selftest <png> --toast-ocr-failed`)。
 - 重試間隔 0 / 30 秒 / 5 分鐘(`START_RETRY_MS`);辨識中連續當掉 3 次停 5 分鐘;按「重新檢查」、換語言或成功就歸零。
 - 其他原本用 PowerShell 的功能改成直接呼叫 Windows(koffi):Ctrl 偵測、字體清單、遊戲程式路徑在 `main/src/win-native.ts`;手把在子行程 `gamepad-worker.ts`(`gamepad-native.ts`);視窗標題 `windowing/window-titles.ts`。安裝程式改用 tasklist(`installer.nsh`)。
-- 更新套件 `electron-updater` 自帶的簽章驗證會用 PowerShell,只有設定發行者才會執行;現在沒有簽章所以不會跑。**以後加簽章要先換掉驗證方式,不可直接關掉驗證**。
+- 更新套件 `electron-updater` 自帶的簽章驗證會用 PowerShell → 打包時換掉(`main/build/updater-verifier.mjs`),套件原檔也不放進安裝檔。現在沒有簽章,更新照舊比對 sha512;換上的一律拒絕,**以後加簽章要先在那裡補上驗證**,否則更新會被擋下。
 - 下面各節提到語言包、WinRT、PowerShell 的是 2026-12-29 以前的紀錄。
 
 ## 英文客戶端(第 22 步,2026-10-02)

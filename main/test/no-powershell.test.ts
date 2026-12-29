@@ -46,6 +46,18 @@ describe.runIf(process.platform === 'win32')('直接呼叫 Windows(真的 DLL,�
   })
 })
 
-it('更新套件自帶的簽章驗證會用 PowerShell,只有設定了發行者才會跑 → 現在沒有設定;以後加簽章時要先換掉驗證方式(不可直接關掉驗證)', () => {
-  expect(readFileSync(path.join(root, 'electron-builder.yml'), 'utf8')).not.toMatch(/^\s*(publisherName|signtoolOptions|azureSignOptions)\s*:/m)
+it('更新套件自帶的簽章驗證(用 PowerShell)打包時換掉;換上的一律拒絕,不是放行', async () => {
+  const { updaterVerifierPlugin, VERIFIER_STUB } = await import('../build/updater-verifier.mjs')
+  const esbuild = await import('esbuild')
+  const bundle = async (plugins: object[]) => (await esbuild.build({
+    stdin: { contents: "export { autoUpdater } from 'electron-updater'", resolveDir: root }, bundle: true, platform: 'node', format: 'cjs', write: false, external: ['electron'], plugins: plugins as never
+  })).outputFiles[0].text
+  expect(await bundle([])).toMatch(/powershell/i) // 對照:不換就有
+  expect(await bundle([updaterVerifierPlugin])).not.toMatch(/powershell/i)
+  const m = { exports: {} as { verifySignature: () => Promise<string | null> } }
+  new Function('module', 'exports', VERIFIER_STUB)(m, m.exports)
+  expect(await m.exports.verifySignature()).toEqual(expect.any(String)) // null = 通過
+  expect(readFileSync(path.join(root, 'build/script.mjs'), 'utf8')).toMatch(/plugins: \[updaterVerifierPlugin,/)
+  // 已經打包進 main.js,套件本身不必再放一份
+  expect(readFileSync(path.join(root, 'electron-builder.yml'), 'utf8')).toContain('"!node_modules/electron-updater/**"')
 })
