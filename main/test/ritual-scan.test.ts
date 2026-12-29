@@ -66,7 +66,7 @@ function harness () {
   const clk = fakeClock()
   const cfg: RitualScanConfig = { enabled: true, game: 'poe2', realm: 'intl' }
   const env: ScanEnv = { overlay: true, gameActive: true, bounds: { x: 100, y: 50, width: W, height: H } }
-  const s = { screen: blank, patches: [] as Array<Box & { v: number }>, cursor: { x: 0, y: 0 }, captures: 0, badges: [] as Box[], hold: false, fail: false }
+  const s = { screen: blank, patches: [] as Array<Box & { v: number }>, cursor: { x: 0, y: 0 }, captures: 0, badges: [] as Box[], hold: false, fail: false, header: '1,037 貢禮' as string | null, reads: 0 }
   const results: RitualRefreshResult[] = []
   const events: RitualScanEvent[] = []
   const logs: string[] = []
@@ -85,7 +85,14 @@ function harness () {
     }
     return {
       size: { w: W, h: H }, client: { w: W, h: H }, offset: { x: 0, y: 0 }, maskRects: masks,
-      recognize: async () => { throw new Error('不該用 OCR') },
+      recognize: async (r, scale) => {
+        s.reads++
+        if (s.header == null) throw new Error('model-load')
+        // 只看獎勵格上方那一條
+        expect(r.y + r.height).toBeLessThanOrEqual(356)
+        expect(scale).toBe(1)
+        return { lines: [{ text: s.header, x: 0, y: 0, w: 1, h: 1 }], ms: 1 }
+      },
       pixels: (r) => ({ data: crop(r), width: r.width, height: r.height, channels: 4, x: r.x, y: r.y }),
       fingerprint: (r): Fingerprint => {
         const w = 64; const h = Math.max(1, Math.round(64 * r.height / r.width))
@@ -133,6 +140,76 @@ describe('RitualScan', () => {
     await h.clk.advance(RITUAL_SHOWN_MS * 2)
     expect(last(h.events).reason).toBe('hide')
     expect(h.scan.showing).toBe(false)
+  })
+
+  it('格子一樣但上方沒有「貢禮」(自己的商店,GitHub issue #234)→ 不顯示;畫面不變不重複讀;真的打開祭祀才顯示', async () => {
+    const h = harness()
+    h.s.screen = panel
+    h.s.header = '1~price 商店 5'
+    h.scan.start()
+    await h.clk.advance(RITUAL_IDLE_MS * 10)
+    expect(h.events).toEqual([])
+    // 剛打開可能還在淡入 → 最多讀 3 次,之後畫面不變就不再讀
+    expect(h.s.reads).toBe(3)
+    expect(h.logs.filter(l => l.includes('貢禮'))).toHaveLength(1)
+    h.s.header = '3,960 TRIBUTE'
+    h.s.screen = blank
+    await h.clk.advance(RITUAL_IDLE_MS * 2)
+    h.s.screen = panel
+    await h.clk.advance(RITUAL_IDLE_MS * 2)
+    expect(last(h.events).reason).toBe('show')
+  })
+
+  it('面板剛淡入、文字還讀不到 → 馬上再看,不會漏掉', async () => {
+    const h = harness()
+    h.s.screen = panel
+    h.s.header = ''
+    h.scan.start()
+    while (h.s.reads < 1) await h.clk.advance(10)
+    h.s.header = '1,037 貢禮'
+    await h.clk.advance(RITUAL_IDLE_MS - 100)
+    expect(last(h.events)).toMatchObject({ reason: 'show' })
+  })
+
+  it('祭祀面板直接換成格子一樣的商店 → 收起,不把商店的物品當成獎勵', async () => {
+    const h = harness()
+    h.s.screen = panel
+    h.scan.start()
+    await h.clk.advance(10)
+    const shown = h.events[0].rewards.length
+    h.s.header = '商店'
+    h.s.patches = h.events[0].rewards.slice(1).map(r => ({ x: r.x + 5, y: r.y + 5, w: r.w - 10, h: r.h - 10, v: 5 }))
+    await h.clk.advance(RITUAL_IDLE_MS * 5)
+    expect(last(h.events).reason).toBe('hide')
+    expect(h.events.filter(e => e.reason === 'show' && !e.peek && e.rewards.length !== shown)).toEqual([])
+    const n = h.events.length
+    await h.clk.advance(RITUAL_IDLE_MS * 5)
+    expect(h.events).toHaveLength(n)
+  })
+
+  it('重讀時上方文字剛好讀不到一次 → 再讀一次,不收起', async () => {
+    const h = harness()
+    h.s.screen = panel
+    h.scan.start()
+    await h.clk.advance(10)
+    const orb = h.events[0].rewards[8]
+    h.s.patches = [{ x: orb.x + 5, y: orb.y + 5, w: orb.w - 10, h: orb.h - 10, v: 5 }]
+    h.s.header = ''
+    const before = h.s.reads
+    while (h.s.reads === before) await h.clk.advance(50)
+    h.s.header = '1,037 貢禮'
+    await h.clk.advance(RITUAL_SHOWN_MS * 3)
+    expect(h.events.some(e => e.reason === 'hide')).toBe(false)
+    expect(last(h.events).rewards).toHaveLength(8)
+  })
+
+  it('文字辨識不能用 → 照舊只看格子(不因此整個失效)', async () => {
+    const h = harness()
+    h.s.screen = panel
+    h.s.header = null
+    h.scan.start()
+    await h.clk.advance(10)
+    expect(last(h.events)).toMatchObject({ reason: 'show' })
   })
 
   it('內容改變 → 先收徽章,再用乾淨畫面重讀', async () => {

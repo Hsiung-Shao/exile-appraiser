@@ -101,6 +101,10 @@ describe('祭祀面板價格', () => {
     expect(ritualListCover({ left: 0, top: 0, w: 150, h: 500 }, panel)).toBe(0.25)
     expect(ritualListCover({ left: 0, top: 0, w: 900, h: 900 }, panel)).toBe(1)
   })
+  it('重讀時要讀獎勵格上方的「貢禮」→ 清單蓋到那一條也算蓋到', () => {
+    const vue = readFileSync(path.join(ROOT, 'renderer/src/web/overlay/RitualPrices.vue'), 'utf8')
+    expect(vue).toMatch(/top: panel\.top - panel\.h \* HEADER/)
+  })
   it('物品上沒有標籤;標籤來源的設定已移除,舊設定檔照常讀', () => {
     const vue = readFileSync(path.join(ROOT, 'renderer/src/web/overlay/RitualPrices.vue'), 'utf8')
     expect(vue).not.toMatch(/rt-badge|data-ritual="/)

@@ -190,6 +190,12 @@ describe('PoE2 GitHub issue 的實機文字', () => {
     expect(unknownOf(item)).toEqual([])
   })
 
+  it('#235 名稱後面的價格「=3.07E」不影響認物品(塔薩里奧的律動)', () => {
+    const item = read('issue-235.cmn-Hant.txt')
+    expect(item.info.refName).toBe("Tasalio's Rhythm")
+    expect(unknownOf(item)).toEqual([])
+  })
+
   it('#148 阿茲里的蔑視「10%的承受傷害會穿透能量護盾」', () => {
     const item = read('issue-148.cmn-Hant.txt')
     expect(unknownOf(item)).toEqual([])

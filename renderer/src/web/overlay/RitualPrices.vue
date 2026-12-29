@@ -5,7 +5,7 @@
   - 字體 / 字級 / 顏色都跟「徽章外觀」(與符文徽章同一組)。有用到交易所價 → 清單下面固定寫時段與「非即時」。
   - 設定 `ritualMin`(最低顯示價值):沒到的不顯示,清單最下面寫還有幾件沒顯示。
   - 位置:預設在面板旁邊;懸浮選單開著(prop `interactive`)時可拖曳,放開寫設定 `ritualListPos`。其他時候整層點擊穿透,不送任何輸入。
-  - `peek`(main 要重讀畫面)→ 清單變淡;拖到獎勵格上的話整張先收起,才讀得到底下的圖示。蓋住超過一半 = main 看不到格線會誤判面板關了 → 改用預設位置。
+  - `peek`(main 要重讀畫面)→ 清單變淡;拖到獎勵格或上方「貢禮」那一條上的話整張先收起,才讀得到底下的圖示。蓋住超過一半 = main 看不到格線會誤判面板關了 → 改用預設位置。
 -->
 <template>
   <div v-if="shown" ref="layer" class="rs-layer rt-layer pob-dark" data-ritual-layer :style="styleVars">
@@ -53,6 +53,8 @@ import { useScanLayer } from './useScanLayer'
 
 /** 清單蓋住獎勵格超過這個比例 → 用預設位置 */
 const MAX_COVER = 0.5
+/** 獎勵格上方的「貢禮」那一條(佔獎勵格高度;10 列中的 1.7 列)main 重讀時也要讀 */
+const HEADER = 0.17
 
 export default defineComponent({
   props: {
@@ -134,7 +136,8 @@ export default defineComponent({
     })
     const listShown = computed(() => {
       if (!list.value.length && !hidden.value.size) return false
-      const covers = custom.value && panelBox.value && ritualListCover({ ...custom.value, ...size.value }, panelBox.value) > 0
+      const panel = panelBox.value
+      const covers = custom.value && panel && ritualListCover({ ...custom.value, ...size.value }, { ...panel, top: panel.top - panel.h * HEADER, h: panel.h * (1 + HEADER) }) > 0
       return !(shown.value?.peek && covers && !props.interactive)
     })
 

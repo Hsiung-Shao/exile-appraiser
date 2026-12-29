@@ -1,6 +1,8 @@
 /**
  * PoE2 祭祀面板(恩賜之物)自動查價:找到獎勵格 → 用圖示認出每件物品(core `ritual/`)→ 送位置與物品給 renderer 畫價格。
- * 不用 OCR、不送任何輸入;只看畫面。
+ * 物品只看圖示、不送任何輸入;OCR 只用來確認獎勵格上方有「貢禮 / Tribute」。
+ * - **沒有「貢禮」就不是祭祀面板**(GitHub issue #234:自己的商店格子一樣大,被當成祭祀面板、一直跳出清單):第一次找到與每次重讀都確認;
+ *   辨識不能用時退回只看格子。實測 11 張真實面板 × 1080 / 1440 高全部讀得到,一次約 20 ms。
  * - 沒開面板:每 `RITUAL_IDLE_MS` 擷取一次找格線(畫面沒變就不找)。
  * - 顯示中:每 `RITUAL_SHOWN_MS` 確認格線還在。內容變了(重擲、延後、貢禮變少)→ 馬上請 renderer 收起徽章(`peek`),
  *   等畫面停下來(連續兩張相同)再用沒有自己徽章的畫面重讀。
@@ -38,6 +40,11 @@ const SETTLE_MS = 150
 const SETTLE_MAX_MS = 1200
 /** 面板剛消失:可能只是左右移動(開了背包)→ 很快再找一次 */
 const REFIND_MS = 300
+/** 獎勵格上方那一條(格長):骰子、「1,037 貢禮」、沙漏 */
+const HEADER_CELLS = 1.7
+/** 重讀時上方文字讀不到,幾次才算面板不在 */
+const HEADER_LIMIT = 2
+const isTribute = (text: string): boolean => /[貢贡]|tr[i1l]bu/i.test(text)
 /** 重讀結果相同的格:下次隔多久才再看(每次加倍) */
 const NOISE_MIN_MS = 1000
 const NOISE_MAX_MS = 8000
@@ -129,6 +136,11 @@ export class RitualScan {
   private shown: Shown | null = null
   private idlePrint: { key: string, print: Fingerprint } | null = null
   private misses = 0
+  private headerMisses = 0
+  /** 辨識不能用只記一次 */
+  private noOcr = false
+  /** 目前的格子已判定不是祭祀(同一個畫面只記一次) */
+  private notRitual = false
   private tries = 0
   /** 使用者按了重新辨識 */
   private forced = false
@@ -250,23 +262,26 @@ export class RitualScan {
       return 'blocked'
     }
     if (this.block) { this.block = null; this.deps.log?.('[ritual] 繼續掃描') }
-    // 使用者按了重新辨識 → 這一次不讓:熱鍵常含 Ctrl,還按著會等到 1.5 秒
-    const hold = (): boolean => !(this.asked && this.shown?.over == null) && this.deps.hotkeyHold?.() === true
-    if (hold() || this.deps.drawPending?.()) return 'waiting'
+    if (this.hold() || this.deps.drawPending?.()) return 'waiting'
 
     const cap = await this.deps.capture(env.bounds!)
     if (!cap.pixels) { this.answer({ kind: 'error' }); return 'error' }
     if (this.deps.hotkeyHold) {
       await yieldToEvents()
-      if (hold()) return 'waiting'
+      if (this.hold()) return 'waiting'
     }
     const region = this.deps.config().region
     if (this.shown && region && !gridInRegion(this.shown.grid, region, cap.client)) this.hide('不在框選區域內')
     if (this.shown && (this.shown.client.w !== cap.client.w || this.shown.client.h !== cap.client.h)) this.hide('遊戲視窗大小改變')
     if (this.shown) return this.watch(cap, this.shown)
-    const r = this.find(cap)
+    const r = await this.find(cap)
     if (r === 'none' || r === 'unchanged') this.answer({ kind: 'none', region: region != null })
     return r
+  }
+
+  /** 要讓查價熱鍵先走。使用者按了重新辨識 → 這一次不讓:熱鍵常含 Ctrl,還按著會等到 1.5 秒 */
+  private hold (): boolean {
+    return !(this.asked && this.shown?.over == null) && this.deps.hotkeyHold?.() === true
   }
 
   private searchArea (cap: ScanCapture): PhysRect {
@@ -279,8 +294,21 @@ export class RitualScan {
     return grid && region && !gridInRegion(grid, region, cap.client) ? null : grid
   }
 
+  /** 獎勵格上方有「貢禮 / Tribute」;辨識不能用 = 不能判斷,當成有 */
+  private async hasTribute (cap: ScanCapture, g: RitualGrid): Promise<boolean> {
+    const rect = toImage(cap, { x: g.x, y: g.y - HEADER_CELLS * g.pitch, w: COLS * g.pitch, h: (HEADER_CELLS - 0.1) * g.pitch })
+    if (rect.width < g.pitch || rect.height < g.pitch / 2) return true
+    try {
+      return (await cap.recognize(rect, 1)).lines.some(l => isTribute(l.text))
+    } catch (e) {
+      if (!this.noOcr) this.deps.log?.(`[ritual] 文字辨識不能用,只看格子判斷:${e instanceof Error ? e.message : String(e)}`)
+      this.noOcr = true
+      return true
+    }
+  }
+
   /** 沒顯示:找面板 */
-  private find (cap: ScanCapture): RitualTickResult {
+  private async find (cap: ScanCapture): Promise<RitualTickResult> {
     const area = this.searchArea(cap)
     const key = `${cap.client.w}x${cap.client.h}@${cap.offset.x},${cap.offset.y}|${area.x},${area.width}`
     const print = cap.fingerprint(area)
@@ -289,7 +317,17 @@ export class RitualScan {
     if (prev && !differs(prev, print)) return 'unchanged'
     const p = grab(cap, area)
     const grid = this.locate(p, cap)
-    if (!grid) { this.tries = 0; return 'none' }
+    if (!grid) { this.tries = 0; this.notRitual = false; return 'none' }
+    if (!await this.hasTribute(cap, grid)) {
+      // 剛打開還在淡入時可能讀不到 → 多看幾次
+      if (++this.tries < FIRST_READ_TRIES) { this.idlePrint = null; return 'retry' }
+      this.tries = 0
+      if (!this.notRitual) this.deps.log?.('[ritual] 格子像祭祀面板,但上方沒有「貢禮」→ 不是(商店、倉庫等)')
+      this.notRitual = true
+      return 'none'
+    }
+    this.notRitual = false
+    if (this.hold()) { this.idlePrint = null; return 'waiting' }
     const matcher = this.deps.matcher()
     if (!matcher) return 'none'
     const t0 = performance.now()
@@ -314,7 +352,7 @@ export class RitualScan {
   }
 
   /** 顯示中:面板還在嗎、內容變了嗎 */
-  private watch (cap: ScanCapture, sh: Shown): RitualTickResult {
+  private async watch (cap: ScanCapture, sh: Shown): Promise<RitualTickResult> {
     const g = sh.grid
     const p = grab(cap, this.forced
       ? this.searchArea(cap)
@@ -342,16 +380,24 @@ export class RitualScan {
     const still = sh.settle != null && !changedCells(sh.settle, print, g).length
     sh.settle = print
     if (!still && now - sh.peekAt < SETTLE_MAX_MS) return 'settling'
-    this.reread(cap, sh, p, now)
+    const grid = this.forced ? this.locate(p, cap) ?? g : g
+    if (!await this.hasTribute(cap, grid)) {
+      if (++this.headerMisses < HEADER_LIMIT) return 'settling'
+      this.hide('上方沒有「貢禮」')
+      return 'hidden'
+    }
+    this.headerMisses = 0
+    if (this.hold()) return 'waiting'
+    this.reread(cap, sh, p, this.clock.now(), grid)
     return 'shown'
   }
 
   /** 徽章已收起、畫面停下來了 → 重讀 */
-  private reread (cap: ScanCapture, sh: Shown, p: Pixels, now: number): void {
+  private reread (cap: ScanCapture, sh: Shown, p: Pixels, now: number, grid: RitualGrid): void {
     const forced = this.forced
     this.forced = false
     sh.peekAt = null
-    if (forced) sh.grid = this.locate(p, cap) ?? sh.grid
+    sh.grid = grid
     const matcher = this.deps.matcher()
     if (matcher) {
       const t0 = performance.now()
@@ -384,6 +430,7 @@ export class RitualScan {
     this.shown = null
     this.forced = false
     this.misses = 0
+    this.headerMisses = 0
     this.idlePrint = null
     this.stopCursor()
     this.deps.log?.(`[ritual] 收起祭祀價格(${why})`)

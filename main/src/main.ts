@@ -1032,7 +1032,7 @@ if (!skipStartup) app.whenReady().then(() => {
       send('stash-scan-result', ev)
     }
   })
-  // PoE2 祭祀面板(恩賜之物)價格:圖示比對,不用 OCR
+  // PoE2 祭祀面板(恩賜之物)價格:圖示比對;OCR 只確認上方有「貢禮」
   const ritualScan = new RitualScan({
     config: () => ({
       enabled: hostCfg != null && hostCfg.ritualPricesEnabled !== false,
