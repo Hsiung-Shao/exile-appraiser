@@ -1,0 +1,229 @@
+{
+  "schema": 1,
+  "source": "runeshape-uniques-en-04.png",
+  "srcW": 755,
+  "srcH": 991,
+  "scale": 1,
+  "w": 755,
+  "h": 991,
+  "lang": "en-US",
+  "lines": [
+    {
+      "text": "X",
+      "x": 720,
+      "y": 3,
+      "w": 23,
+      "h": 24
+    },
+    {
+      "text": "Uniques",
+      "x": 338,
+      "y": 106,
+      "w": 76,
+      "h": 28
+    },
+    {
+      "text": "Rare Unique Item",
+      "x": 504,
+      "y": 162,
+      "w": 202,
+      "h": 25
+    },
+    {
+      "text": "Unique Ring",
+      "x": 562,
+      "y": 224,
+      "w": 144,
+      "h": 29
+    },
+    {
+      "text": "心中",
+      "x": 66,
+      "y": 277,
+      "w": 204,
+      "h": 43
+    },
+    {
+      "text": "Unique Belt",
+      "x": 569,
+      "y": 285,
+      "w": 137,
+      "h": 30
+    },
+    {
+      "text": "Unique Amulet",
+      "x": 532,
+      "y": 349,
+      "w": 175,
+      "h": 28
+    },
+    {
+      "text": "Unique Wand",
+      "x": 547,
+      "y": 412,
+      "w": 160,
+      "h": 27
+    },
+    {
+      "text": "Unique Two Hand Mace",
+      "x": 427,
+      "y": 476,
+      "w": 278,
+      "h": 26
+    },
+    {
+      "text": "Unique Talisman",
+      "x": 511,
+      "y": 539,
+      "w": 194,
+      "h": 27
+    },
+    {
+      "text": "Unique Staff",
+      "x": 560,
+      "y": 599,
+      "w": 147,
+      "h": 31
+    },
+    {
+      "text": "Unique Spear",
+      "x": 552,
+      "y": 665,
+      "w": 155,
+      "h": 27
+    },
+    {
+      "text": "Unique Shield",
+      "x": 545,
+      "y": 726,
+      "w": 161,
+      "h": 28
+    },
+    {
+      "text": "Unique Sceptre",
+      "x": 533,
+      "y": 792,
+      "w": 173,
+      "h": 25
+    },
+    {
+      "text": "Search here",
+      "x": 228,
+      "y": 933,
+      "w": 157,
+      "h": 28
+    }
+  ],
+  "locate": {
+    "scale": 1,
+    "w": 755,
+    "h": 991,
+    "lines": [
+      {
+        "text": "X",
+        "x": 720,
+        "y": 3,
+        "w": 23,
+        "h": 24
+      },
+      {
+        "text": "Uniques",
+        "x": 338,
+        "y": 106,
+        "w": 76,
+        "h": 28
+      },
+      {
+        "text": "Rare Unique Item",
+        "x": 504,
+        "y": 162,
+        "w": 202,
+        "h": 25
+      },
+      {
+        "text": "Unique Ring",
+        "x": 562,
+        "y": 224,
+        "w": 144,
+        "h": 29
+      },
+      {
+        "text": "心中",
+        "x": 66,
+        "y": 277,
+        "w": 204,
+        "h": 43
+      },
+      {
+        "text": "Unique Belt",
+        "x": 569,
+        "y": 285,
+        "w": 137,
+        "h": 30
+      },
+      {
+        "text": "Unique Amulet",
+        "x": 532,
+        "y": 349,
+        "w": 175,
+        "h": 28
+      },
+      {
+        "text": "Unique Wand",
+        "x": 547,
+        "y": 412,
+        "w": 160,
+        "h": 27
+      },
+      {
+        "text": "Unique Two Hand Mace",
+        "x": 427,
+        "y": 476,
+        "w": 278,
+        "h": 26
+      },
+      {
+        "text": "Unique Talisman",
+        "x": 511,
+        "y": 539,
+        "w": 194,
+        "h": 27
+      },
+      {
+        "text": "Unique Staff",
+        "x": 560,
+        "y": 599,
+        "w": 147,
+        "h": 31
+      },
+      {
+        "text": "Unique Spear",
+        "x": 552,
+        "y": 665,
+        "w": 155,
+        "h": 27
+      },
+      {
+        "text": "Unique Shield",
+        "x": 545,
+        "y": 726,
+        "w": 161,
+        "h": 28
+      },
+      {
+        "text": "Unique Sceptre",
+        "x": 533,
+        "y": 792,
+        "w": 173,
+        "h": 25
+      },
+      {
+        "text": "Search here",
+        "x": 228,
+        "y": 933,
+        "w": 157,
+        "h": 28
+      }
+    ]
+  }
+}

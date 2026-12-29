@@ -19,3 +19,6 @@ main/dev-app-update.yml
 .fake-update-feed/
 # 本機實測自動更新的兩版安裝檔(scripts/make-local-update-test.mjs;docs/release-flow.md「本機實測」)
 .local-update-test/
+# 內建辨識模組(scripts/build-ocr.mjs 編譯 / 下載;版本與雜湊在 native/ocr/models.json)
+native/ocr/target/
+native/ocr/models/

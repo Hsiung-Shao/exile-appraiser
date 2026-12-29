@@ -22,7 +22,12 @@ PoE2 靈魂之井的「三選一」揭露面板無法複製文字。擷取遊戲
 
 - 每支 PowerShell 腳本開頭把模組路徑設成 Windows 內建的資料夾(`main/src/ps-modules.ts`;`win-ocr.ps1` 有同一行)。**新增會啟動 PowerShell 的地方要一起帶**(守門 `main/test/ps-modules.test.ts`,用壞的路徑實跑)。
 - **v0.9.8 只設路徑還不夠**(同日,另一次回報截圖:新版仍是同一個原因):診斷檔(`scripts/support/powershell-check.cmd`)查明是系統的 `Microsoft.PowerShell.Commands.Utility.dll` 損壞(`BadImageFormatException`),路徑對也載不到 → OCR、手把、Ctrl 偵測、字體、查行程的腳本**完全不用模組裡的指令**(`New-Object` → `[T]::new()`、`Add-Type` → `psCompile`、`Get-Process` → `Process.GetProcesses()`)。測試以 `$PSModuleAutoLoadingPreference = 'None'` 實跑整支腳本。裝語言包仍需要 DISM 模組。
-- **2026-12-29 起 Windows 的 OCR 不經過 PowerShell**:`create-ocr.ts` 以 Electron `utilityProcess` 啟動 `ocr-worker.js`(建置與 `electron-builder.yml` `files` 都要有它),`winrt-ocr.ts` 經 koffi 直接呼叫系統 OCR。
+- **2026-12-29 起優先用內建模型**(Rust 模組 `native/ocr`,napi-rs + `oar-ocr` + PP-OCRv6 small,只用 CPU;`main/src/ocr/rust-ocr.ts`):一個模型讀繁中與英文,**不需要語言包**。順序:內建模型 → 直接呼叫 Windows OCR → PowerShell,起不來或連續當掉 3 次換下一種(記錄「內建模型 不能用(…),改用 …」),「重新檢查」從頭再試。
+  - 建置:`npm run build-ocr`(`npm run package` 會先跑;Rust 1.95 + Visual Studio C++)→ `main/dist/ocr/`(安裝版 `resources/ocr/`,放 asar 外面)。模型不進 git,來源與 sha256 在 `native/ocr/models.json`。沒建置也能開發(退回 Windows OCR)。
+  - 模型不需要放大(`maxScale: 1`);文字框比 Windows 的高約 1.3 倍 → `tighten` 收緊,否則分組的行距比例會錯;偶爾讀成簡體字 → `toTraditional`。偵測長邊 1280(1600 結果相同、CPU 近兩倍)。
+  - 用量(16 執行緒的電腦,4 緒):面板區約 70 ms、整個 2560×1440 約 0.2 秒;CPU 時間約是 Windows OCR 的 4–8 倍、記憶體約 0.5 GB(Windows OCR 約 0.15 GB)。執行緒 = 核心數 ÷ 4、上限 4,優先權低於一般,閒置 10 分鐘結束。
+  - 準度:`poe2/test/ocr-model-fixtures.test.ts`(15 張真實截圖,對人工核對的答案;換模型後 `node scripts/ocr-fixture.mjs --set all --model --with-locate` 重產)。既有的 `*.ocr.json` 是 Windows OCR 的結果,退路仍要用,不要刪。
+- **退路:直接呼叫 Windows OCR,不經過 PowerShell**(2026-12-29):`create-ocr.ts` 以 Electron `utilityProcess` 啟動 `ocr-worker.js`(建置與 `electron-builder.yml` `files` 都要有它),`winrt-ocr.ts` 經 koffi 直接呼叫系統 OCR。
   協定與 `win-ocr.ps1` 相同;起不來、或辨識中連續當掉 3 次才換 PowerShell(記錄「直接呼叫 Windows OCR 不能用(…),改用 PowerShell」,按「重新檢查」會再試);缺語言包不換。
   起因的記錄(v0.9.10):Ctrl 偵測的 PowerShell 編譯 C#(`csc.exe`)被擋,同時起所有 PowerShell 都 `spawn EPERM`。**Ctrl 偵測、手把、字體清單仍用 PowerShell**。
   改 `winrt-ocr.ts` 或升級 koffi 後跑 `node scripts/ocr-native-check.mjs`(兩種方式對全部截圖樣本逐字比對;2026-12-29:30 / 30 相同)。

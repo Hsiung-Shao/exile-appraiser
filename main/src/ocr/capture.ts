@@ -120,7 +120,7 @@ export function prepare (img: NativeImage, region: OcrRegion | null | undefined,
  */
 export function rectRecognizer (img: NativeImage, ocr: () => WinOcr, mask?: MaskRect[]): RecognizeRect {
   return async (rect, scale) => {
-    const prep = prepareRect(img, rect, scale, mask)
+    const prep = prepareRect(img, rect, Math.min(scale, ocr().maxScale), mask)
     // 第 7 步:只要行(掃描 / smartRecognize 都不看 words)→ 腳本不輸出 words
     const res = await ocr().recognize(prep.image, { words: false })
     return {

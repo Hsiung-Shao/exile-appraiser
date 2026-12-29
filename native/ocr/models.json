@@ -1,0 +1,9 @@
+{
+  "license": "Apache-2.0",
+  "source": "https://huggingface.co/PaddlePaddle",
+  "files": [
+    { "name": "det.onnx", "url": "https://huggingface.co/PaddlePaddle/PP-OCRv6_small_det_onnx/resolve/28fe5895c2/inference.onnx", "sha256": "d73e0058b7a8086bbd57f3d10b8bcd4ff95363f67e06e2762b5e814fe9c9410e" },
+    { "name": "rec.onnx", "url": "https://huggingface.co/PaddlePaddle/PP-OCRv6_small_rec_onnx/resolve/b8f84f0b80/inference.onnx", "sha256": "5435fd747c9e0efe15a96d0b378d5bd157e9492ed8fd80edf08f30d02fa24634" },
+    { "name": "rec.yml", "url": "https://huggingface.co/PaddlePaddle/PP-OCRv6_small_rec_onnx/resolve/b8f84f0b80/inference.yml", "sha256": "ab078671bb49f06228eadccd34f1bb501e157f7a047095ffb943ba81512c77d1" }
+  ]
+}

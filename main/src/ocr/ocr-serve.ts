@@ -10,16 +10,16 @@ export interface OcrEngine {
   lang: string
   recognize: (image: Buffer, words: boolean) => Promise<{ w: number, h: number, lines: OcrLine[] }>
 }
-export interface OcrOpened { langs: string[], maxDim: number, /** null = 沒有這個語言包 */ engine: OcrEngine | null }
+export interface OcrOpened { langs: string[], maxDim: number, maxScale?: number, /** null = 沒有這個語言包 */ engine: OcrEngine | null }
 interface Request { id: string, path?: string, image?: string, words?: boolean }
 
 /** 起不來 / 缺語言包 → 已回報,回 null(呼叫端結束行程) */
 export function serveOcr (lang: string, open: (lang: string) => OcrOpened, post: (msg: object) => void): ((req: Request) => Promise<void>) | null {
   let o: OcrOpened
   try { o = open(lang) } catch (e) { post({ error: (e as Error).message }); return null }
-  const { engine, langs, maxDim } = o
+  const { engine, langs, maxDim, maxScale } = o
   if (!engine) { post({ error: 'lang-missing', lang, langs }); return null }
-  post({ ready: true, lang: engine.lang, langs, maxDim })
+  post({ ready: true, lang: engine.lang, langs, maxDim, ...(maxScale ? { maxScale } : {}) })
   let chain: Promise<void> = Promise.resolve()
   return (req) => {
     chain = chain.then(async () => {

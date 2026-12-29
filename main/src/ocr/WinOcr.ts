@@ -1,8 +1,8 @@
 /**
  * exile-appraiser(WP-S):常駐 Windows OCR 行程的用戶端(不依賴 Electron)。
  *
- * - 2026-12-29 起先用 `native`(Electron 子行程直接呼叫系統 OCR,`ocr-worker.ts`),起不來或連續當掉 `NATIVE_MAX_CRASHES` 次才換 PowerShell 5.1;
- *   兩邊協定相同。`create-ocr.ts` 決定給不給 `native`(開發用腳本不給 = 只用 PowerShell)。
+ * - 2026-12-29 起先依序用 `natives`(Electron 子行程 `ocr-worker.ts`:內建模型、直接呼叫系統 OCR),起不來或連續當掉 `NATIVE_MAX_CRASHES` 次就換下一種,最後才是 PowerShell 5.1;
+ *   協定都相同。`create-ocr.ts` 決定給哪些(開發用腳本不給 = 只用 PowerShell)。
  *
  * - 腳本 = `win-ocr.ps1`(main 由 esbuild text loader 內嵌,見 `script.ts`;`scripts/ocr-fixture.mjs` 讀同一個檔),
  *   以 `-EncodedCommand` 傳入(stdin 留給資料;`-Command -` 會把 stdin 當腳本)。
@@ -60,6 +60,8 @@ export interface OcrReady {
   lang: string
   langs: string[]
   maxDim: number
+  /** 影像最多放大幾倍(內建模型不需要放大);省略 = 不限 */
+  maxScale?: number
 }
 
 export type OcrErrorKind = 'lang-missing' | 'unsupported-platform' | 'spawn-failed' | 'timeout' | 'crashed' | 'ocr-failed'
@@ -99,12 +101,12 @@ export interface OcrProc {
   on: ((event: 'exit', fn: (code: number | null) => void) => unknown) & ((event: 'error', fn: (e: Error) => void) => unknown)
 }
 
-/** 直接呼叫的子行程辨識中當掉幾次後改用 PowerShell */
+/** 子行程辨識中當掉幾次後改用下一種方式 */
 export const NATIVE_MAX_CRASHES = 3
 
 export interface WinOcrOptions {
-  /** 不經過 PowerShell 的 OCR 子行程;省略 = 只用 PowerShell */
-  native?: (env: NodeJS.ProcessEnv) => OcrProc
+  /** 不經過 PowerShell 的 OCR 子行程,依序試;都不行或省略 = PowerShell */
+  natives?: ReadonlyArray<{ name: string, start: (env: NodeJS.ProcessEnv) => OcrProc }>
   /** 單張逾時(ms);預設 8000 */
   timeoutMs?: number
   /** 啟動(載入 WinRT + 建 OcrEngine)逾時;預設 15000(防毒掃描 PowerShell 時第一次可能很慢) */
@@ -191,10 +193,10 @@ export const START_RETRY_MS: readonly number[] = [0, 30_000, 5 * 60_000]
 
 export class WinOcr {
   protected readonly script: string
-  private readonly opts: Required<Omit<WinOcrOptions, 'log' | 'native'>> & { native: WinOcrOptions['native'], log: (msg: string) => void }
+  private readonly opts: Required<Omit<WinOcrOptions, 'log'>> & { log: (msg: string) => void }
   private proc: OcrProc | null = null
-  /** 直接呼叫不能用 → 改用 PowerShell(使用者按「重新檢查」才再試) */
-  private nativeOff = false
+  /** 目前用 `natives` 的第幾個;超過 = PowerShell(使用者按「重新檢查」才從頭再試) */
+  private nativeAt = 0
   private nativeCrashes = 0
   private readyPromise: Promise<OcrReady> | null = null
   private pending = new Map<string, Pending>()
@@ -215,7 +217,7 @@ export class WinOcr {
       startTimeoutMs: opts.startTimeoutMs ?? 15000,
       lang: opts.lang ?? 'zh-Hant-TW',
       idleMs: opts.idleMs ?? 0,
-      native: opts.native,
+      natives: opts.natives ?? [],
       tmpDir: opts.tmpDir ?? defaultOcrTmpDir(),
       log: opts.log ?? ((m) => { console.log(m) })
     }
@@ -224,6 +226,10 @@ export class WinOcr {
   get running (): boolean { return this.proc != null }
   /** 第 29 步效能診斷:常駐 PowerShell 行程的 pid(沒在跑 = undefined) */
   get pid (): number | undefined { return this.proc?.pid }
+
+  private readyInfo: OcrReady | null = null
+  /** 影像最多放大幾倍才送進來(還沒啟動過 = 不限) */
+  get maxScale (): number { return this.readyInfo?.maxScale ?? Infinity }
 
   /** 目前(下一次啟動會用)的 OCR 語言包 */
   get lang (): string { return this.opts.lang }
@@ -247,25 +253,27 @@ export class WinOcr {
 
   /** 啟動(或沿用)行程;resolve = 語言包可用。 */
   async start (): Promise<OcrReady> {
-    const native = this.opts.native != null && !this.nativeOff
-    try {
-      return await this.launchReady()
-    } catch (e) {
-      // 直接呼叫起不來 → 這一次就換 PowerShell;缺語言包換哪一種都一樣
-      if (!native || !this.nativeOff) throw e
-      return await this.launchReady()
+    for (;;) {
+      const at = this.nativeAt
+      try {
+        return await this.launchReady()
+      } catch (e) {
+        // 這種方式起不來(已換下一種)→ 同一次呼叫就用下一種;缺語言包換哪一種都一樣
+        if (at === this.nativeAt) throw e
+      }
     }
   }
 
-  private disableNative (why: string): void {
-    if (this.nativeOff) return
-    this.nativeOff = true
-    this.opts.log(`[ocr] 直接呼叫 Windows OCR 不能用(${why}),改用 PowerShell`)
+  private nextNative (why: string): void {
+    const name = this.opts.natives[this.nativeAt].name
+    this.nativeAt++
+    this.nativeCrashes = 0
+    this.opts.log(`[ocr] ${name} 不能用(${why}),改用 ${this.opts.natives[this.nativeAt]?.name ?? 'PowerShell'}`)
   }
 
   private launchReady (): Promise<OcrReady> {
     if (this.readyPromise) return this.readyPromise
-    const native = this.nativeOff ? undefined : this.opts.native
+    const native = this.opts.natives.at(this.nativeAt)
     const launch = this.launch()
     if (!launch) {
       return Promise.reject(new OcrError('unsupported-platform', 'OCR 在平台上不可用'))
@@ -281,10 +289,10 @@ export class WinOcr {
     delete env.ELECTRON_RUN_AS_NODE
     let proc: OcrProc
     try {
-      proc = native ? native(env) : spawn(launch.command, launch.args, { windowsHide: true, env })
+      proc = native ? native.start(env) : spawn(launch.command, launch.args, { windowsHide: true, env })
     } catch (e) {
       if (native) {
-        this.disableNative((e as Error).message)
+        this.nextNative((e as Error).message)
         return Promise.reject(e)
       }
       // Node 對 EPERM 是當場拋出(不走 'error' 事件)→ 一樣要記失敗,否則掃描每秒重試
@@ -301,7 +309,7 @@ export class WinOcr {
       /** 就緒前失敗:記下來拉長下次啟動的間隔;被換掉的舊行程不算 */
       const failStart = (err: OcrError) => {
         err.reason ??= ocrStartReason(errText)
-        if (native) { if (this.proc === proc) this.disableNative(err.message) } else if (this.proc === proc) this.startFail = { at: Date.now(), count: (this.startFail?.count ?? 0) + 1, error: err }
+        if (native) { if (this.proc === proc) this.nextNative(err.message) } else if (this.proc === proc) this.startFail = { at: Date.now(), count: (this.startFail?.count ?? 0) + 1, error: err }
         reject(err)
       }
       const startTimer = setTimeout(() => {
@@ -328,7 +336,8 @@ export class WinOcr {
             settled = true
             clearTimeout(startTimer)
             this.startFail = null
-            this.opts.log(`[ocr] 行程就緒(${native ? '直接呼叫' : 'PowerShell'})lang=${msg.lang} langs=${(msg.langs ?? []).join(',')}(${Date.now() - t0} ms)`)
+            this.readyInfo = msg
+            this.opts.log(`[ocr] 行程就緒(${native?.name ?? 'PowerShell'})lang=${msg.lang} langs=${(msg.langs ?? []).join(',')}(${Date.now() - t0} ms)`)
             resolve(msg as OcrReady)
             continue
           }
@@ -337,7 +346,7 @@ export class WinOcr {
             clearTimeout(startTimer)
             const err = new OcrError(msg.error === 'lang-missing' ? 'lang-missing' : 'spawn-failed', String(msg.error), msg.langs)
             if (err.kind === 'lang-missing') this.langMissing = { at: Date.now(), error: err }
-            else if (native) this.disableNative(err.message)
+            else if (native) this.nextNative(err.message)
             this.opts.log(`[ocr] 無法啟動:${msg.error} 需要 ${msg.lang ?? this.opts.lang},已安裝 ${(msg.langs ?? []).join(',') || '(無)'}`)
             reject(err)
             continue
@@ -368,7 +377,7 @@ export class WinOcr {
           clearTimeout(startTimer)
           failStart(new OcrError('crashed', `OCR 行程在就緒前結束(exit ${code})`))
         }
-        else if (native && this.proc === proc && ++this.nativeCrashes >= NATIVE_MAX_CRASHES) this.disableNative(`當掉 ${this.nativeCrashes} 次`)
+        else if (native && this.proc === proc && ++this.nativeCrashes >= NATIVE_MAX_CRASHES) this.nextNative(`當掉 ${this.nativeCrashes} 次`)
         if (this.proc === proc) this.onExit(`exit ${code}`)
       })
     })
@@ -413,7 +422,7 @@ export class WinOcr {
       this.langMissing = null
       this.startFail = null
       this.nativeCrashes = 0
-      if (this.nativeOff && this.opts.native) { this.nativeOff = false; this.close('recheck') }
+      if (this.nativeAt > 0) { this.nativeAt = 0; this.close('recheck') }
     }
     try {
       const r = await this.start()

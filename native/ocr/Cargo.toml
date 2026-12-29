@@ -1,0 +1,24 @@
+[package]
+name = "exile-ocr"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.95"
+license = "MIT"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+napi = { version = "3", default-features = false, features = ["napi8"] }
+napi-derive = "3"
+oar-ocr = "=0.12.0"
+# 只用來關掉 ONNX Runtime 的使用資料;版本要與 oar-ocr 用的相同
+ort = { version = "=2.0.0-rc.15", default-features = false }
+
+[build-dependencies]
+napi-build = "2"
+
+[profile.release]
+strip = true
+lto = "thin"

@@ -24,7 +24,7 @@
 1. 改 root、`main/package.json` 與各 workspace 的 `version`(`0.x.y` 語意版號:新功能升 minor、只有修正升 patch;見 CLAUDE.md 規則 4)
    → `npm run check-user-agent`(以實際 UA 打 GGG,必須全 200)。更新說明寫 `docs/release-notes/v<version>.md`(`--notes-file` 用它)。
 2. `npm test`、`npm run typecheck` 全綠。
-3. `npm run package` → 產物在 `main/dist/`(electron-builder 預設輸出目錄,`-p never` 不會上傳):
+3. `npm run package`(先編譯內建辨識模組:要 Rust 1.95 + Visual Studio C++,第一次約 2 分鐘)→ 產物在 `main/dist/`(electron-builder 預設輸出目錄,`-p never` 不會上傳):
    - `ExileAppraiser-Setup-<version>.exe`(nsis,可就地更新)
    - `ExileAppraiser-Setup-<version>.exe.blockmap`(差分下載用)
    - `latest.yml`(electron-updater 讀的版本資訊;`path` 指向 Setup.exe,檔名必須與上傳的資產名一致)

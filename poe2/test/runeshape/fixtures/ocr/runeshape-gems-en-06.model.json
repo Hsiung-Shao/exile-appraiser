@@ -1,0 +1,207 @@
+{
+  "schema": 1,
+  "source": "runeshape-gems-en-06.png",
+  "srcW": 736,
+  "srcH": 837,
+  "scale": 1,
+  "w": 736,
+  "h": 837,
+  "lang": "en-US",
+  "lines": [
+    {
+      "text": "Gems",
+      "x": 332,
+      "y": 24,
+      "w": 53,
+      "h": 29
+    },
+    {
+      "text": "1x Uncut Spirit Gem (Level 19)",
+      "x": 349,
+      "y": 80,
+      "w": 339,
+      "h": 29
+    },
+    {
+      "text": "Skill: Rain of Blades",
+      "x": 462,
+      "y": 143,
+      "w": 224,
+      "h": 25
+    },
+    {
+      "text": "Skill: Hollow Shell",
+      "x": 479,
+      "y": 205,
+      "w": 208,
+      "h": 26
+    },
+    {
+      "text": "Skill: Powered by Verisium",
+      "x": 382,
+      "y": 267,
+      "w": 306,
+      "h": 30
+    },
+    {
+      "text": "Skill: Remnants of Kalguur",
+      "x": 382,
+      "y": 331,
+      "w": 305,
+      "h": 30
+    },
+    {
+      "text": "Undiscovered",
+      "x": 561,
+      "y": 441,
+      "w": 130,
+      "h": 32
+    },
+    {
+      "text": "Undiscovered",
+      "x": 563,
+      "y": 550,
+      "w": 126,
+      "h": 30
+    },
+    {
+      "text": "Undiscovered",
+      "x": 562,
+      "y": 659,
+      "w": 128,
+      "h": 29
+    },
+    {
+      "text": "Ludiccovened",
+      "x": 563,
+      "y": 767,
+      "w": 125,
+      "h": 19
+    }
+  ],
+  "locate": {
+    "scale": 1,
+    "w": 736,
+    "h": 837,
+    "lines": [
+      {
+        "text": "Gems",
+        "x": 332,
+        "y": 24,
+        "w": 53,
+        "h": 29
+      },
+      {
+        "text": "1x Uncut Spirit Gem (Level 19)",
+        "x": 349,
+        "y": 80,
+        "w": 339,
+        "h": 29
+      },
+      {
+        "text": "Skill: Rain of Blades",
+        "x": 462,
+        "y": 143,
+        "w": 224,
+        "h": 25
+      },
+      {
+        "text": "Skill: Hollow Shell",
+        "x": 479,
+        "y": 205,
+        "w": 208,
+        "h": 26
+      },
+      {
+        "text": "Skill: Powered by Verisium",
+        "x": 382,
+        "y": 267,
+        "w": 306,
+        "h": 30
+      },
+      {
+        "text": "Skill: Remnants of Kalguur",
+        "x": 382,
+        "y": 331,
+        "w": 305,
+        "h": 30
+      },
+      {
+        "text": "Undiscovered",
+        "x": 561,
+        "y": 441,
+        "w": 130,
+        "h": 32
+      },
+      {
+        "text": "Undiscovered",
+        "x": 563,
+        "y": 550,
+        "w": 126,
+        "h": 30
+      },
+      {
+        "text": "Undiscovered",
+        "x": 562,
+        "y": 659,
+        "w": 128,
+        "h": 29
+      },
+      {
+        "text": "Ludiccovened",
+        "x": 563,
+        "y": 767,
+        "w": 125,
+        "h": 19
+      }
+    ]
+  },
+  "detail": {
+    "crop": {
+      "x": 175,
+      "y": 48,
+      "w": 531,
+      "h": 345
+    },
+    "scale": 3,
+    "w": 1593,
+    "h": 1035,
+    "lines": [
+      {
+        "text": "1x Uncut Spirit Gem (Level 19)",
+        "x": 521,
+        "y": 92,
+        "w": 1019,
+        "h": 98
+      },
+      {
+        "text": "Skill: Rain of Blades",
+        "x": 865,
+        "y": 284,
+        "w": 668,
+        "h": 81
+      },
+      {
+        "text": "Skill: Hollow Shell",
+        "x": 912,
+        "y": 473,
+        "w": 622,
+        "h": 79
+      },
+      {
+        "text": "Skill: Powered by Verisium",
+        "x": 618,
+        "y": 658,
+        "w": 922,
+        "h": 97
+      },
+      {
+        "text": "Skill: Remnants of Kalguur",
+        "x": 622,
+        "y": 843,
+        "w": 918,
+        "h": 100
+      }
+    ]
+  }
+}

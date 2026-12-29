@@ -1,0 +1,305 @@
+{
+  "schema": 1,
+  "source": "runeshape-runes-en-03.png",
+  "srcW": 700,
+  "srcH": 769,
+  "scale": 1,
+  "w": 700,
+  "h": 769,
+  "lang": "en-US",
+  "lines": [
+    {
+      "text": "1x Thrud's Might",
+      "x": 462,
+      "y": 68,
+      "w": 193,
+      "h": 29
+    },
+    {
+      "text": "1x Perfect Orb of Transmutation",
+      "x": 289,
+      "y": 128,
+      "w": 364,
+      "h": 24
+    },
+    {
+      "text": "1x Perfect Orb of Augmentation",
+      "x": 297,
+      "y": 191,
+      "w": 356,
+      "h": 26
+    },
+    {
+      "text": "1x Masterwork Rune",
+      "x": 421,
+      "y": 255,
+      "w": 233,
+      "h": 23
+    },
+    {
+      "text": "1x Rune of Confrontation",
+      "x": 369,
+      "y": 318,
+      "w": 284,
+      "h": 23
+    },
+    {
+      "text": "1x Rune of Reach",
+      "x": 462,
+      "y": 381,
+      "w": 190,
+      "h": 23
+    },
+    {
+      "text": "1x Rune of Consistency",
+      "x": 394,
+      "y": 443,
+      "w": 259,
+      "h": 27
+    },
+    {
+      "text": "1x Rune of the Blossom",
+      "x": 392,
+      "y": 507,
+      "w": 262,
+      "h": 23
+    },
+    {
+      "text": "1x Rune of the Prism",
+      "x": 418,
+      "y": 568,
+      "w": 236,
+      "h": 27
+    },
+    {
+      "text": "回",
+      "x": 16,
+      "y": 622,
+      "w": 204,
+      "h": 43
+    },
+    {
+      "text": "1x Rune of Foundations",
+      "x": 389,
+      "y": 633,
+      "w": 265,
+      "h": 24
+    },
+    {
+      "text": "1x Rune of Accumulation",
+      "x": 371,
+      "y": 695,
+      "w": 282,
+      "h": 25
+    }
+  ],
+  "locate": {
+    "scale": 1,
+    "w": 700,
+    "h": 769,
+    "lines": [
+      {
+        "text": "1x Thrud's Might",
+        "x": 462,
+        "y": 68,
+        "w": 193,
+        "h": 29
+      },
+      {
+        "text": "1x Perfect Orb of Transmutation",
+        "x": 289,
+        "y": 128,
+        "w": 364,
+        "h": 24
+      },
+      {
+        "text": "1x Perfect Orb of Augmentation",
+        "x": 297,
+        "y": 191,
+        "w": 356,
+        "h": 26
+      },
+      {
+        "text": "1x Masterwork Rune",
+        "x": 421,
+        "y": 255,
+        "w": 233,
+        "h": 23
+      },
+      {
+        "text": "1x Rune of Confrontation",
+        "x": 369,
+        "y": 318,
+        "w": 284,
+        "h": 23
+      },
+      {
+        "text": "1x Rune of Reach",
+        "x": 462,
+        "y": 381,
+        "w": 190,
+        "h": 23
+      },
+      {
+        "text": "1x Rune of Consistency",
+        "x": 394,
+        "y": 443,
+        "w": 259,
+        "h": 27
+      },
+      {
+        "text": "1x Rune of the Blossom",
+        "x": 392,
+        "y": 507,
+        "w": 262,
+        "h": 23
+      },
+      {
+        "text": "1x Rune of the Prism",
+        "x": 418,
+        "y": 568,
+        "w": 236,
+        "h": 27
+      },
+      {
+        "text": "回",
+        "x": 16,
+        "y": 622,
+        "w": 204,
+        "h": 43
+      },
+      {
+        "text": "1x Rune of Foundations",
+        "x": 389,
+        "y": 633,
+        "w": 265,
+        "h": 24
+      },
+      {
+        "text": "1x Rune of Accumulation",
+        "x": 371,
+        "y": 695,
+        "w": 282,
+        "h": 25
+      }
+    ]
+  },
+  "detail": {
+    "crop": {
+      "x": 106,
+      "y": 36,
+      "w": 564,
+      "h": 716
+    },
+    "scale": 3,
+    "w": 1692,
+    "h": 2148,
+    "lines": [
+      {
+        "text": "海",
+        "x": 541,
+        "y": 4,
+        "w": 126,
+        "h": 44
+      },
+      {
+        "text": "1x Thrud's Might",
+        "x": 1071,
+        "y": 97,
+        "w": 576,
+        "h": 87
+      },
+      {
+        "text": "1x Perfect Orb of Transmutation",
+        "x": 546,
+        "y": 273,
+        "w": 1098,
+        "h": 79
+      },
+      {
+        "text": "1x Perfect Orb of Augmentation",
+        "x": 571,
+        "y": 458,
+        "w": 1075,
+        "h": 91
+      },
+      {
+        "text": "求",
+        "x": 213,
+        "y": 627,
+        "w": 136,
+        "h": 124
+      },
+      {
+        "text": "1x Masterwork Rune",
+        "x": 943,
+        "y": 654,
+        "w": 702,
+        "h": 75
+      },
+      {
+        "text": "1x Rune of Confrontation",
+        "x": 786,
+        "y": 842,
+        "w": 856,
+        "h": 75
+      },
+      {
+        "text": "1x Rune of Reach",
+        "x": 1066,
+        "y": 1031,
+        "w": 574,
+        "h": 75
+      },
+      {
+        "text": "1x Rune of Consistency",
+        "x": 859,
+        "y": 1215,
+        "w": 785,
+        "h": 91
+      },
+      {
+        "text": "O",
+        "x": 67,
+        "y": 1394,
+        "w": 89,
+        "h": 89
+      },
+      {
+        "text": "1x Rune of the Blossom",
+        "x": 856,
+        "y": 1410,
+        "w": 791,
+        "h": 73
+      },
+      {
+        "text": "O)",
+        "x": 233,
+        "y": 1583,
+        "w": 96,
+        "h": 67
+      },
+      {
+        "text": "1x Rune of the Prism",
+        "x": 941,
+        "y": 1598,
+        "w": 704,
+        "h": 75
+      },
+      {
+        "text": "1x Rune of Foundations",
+        "x": 846,
+        "y": 1787,
+        "w": 797,
+        "h": 75
+      },
+      {
+        "text": "1x Rune of Accumulation",
+        "x": 796,
+        "y": 1973,
+        "w": 848,
+        "h": 82
+      }
+    ]
+  }
+}

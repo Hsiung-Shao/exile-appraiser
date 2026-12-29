@@ -27,6 +27,10 @@ extraFiles:
     to: "NOTICE.md"
   - from: "../LICENSES"
     to: "LICENSES"
+# 內建辨識模組與模型(scripts/build-ocr.mjs):.node 與它要的 dll 不能放在 asar 裡
+extraResources:
+  - from: "dist/ocr"
+    to: "ocr"
 extraMetadata:
   main: "main.js"
 nsis:

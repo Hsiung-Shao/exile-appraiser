@@ -224,7 +224,7 @@
       "shared_with_rune": "Shared with rune detection: toggles both at once",
       "shared_with_reveal": "Shared with desecration detection: toggles both at once",
       "shared_section": "Shared settings",
-      "privacy": "Screenshots are read locally with Windows OCR; nothing is saved, uploaded, or typed into the game.",
+      "privacy": "Screenshots are read on this computer; nothing is saved, uploaded, or typed into the game.",
       "cpu_help": "Recognitions on this page share one OCR engine and take turns when several are on; OCR only runs when the screen changed. Scanning pauses while settings or the area picker is open or the game is not in the foreground; Runeshape and stash prices also pause while the price panel is open. Each scan captures the screen, so raise the interval (e.g. 1500 ms) if CPU usage is too high."
     },
     "ocr": {

@@ -1,4 +1,4 @@
-/** OCR 直接呼叫 Windows(子行程 `ocr-worker.ts`),起不來才退回 PowerShell。行程都是假的;真的辨識用 scripts/ocr-native-check.mjs 比對。 */
+/** OCR 依序試:內建模型(Rust)→ 直接呼叫 Windows(都在子行程 `ocr-worker.ts`)→ PowerShell。行程都是假的;真的辨識用 scripts/ocr-native-check.mjs 比對。 */
 import { EventEmitter } from 'node:events'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
@@ -30,7 +30,7 @@ const make = (first: (p: Proc) => void) => () => { const p = new Proc(); setImme
 const IMG = Buffer.from('x')
 
 beforeEach(() => { spawnMock.mockReset(); spawnMock.mockImplementation(make(p => { p.out(READY) })) })
-const create = (native: () => OcrProc) => { const logs: string[] = []; return { logs, ocr: new WinOcr('# s', { native, log: m => logs.push(m) }) } }
+const create = (...starts: Array<() => OcrProc>) => { const logs: string[] = []; return { logs, ocr: new WinOcr('# s', { natives: starts.map((start, i) => ({ name: `方式${i + 1}`, start })), log: m => logs.push(m) }) } }
 
 it('能直接呼叫 → 完全不啟動 PowerShell', async () => {
   const { ocr } = create(make(p => { p.out(READY) }))
@@ -57,6 +57,38 @@ it.each([
   ocr.close()
   await ocr.available({ fresh: true })
   expect(n).toHaveBeenCalledTimes(2)
+  ocr.close()
+})
+
+it('第一種起不來 → 用第二種,不碰 PowerShell;重新檢查會從第一種再試', async () => {
+  const one = vi.fn(make(p => { p.emit('exit', 1) }))
+  const two = vi.fn(make(p => { p.out(READY) }))
+  const { ocr, logs } = create(one, two)
+  expect(await ocr.available()).toMatchObject({ ok: true })
+  await ocr.recognize(IMG)
+  expect([one.mock.calls.length, two.mock.calls.length, spawnMock.mock.calls.length]).toEqual([1, 1, 0])
+  expect(logs.some(l => l.includes('方式1 不能用') && l.includes('改用 方式2'))).toBe(true)
+  await ocr.available({ fresh: true })
+  expect(one).toHaveBeenCalledTimes(2)
+  ocr.close()
+})
+
+it('第一種連續當掉 → 第二種從頭計次', async () => {
+  const crash = () => vi.fn(make(p => { p.mode = 'crash'; p.out(READY) }))
+  const [one, two] = [crash(), crash()]
+  const { ocr } = create(one, two)
+  for (let i = 0; i < NATIVE_MAX_CRASHES * 2; i++) await expect(ocr.recognize(IMG)).rejects.toMatchObject({ kind: 'crashed' })
+  expect([one.mock.calls.length, two.mock.calls.length]).toEqual([NATIVE_MAX_CRASHES, NATIVE_MAX_CRASHES])
+  await ocr.recognize(IMG)
+  expect(spawnMock).toHaveBeenCalledTimes(1)
+  ocr.close()
+})
+
+it('放大上限由辨識方式回報;沒回報 = 不限', async () => {
+  const { ocr } = create(make(p => { p.out({ ...READY, maxScale: 1 }) }))
+  expect(ocr.maxScale).toBe(Infinity)
+  await ocr.start()
+  expect(ocr.maxScale).toBe(1)
   ocr.close()
 })
 
@@ -116,6 +148,8 @@ it('接線:子行程檔有建置、有放進安裝檔;正式掃描與自我測�
   const read = (f: string) => readFileSync(path.resolve(__dirname, '..', f), 'utf8')
   expect(read('build/script.mjs')).toContain("entryPoints: ['src/ocr/ocr-worker.ts']")
   expect(read('electron-builder.yml')).toMatch(/filter: \[.*"ocr-worker\.js"/)
+  // 內建模型(.node 與模型檔)放 asar 外面
+  expect(read('electron-builder.yml')).toMatch(/extraResources:\s+- from: "dist\/ocr"\s+to: "ocr"/)
   for (const f of ['src/main.ts', 'src/ocr/selftest.ts', 'src/ocr/runeshape-selftest.ts']) {
     expect(read(f), f).toContain('createOcr(')
     expect(read(f), f).not.toContain('new WinOcr(')

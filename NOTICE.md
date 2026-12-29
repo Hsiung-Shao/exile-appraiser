@@ -27,3 +27,11 @@ Path of Exile、遊戲內名詞、物品與相關資料為 Grinding Gear Games �
 ## koffi
 
 呼叫 Windows user32 用的執行期套件(https://koffi.dev/),MIT License,Copyright (C) 2026 Niels Martignène。授權全文:`LICENSES/koffi.MIT`。
+
+## 內建文字辨識(Windows,`resources/ocr/`)
+
+- PP-OCRv6 small 偵測 / 辨識模型與字表(PaddlePaddle,https://huggingface.co/PaddlePaddle ,版本與雜湊見 `native/ocr/models.json`),Apache License 2.0。
+- oar-ocr(https://github.com/greatv/oar-ocr),Apache License 2.0。授權全文:`LICENSES/oar-ocr.Apache-2.0`(上面的模型適用同一份條文)。
+- ONNX Runtime(Copyright (c) Microsoft Corporation),MIT License。授權全文:`LICENSES/onnxruntime.MIT`。
+- 其餘編入的 Rust 套件:授權全文在 `resources/ocr/THIRD-PARTY-LICENSES.txt`(建置時產生)。
+- Microsoft Visual C++ 執行階段(`msvcp140*.dll`、`vcruntime140*.dll`),依 Visual Studio 可轉散發條款隨附。

@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
 // Node 24 原生型別剝除:直接用 runtime 同一個用戶端(WinOcr.ts 只用可抹除語法)
 import { WinOcr } from '../main/src/ocr/WinOcr.ts'
+import { openRustOcr } from '../main/src/ocr/rust-ocr.ts'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const SETS = {
@@ -30,12 +31,15 @@ let filter = ''
 let withLocate = false
 let locateOnly = false
 let langArg = ''
+/** `--model`:用內建模型(先跑 scripts/build-ocr.mjs),runtime 不放大 → 只有 ×1,寫到 `*.model.json` */
+let model = false
 for (let i = 0; i < argv.length; i++) {
   const a = argv[i]
   if (a === '--set') setArg = argv[++i] ?? ''
   else if (a.startsWith('--set=')) setArg = a.slice('--set='.length)
   else if (a === '--lang') langArg = argv[++i] ?? ''
   else if (a.startsWith('--lang=')) langArg = a.slice('--lang='.length)
+  else if (a === '--model') model = true
   else if (a === '--with-locate') withLocate = true
   else if (a === '--locate-only') locateOnly = true
   else if (!a.startsWith('--')) filter = a
@@ -95,6 +99,11 @@ const script = readFileSync(path.join(root, 'main/src/ocr/win-ocr.ps1'), 'utf8')
 const ocrs = new Map()
 async function ocrFor (lang) {
   let o = ocrs.get(lang)
+  if (!o && model) {
+    const { engine } = openRustOcr(lang, path.join(root, 'main/dist/ocr'))
+    o = { ocr: { recognize: async (b) => { const t = Date.now(); const res = engine.recognize(b); return { ...(await res), ms: Date.now() - t } }, close () {} }, ready: { lang } }
+    ocrs.set(lang, o)
+  }
   if (!o) {
     const ocr = new WinOcr(script, { timeoutMs: 60_000, lang })
     o = { ocr, ready: await ocr.start() }
@@ -108,13 +117,13 @@ try {
     const lang = langFor(file)
     const { ocr, ready } = await ocrFor(lang)
     const meta = await sharp(src).metadata()
-    const scale = scaleFor(meta.width, meta.height)
+    const scale = model ? 1 : scaleFor(meta.width, meta.height)
     // runtime 送 JPEG q95(capture.ts OCR_JPEG_QUALITY);這裡同格式同品質
     const image = await sharp(src)
       .resize(meta.width * scale, meta.height * scale, { kernel: 'lanczos3' })
       .jpeg({ quality: 95 })
       .toBuffer()
-    const outFile = path.join(dir, file.replace(/\.(webp|png)$/i, '.ocr.json'))
+    const outFile = path.join(dir, file.replace(/\.(webp|png)$/i, model ? '.model.json' : '.ocr.json'))
     if (locateOnly && withLocate && set === 'desecration') {
       const kept = JSON.parse(readFileSync(outFile, 'utf8'))
       const one = await sharp(src).jpeg({ quality: 95 }).toBuffer()

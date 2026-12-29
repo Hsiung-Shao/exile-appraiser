@@ -1,5 +1,5 @@
-/** 建立這台電腦要用的 OCR:Windows = 子行程直接呼叫系統 OCR,起不來才退回 PowerShell;macOS = Vision */
-import { utilityProcess } from 'electron'
+/** 建立這台電腦要用的 OCR:Windows = 內建模型 → 直接呼叫系統 OCR → PowerShell,前一種起不來才用下一種;macOS = Vision */
+import { app, utilityProcess } from 'electron'
 import path from 'node:path'
 import { PassThrough, Writable } from 'node:stream'
 import { MacOcr } from './MacOcr'
@@ -26,5 +26,11 @@ function forkWorker (env: NodeJS.ProcessEnv): OcrProc {
 }
 
 export function createOcr (opts: WinOcrOptions): WinOcr {
-  return process.platform === 'darwin' ? new MacOcr(MAC_OCR_SCRIPT, opts) : new WinOcr(WIN_OCR_SCRIPT, { ...opts, native: forkWorker })
+  return process.platform === 'darwin' ? new MacOcr(MAC_OCR_SCRIPT, opts) : new WinOcr(WIN_OCR_SCRIPT, {
+    ...opts,
+    natives: [
+      { name: '內建模型', start: env => forkWorker({ ...env, EXILE_OCR_DIR: path.join(app.isPackaged ? process.resourcesPath : __dirname, 'ocr') }) },
+      { name: '直接呼叫 Windows OCR', start: forkWorker }
+    ]
+  })
 }
