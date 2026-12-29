@@ -110,6 +110,7 @@
 - **v0.9.7**(2026-12-27):傳奇詞綴骰到 0 改送「排除範圍外的」(`core/src/games/zero-roll.ts`,兩代)、issue #221(容差 0% 進位)#222(多行詞綴換行前後空白)、Windows 不在 C: 時的 OCR 語言包(複製到 `C:\Windows\OCR`)、OCR / 過濾器資料夾可自己選、回報前先確認最新版;#217 #218 只補樣本測試。選資料夾與 UAC 發版時還沒在真的缺語言包的電腦實測。更新說明 `docs/release-notes/v0.9.7.md`。
 - **v0.9.8**(2026-12-28):`PSModulePath` 壞掉時 OCR / 手把 / 字體仍可用(`main/src/ps-modules.ts`)、OCR 起不來退避並顯示原因、視窗偵測改 user32(koffi,新的原生套件)、issue #223–#228、插槽綁定增幅改查 `total_augment_sockets`。GPU 時脈升降的回報因果未證實。更新說明 `docs/release-notes/v0.9.8.md`。
 - **v0.9.9**(2026-12-29):PoE2 祭祀面板價格(合併 `feat/ritual-prices`,`docs/ritual-prices.md`)、符文徽章同時列兩個來源(`runeshapePriceShow`)、PoE2 傳奇武器數值可篩、PowerShell 腳本不用任何模組、語言包確定缺少才提示、issue #229 #231 #232(poe.ninja 分類網址兩代逐類核對);#233 重現不了、只補樣本。先出過測試版 0.9.9-test.1 給使用者實機確認。更新說明 `docs/release-notes/v0.9.9.md`。
+- **v0.9.10**(2026-12-29):祭祀面板熱修 —— 框選區域 `ritualRegion`、換畫面後不再一直重讀、最低顯示價值 `ritualMin`、重新辨識熱鍵一定有回應(`docs/ritual-prices.md`)。未在遊戲內實測就發佈(使用者指示)。更新說明 `docs/release-notes/v0.9.10.md`。
 - **v0.4.0**(2026-11-26):PoE1 倉庫價格偵測改成格子擬合(不再 OCR 子頁按鈕列,搜尋區域取代 OCR 區域)、設定 › 記錄「匯出記錄檔」與查價 / 倉庫診斷記錄、issue #75 #76 #77(史記 / 探險日誌地區等級照原值、寶石匠的稜鏡已儲存經驗、純才 3.30 單職業寫法(規則 34))、地圖不再送更多聖甲蟲、正則地圖數值區改輿圖掉落物;含新功能,升 minor。更新說明 `docs/release-notes/v0.4.0.md`。
 - **v0.3.7**(2026-11-14):PoE1 資料更新到 3.30 並改由本專案維護(`scripts/poe1-season/update.mjs`:詞綴新寫法 224 條、交易站失效 id 換新 128 / 移除 236、新詞綴 32、通貨改名 5、新通貨 23;舊寫法標 `superseded`)、查價顯示改用現行寫法、聯盟自動跟上新賽季(`pickLeagueOnLoad` + 查價時每小時重抓清單)。使用者指定版號 0.3.7。更新說明 `docs/release-notes/v0.3.7.md`。
 
