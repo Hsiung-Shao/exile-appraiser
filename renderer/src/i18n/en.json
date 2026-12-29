@@ -353,8 +353,6 @@
       "enabled": "Show prices automatically",
       "more": "…{n} more possible",
       "price_source_hint": "poe.ninja is the reference price from that site; Currency exchange is the official average over the last full hour, and the list shows which hour. Neither is live. Items without a price on the chosen side use the other one, marked in the list. Uniques are not sold on the currency exchange, so they always use poe.ninja.",
-      "size_hint": "Changes the labels and the list together. Follow = the size set in Badge appearance below.",
-      "size_follow": "Follow badges",
       "unit_lang": "Price units",
       "unit_lang_en": "English (ex / div)",
       "unit_lang_zh": "Chinese (崇高 / 神聖)",
@@ -425,7 +423,7 @@
     },
     "badge_style": {
       "section": "Badge appearance",
-      "hint": "Rune price badges and desecration badges share this appearance; changes apply immediately.",
+      "hint": "Rune, desecration and ritual labels share this appearance; changes apply immediately.",
       "font": "Font",
       "font_filter": "Filter fonts…",
       "font_ui": "Same as interface",

@@ -28,10 +28,9 @@ export interface RitualBadgeView {
   no: number
   /** 第一個可能的物品(英文;只當 DOM 標記) */
   refName: string
-  /** CSS px:物品右下角、寬 */
+  /** CSS px:物品右下角 */
   x: number
   y: number
-  width: number
   status: 'ok' | 'no-price' | 'loading'
   price?: RitualAmount
   tier: PriceTier
@@ -199,7 +198,6 @@ export function layoutRitualBadges (o: {
       refName: r.items[0],
       x: (r.x + r.w) * sx,
       y: (r.y + r.h) * sy,
-      width: r.w * sx,
       status: all ? 'ok' as const : prices.loading ? 'loading' as const : 'no-price' as const,
       ...(all ? { price: amountOf(all, prices.rates) } : {}),
       tier: tierOf(all, prices.rates, o.thresholds),

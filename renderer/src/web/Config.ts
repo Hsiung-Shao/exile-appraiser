@@ -21,7 +21,7 @@ import { Host } from './background/IPC'
 import { dataLanguage } from './games/active'
 import { createHostConfigSync } from './host-config-sync'
 import { clampFsBase, normAccent, normBg, normBgFile, normTheme, DEFAULT_FS_BASE, type BgSettings, type Theme } from './useTheme'
-import { defaultOcrBadgeStyle, normBadgeFontSize, normOcrBadgeStyle, type OcrBadgeStyle } from './overlay/badge-style'
+import { defaultOcrBadgeStyle, normOcrBadgeStyle, type OcrBadgeStyle } from './overlay/badge-style'
 import { normSettingsFontSize, normSettingsWindow, type SettingsWindowRect } from './settings/settings-window-geom'
 import { RELATED_SCALE_DEFAULT, normRelatedItemsScale } from './related-items-scale'
 import { normFloatMenuPos, normOverlayPos, type FloatMenuPos, type OverlayPos } from './overlay/float-menu-geom'
@@ -128,8 +128,6 @@ export interface Config {
   ritualPricesEnabled: boolean
   /** 祭祀面板先用哪一邊的價格(預設 `ninja`);沒有才用另一邊。傳奇不在交易所買賣,一律 poe.ninja */
   ritualPriceSource: RuneSource
-  /** 祭祀標籤與清單的字級 px;null = 跟隨「徽章外觀」 */
-  ritualFontSize: number | null
   /** 祭祀價格的通貨單位:`en` = ex / div(預設)、`zh` = 崇高 / 神聖 */
   ritualUnitLang: RitualUnitLang
   /** PoE1 倉庫價格疊層:掃描間隔 ms(100–3000,預設 1000)。 */
@@ -444,7 +442,6 @@ function createConfig (): Config {
     stashPricesEnabled: true,
     ritualPricesEnabled: true,
     ritualPriceSource: 'ninja' as RuneSource,
-    ritualFontSize: null as number | null,
     ritualUnitLang: 'en' as RitualUnitLang,
     stashPricesIntervalMs: DEFAULT_RUNESHAPE_INTERVAL_MS,
     stashRegion: null as OcrRegion | null,
@@ -558,7 +555,6 @@ function serialize (): string {
     stashPricesEnabled: config.stashPricesEnabled,
     ritualPricesEnabled: config.ritualPricesEnabled,
     ritualPriceSource: config.ritualPriceSource,
-    ritualFontSize: config.ritualFontSize,
     ritualUnitLang: config.ritualUnitLang,
     stashPricesIntervalMs: config.stashPricesIntervalMs,
     stashRegion: config.stashRegion,
@@ -714,7 +710,6 @@ function applyLoaded (raw: string) {
   config.stashPricesEnabled = loaded.stashPricesEnabled !== false
   config.ritualPricesEnabled = loaded.ritualPricesEnabled !== false
   config.ritualPriceSource = normRitualSource(loaded.ritualPriceSource)
-  config.ritualFontSize = normBadgeFontSize(loaded.ritualFontSize)
   config.ritualUnitLang = normRitualUnitLang(loaded.ritualUnitLang)
   config.stashPricesIntervalMs = clampRuneshapeInterval(loaded.stashPricesIntervalMs)
   config.stashRegion = normOcrRegion(loaded.stashRegion)

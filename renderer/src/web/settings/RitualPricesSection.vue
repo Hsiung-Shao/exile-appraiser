@@ -1,4 +1,4 @@
-<!-- 設定 › 自動辨識(PoE2):祭祀面板價格的開關、價格來源、字級、單位。面板位置固定、不用框選,也不用文字辨識 → 沒有間隔 / 區域 / 語言可調 -->
+<!-- 設定 › 自動辨識(PoE2):祭祀面板價格的開關、價格來源、單位(字體大小用「徽章外觀」)。面板位置固定、不用框選,也不用文字辨識 → 沒有間隔 / 區域 / 語言可調 -->
 <template>
   <section class="card scan-card" data-setting="ritual-section">
     <div class="card-head scan-head">
@@ -20,15 +20,6 @@
       </div>
     </div>
     <div class="srow">
-      <span class="k">{{ t('ppz.badge_style.size') }} <help-tip id="ritual-size" :text="t('ppz.ritual.size_hint')" /></span>
-      <div class="ctl" data-setting="ritual-size">
-        <input :value="size ?? config.ocrBadgeStyle.fontSize ?? config.fsBase" class="slider" type="range" :min="BADGE_FONT_SIZE_MIN" :max="BADGE_FONT_SIZE_MAX" step="1"
-          :class="{ follow: size == null }" :aria-label="t('ppz.badge_style.size')" @input="draft = valueOf($event)" @change="config.ritualFontSize = valueOf($event); draft = null">
-        <span class="num bs-size-val">{{ size == null ? t('ppz.badge_style.size_follow') : `${size}px` }}</span>
-        <button class="btn ghost sm" data-action="ritual-size-follow" :disabled="config.ritualFontSize == null" @click="config.ritualFontSize = null">{{ t('ppz.ritual.size_follow') }}</button>
-      </div>
-    </div>
-    <div class="srow">
       <span class="k">{{ t('ppz.ritual.unit_lang') }}</span>
       <div class="ctl">
         <div class="seg" data-setting="ritual-unit-lang">
@@ -40,23 +31,15 @@
 </template>
 
 <script lang="ts">
-import { computed, defineComponent, shallowRef } from 'vue'
+import { defineComponent } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { AppConfig } from '@/web/Config'
-import { BADGE_FONT_SIZE_MAX, BADGE_FONT_SIZE_MIN } from '@/web/overlay/badge-style'
 import { RITUAL_UNIT_LANGS } from '@/web/overlay/ritual-view'
 import { RUNE_SOURCES } from '@/web/overlay/rune-price'
 import HelpTip from './HelpTip.vue'
 
 export default defineComponent({
   components: { HelpTip },
-  setup () {
-    const config = AppConfig()
-    /** 拖曳中的值;放開才寫設定 */
-    const draft = shallowRef<number | null>(null)
-    const size = computed(() => draft.value ?? config.ritualFontSize)
-    const valueOf = (e: Event) => Number((e.target as HTMLInputElement).value)
-    return { t: useI18n().t, config, draft, size, valueOf, BADGE_FONT_SIZE_MAX, BADGE_FONT_SIZE_MIN, RITUAL_UNIT_LANGS, RUNE_SOURCES }
-  }
+  setup () { return { t: useI18n().t, config: AppConfig(), RITUAL_UNIT_LANGS, RUNE_SOURCES } }
 })
 </script>

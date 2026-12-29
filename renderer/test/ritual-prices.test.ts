@@ -34,7 +34,7 @@ describe('祭祀面板價格', () => {
   })
   it('單一物品:換單位、顏色、CSS 座標', () => {
     const [b] = lay({ rewards: [reward(['Omen A'])] })
-    expect(b).toMatchObject({ status: 'ok', price: { value: '20', unit: 'ex' }, tier: 'mid', x: 135, y: 235, width: 35, lowConfidence: false })
+    expect(b).toMatchObject({ status: 'ok', price: { value: '20', unit: 'ex' }, tier: 'mid', x: 135, y: 235, lowConfidence: false })
   })
   it('分不出的候選:最低–最高同一種單位;有一個查不到 → 標「?」', () => {
     expect(lay({ rewards: [reward(['Omen A', 'Omen B'])] })[0]).toMatchObject({ price: { value: '0.1–2', unit: 'div' }, tier: 'high', lowConfidence: true })
@@ -93,7 +93,7 @@ describe('祭祀面板價格', () => {
   it('字串三語都有;App 掛載、設定頁有開關', () => {
     for (const l of ['cmn-Hant', 'cmn-Hans', 'en']) {
       const p = JSON.parse(readFileSync(path.join(ROOT, `renderer/src/i18n/${l}.json`), 'utf8')).ppz
-      for (const k of ['section', 'hint', 'enabled', 'help', 'more', 'price_source_hint', 'size_hint', 'size_follow', 'unit_lang', 'unit_lang_en', 'unit_lang_zh']) expect(p.ritual[k], `${l} ${k}`).toBeTruthy()
+      for (const k of ['section', 'hint', 'enabled', 'help', 'more', 'price_source_hint', 'unit_lang', 'unit_lang_en', 'unit_lang_zh']) expect(p.ritual[k], `${l} ${k}`).toBeTruthy()
       expect(p.menu.tg_ritual).toBeTruthy()
     }
     expect(readFileSync(path.join(ROOT, 'renderer/src/web/App.vue'), 'utf8')).toContain('<ritual-prices v-if="isOverlay" />')
