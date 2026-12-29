@@ -122,6 +122,10 @@ export function createOcrPackInstaller (deps: { spawn?: typeof nodeSpawn, log?: 
       const p = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-EncodedCommand', encode(elevateScript(file ? copyScript(tag, file) : installScript(tag)))], { windowsHide: true, stdio: 'ignore', env })
       p.once('error', (e) => { log(`[ocr] 安裝語言包無法啟動:${e.message}`); resolve({ kind: 'failed' }) })
       p.once('exit', (code) => { resolve(installResultOf(code)) })
+    }).catch((e: Error): OcrInstallResult => {
+      // PowerShell 被擋:spawn 當場拋出
+      log(`[ocr] 安裝語言包無法啟動:${e.message}`)
+      return { kind: 'failed' }
     }).then((r) => {
       log(`[ocr] 安裝語言包 ${tag}:${r.kind}${r.kind === 'failed' && r.code ? ` ${r.code}` : ''}`)
       return r

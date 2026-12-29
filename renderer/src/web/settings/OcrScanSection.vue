@@ -64,7 +64,7 @@ import { openRegionPicker, scanStatus } from '@/web/overlay/ocr-reveal'
 import { regionPercent } from '@/web/overlay/region-geom'
 import { runeshapeLastTimings } from '@/web/overlay/runeshape-view'
 import HelpTip from './HelpTip.vue'
-import { ocrPackMissing } from './ocr-pack-state'
+import { ocrPackMissing, ocrUnavailable } from './ocr-pack-state'
 import { SCAN_SPECS, stashScanStatus, stashTimingText, type ScanCardKind, type ScanCardStatus } from './scan-card-specs'
 
 export default defineComponent({
@@ -144,6 +144,7 @@ export default defineComponent({
         return stashScanStatus(stashStats.value, tr, pauseHotkey.value) ?? { code: 'unknown', tone: 'dim', text: t('ppz.ocr.status_checking') }
       }
       if (ocrPackMissing.value) return { code: 'lang-missing', tone: 'warn', text: t('ppz.scan.status_lang_missing') }
+      if (ocrUnavailable.value) return { code: 'ocr-unavailable', tone: 'warn', text: t('ppz.scan.status_ocr_unavailable') }
       const r = scanStatus(props.kind, stats.value, tr, pauseHotkey.value, props.kind === 'reveal' || !!region.value)
       if (r) return { code: r.code, tone: r.warn ? 'warn' : 'ok', text: r.text }
       return { code: 'none', tone: 'dim', text: t('ppz.scan.status_none') }

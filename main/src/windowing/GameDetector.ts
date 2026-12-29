@@ -134,17 +134,17 @@ export function decideSwitch (names: readonly string[], current: GameId, titles:
 }
 
 /** 各行程主視窗標題(含最小化視窗)。失敗回 null(呼叫端退回只用 desktopCapturer)。 */
-function processWindowTitles (): Promise<string[] | null> {
+export function processWindowTitles (): Promise<string[] | null> {
   if (process.platform !== 'win32') return Promise.resolve(null)
   const script = PS_MODULE_PATH_LINE + '; [Console]::OutputEncoding=[Text.Encoding]::UTF8; [Diagnostics.Process]::GetProcesses() | ForEach-Object { $_.MainWindowTitle } | Where-Object { $_ }'
-  return new Promise((resolve) => {
+  return new Promise<string[] | null>((resolve) => {
     execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script],
       { windowsHide: true, timeout: 8000, encoding: 'utf8' },
       (err, stdout) => {
         if (err) { console.warn('[detect] 取行程視窗標題失敗,只用 desktopCapturer 判定', err.message); resolve(null); return }
         resolve(stdout.split(/\r?\n/).filter(Boolean))
       })
-  })
+  }).catch((e: Error) => { console.warn('[detect] 啟動不了 PowerShell', e.message); return null })
 }
 
 export class GameDetector {

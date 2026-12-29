@@ -8,6 +8,7 @@ import { AppConfig, initConfig } from '../src/web/Config'
 import { Host } from '../src/web/background/IPC'
 import OcrSharedSection from '../src/web/settings/OcrSharedSection.vue'
 import OcrScanSection from '../src/web/settings/OcrScanSection.vue'
+import { ocrUnavailable } from '../src/web/settings/ocr-pack-state'
 import { mount, text, findAll, byAttr } from './mini-dom'
 
 const load = (lang: string) => JSON.parse(fs.readFileSync(path.resolve(__dirname, `../src/i18n/${lang}.json`), 'utf8'))
@@ -118,4 +119,23 @@ it('只是缺這個語言(偵測得到別的)→ 先不出現選資料夾;安裝
   ;(findAll(c, byAttr('data-action', 'ocr-install'))[0].attrs.onClick as () => void)()
   await settle()
   expect(findAll(c, byAttr('data-action', 'ocr-pick-folder'))).toHaveLength(1)
+})
+
+it('PowerShell 被擋(使用者截圖 spawn EPERM)→ 說明是誰擋的、不叫人裝語言包;辨識卡片不顯示「尋找中」', async () => {
+  AppConfig().revealAutoEnabled = true
+  for (const locale of ['cmn-Hant', 'cmn-Hans', 'en']) {
+    const c = await show({ ok: false, error: 'spawn-failed', lang: 'zh-Hant-TW', message: 'spawn EPERM', reason: 'ps-blocked' }, locale)
+    const s = text(findAll(c, byAttr('data-setting', 'ocr-status'))[0])
+    expect(s).toContain('PowerShell')
+    expect(s).not.toMatch(/EPERM|ppz\./)
+    expect(findAll(c, byAttr('data-setting', 'ocr-install'))).toHaveLength(0)
+  }
+  expect(ocrUnavailable.value).toBe(true)
+  const i18n = createI18n({ legacy: false, locale: 'cmn-Hant', messages: { 'cmn-Hant': load('cmn-Hant') } })
+  const { container } = mount(defineComponent({ setup: () => () => h(OcrScanSection, { kind: 'reveal' }) }), [i18n])
+  await settle()
+  expect(text(container)).toContain('OCR 無法使用')
+  expect(text(container)).not.toContain('尋找中')
+  await show({ ok: true, lang: 'zh-Hant-TW', langs: ['zh-Hant-TW'] })
+  expect(ocrUnavailable.value).toBe(false)
 })

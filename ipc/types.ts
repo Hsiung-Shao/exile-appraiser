@@ -520,7 +520,7 @@ export interface OcrRevealLine {
 export type OcrAvailability =
   | { ok: true, lang: string, langs: string[] }
   /** `lang`(第 22 步)= 想用的語言包(`zh-Hant-TW` / `en-US`,跟著客戶端語言);舊 main 沒有 */
-  | { ok: false, error: string, lang?: string, langs?: string[], message?: string, reason?: 'ps-module' | 'ps-restricted' | 'no-ocr-component' }
+  | { ok: false, error: string, lang?: string, langs?: string[], message?: string, reason?: 'ps-module' | 'ps-restricted' | 'no-ocr-component' | 'ps-blocked' }
 
 /** 一鍵安裝 OCR 語言包的結果;`missing` = 安裝成功但 Windows 還認不到;`code` = Windows 錯誤碼 */
 export type OcrInstallResult =

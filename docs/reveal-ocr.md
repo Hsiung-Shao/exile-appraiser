@@ -22,6 +22,8 @@ PoE2 靈魂之井的「三選一」揭露面板無法複製文字。擷取遊戲
 
 - 每支 PowerShell 腳本開頭把模組路徑設成 Windows 內建的資料夾(`main/src/ps-modules.ts`;`win-ocr.ps1` 有同一行)。**新增會啟動 PowerShell 的地方要一起帶**(守門 `main/test/ps-modules.test.ts`,用壞的路徑實跑)。
 - **v0.9.8 只設路徑還不夠**(同日,另一次回報截圖:新版仍是同一個原因):診斷檔(`scripts/support/powershell-check.cmd`)查明是系統的 `Microsoft.PowerShell.Commands.Utility.dll` 損壞(`BadImageFormatException`),路徑對也載不到 → OCR、手把、Ctrl 偵測、字體、查行程的腳本**完全不用模組裡的指令**(`New-Object` → `[T]::new()`、`Add-Type` → `psCompile`、`Get-Process` → `Process.GetProcesses()`)。測試以 `$PSModuleAutoLoadingPreference = 'None'` 實跑整支腳本。裝語言包仍需要 DISM 模組。
+- **連啟動都被拒絕**(`spawn EPERM` / `EACCES`,2026-12-29 使用者截圖;reason `ps-blocked`):防毒或管理原則不准本程式開 PowerShell。Node 對 EPERM 是**當場拋出**、不走 `error` 事件 → 原本沒記失敗,掃描每秒重試;每個 `spawn` / `execFile` 都要接住。受影響:褻瀆 / 符文辨識、手把、系統字體清單、一鍵裝語言包、自動找 Client.txt;查價、祭祀、倉庫價格不受影響。
+- OCR 不能用時兩張辨識卡片顯示「OCR 無法使用」(`ocrUnavailable`),不顯示綠色「尋找中」。
 - 就緒前就失敗:第二次馬上再試,之後隔 30 秒、5 分鐘(`START_RETRY_MS`);按「重新檢查」、換語言或成功就歸零。
 - 設定頁依 `reason` 顯示實際原因(模組載入不了 / 被限制執行 / Windows 沒有 OCR 元件),不再一律說缺語言包。
 

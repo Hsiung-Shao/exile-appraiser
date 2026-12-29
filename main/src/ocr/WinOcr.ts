@@ -61,7 +61,10 @@ export interface OcrReady {
 export type OcrErrorKind = 'lang-missing' | 'unsupported-platform' | 'spawn-failed' | 'timeout' | 'crashed' | 'ocr-failed'
 
 /** 就緒前就結束的原因(從 stderr 的錯誤代碼判斷;設定頁依它說明),認不出 = undefined */
-export type OcrStartReason = 'ps-module' | 'ps-restricted' | 'no-ocr-component'
+export type OcrStartReason = 'ps-module' | 'ps-restricted' | 'no-ocr-component' | 'ps-blocked'
+
+/** Windows 不准啟動 PowerShell(防毒 / 管理原則;2026-12-29 使用者截圖「spawn EPERM」) */
+const spawnBlocked = (e: unknown): boolean => ['EPERM', 'EACCES'].includes((e as NodeJS.ErrnoException).code ?? '')
 
 export function ocrStartReason (stderr: string): OcrStartReason | undefined {
   // 訊息是客戶端語言、又可能是系統字碼頁的亂碼 → 只看不翻譯的錯誤代碼與型別名
@@ -242,7 +245,12 @@ export class WinOcr {
         env
       })
     } catch (e) {
-      return Promise.reject(new OcrError('spawn-failed', (e as Error).message))
+      // Node 對 EPERM 是當場拋出(不走 'error' 事件)→ 一樣要記失敗,否則掃描每秒重試
+      const err = new OcrError('spawn-failed', (e as Error).message)
+      if (spawnBlocked(e)) err.reason = 'ps-blocked'
+      this.startFail = { at: Date.now(), count: (this.startFail?.count ?? 0) + 1, error: err }
+      this.opts.log(`[ocr] 無法啟動 PowerShell:${err.message}`)
+      return Promise.reject(err)
     }
     this.proc = proc
     const p = new Promise<OcrReady>((resolve, reject) => {
@@ -250,7 +258,7 @@ export class WinOcr {
       let errText = ''
       /** 就緒前失敗:記下來拉長下次啟動的間隔;被換掉的舊行程不算 */
       const failStart = (err: OcrError) => {
-        err.reason = ocrStartReason(errText)
+        err.reason ??= ocrStartReason(errText)
         if (this.proc === proc) this.startFail = { at: Date.now(), count: (this.startFail?.count ?? 0) + 1, error: err }
         reject(err)
       }
@@ -304,7 +312,9 @@ export class WinOcr {
         if (!settled) {
           settled = true
           clearTimeout(startTimer)
-          failStart(new OcrError('spawn-failed', e.message))
+          const err = new OcrError('spawn-failed', e.message)
+          if (spawnBlocked(e)) err.reason = 'ps-blocked'
+          failStart(err)
         }
         // 第 22 步:只處理「目前這個」行程的結束 —— 換語言包(`setLang`)後舊行程的 exit 事件晚到,不可清掉剛啟動的新行程
         if (this.proc === proc) this.onExit(`error ${e.message}`)
