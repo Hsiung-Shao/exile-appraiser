@@ -37,6 +37,8 @@ const common = {
 }
 
 const preload = await esbuild.context({ ...common, entryPoints: ['src/preload.ts'], outfile: 'dist/preload.js', format: 'cjs' })
+// OCR 子行程(create-ocr.ts 以 utilityProcess 啟動)
+const ocrWorker = await esbuild.context({ ...common, entryPoints: ['src/ocr/ocr-worker.ts'], outfile: 'dist/ocr-worker.js', format: 'cjs' })
 const main = await esbuild.context({
   ...common,
   entryPoints: ['src/main.ts'],
@@ -54,8 +56,10 @@ const main = await esbuild.context({
 
 if (isDev) {
   await preload.watch()
+  await ocrWorker.watch()
   await main.watch()
 } else {
   await preload.rebuild(); preload.dispose()
+  await ocrWorker.rebuild(); ocrWorker.dispose()
   await main.rebuild(); main.dispose()
 }

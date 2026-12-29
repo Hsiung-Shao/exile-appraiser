@@ -22,6 +22,10 @@ PoE2 靈魂之井的「三選一」揭露面板無法複製文字。擷取遊戲
 
 - 每支 PowerShell 腳本開頭把模組路徑設成 Windows 內建的資料夾(`main/src/ps-modules.ts`;`win-ocr.ps1` 有同一行)。**新增會啟動 PowerShell 的地方要一起帶**(守門 `main/test/ps-modules.test.ts`,用壞的路徑實跑)。
 - **v0.9.8 只設路徑還不夠**(同日,另一次回報截圖:新版仍是同一個原因):診斷檔(`scripts/support/powershell-check.cmd`)查明是系統的 `Microsoft.PowerShell.Commands.Utility.dll` 損壞(`BadImageFormatException`),路徑對也載不到 → OCR、手把、Ctrl 偵測、字體、查行程的腳本**完全不用模組裡的指令**(`New-Object` → `[T]::new()`、`Add-Type` → `psCompile`、`Get-Process` → `Process.GetProcesses()`)。測試以 `$PSModuleAutoLoadingPreference = 'None'` 實跑整支腳本。裝語言包仍需要 DISM 模組。
+- **2026-12-29 起 Windows 的 OCR 不經過 PowerShell**:`create-ocr.ts` 以 Electron `utilityProcess` 啟動 `ocr-worker.js`(建置與 `electron-builder.yml` `files` 都要有它),`winrt-ocr.ts` 經 koffi 直接呼叫系統 OCR。
+  協定與 `win-ocr.ps1` 相同;起不來、或辨識中連續當掉 3 次才換 PowerShell(記錄「直接呼叫 Windows OCR 不能用(…),改用 PowerShell」,按「重新檢查」會再試);缺語言包不換。
+  起因的記錄(v0.9.10):Ctrl 偵測的 PowerShell 編譯 C#(`csc.exe`)被擋,同時起所有 PowerShell 都 `spawn EPERM`。**Ctrl 偵測、手把、字體清單仍用 PowerShell**。
+  改 `winrt-ocr.ts` 或升級 koffi 後跑 `node scripts/ocr-native-check.mjs`(兩種方式對全部截圖樣本逐字比對;2026-12-29:30 / 30 相同)。
 - **連啟動都被拒絕**(`spawn EPERM` / `EACCES`,2026-12-29 使用者截圖;reason `ps-blocked`):防毒或管理原則不准本程式開 PowerShell。Node 對 EPERM 是**當場拋出**、不走 `error` 事件 → 原本沒記失敗,掃描每秒重試;每個 `spawn` / `execFile` 都要接住。受影響:褻瀆 / 符文辨識、手把、系統字體清單、一鍵裝語言包、自動找 Client.txt;查價、祭祀、倉庫價格不受影響。
 - OCR 不能用時兩張辨識卡片顯示「OCR 無法使用」(`ocrUnavailable`),不顯示綠色「尋找中」。
 - 就緒前就失敗:第二次馬上再試,之後隔 30 秒、5 分鐘(`START_RETRY_MS`);按「重新檢查」、換語言或成功就歸零。
@@ -644,7 +648,7 @@ log:擷取有遮到東西時,掃描結果那行多「遮掉自己的徽章 N 塊
 | 樣本貼在 1920×1080 假 client | 3× | 143 ms | 610 / 558 ms | 7 行全對 |
 | 樣本貼在 2560×1440 假 client | 3× | 219 ms | 849 / 576 ms | 7 行全對 |
 
-PowerShell 行程第一次啟動約 0.3–1.8 秒(之後常駐)。
+OCR 子行程第一次啟動約 0.1 秒(之後常駐);退回 PowerShell 時約 0.3–1.8 秒。
 
 ### 兩段式實測(2026-09-30,`--ocr-selftest`,真實全螢幕 `well-of-souls-fullscreen-02` 2000×1125)
 
@@ -678,7 +682,7 @@ PowerShell 行程第一次啟動約 0.3–1.8 秒(之後常駐)。
 
 ## 隱私
 
-OCR 使用 Windows 內建辨識,在本機執行;截圖只在記憶體裡傳給本機 PowerShell 行程,不存檔、不上傳。
+OCR 使用 Windows 內建辨識,在本機執行;截圖經本機暫存檔交給本機的 OCR 子行程,讀完就刪、不上傳。
 
 ## 待使用者親測
 

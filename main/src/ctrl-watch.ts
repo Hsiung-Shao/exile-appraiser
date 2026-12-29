@@ -5,7 +5,7 @@
  * - uiohook-napi(libuiohook)`start()` 一律同時裝 `WH_KEYBOARD_LL` + `WH_MOUSE_LL`,沒有只掛鍵盤的選項(要改得自編原生碼);
  * - electron-overlay-window 原生只匯出 start / activateOverlay / focusTarget / screenshot,沒有按鍵狀態;
  * - Electron `globalShortcut`(RegisterHotKey)不能註冊單獨的修飾鍵;`before-input-event` 只有 overlay 有焦點時才收得到;
- * - 專案沒有 koffi / ffi 之類的 FFI 套件,新增就是新的原生依賴 —— PowerShell 5.1 是 Windows 內建,本專案已用它跑 OCR / 列字體 / 偵測行程。
+ * - 當時專案沒有 koffi / ffi 之類的 FFI 套件(2026-12-28 起有了,這裡還沒改用)—— PowerShell 5.1 是 Windows 內建,本專案已用它跑 OCR / 列字體 / 偵測行程。
  * 輪詢在 C# 的迴圈裡做(每 `POLL_MS` 一次 `GetAsyncKeyState(VK_CONTROL)`),只有狀態改變才印一行;
  * main 不需要時送 `0` 讓迴圈停在 WaitHandle 上(不輪詢),需要時送 `1`。stdin 關閉(main 結束)= 行程自己結束。
  * 代價:一個常駐 powershell.exe(工作集約 80 MB;啟動含 C# 編譯約 0.9 秒),閒置(不需要)`IDLE_EXIT_MS` 後關掉。

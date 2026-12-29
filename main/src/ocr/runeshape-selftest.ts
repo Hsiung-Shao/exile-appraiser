@@ -24,10 +24,8 @@ import type { OcrTextLang } from '../../../poe2/src/desecration/ocr-text'
 import { toScanCapture } from './capture'
 import { selftestOcrLang, textLangFor } from './ocr-lang'
 import { LOCATE_INTERVAL_MS, RuneshapeScan, type TickResult } from './runeshape-scan'
-import { MAC_OCR_SCRIPT, WIN_OCR_SCRIPT } from './script'
 import type { PhysRect } from './strategy'
-import { WinOcr } from './WinOcr'
-import { MacOcr } from './MacOcr'
+import { createOcr } from './create-ocr'
 
 type Out = (s: string) => void
 
@@ -147,7 +145,7 @@ export async function runRuneshapeSelftest (file: string, argv: string[]): Promi
   let textLang = textLangFor(lang)
   let [index, prices] = await Promise.all([loadIndex(out, textLang), loadPrices(out)])
 
-  const ocr = process.platform === 'darwin' ? new MacOcr(MAC_OCR_SCRIPT, { timeoutMs: 60_000, log: out, lang }) : new WinOcr(WIN_OCR_SCRIPT, { timeoutMs: 60_000, log: out, lang })
+  const ocr = createOcr({ timeoutMs: 60_000, log: out, lang })
   let current = img
   let region: OcrRegion | null = null
   const events: RuneshapeScanEvent[] = []

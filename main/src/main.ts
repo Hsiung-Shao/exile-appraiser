@@ -34,9 +34,7 @@ import { repairShortcuts } from './shortcut-repair'
 import { trayStrings, type TrayLang } from './tray-strings'
 import { Broadcaster, previewHandlers, registerIpc, type HandlerCtx, type HandlerTable } from './host-handlers'
 import { startPreviewServer, type PreviewServer } from './preview-server'
-import { WinOcr } from './ocr/WinOcr'
-import { MacOcr } from './ocr/MacOcr'
-import { MAC_OCR_SCRIPT, WIN_OCR_SCRIPT } from './ocr/script'
+import { createOcr } from './ocr/create-ocr'
 import { macScreenPermissionLog } from './ocr/mac-permission'
 import { RevealScan } from './ocr/reveal-scan'
 import { runOcrSelftest, runRuneshapeSelftest } from './ocr/selftest'
@@ -895,7 +893,7 @@ if (!skipStartup) app.whenReady().then(() => {
 
   // WP-S:OCR 常駐 PowerShell 行程(第一次辨識才啟動,閒置 10 分鐘自動結束);褻瀆與符文塑形兩個掃描共用
   // 第 22 步:語言包跟著設定的客戶端語言(`ocr-lang.ts`;PoE2 英文 → en-US、其他 → zh-Hant-TW);host-config 到了才知道,之前掃描本來就不跑
-  const winOcr = process.platform === 'darwin' ? new MacOcr(MAC_OCR_SCRIPT, { idleMs: 10 * 60_000 }) : new WinOcr(WIN_OCR_SCRIPT, { idleMs: 10 * 60_000 })
+  const winOcr = createOcr({ idleMs: 10 * 60_000 })
   const installOcrPack = createOcrPackInstaller()
   // macOS 擷取要螢幕錄製權限,啟動時記一行狀態
   macScreenPermissionLog()
