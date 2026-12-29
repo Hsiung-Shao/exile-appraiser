@@ -5,8 +5,8 @@
     空結果(面板關了 / 停用 / 暫停)→ 清掉,並清空尚未送出的市集查詢。
     模糊命中標「≈」;配方泛稱 →「無固定價格」;對不上 / 重名 →「?」。
   - 價格(2026-12-20,使用者裁定):官方通貨交易所上一個整點小時的成交均價(`rune-price.ts`、`background/currency-exchange.ts`),
-    沒有成交才退回 poe.ninja(徽章標「ninja」);有交易所價時最後一枚徽章下面固定寫資料時段與「非即時」。
-    設定 `runeshapePriceSource` = ninja(2026-12-24,只國際服)→ 先 poe.ninja,沒有才用交易所(徽章標「交易所」)。收到列時 `queuePricesFetch()` 表示「有人在查價」。
+    與 poe.ninja。2026-12-29(使用者要求)起預設兩個都列:上下兩列「來源簡稱 | 價格」(通 / N,英文 CX / N),整枚對齊獎勵條中線;
+    有交易所價時最後一枚徽章下面固定寫資料時段與「非即時」。設定 `runeshapePriceShow` 可只看一邊(只國際服),那一邊沒有才用另一邊。收到列時 `queuePricesFetch()` 表示「有人在查價」。
     預設崇高石計價,≥ 1 神聖石改神聖石;設定 `runeshapePriceUnit` 指定通貨時(ninja 價與市集價)都換算成它;數量 > 1 顯示「總價(單價 each)」;依總價(崇高石)三段顏色(設定 `runeshapeThresholds`)。
   - 自動查市集(docs/runeshape.md「自動查市集」):沒有價格且可查的列(技能 / 輔助寶石等;通貨交易所買賣的物品不查,顯示「無價格」)
     自動排進 `@poe2-entry` `createRuneTradeQueue`(單一佇列、同時一筆、30 分鐘快取;送出前限流預估要等就延後;
@@ -27,7 +27,7 @@
   <div v-if="active" ref="layer" class="rs-layer pob-dark" data-runeshape-layer :data-runeshape-state="state" :style="styleVars">
     <template v-if="state === 'rows'">
       <div v-for="b in badges" :key="b.key" class="rs-badge"
-        :class="[`tier-${b.tier}`, `kind-${b.kind}`, b.noPrice ? `no-price-${b.noPrice}` : '', { market: !!b.tradeKey, [`trade-${marketOf(b)?.status}`]: !!b.tradeKey }, priceTierClass(b)]"
+        :class="[`tier-${b.tier}`, `kind-${b.kind}`, { dual: b.lines.length > 1 }, b.noPrice ? `no-price-${b.noPrice}` : '', { market: !!b.tradeKey, [`trade-${marketOf(b)?.status}`]: !!b.tradeKey }, priceTierClass(b)]"
         data-runeshape="badge" :data-kind="b.kind" :data-tier="b.tier" :data-ref="b.refName" :data-no-price="b.noPrice"
         :data-approx="b.approx ? '1' : undefined" :data-trade="b.tradeKey ? (marketOf(b)?.status ?? 'queued') : undefined"
         :data-trade-text="b.tradeKey ? marketOf(b)?.text : undefined" :data-market-tier="marketOf(b)?.tier"
@@ -45,16 +45,22 @@
         </template>
         <template v-else-if="b.kind === 'price'">
           <span v-if="b.approx" class="rs-approx" :title="t('ppz.runeshape.approx')">≈</span>
-          <span class="rs-total">{{ b.total!.value }}<span class="rs-unit">{{ unitLabel(b.total!.unit) }}</span></span>
-          <span v-if="b.each" class="rs-each">{{ t('ppz.runeshape.each', { qty: b.quantity, value: b.each.value, unit: unitLabel(b.each.unit) }) }}</span>
-          <span v-if="b.source && b.source !== source" class="rs-src" :title="t(`ppz.runeshape.from_${b.source}`)">{{ b.source === 'ninja' ? 'ninja' : t('ppz.runeshape.src_exchange') }}</span>
-          <span v-if="b.lowConfidence" class="rs-lc" :title="t('ppz.runeshape.low_confidence')">?</span>
+          <span class="rs-lines">
+            <template v-for="l in b.lines" :key="l.source">
+              <span class="rs-src" :title="l.source && t(`ppz.runeshape.price_source_${l.source}`)">{{ l.source && t(`ppz.runeshape.tag_${l.source}`) }}</span>
+              <span class="rs-line" :data-source="l.source">
+                <span class="rs-total">{{ l.total.value }}<span class="rs-unit">{{ unitLabel(l.total.unit) }}</span></span>
+                <span v-if="l.each" class="rs-each">{{ t('ppz.runeshape.each', { qty: b.quantity, value: l.each.value, unit: unitLabel(l.each.unit) }) }}</span>
+                <span v-if="l.lowConfidence" class="rs-lc" :title="t('ppz.runeshape.low_confidence')">?</span>
+              </span>
+            </template>
+          </span>
         </template>
         <template v-else-if="b.kind === 'loading'">…</template>
         <template v-else-if="b.kind === 'no-price'"><span v-if="b.approx" class="rs-approx" :title="t('ppz.runeshape.approx')">≈</span>{{ t(b.noPrice === 'recipe' ? 'ppz.runeshape.no_fixed_price' : b.noPrice === 'untradable' ? 'ppz.runeshape.untradable' : 'ppz.runeshape.no_price') }}</template>
         <template v-else>?</template>
       </div>
-      <div v-if="cxNote" class="rs-note" data-runeshape="note" :style="{ left: `${cxNote.left}px`, '--note-y': `${cxNote.top}px` }">{{ t('ppz.runeshape.cx_note', cxNote) }}</div>
+      <div v-if="cxNote" class="rs-note" :class="{ dual: cxNote.dual }" data-runeshape="note" :style="{ left: `${cxNote.left}px`, '--note-y': `${cxNote.top}px` }">{{ t('ppz.runeshape.cx_note', cxNote) }}</div>
     </template>
     <div v-if="toast" class="rs-toast" :class="toast.kind" data-runeshape="toast" :data-toast="toast.code">{{ toast.text }}</div>
   </div>
@@ -71,7 +77,7 @@ import { usePoeninja } from '../background/Prices'
 import { useLeagues } from '../background/Leagues'
 import { loadedGame } from '../games/active'
 import {
-  formatRuneTrade, isPriceUnit, layoutRunePrices, recordScanTimings, runeTradeBadge, runeTradeTier, runeTradeToExalted, runeshapeTradeHold, unreadTexts,
+  formatRuneTrade, isPriceUnit, layoutRunePrices, recordScanTimings, runeTradeBadge, runeTradeTier, runeFitFontPx, runeTradeToExalted, runeshapeTradeHold, unreadTexts,
   type MatchedRow, type RuneBadgeView, type RuneTradeBadge, type RuneTradeBadgeStatus
 } from './runeshape-view'
 import { bumpDataGeneration, dataGeneration, scanResultKey } from './scan-dedupe'
@@ -82,7 +88,7 @@ import { overlayLayers } from './overlay-content'
 import { runeUnitOf, type FixedUnit } from './rune-unit'
 import { CX_HOUR_MS } from '@exile-appraiser/core/exchange'
 import { useCurrencyExchange } from '../background/currency-exchange'
-import { cxRates, runePriceOf, type RuneRates, type RuneSource } from './rune-price'
+import { cxRates, runeBothOf, runePriceOf, type RunePriceShow, type RuneRates } from './rune-price'
 import { usePriceTrack } from './use-price-track'
 
 const TOAST_MS = 2_500
@@ -195,7 +201,7 @@ export default defineComponent({
 
     const { snap, lookup, tag } = usePriceTrack()
     /** 台服沒有 poe.ninja 價格,設定不適用 */
-    const source = computed<RuneSource>(() => config.realm === 'tw' ? 'exchange' : config.runeshapePriceSource)
+    const source = computed<RunePriceShow>(() => config.realm === 'tw' ? 'exchange' : config.runeshapePriceShow)
     const exRates = computed(() => cxRates(cx.hour.value))
     const ninjaRates = computed<RuneRates | null>(() => {
       const exalted = ninja.exaltedRate.value
@@ -203,12 +209,15 @@ export default defineComponent({
       return exalted && divine ? { exalted, divine } : null
     })
     function priceOf (refName: string, level?: number) {
-      return runePriceOf(refName, {
+      const exchange = {
         hour: cx.hour.value,
         rates: exRates.value,
         ids: cx.idsOf(refName),
         pending: cx.target.value != null && !cx.hour.value && !cx.failed.value
-      }, ninja.priceOf(refName, level), { first: source.value, ninjaRates: ninjaRates.value, ninjaFailed: ninja.lastError.value != null })
+      }
+      const opts = { ninjaRates: ninjaRates.value, ninjaFailed: ninja.lastError.value != null }
+      const nj = ninja.priceOf(refName, level)
+      return source.value === 'both' ? runeBothOf(refName, exchange, nj, opts) : runePriceOf(refName, exchange, nj, { ...opts, first: source.value })
     }
     /** 指定的計價通貨;自動 / 快照沒有它的價格 → undefined(照自動) */
     const fixedUnit = computed<FixedUnit | undefined>(() => {
@@ -235,14 +244,15 @@ export default defineComponent({
       }
     })
 
-    const rates = computed(() => (source.value === 'ninja' ? ninjaRates.value : null) ?? exRates.value ?? { exalted: ninja.exaltedRate.value, divine: ninja.xchgRate.value })
+    const rates = computed(() => (source.value === 'exchange' ? null : ninjaRates.value) ?? exRates.value ?? { exalted: ninja.exaltedRate.value, divine: ninja.xchgRate.value })
     const hhmm = (ms: number) => new Date(ms).toTimeString().slice(0, 5)
     /** 有任何一枚用交易所價 → 最後一枚下面固定寫時段(使用者 2026-12-19 裁定:一定要看得出不是即時價格) */
     const cxNote = computed(() => {
       const bs = badges.value
       const start = cx.hour.value?.start
-      if (start == null || !bs.some(b => b.source === 'exchange')) return null
-      return { left: bs[0].left, top: Math.max(...bs.map(b => b.top)), from: hhmm(start), to: hhmm(start + CX_HOUR_MS) }
+      if (start == null || !bs.some(b => b.lines.some(l => l.source === 'exchange'))) return null
+      const last = bs.reduce((a, b) => b.top > a.top ? b : a)
+      return { left: last.left, top: last.top, dual: last.lines.length > 1, from: hhmm(start), to: hhmm(start + CX_HOUR_MS) }
     })
     /** 每枚徽章的市集顯示(沒有 tradeKey = null) */
     const markets = computed(() => {
@@ -271,7 +281,11 @@ export default defineComponent({
     const marketWord = (s: RuneTradeBadgeStatus) =>
       s === 'empty' ? t('ppz.runeshape.trade.empty_short') : s === 'failed' ? t('ppz.runeshape.trade.failed_short') : s === 'loading' ? t('ppz.runeshape.trade.loading') : '…'
 
-    const styleVars = computed(() => badgeStyleVars(config.ocrBadgeStyle, 'rune'))
+    const styleVars = computed(() => {
+      const vars = badgeStyleVars(config.ocrBadgeStyle, 'rune')
+      const fit = badges.value.some(b => b.lines.length > 1) ? runeFitFontPx(badges.value) : undefined
+      return fit ? { ...vars, '--rs-fit': `${fit}px` } : vars
+    })
     // 第 25 步:有效辨識語言(設定 `ocrLang`,`follow` 才跟客戶端語言)→ 比對索引的語言
     const ocrLang = computed(() => ocrTextLangOf(effectiveOcrLang(config.ocrLang, config.language)))
     let altFailed: 'zh' | 'en' | null = null
@@ -334,7 +348,6 @@ export default defineComponent({
       layer,
       state,
       badges,
-      source,
       cxNote,
       toast,
       unitLabel,
@@ -382,7 +395,13 @@ export default defineComponent({
 .rs-badge .rs-unit { margin-left: 0.2em; font-weight: var(--badge-weight, 400); font-size: var(--badge-fs-xs, var(--fs-xs)); color: var(--ink-1); }
 .rs-badge .rs-each { font-size: var(--badge-fs-xs, var(--fs-xs)); color: var(--ink-2); }
 .rs-badge .rs-lc { font-size: var(--badge-fs-xs, var(--fs-xs)); color: var(--warn); }
-.rs-badge .rs-src { font-size: var(--badge-fs-xs, var(--fs-xs)); font-weight: var(--badge-weight, 400); color: var(--ink-2); }
+/* 一個來源一列「簡稱 | 價格」;簡稱欄等寬,兩列的價格左緣對齊 */
+.rs-badge .rs-lines { display: grid; grid-template-columns: auto auto; column-gap: 0.4em; align-items: baseline; }
+.rs-badge .rs-line { display: inline-flex; align-items: baseline; gap: 0.45em; }
+.rs-badge .rs-src { padding-right: 0.4em; border-right: 1px solid var(--ink-3); text-align: center; font-weight: var(--badge-weight, 400); color: var(--ink-1); }
+/* 兩列:整枚仍以獎勵條中線置中;字級不超過獎勵條間距放得下的大小 */
+.rs-badge.dual { align-items: center; line-height: 1.2; font-size: min(var(--badge-fs, var(--fs-sm)), var(--rs-fit, 99px)); }
+.rs-badge.dual .rs-unit, .rs-badge.dual .rs-each, .rs-badge.dual .rs-lc { font-size: 0.92em; }
 /* 交易所價的時段說明:接在最後一枚徽章下面,間距跟著徽章字級 */
 .rs-note {
   position: absolute;
@@ -395,6 +414,7 @@ export default defineComponent({
   font-size: var(--badge-fs-xs, var(--fs-xs));
   white-space: nowrap;
 }
+.rs-note.dual { top: calc(var(--note-y) + min(var(--badge-fs, var(--fs-sm)), var(--rs-fit, 99px)) * 1.2 + 4px); }
 .rs-badge .rs-approx { margin-right: -0.25em; color: var(--warn); font-weight: var(--badge-weight-strong, 600); }
 /* 三段顏色:低 = 暗、中 = 一般、高 = 金 */
 .rs-badge.tier-low { color: var(--ink-2); border-left-color: var(--ink-4); background: color-mix(in srgb, var(--surface-1-c) 80%, transparent); }

@@ -27,10 +27,10 @@ describe('符文徽章計價通貨', () => {
     expect(unit('currency|Regal Orb')).toEqual({ chaos: 0.1, unit: '富豪石' })
   })
   it('ninja 價:總價與單價都換成指定通貨;顏色分段不變', () => {
-    expect(badge(30, 4)).toMatchObject({ total: { value: '1.2', unit: 'div' }, each: { value: '60', unit: 'ex' }, tier: 'high' })
-    expect(badge(30, 4, unit('currency|Chaos Orb'))).toMatchObject({ total: { value: '120', unit: 'c' }, each: { value: '30', unit: 'c' }, tier: 'high' })
-    expect(badge(30, 4, unit('currency|Regal Orb'))).toMatchObject({ total: { value: '1200', unit: '富豪石' }, tier: 'high' })
-    expect(badge(0.5, 1, unit('currency|Divine Orb'))).toMatchObject({ total: { value: '0.005', unit: 'div' } })
+    expect(badge(30, 4)).toMatchObject({ lines: [{ total: { value: '1.2', unit: 'div' }, each: { value: '60', unit: 'ex' } }], tier: 'high' })
+    expect(badge(30, 4, unit('currency|Chaos Orb'))).toMatchObject({ lines: [{ total: { value: '120', unit: 'c' }, each: { value: '30', unit: 'c' } }], tier: 'high' })
+    expect(badge(30, 4, unit('currency|Regal Orb'))).toMatchObject({ lines: [{ total: { value: '1200', unit: '富豪石' } }], tier: 'high' })
+    expect(badge(0.5, 1, unit('currency|Divine Orb'))).toMatchObject({ lines: [{ total: { value: '0.005', unit: 'div' } }] })
   })
   it('市集價:換算得了就用指定通貨;原幣(沒有匯率)照原幣', () => {
     const s = { unit: 'exalted', converted: true, count: 5, median: 80, min: 40, max: 400, few: false, skipped: 0 }

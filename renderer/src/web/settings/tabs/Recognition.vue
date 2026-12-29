@@ -32,8 +32,8 @@
           <span class="k">{{ t('ppz.runeshape.price_source') }} <help-tip id="rune-price-source" :text="t('ppz.runeshape.price_source_hint')" /></span>
           <div class="ctl">
             <div class="seg" data-setting="runeshape-price-source">
-              <button v-for="s in RUNE_SOURCES" :key="s" :class="{ on: config.runeshapePriceSource === s }"
-                :data-value="s" @click="config.runeshapePriceSource = s">{{ t(`ppz.runeshape.price_source_${s}`) }}</button>
+              <button v-for="s in RUNE_PRICE_SHOWS" :key="s" :class="{ on: config.runeshapePriceShow === s }"
+                :data-value="s" @click="config.runeshapePriceShow = s">{{ t(s === 'both' ? 'ppz.runeshape.price_both' : `ppz.runeshape.price_source_${s}`) }}</button>
             </div>
           </div>
         </div>
@@ -50,7 +50,7 @@
 import { defineComponent } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { AppConfig } from '@/web/Config'
-import { RUNE_SOURCES } from '@/web/overlay/rune-price'
+import { RUNE_PRICE_SHOWS } from '@/web/overlay/rune-price'
 import OcrScanSection from '../OcrScanSection.vue'
 import OcrSharedSection from '../OcrSharedSection.vue'
 import BadgeStyleSection from '../BadgeStyleSection.vue'
@@ -62,7 +62,7 @@ import RuneUnitRow from '../RuneUnitRow.vue'
 export default defineComponent({
   components: { OcrScanSection, OcrSharedSection, BadgeStyleSection, HelpTip, OverlayGate, PageHotkeys, RuneUnitRow },
   setup () {
-    return { t: useI18n().t, config: AppConfig(), RUNE_SOURCES }
+    return { t: useI18n().t, config: AppConfig(), RUNE_PRICE_SHOWS }
   }
 })
 </script>

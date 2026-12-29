@@ -104,13 +104,13 @@ describe('layoutRunePrices', () => {
       row({ refName: "Aldur's Legacy", y: 480 }), // 385.3 div → high、神聖石
       row({ refName: 'Uncut Skill Gem (Level 20)', quantity: 2, y: 520 }) // 6.27 div × 2 = 12.54
     ], priceOf, { w: 2000, h: 1000 }, { w: 2000, h: 1000 }, th)
-    expect(v.map(b => [b.kind, b.tier, b.total, b.each])).toEqual([
+    expect(v.map(b => [b.kind, b.tier, b.lines[0]?.total, b.lines[0]?.each])).toEqual([
       ['price', 'mid', { value: '1', unit: 'ex' }, undefined],
       ['price', 'high', { value: '6', unit: 'ex' }, { value: '1', unit: 'ex' }],
       ['price', 'high', { value: '385', unit: 'div' }, undefined],
       ['price', 'high', { value: '13', unit: 'div' }, { value: '6.3', unit: 'div' }]
     ])
-    expect(v[3].lowConfidence).toBe(true)
+    expect(v[3].lines[0].lowConfidence).toBe(true)
     const cheap = layoutRunePrices([row({ refName: 'Ancient Rune of Control' })], priceOf, { w: 1, h: 1 }, { w: 1, h: 1 }, { low: 2, high: 5 })
     expect(cheap[0].tier).toBe('low')
   })

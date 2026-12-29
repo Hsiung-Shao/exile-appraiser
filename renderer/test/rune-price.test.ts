@@ -4,8 +4,8 @@ import * as path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { parseCxHour } from '@exile-appraiser/core/exchange'
 import type { PriceOfHit, PriceOfResult } from '../src/web/background/price-of'
-import { cxPriceOf, cxRates, normRuneSource, runePriceOf } from '../src/web/overlay/rune-price'
-import { layoutRunePrices, type MatchedRow } from '../src/web/overlay/runeshape-view'
+import { cxPriceOf, cxRates, normRunePriceShow, runeBothOf, runePriceOf } from '../src/web/overlay/rune-price'
+import { layoutRunePrices, runeFitFontPx, type MatchedRow } from '../src/web/overlay/runeshape-view'
 
 const REC = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../core/test/recordings/currency-exchange/poe2.json'), 'utf8'))
 const load = (league: string) => parseCxHour(REC, 0, league)!
@@ -63,8 +63,8 @@ describe('符文徽章價格來源', () => {
   describe('設定改成先用 poe.ninja', () => {
     // 與交易所不同的匯率,才看得出有沒有換算
     const nj = { first: 'ninja', ninjaRates: { exalted: 0.1, divine: 20 } } as const
-    it('normRuneSource:只認 ninja,其他都是通貨交易所', () => {
-      expect([undefined, null, '', 'x', 'exchange', 'ninja'].map(normRuneSource)).toEqual(['exchange', 'exchange', 'exchange', 'exchange', 'exchange', 'ninja'])
+    it('設定值:認不得的一律同時顯示', () => {
+      expect([undefined, null, '', 'x', 'exchange', 'ninja'].map(normRunePriceShow)).toEqual(['both', 'both', 'both', 'both', 'exchange', 'ninja'])
     })
     it('兩邊都有 → poe.ninja 原價(不換匯率)', () => {
       expect(runePriceOf('Greater Chaos Orb', cx(GREATER_CHAOS), ninja, nj)).toEqual({ ...ninja, source: 'ninja' })
@@ -88,10 +88,48 @@ describe('符文徽章價格來源', () => {
       expect(runePriceOf('Y', cx([]), none, nj)).toEqual(none)
     })
   })
+  describe('兩個來源同時列(2026-12-29 使用者要求)', () => {
+    const nj = { ninjaRates: { exalted: 0.1, divine: 20 } }
+    const both = (ref: string, c = cx(GREATER_CHAOS), n: PriceOfResult = ninja, o: object = nj) => runeBothOf(ref, c, n, o) as PriceOfHit & { also?: PriceOfHit }
+    it('交易所在前、poe.ninja 在後,同一組匯率', () => {
+      const r = both('Greater Chaos Orb')
+      expect(r).toMatchObject({ source: 'exchange', also: { source: 'ninja', chaos: 10, exalted: 100 } })
+      expect(r.chaos / r.exalted!).toBeCloseTo(0.1, 9)
+      // 沒有 poe.ninja 匯率 → 兩個都用交易所的
+      const x = both('Greater Chaos Orb', undefined, ninja, { ninjaRates: null })
+      expect(x.chaos / x.exalted!).toBeCloseTo(rates.exalted, 9)
+      expect(x.also!.chaos / x.also!.exalted!).toBeCloseTo(rates.exalted, 9)
+    })
+    it('只有一邊有 → 只有那一邊;都沒有 → 無價格;交易所還在讀 → 先列 poe.ninja', () => {
+      const n = both('Y', cx([])); const x = both('Greater Chaos Orb', undefined, none)
+      expect([n.source, n.also, x.source, x.also]).toEqual(['ninja', undefined, 'exchange', undefined])
+      expect(runeBothOf('Y', cx([]), none, nj)).toEqual(none)
+      const wait = cx(undefined, { hour: null, rates: null, pending: true })
+      expect(runeBothOf('Y', wait, ninja, nj)).toMatchObject({ source: 'ninja' })
+      expect(runeBothOf('Y', wait, none, nj)).toEqual({ status: 'loading' })
+    })
+    it('徽章兩列用同一種單位(看較高的那個)、分段也看較高的;數量 > 1 各有單價', () => {
+      const p = { status: 'ok', source: 'exchange', key: 'k', chaos: 18, exalted: 180, divine: 0.9, lowConfidence: true, also: { status: 'ok', source: 'ninja', key: 'k', chaos: 22, exalted: 220, divine: 1.1, lowConfidence: false } } as const
+      const row: MatchedRow = { text: 'x', x: 0, y: 0, w: 1, h: 1, refName: 'Y', quantity: 1, match: 'exact' }
+      const at = (quantity: number, high: number) => layoutRunePrices([{ ...row, quantity }], () => p, { w: 1, h: 1 }, { w: 1, h: 1 }, { low: 1, high })[0]
+      expect(at(1, 200).lines).toEqual([
+        { source: 'exchange', total: { value: '0.9', unit: 'div' }, lowConfidence: true },
+        { source: 'ninja', total: { value: '1.1', unit: 'div' }, lowConfidence: false }
+      ])
+      expect([at(1, 200).tier, at(1, 230).tier]).toEqual(['high', 'mid'])
+      expect(at(2, 1).lines.map(l => [l.total.value, l.each?.value])).toEqual([['1.8', '0.9'], ['2.2', '1.1']])
+    })
+    it('字級上限:兩列放得進最窄的獎勵條間距;只有一枚不限', () => {
+      const fit = runeFitFontPx([{ top: 147 }, { top: 100 }, { top: 210 }])!
+      expect(fit * 2.4 + 2).toBeLessThan(47)
+      expect(fit).toBeGreaterThan(16)
+      expect(runeFitFontPx([{ top: 5 }])).toBeUndefined()
+    })
+  })
   it('徽章:poe.ninja 後援標記;任務符文「不可交易」且不查市集', () => {
     const row = (o: Partial<MatchedRow>): MatchedRow => ({ text: 'x', x: 0, y: 0, w: 1, h: 1, refName: 'Y', quantity: 1, match: 'exact', ...o })
     const b = layoutRunePrices([row({}), row({ refName: 'Greater Chaos Orb' }), row({ refName: "Uhtred's Boon", kind: 'recipe', unpriced: 'untradable' })],
       r => runePriceOf(r, cx(r === 'Y' ? [] : GREATER_CHAOS), ninja), { w: 1, h: 1 }, { w: 1, h: 1 }, { low: 1, high: 9 }, () => 'k')
-    expect(b.map(x => [x.kind, x.source, x.noPrice, x.tradeKey])).toEqual([['price', 'ninja', undefined, undefined], ['price', 'exchange', undefined, undefined], ['no-price', undefined, 'untradable', undefined]])
+    expect(b.map(x => [x.kind, x.lines[0]?.source, x.noPrice, x.tradeKey])).toEqual([['price', 'ninja', undefined, undefined], ['price', 'exchange', undefined, undefined], ['no-price', undefined, 'untradable', undefined]])
   })
 })

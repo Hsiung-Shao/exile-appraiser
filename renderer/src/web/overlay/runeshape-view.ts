@@ -12,9 +12,10 @@
 import { shallowRef } from 'vue'
 import type { RuneshapeScanEvent, RuneshapeTimings } from '@ipc/types'
 import type { Poe2RuneTradeEntry, Poe2RuneTradeFilter, Poe2RuneTradeSummary } from '@poe2-entry'
-import type { PriceOfHit, PriceOfResult } from '../background/price-of'
+import type { PriceOfHit } from '../background/price-of'
 import { displayOcrText } from '../ocr-lang'
 import { BADGE_GAP_PX } from './ocr-reveal'
+import type { RunePriceResult } from './rune-price'
 import type { FixedUnit, PriceUnit } from './rune-unit'
 
 /** 最近一次掃描事件的耗時(設定頁「最近耗時」顯示;main 另有 `runeshape-stats` 平均) */
@@ -91,18 +92,26 @@ export interface MatchedRow {
 export const unreadTexts = (rows: readonly MatchedRow[]): string[] =>
   rows.filter(r => !r.refName && !r.ambiguous?.length && !r.undiscovered && !r.offPanel).map(r => r.text)
 
+/** 徽章的一列 = 一個來源的價格 */
+export interface RunePriceLine {
+  source?: PriceOfHit['source']
+  /** 總價 */
+  total: { value: string, unit: string }
+  /** 數量 > 1 時的單價 */
+  each?: { value: string, unit: string }
+  lowConfidence: boolean
+}
+
 export interface RuneBadgeView {
   key: string
   left: number
   top: number
   kind: 'price' | 'loading' | 'no-price' | 'unmatched'
-  /** kind = price:總價 */
-  total?: { value: string, unit: string }
-  /** 數量 > 1 時的單價 */
-  each?: { value: string, unit: string }
+  /** kind = price:一個來源一列(交易所在前);其他 = 空 */
+  lines: RunePriceLine[]
   quantity: number
+  /** 依最高的那個總價 */
   tier: PriceTier
-  lowConfidence: boolean
   /** 名稱是模糊命中(UI 標「≈」) */
   approx: boolean
   /**
@@ -111,8 +120,6 @@ export interface RuneBadgeView {
    * `no-source` = 台服,poe.ninja 沒有台服價格
    */
   noPrice?: 'gem' | 'not-listed' | 'recipe' | 'untradable' | 'no-source'
-  /** kind = price:價格來自哪一邊;與設定選的不同 → 徽章標出來源 */
-  source?: PriceOfHit['source']
   /** 自動查交易站(無 ninja 價且列可查)→ 查詢計畫的快取鍵 */
   tradeKey?: string
   /** 列在 rows 裡的索引(排入佇列時找回原列) */
@@ -126,7 +133,7 @@ export interface RuneBadgeView {
 
 export function layoutRunePrices (
   rows: readonly MatchedRow[],
-  priceOf: (refName: string, level?: number) => PriceOfResult,
+  priceOf: (refName: string, level?: number) => RunePriceResult,
   client: { w: number, h: number },
   viewport: { w: number, h: number },
   th: RuneThresholds,
@@ -162,7 +169,7 @@ export function layoutRunePrices (
       left: Math.round(rightEdge * sx + BADGE_GAP_PX),
       top: Math.round((r.y + r.h / 2) * sy),
       quantity: r.quantity,
-      lowConfidence: false,
+      lines: [],
       approx: r.match === 'fuzzy',
       refName: r.refName
     }
@@ -181,21 +188,28 @@ export function layoutRunePrices (
     if (p.status !== 'ok') return { ...base, kind: 'no-price' as const, tier: 'low' as const, noPrice: 'not-listed' as const }
     const qty = Math.max(1, r.quantity)
     const rates = { exalted: p.exalted != null ? p.chaos / p.exalted : undefined, divine: p.divine != null ? p.chaos / p.divine : undefined }
-    const total = pickUnit(p.chaos * qty, rates, fixed)
-    const view: RuneBadgeView = {
-      ...base,
-      kind: 'price',
-      total: { value: formatAmount(total.value), unit: total.unit },
-      tier: priceTier(p.exalted != null ? p.exalted * qty : undefined, th),
-      lowConfidence: p.lowConfidence
+    const hits: PriceOfHit[] = 'also' in p && p.also ? [p, p.also] : [p]
+    const top = Math.max(...hits.map(h => h.chaos))
+    // 兩個來源用同一種單位(看較高的那個),才能直接比
+    const amount = (chaos: number, n: number) => {
+      const u = pickUnit(top * n, rates, fixed)
+      return { value: formatAmount(top > 0 ? u.value * chaos / top : 0), unit: u.unit }
     }
-    if (p.source) view.source = p.source
-    if (qty > 1) {
-      const each = pickUnit(p.chaos, rates, fixed)
-      view.each = { value: formatAmount(each.value), unit: each.unit }
-    }
-    return view
+    const lines = hits.map(h => {
+      const line: RunePriceLine = { total: amount(h.chaos, qty), lowConfidence: h.lowConfidence }
+      if (h.source) line.source = h.source
+      if (qty > 1) line.each = amount(h.chaos, 1)
+      return line
+    })
+    return { ...base, kind: 'price', lines, tier: priceTier(rates.exalted ? top / rates.exalted * qty : undefined, th) }
   }
+}
+
+/** 兩列徽章(行高 1.2 × 2 + 上下留白)不蓋到隔壁獎勵條的最大字級(CSS px);只有一列 = 不限 */
+export function runeFitFontPx (badges: readonly Pick<RuneBadgeView, 'top'>[]): number | undefined {
+  const tops = badges.map(b => b.top).sort((a, b) => a - b)
+  const pitch = Math.min(...tops.slice(1).map((t, i) => t - tops[i]).filter(d => d > 0))
+  return Number.isFinite(pitch) ? Math.max(8, Math.floor((pitch - 4) / 2.4 * 10) / 10) : undefined
 }
 
 // ---------------- 自動查市集(docs/runeshape.md「自動查市集」) ----------------
