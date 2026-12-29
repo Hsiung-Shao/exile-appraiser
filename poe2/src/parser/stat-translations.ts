@@ -267,6 +267,11 @@ function* looseChineseForms(s: string): Generator<string> {
   for (const s of new Set([tight, swapped])) {
     const tail = /^([^\n]+?)((?:增加|減少)[+-]?[\d.]+(?:\([^()]*\))?%)$/.exec(s);
     if (tail) yield tail[2] + tail[1];
+    // 「增加15%機率」=「增加有15%機率」(#231 深淵碑牌)、「的守護」=「的保護」(#229 發光蟲群)
+    const word = s
+      .replace(/(增加|減少)(?=[+-]?\d[^\n%]*%機率)/g, "$1有")
+      .replace(/的守護/g, "的保護");
+    if (word !== s) yield word;
   }
 }
 

@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url'
 import type { HttpFetch, HttpResponse } from '../src/http/HttpClient'
 import {
   NINJA_CATEGORIES, NINJA_CACHE_TTL_MS, chaosFactor, createMemoryNinjaCache, createNinjaClient, gemKey,
-  isFresh, lookupPrice, ninjaCacheFileName, ninjaDetailsUrl, ninjaLeagueSlug, parseExchangeOverview,
+  isFresh, lookupPrice, ninjaCacheFileName, ninjaCategorySlug, ninjaDetailsUrl, ninjaLeagueSlug, parseExchangeOverview,
   parseItemOverview, parseSnapshot, toSnapshot, uniqueKey, type NinjaFetchResult, type NinjaSnapshot
 } from '../src/ninja'
 
@@ -166,6 +166,27 @@ describe('fetchAll(PoE1 錄製檔)', () => {
     expect(snap.prices['unique|Sundance|Clasped Boots']).toEqual({ c: 1, n: 97, lc: false, id: 'sundance-clasped-boots', t: 'UniqueArmour', s: [0, -27, -26, -35, 0, 0, 0], sc: 0 })
     const back = parseSnapshot(JSON.stringify(snap), 'poe1', LEAGUE)
     expect(back).toEqual(snap)
+  })
+
+  // GitHub issue #232:分類網址拼錯就是 404。清單 = 2026-12-29 網站兩代選單的全部分類
+  it('兩代每個類別的網址都是網站真的有的分類', () => {
+    const SITE = {
+      poe1: ['currency', 'fragments', 'wombgifts', 'runegrafts', 'allflame-embers', 'corpses', 'viscera', 'tattoos', 'omens', 'ducats', 'enshrouding-crystals',
+        'divination-cards', 'artifacts', 'oils', 'unique-weapons', 'unique-armours', 'unique-accessories', 'unique-flasks', 'unique-jewels', 'forbidden-jewels',
+        'shrine-belts', 'unique-tinctures', 'unique-relics', 'skill-gems', 'imbued-gems', 'cluster-jewels', 'maps', 'blighted-maps', 'blight-ravaged-maps',
+        'unique-maps', 'valdo-maps', 'delirium-orbs', 'invitations', 'astrolabes', 'threads', 'temples', 'scrying-orbs', 'base-types', 'flasks', 'fossils',
+        'resonators', 'beasts', 'essences'],
+      poe2: ['currency', 'fragments', 'abyssal-bones', 'uncut-gems', 'lineage-support-gems', 'essences', 'soul-cores', 'idols', 'runes', 'omens', 'expedition',
+        'liquid-emotions', 'breach-catalyst', 'verisium', 'forgemarks-and-bloodmarks', 'unique-weapons', 'unique-armours', 'unique-accessories', 'unique-flasks',
+        'unique-charms', 'unique-jewels', 'unique-relics', 'unique-tablets', 'precursor-tablets']
+    }
+    for (const game of ['poe1', 'poe2'] as const) {
+      const { exchange, item } = NINJA_CATEGORIES[game]
+      const slugs = [...exchange, ...item].map(t => ninjaCategorySlug(t))
+      expect(slugs.filter(s => !SITE[game].includes(s)), game).toEqual([])
+      expect(new Set(slugs).size, game).toBe(slugs.length)
+    }
+    expect(ninjaCategorySlug('Ritual')).toBe('omens')
   })
 
   it('查詢:UNIQUE 有/無 baseType、APT variant、GEM variant、ITEM,及 ninja 詳細頁網址', () => {

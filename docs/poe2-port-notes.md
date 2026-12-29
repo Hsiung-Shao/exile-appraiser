@@ -325,3 +325,5 @@ Tailwind 3.4 → 4.3 的批次改名,poe1 / poe2 / renderer 共約 49 個 `.vue`
 - **#227 #228** 「每級使所有能力值+-1」→ 整份把 `+-1` 當 `-1`。
 - **#225** 「X減少#%」= 「減少#%X」:`looseChineseForms` 其他方法都認不出時才把句尾的增加 / 減少搬到句首。
 - **#226** 碑牌「地圖有#個額外變動詞綴」與「…隨機詞綴」遊戲兩種都印 → 正則 `gen.ts` `altPair`:沒有共同片段的兩種寫法合成 `a|b`。
+- **#229 #231**(2026-12-29)「的守護」=「的保護」、「增加15%機率」=「增加有15%機率」:一樣放在 `looseChineseForms`。
+- **#232** poe.ninja 網頁的分類名稱不一定等於請求參數(Ritual → omens、Abyss → abyssal-bones、Delirium → liquid-emotions、Breach → breach-catalyst;PoE1 星盤 / 餘燼 / 邀請是複數)→ `core/src/ninja/lookup.ts` `CATEGORY_SLUG`。

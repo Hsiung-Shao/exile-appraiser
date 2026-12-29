@@ -131,10 +131,19 @@ const CATEGORY_SLUG: Record<string, string> = {
   UniqueArmour: 'unique-armours',
   UniqueAccessory: 'unique-accessories',
   UniqueMap: 'unique-maps',
-  SkillGem: 'skill-gems'
+  SkillGem: 'skill-gems',
+  Astrolabe: 'astrolabes',
+  AllflameEmber: 'allflame-embers',
+  Invitation: 'invitations',
+  // PoE2:請求參數與網頁分類名稱不同的四類(2026-12-29 GitHub issue #232,對照網站選單)
+  Ritual: 'omens',
+  Abyss: 'abyssal-bones',
+  Delirium: 'liquid-emotions',
+  Breach: 'breach-catalyst'
 }
 
-/** 沒列在表上的(PoE2 類別)照 CamelCase → kebab-case;⚠ PoE2 網頁 slug 未逐一核對。 */
+/** 沒列在表上的(PoE2 類別)照 CamelCase → kebab-case。
+ * 2026-12-29 兩代每一類都實際開過物品頁;新增類別時要對照網站選單補表(測試 `core/test/ninja.test.ts` 會擋)。 */
 export function ninjaCategorySlug (type: string): string {
   return CATEGORY_SLUG[type] ?? type.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()
 }

@@ -580,3 +580,22 @@ describe('兩洞裝備的插槽條件(2026-12-28 使用者回報)', () => {
     expect(sockets('+9點敏捷')).toEqual({ rune_sockets: { min: 2 } })
   })
 })
+
+describe('PoE2 GitHub issue #229 #231(實機寫法與資料差一個詞)', () => {
+  it('#229 發光蟲群「…的守護」= 資料的「…的保護」', () => {
+    expect(unknownOf(read(229))).toEqual([])
+    expect(Object.keys(valuesSent(read(229)))).toContain('explicit.stat_2777675751')
+  })
+  it('#231 深淵碑牌「增加15%機率」= 資料的「增加有15%機率」,減少仍是負的', () => {
+    const ref = 'Abysses in Map have #% increased chance to lead to an Abyssal Depths'
+    expect(unknownOf(read(231))).toEqual([])
+    expect(valuesOf(read(231), ref)).toEqual([15])
+    const down = parse(file(231).replace('深淵增加15(10-20)%', '深淵減少15%'))
+    expect(unknownOf(down)).toEqual([])
+    expect(valuesOf(down, ref)).toEqual([-15])
+  })
+  it('同類:衝刺的守護也認得', () => {
+    const item = parse(file(229).replace(/使用魔力藥劑時.*/, '當你停止衝刺時每已衝刺一秒，即獲得等同於5%最大生命的守護，最高20%，持續4秒 (rune)'))
+    expect(unknownOf(item)).toEqual([])
+  })
+})
