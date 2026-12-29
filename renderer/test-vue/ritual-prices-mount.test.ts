@@ -51,7 +51,7 @@ it('徽章、停格只留那一件(只有價格)、重讀收起、關閉', async
   const rows = () => findAll(m.container, byAttr('data-ritual-row')).map(text)
   send(base); await nextTick(); await nextTick()
   expect(badges().map(text)).toEqual(['1 | N 8 ex', '2 | N 0.1–2 div ?'])
-  expect(rows()).toEqual(['1 | 長卷 N 8 ex', '2 | 大幅提升之兆 N 2 div 左旋煉金之兆 N 20 ex ?'])
+  expect(rows()).toEqual(['1 | 長卷 N 8 ex 僅 ninja', '2 | 大幅提升之兆 N 2 div 左旋煉金之兆 N 20 ex ?'])
   expect(overlayLayers.ritual).toBe(true)
   AppConfig().ritualUnitLang = 'zh'; await nextTick()
   expect(badges().map(text)).toEqual(['1 | N 8 崇高', '2 | N 0.1–2 神聖 ?'])
@@ -70,7 +70,7 @@ it('徽章、停格只留那一件(只有價格)、重讀收起、關閉', async
   expect([...new Set(acks.filter(a => a.source === 'ritual' && a.seq != null).map(a => a.seq))]).toEqual([1, 2, 3, 4])
 })
 
-it('兩個來源都有價格:同一枚標籤與清單同一列都列出、各標簡稱;切中英、只看一邊', async () => {
+it('兩個來源都有價格:清單兩個都列、標籤只顯示選的那一個;切中英', async () => {
   const rec = fs.readFileSync(path.join(ROOT, 'core/test/recordings/currency-exchange/poe2.json'), 'utf8')
   Host.proxy = (async () => new Response(rec, { status: 200 })) as typeof Host.proxy
   AppConfig().leagueId = 'Conquerors of Wraeclast'
@@ -85,14 +85,13 @@ it('兩個來源都有價格:同一枚標籤與清單同一列都列出、各標
     rewards: [{ x: 760, y: 430, w: 70, h: 70, items: ['Greater Chaos Orb'], unique: false }]
   })
   await expect.poll(badge).toMatch(/CX/)
-  expect(badge()).toMatch(/^1 \| CX [\d.]+ ex N 6 ex$/)
+  expect(badge()).toMatch(/^1 \| CX [\d.]+ ex$/)
   expect(row()).toMatch(/^1 \| 高階混沌石 CX [\d.]+ ex \| N 6 ex$/)
   expect(findAll(m.container, byAttr('data-ritual-note'))).toHaveLength(1)
   AppConfig().ritualUnitLang = 'zh'; await nextTick()
-  expect(badge()).toMatch(/^1 \| 通 [\d.]+ 崇高 N 6 崇高$/)
-  AppConfig().ritualPriceShow = 'ninja'; await nextTick()
-  expect(badge()).toBe('1 | N 6 崇高')
-  expect(findAll(m.container, byAttr('data-ritual-note'))).toHaveLength(0)
-  AppConfig().ritualPriceShow = 'exchange'; await nextTick()
   expect(badge()).toMatch(/^1 \| 通 [\d.]+ 崇高$/)
+  AppConfig().ritualLabelSource = 'ninja'; await nextTick()
+  expect(badge()).toBe('1 | N 6 崇高')
+  expect(row()).toMatch(/^1 \| 高階混沌石 通 [\d.]+ 崇高 \| N 6 崇高$/)
+  expect(findAll(m.container, byAttr('data-ritual-note'))).toHaveLength(1)
 })

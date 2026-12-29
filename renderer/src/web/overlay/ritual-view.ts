@@ -1,7 +1,7 @@
 /**
  * PoE2 祭祀面板價格徽章的純邏輯(`RitualPrices.vue` 用;`renderer/test/ritual-prices.test.ts` 測)。
- * 價格:傳奇 = poe.ninja 一般底材(符鍛 / 符煉底材不算);其他 = 一個的單價。預設通貨交易所(上 1 小時均價)與 poe.ninja 兩個都列(2026-12-29 使用者要求),
- * 也可只看一邊(那一邊沒有才用另一邊)。每個價格前面都標來源簡稱(`ritualSourceTag`)。
+ * 價格:傳奇 = poe.ninja 一般底材(符鍛 / 符煉底材不算);其他 = 一個的單價。清單兩個來源都列(通貨交易所上 1 小時均價、poe.ninja),只有 poe.ninja 有的另外標出;
+ * 面板上的標籤只顯示設定選的那一個(2026-12-29 使用者要求;兩個都放會重疊)。每個價格前面都標來源簡稱(`ritualSourceTag`)。
  * 灰色圖示分不出的多個候選 → 顯示最低–最高。
  * 標籤只有編號 + 價格(2026-12-28 使用者裁定不放名稱);名稱在面板旁邊的清單,用同一個編號對(2026-12-29 使用者要求)。
  */
@@ -11,10 +11,8 @@ import type { RitualScanEvent } from '@ipc/types'
 import { cxPriceOf, cxRates, RUNE_SOURCES, type RuneRates, type RuneSource } from './rune-price'
 import { formatAmount, pickUnit, priceTier, type PriceTier, type RuneThresholds } from './runeshape-view'
 
-/** 顯示哪個來源的價格 */
-export type RitualPriceShow = 'both' | RuneSource
-export const RITUAL_PRICE_SHOWS: readonly RitualPriceShow[] = ['both', 'exchange', 'ninja']
-export const normRitualPriceShow = (v: unknown): RitualPriceShow => v === 'exchange' || v === 'ninja' ? v : 'both'
+/** 面板上的標籤只顯示一個來源(預設通貨交易所;那一邊沒有才用另一邊) */
+export const normRitualLabelSource = (v: unknown): RuneSource => v === 'ninja' ? 'ninja' : 'exchange'
 export type RitualUnitLang = 'en' | 'zh'
 export const RITUAL_UNIT_LANGS: readonly RitualUnitLang[] = ['en', 'zh']
 export const normRitualUnitLang = (v: unknown): RitualUnitLang => v === 'zh' ? 'zh' : 'en'
@@ -38,11 +36,10 @@ export interface RitualBadgeView {
   /** CSS px:物品右下角 */
   x: number
   y: number
+  /** 物品高(標籤只在自己的物品範圍內往上錯開) */
+  h: number
   status: 'ok' | 'no-price' | 'loading'
-  /** 通貨交易所在前;沒有價格的來源不列 */
-  prices: RitualAmount[]
-  /** 最高的那個價格 */
-  tier: PriceTier
+  price?: RitualAmount
 }
 
 type Snap = Pick<NinjaSnapshot, 'prices' | 'divineRate' | 'exaltedRate'>
@@ -52,6 +49,8 @@ export interface RitualPrices {
   of: (refName: string, unique: boolean) => SourcedHit[]
   /** 沒有價格時:還在讀(true)還是真的沒有 */
   loading: boolean
+  /** 交易所資料讀到了:沒有價格才能說「只有 poe.ninja 有」 */
+  exchangeKnown: boolean
   rates: Partial<RuneRates>
 }
 
@@ -78,32 +77,29 @@ export function ritualPriceOf (snap: Snap, refName: string, unique: boolean): Hi
   return e && e.c > 0 ? { low: e.c, high: e.c, lc: e.lc } : null
 }
 
-/** 兩邊的混沌石基準不同:全部換成同一組匯率(兩個都列時 = poe.ninja;沒有 = 另一邊),數字才能互相比較 */
+/** 兩邊的混沌石基準不同:全部換成同一組匯率(poe.ninja 的;沒有 = 交易所的),數字才能互相比較 */
 export function ritualPrices (o: {
   /** null = 還沒載入 */
   snap: Snap | null
   ninjaFailed?: boolean
   cx: { hour: CxHour | null, idsOf: (refName: string) => readonly string[] | undefined, pending: boolean }
-  show: RitualPriceShow
 }): RitualPrices {
   const { snap, cx } = o
   const ninjaRates = snap?.exaltedRate && snap.divineRate ? { exalted: snap.exaltedRate, divine: snap.divineRate } : null
   const exRates = cxRates(cx.hour)
-  const rates = o.show === 'exchange' ? exRates ?? ninjaRates : ninjaRates ?? exRates
-  // poe.ninja 的價格以崇高石價為準換過去
-  const scale = rates && rates === exRates && ninjaRates ? exRates.exalted / ninjaRates.exalted : 1
+  const rates = ninjaRates ?? exRates
   return {
     loading: (!snap && !o.ninjaFailed) || cx.pending,
+    exchangeKnown: cx.hour != null && rates != null,
     rates: rates ?? { exalted: snap?.exaltedRate ?? undefined, divine: snap?.divineRate ?? undefined },
     of (refName, unique) {
       const n = snap ? ritualPriceOf(snap, refName, unique) : null
-      const ninja: SourcedHit | null = n && { low: n.low * scale, high: n.high * scale, lc: n.lc, source: 'ninja' }
-      const only = (h: SourcedHit | null) => h ? [h] : []
-      if (unique || (ninja && o.show === 'ninja')) return only(ninja)
+      const ninja: SourcedHit | null = n && { ...n, source: 'ninja' }
+      if (unique) return ninja ? [ninja] : []
       const ids = cx.idsOf(refName)
       const x = cx.hour && rates && ids ? cxPriceOf(cx.hour, rates, refName, ids) : null
       const exchange: SourcedHit | null = x && { low: x.chaos, high: x.chaos, lc: x.lowConfidence, source: 'exchange' }
-      return o.show === 'both' ? [...only(exchange), ...only(ninja)] : only(exchange ?? ninja)
+      return [exchange, ninja].filter(h => h != null)
     }
   }
 }
@@ -123,7 +119,7 @@ function amountsOf (hits: SourcedHit[], rates: Partial<RuneRates>, thresholds: R
   })
 }
 
-export interface RitualListLine { name: string, status: RitualBadgeView['status'], prices: RitualAmount[] }
+export interface RitualListLine { name: string, status: RitualBadgeView['status'], prices: RitualAmount[], /** 只有 poe.ninja 有價格 */ ninjaOnly: boolean }
 export interface RitualListRow { key: number, no: number, hovered: boolean, lines: RitualListLine[], /** 還有幾種可能沒列出 */ more: number }
 
 const LIST_LINES = 3
@@ -168,7 +164,8 @@ export function ritualList (o: {
       return {
         name: o.nameOf(ref, r.unique) ?? ref,
         status: hits.length ? 'ok' as const : o.prices.loading ? 'loading' as const : 'no-price' as const,
-        prices: amountsOf(hits, o.prices.rates, o.thresholds)
+        prices: amountsOf(hits, o.prices.rates, o.thresholds),
+        ninjaOnly: hits.length > 0 && hits.every(h => h.source === 'ninja') && (r.unique || o.prices.exchangeKnown)
       }
     })
   }))
@@ -201,6 +198,7 @@ export function layoutRitualBadges (o: {
   client: { w: number, h: number }
   viewport: { w: number, h: number }
   prices: RitualPrices
+  source: RuneSource
   thresholds: RuneThresholds
 }): RitualBadgeView[] {
   if (o.peek || !(o.client.w > 0 && o.client.h > 0)) return []
@@ -208,16 +206,54 @@ export function layoutRitualBadges (o: {
   const { prices } = o
   return o.rewards.flatMap((r, key) => {
     if (o.hover != null && o.hover !== key) return []
-    const hits = spansOf(r, prices)
+    const all = spansOf(r, prices)
+    const hit = all.find(h => h.source === o.source) ?? all[0]
     return [{
       key,
       no: key + 1,
       refName: r.items[0],
       x: (r.x + r.w) * sx,
       y: (r.y + r.h) * sy,
-      status: hits.length ? 'ok' as const : prices.loading ? 'loading' as const : 'no-price' as const,
-      prices: amountsOf(hits, prices.rates, o.thresholds),
-      tier: hits.length ? tierOf(Math.max(...hits.map(h => h.high)), prices.rates, o.thresholds) : 'mid' as const
+      h: r.h * sy,
+      status: hit ? 'ok' as const : prices.loading ? 'loading' as const : 'no-price' as const,
+      price: hit && amountsOf([hit], prices.rates, o.thresholds)[0]
     }]
   })
+}
+
+/** 標籤最多縮到幾成 */
+const MIN_SCALE = 0.5
+
+/**
+ * 標籤互相不重疊(2026-12-29 使用者要求):由右到左排,會撞到就往上移到對方上緣,但不離開自己的物品;
+ * 有任何一枚排不下 → 全部一起縮小再排(維持同一個字級)。`w` / `h` = 畫出來量到的大小,`dy` = 往上移幾 px。
+ */
+export function spreadRitualBadges (items: ReadonlyArray<{ x: number, y: number, itemH: number, w: number, h: number }>): { scale: number, dy: number[] } {
+  const order = items.map((_, i) => i).sort((a, b) => items[b].x - items[a].x || items[b].y - items[a].y)
+  const place = (scale: number): { dy: number[], fits: boolean } => {
+    const dy = items.map(() => 0)
+    const placed: Array<{ l: number, r: number, t: number, b: number }> = []
+    let fits = true
+    for (const i of order) {
+      const { x, y, itemH, w, h } = items[i]
+      const l = x - w * scale
+      const top = (b: number) => b - h * scale
+      const near = placed.filter(p => p.l < x && p.r > l)
+      let b = y
+      for (;;) {
+        const hit = near.filter(p => p.t < b - 0.01 && p.b > top(b) + 0.01)
+        if (!hit.length) break
+        b = Math.min(...hit.map(p => p.t))
+        if (top(b) < y - itemH - 0.01) { b = y; fits = false; break }
+      }
+      dy[i] = y - b
+      placed.push({ l, r: x, t: top(b), b })
+    }
+    return { dy, fits }
+  }
+  for (let k = 20; ; k--) {
+    const scale = k / 20
+    const { dy, fits } = place(scale)
+    if (fits || scale <= MIN_SCALE) return { scale, dy }
+  }
 }
