@@ -10,7 +10,7 @@ const read = (rel: string) => readFileSync(fileURLToPath(new URL(rel, import.met
 describe('overlayContentOf / overlayContentKey', () => {
   it('App 狀態 + 徽章層合成回報;鍵逐欄不同', () => {
     const c = overlayContentOf({ panel: true, settings: false, picker: false }, { reveal: false, rune: true })
-    expect(c).toEqual({ panel: true, settings: false, picker: false, reveal: false, rune: true, stash: false, quick: false, menu: false, timer: false, map: false, guide: false })
+    expect(c).toEqual({ panel: true, settings: false, picker: false, reveal: false, rune: true, stash: false, quick: false, menu: false, timer: false, map: false, guide: false, ritual: false })
     // 2026-12-06:章節助手小卡
     expect(overlayContentOf({ panel: false, settings: false, picker: false }, { reveal: false, rune: false, guide: true }).guide).toBe(true)
     // PoE1 倉庫價格疊層
@@ -28,7 +28,7 @@ describe('overlayContentOf / overlayContentKey', () => {
       .not.toBe(overlayContentKey({ panel: false, settings: false, picker: false, reveal: false, rune: false }))
   })
   it('徽章層狀態預設 false', () => {
-    expect({ ...overlayLayers }).toEqual({ reveal: false, rune: false, stash: false, timer: false, guide: false })
+    expect({ ...overlayLayers }).toEqual({ reveal: false, rune: false, stash: false, timer: false, guide: false, ritual: false })
   })
 })
 

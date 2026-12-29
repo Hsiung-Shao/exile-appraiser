@@ -121,7 +121,7 @@ describe('接線守門', () => {
   })
   it('overlay 圖層回報含 menu(否則遊戲前景時視窗可能被閒置隱藏)', () => {
     expect(app).toContain('menu: floatMenuOpen.value, map: mapCheckItem.value !== null }, overlayLayers)')
-    expect(read('main/src/windowing/overlay-idle.ts')).toContain("'quick', 'menu', 'stash', 'timer', 'map', 'guide'] as const")
+    expect(read('main/src/windowing/overlay-idle.ts')).toContain("'quick', 'menu', 'stash', 'timer', 'map', 'guide', 'ritual'] as const")
     expect(read('ipc/types.ts')).toMatch(/menu\?: boolean/)
   })
   it('選單:書籤目前遊戲貼上(source menu)、另一代複製;速查表只在 Electron 視窗選檔', () => {
@@ -198,13 +198,13 @@ describe('速查表放大框可調整(2026-10-08 使用者要求)', () => {
 })
 
 describe('2026-10-14:前往正則與開關列(T6 / T7 / T8)', () => {
-  it('開關依遊戲:PoE1 = 倉庫價格 / 格子名稱,PoE2 = 褻瀆 / 符文塑形', () => {
+  it('開關依遊戲:PoE1 = 倉庫價格 / 格子名稱,PoE2 = 褻瀆 / 符文塑形 / 祭祀', () => {
     // 鍵接錯 → 選單開關改到別的設定
     expect(FLOAT_MENU_TOGGLES.poe1.map(x => x.key)).toEqual(['stashPricesEnabled', 'stashReadQuantity', 'stashShowNames'])
-    expect(FLOAT_MENU_TOGGLES.poe2.map(x => x.key)).toEqual(['revealAutoEnabled', 'runeshapeEnabled'])
+    expect(FLOAT_MENU_TOGGLES.poe2.map(x => x.key)).toEqual(['revealAutoEnabled', 'runeshapeEnabled', 'ritualPricesEnabled'])
   })
   it('會影響 main 掃描的開關立即送 main(不等 300 ms 去抖);格子名稱只在 renderer 用', () => {
-    for (const k of ['stashPricesEnabled', 'revealAutoEnabled', 'runeshapeEnabled'] as const) expect(HOST_CONFIG_IMMEDIATE_KEYS).toContain(k)
+    for (const k of ['stashPricesEnabled', 'revealAutoEnabled', 'runeshapeEnabled', 'ritualPricesEnabled'] as const) expect(HOST_CONFIG_IMMEDIATE_KEYS).toContain(k)
     expect(Object.keys(hostConfigOf(_roundTripForTest(null).config))).not.toContain('stashShowNames')
   })
   it('App.vue:選單 open-tab → openSettingsTo(tab, 懸浮選單)', () => {

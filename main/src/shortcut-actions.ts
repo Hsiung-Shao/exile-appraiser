@@ -13,6 +13,8 @@ export interface ShortcutAction {
   | { type: 'copy-item', focusOverlay: boolean, target?: ItemTextTarget } | { type: 'toggle-overlay' } | { type: 'ocr-reveal' } | { type: 'ocr-region' } | { type: 'runeshape-toggle' }
   /** 2026-10-01:框選符文塑形面板區域(renderer 開同一個框選層,target = runeshape) */
   | { type: 'runeshape-region' }
+  /** 2026-12-28:PoE2 祭祀面板重新辨識;不送按鍵 */
+  | { type: 'ritual-refresh' }
   /** 2026-10-14:PoE1 倉庫價格暫停 / 繼續、框選倉庫 OCR 區域(renderer 開框選層,target = stash);兩者都不送按鍵 */
   | { type: 'stash-toggle' } | { type: 'stash-region' }
   /** 2026-10-01(移植 APT):聊天指令 / 倉庫搜尋 —— 會對遊戲送出按鍵(main/src/text-box.ts) */
@@ -59,7 +61,7 @@ export function normalizeHotkey (hotkey: string): string {
 }
 
 type ActionCfg = Pick<HostConfigForMain, 'hotkey' | 'hotkeyHold' | 'hotkeyLocked' | 'overlayKey' | 'game' | 'hotkeyOcrReveal' | 'hotkeyOcrRegion'> &
-  Partial<Pick<HostConfigForMain, 'runeshapeEnabled' | 'hotkeyRuneshapeToggle' | 'hotkeyRuneshapeRegion' | 'revealAutoEnabled' | 'commands' | 'stashSearch' |
+  Partial<Pick<HostConfigForMain, 'runeshapeEnabled' | 'hotkeyRuneshapeToggle' | 'hotkeyRuneshapeRegion' | 'hotkeyRitualRefresh' | 'ritualPricesEnabled' | 'revealAutoEnabled' | 'commands' | 'stashSearch' |
   'hotkeyRegexQuick' | 'regexBookmarkHotkeys' | 'hotkeyStashToggle' | 'hotkeyStashRegion' | 'stashPricesEnabled' |
   'hotkeyPoedb' | 'hotkeyWiki' | 'hotkeyMapCheck' | 'hotkeyTimerToggle' | 'hotkeyTimerReset' | 'timerDisplay' | 'hotkeyTimerPause' | 'hotkeyTimerUndo' | 'hotkeyTimerSkip' |
   'campaignGuide' | 'hotkeyGuidePrev' | 'hotkeyGuideNext' | 'hotkeyGuideToggle'>>
@@ -132,6 +134,10 @@ export function buildShortcutActions (cfg: ActionCfg, mode: WindowMode): Shortcu
       if (cfg.hotkeyRuneshapeRegion) {
         actions.push({ shortcut: normalizeHotkey(cfg.hotkeyRuneshapeRegion), keepModKeys: false, action: { type: 'runeshape-region' } })
       }
+      // 2026-12-28:祭祀面板重新辨識(功能開著才註冊)
+      if (cfg.hotkeyRitualRefresh && cfg.ritualPricesEnabled !== false) {
+        actions.push({ shortcut: normalizeHotkey(cfg.hotkeyRitualRefresh), keepModKeys: false, action: { type: 'ritual-refresh' } })
+      }
     } else {
       // 2026-10-14:PoE1 倉庫價格(暫停熱鍵只在功能開著時註冊;框選不看)
       if (cfg.hotkeyStashToggle) {
@@ -195,7 +201,7 @@ export function regexBookmarkHotkeysFor (cfg: Pick<ActionCfg, 'game' | 'regexBoo
 export function reservedShortcuts (cfg: ActionCfg): string[] {
   const all = [
     mergeTwoHotkeys(normalizeHotkey(cfg.hotkeyHold), normalizeHotkey(cfg.hotkey)), cfg.hotkeyLocked, cfg.overlayKey, cfg.hotkeyOcrReveal, cfg.hotkeyOcrRegion,
-    cfg.hotkeyRuneshapeToggle ?? '', cfg.hotkeyRuneshapeRegion ?? '', cfg.hotkeyStashToggle ?? '', cfg.hotkeyStashRegion ?? '', ...(cfg.commands ?? []).map(c => c?.hotkey ?? ''), ...(cfg.stashSearch ?? []).map(s => s?.hotkey ?? ''),
+    cfg.hotkeyRuneshapeToggle ?? '', cfg.hotkeyRuneshapeRegion ?? '', cfg.hotkeyRitualRefresh ?? '', cfg.hotkeyStashToggle ?? '', cfg.hotkeyStashRegion ?? '', ...(cfg.commands ?? []).map(c => c?.hotkey ?? ''), ...(cfg.stashSearch ?? []).map(s => s?.hotkey ?? ''),
     cfg.hotkeyRegexQuick ?? '', ...regexBookmarkHotkeysFor(cfg).map(b => b.hotkey),
     cfg.hotkeyPoedb ?? '', cfg.hotkeyWiki ?? '', cfg.hotkeyMapCheck ?? '', cfg.hotkeyTimerToggle ?? '', cfg.hotkeyTimerReset ?? '',
     cfg.hotkeyTimerPause ?? '', cfg.hotkeyTimerUndo ?? '', cfg.hotkeyTimerSkip ?? '', cfg.hotkeyGuidePrev ?? '', cfg.hotkeyGuideNext ?? '', cfg.hotkeyGuideToggle ?? ''

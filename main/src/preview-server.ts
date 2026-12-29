@@ -87,6 +87,7 @@ export const HOST_EVENT_METHODS: Readonly<Record<string, string>> = {
   // PoE1 倉庫價格疊層同樣只給 overlay(不在 PREVIEW_EVENTS)
   onStashScanResult: 'stash-scan-result',
   onStashCursor: 'stash-cursor',
+  onRitualScanResult: 'ritual-scan-result',
   // 第 28 步:記錄即時追加不在 PREVIEW_EVENTS(預覽端永遠收不到,記錄分頁改輪詢 log-get)
   onLogLines: 'log-lines'
 }

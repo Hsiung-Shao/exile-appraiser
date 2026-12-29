@@ -40,6 +40,9 @@ export interface HotkeyConfigLike {
   hotkeyOcrRegion: string
   hotkeyRuneshapeToggle: string
   hotkeyRuneshapeRegion?: string
+  /** 2026-12-28:PoE2 祭祀面板重新辨識(功能開著才註冊) */
+  hotkeyRitualRefresh?: string
+  ritualPricesEnabled?: boolean
   revealAutoEnabled?: boolean
   runeshapeEnabled?: boolean
   /** 2026-10-14:PoE1 倉庫價格暫停 / 繼續、框選倉庫 OCR 區域(預設空) */
@@ -88,6 +91,7 @@ export function hotkeySlots (c: HotkeyConfigLike): HotkeySlot[] {
     slots.push({ id: 'region', hotkey: c.hotkeyOcrRegion })
     if (c.runeshapeEnabled) slots.push({ id: 'runeshape', hotkey: c.hotkeyRuneshapeToggle })
     slots.push({ id: 'runeRegion', hotkey: c.hotkeyRuneshapeRegion ?? '' })
+    if (c.ritualPricesEnabled !== false) slots.push({ id: 'ritualRefresh', hotkey: c.hotkeyRitualRefresh ?? '' })
   } else {
     slots.push({ id: 'map-check', hotkey: c.hotkeyMapCheck ?? '' })
     slots.push({ id: 'stashToggle', hotkey: c.hotkeyStashToggle ?? '' })
@@ -150,6 +154,7 @@ export const SLOT_LABEL: Readonly<Record<string, string>> = {
   region: 'ppz.scan.slot_reveal_region',
   runeshape: 'ppz.scan.slot_rune_pause',
   runeRegion: 'ppz.scan.slot_rune_region',
+  ritualRefresh: 'ppz.scan.slot_ritual_refresh',
   stashToggle: 'ppz.scan.slot_stash_pause',
   stashRegion: 'ppz.scan.slot_stash_region',
   regexQuick: 'ppz.regex.quick_hotkey',

@@ -95,6 +95,8 @@ export class Shortcuts {
       onOcrRegionPick?: (target: OcrRegionPickTarget) => void
       /** WP-R2:符文塑形自動查價暫停 / 繼續(不送任何按鍵) */
       onRuneshapeToggle?: () => void
+      /** 2026-12-28:PoE2 祭祀面板重新辨識(不送任何按鍵) */
+      onRitualRefresh?: () => void
       /** 2026-10-14:PoE1 倉庫價格暫停 / 繼續(不送任何按鍵) */
       onStashToggle?: () => void
       /** 第 16 步:褻瀆 / 符文暫停熱鍵相同時的合併動作(不送任何按鍵) */
@@ -263,6 +265,10 @@ export class Shortcuts {
     if (entry.action.type === 'stash-toggle') {
       // 2026-10-14:只切換倉庫掃描狀態,不動鍵盤
       this.opts.onStashToggle?.()
+      return
+    }
+    if (entry.action.type === 'ritual-refresh') {
+      this.opts.onRitualRefresh?.()
       return
     }
     if (entry.action.type === 'runeshape-toggle') {

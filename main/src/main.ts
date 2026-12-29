@@ -66,6 +66,8 @@ import { readGuideLog } from './guide-log'
 import { execFile } from 'node:child_process'
 import { isStashCaptureFile, saveStashDump, type StashDumpData } from './ocr/stash-dump'
 import { StashCursor } from './stash-cursor'
+import { RitualScan } from './ocr/ritual-scan'
+import { loadRitualMatcher } from './ritual-icon-data'
 import { loadStashDigitTemplates, loadStashLayouts } from './stash-layout-data'
 import { SharedCapture, SharedLocateOcr } from './ocr/panel-scan'
 import { ScanMaskStore, sanitizeMaskReport } from './ocr/scan-mask'
@@ -1035,20 +1037,41 @@ if (!skipStartup) app.whenReady().then(() => {
       send('stash-scan-result', ev)
     }
   })
+  // PoE2 祭祀面板(恩賜之物)價格:圖示比對,不用 OCR
+  const ritualScan = new RitualScan({
+    config: () => ({
+      enabled: hostCfg != null && hostCfg.ritualPricesEnabled !== false,
+      game: hostCfg?.game ?? 'poe1',
+      realm: hostCfg?.realm === 'tw' ? 'tw' : 'intl'
+    }),
+    env: scanEnv,
+    hotkeyHold,
+    capture: scanCapture,
+    captureBlackMs: () => clientCapture.blackLatchRemainingMs(),
+    drawPending: () => scanMask.pending(Date.now()),
+    matcher: () => loadRitualMatcher(),
+    cursor: () => screen.dipToScreenPoint(screen.getCursorScreenPoint()),
+    log: (msg) => { console.log(msg) },
+    send: (ev) => {
+      scanMask.noteSent('ritual', ev.seq, Date.now())
+      send('ritual-scan-result', ev)
+    }
+  })
   if (windowMode === 'overlay') {
     // 掃描同時開著時錯開起始,輪流使用 WinOcr(倉庫只在 PoE1、另兩個只在 PoE2,實際不會三個一起跑)
     revealScan.start(0)
     runeshapeScan.start(DEFAULT_SCAN_INTERVAL_MS / 2)
     stashScan.start(DEFAULT_SCAN_INTERVAL_MS / 4)
-    poeWindow?.on('active-change', () => { revealScan.poke(); runeshapeScan.poke(); stashScan.poke(); stashCursor.refresh() })
+    ritualScan.start(DEFAULT_SCAN_INTERVAL_MS * 3 / 4)
+    poeWindow?.on('active-change', () => { revealScan.poke(); runeshapeScan.poke(); stashScan.poke(); stashCursor.refresh(); ritualScan.poke() })
     // 第 30.2 步:被擋下時不再每秒重排(10 秒保底;停用 / 不是 PoE2 不排)→ 會改變 scanBlock 結果的視窗事件要叫醒。
     // wake() 只在目前被擋下時才立刻重看,正常掃描中不插 tick(拖動視窗時 moveresize 很密)
-    const wakeScans = () => { revealScan.wake(); runeshapeScan.wake(); stashScan.wake() }
+    const wakeScans = () => { revealScan.wake(); runeshapeScan.wake(); stashScan.wake(); ritualScan.wake() }
     poeWindow?.onAttach(wakeScans)
     poeWindow?.onDetach(wakeScans)
     poeWindow?.onMoveresize(wakeScans)
   }
-  app.on('will-quit', () => { revealScan.stop(); runeshapeScan.stop(); stashScan.stop(); stashCursor.stop() })
+  app.on('will-quit', () => { revealScan.stop(); runeshapeScan.stop(); stashScan.stop(); stashCursor.stop(); ritualScan.stop() })
 
   // 熱鍵被別的程式佔用 → 設定頁更新 + 右下角提示(同一組只提示一次;恢復後再被佔用會再提示)
   let takenToasted = ''
@@ -1093,6 +1116,8 @@ if (!skipStartup) app.whenReady().then(() => {
     // 2026-10-14:PoE1 倉庫 OCR 區域的框選熱鍵帶 { target: 'stash' }
     onOcrRegionPick: (target) => { if (target === 'runeshape' || target === 'stash') send('ocr-region-pick', { target }); else send('ocr-region-pick') },
     // WP-R2:符文塑形自動查價暫停 / 繼續
+    // 2026-12-28:祭祀面板重新辨識
+    onRitualRefresh: () => { ritualScan.refresh() },
     onRuneshapeToggle: () => { notifyScan([{ kind: 'rune', paused: runeshapeScan.toggleUserPause() }]) },
     // 2026-10-14:PoE1 倉庫價格暫停 / 繼續(暫停 = 收掉疊層)
     // 功能關著時按熱鍵 = 啟動:清掉使用者暫停、請 renderer 把 stashPricesEnabled 設成 true(host-config 會送回來啟動掃描)
@@ -1578,6 +1603,7 @@ if (!skipStartup) app.whenReady().then(() => {
       // code review 第 B 批:重新 attach → overlay screenshot 的鎖存作廢,下一次擷取重新試原生路徑
       clientCapture.reset()
       stashScan.poke() // 全黑鎖存解除 → 倉庫掃描(capture-black)立刻重看
+      ritualScan.poke()
       detector.nudge() // 第 30.3 步:綁定的遊戲出現了 → 退避中立刻重查(回到每 2 秒)
       const wasAttached = gameAttached
       gameAttached = true
@@ -1731,6 +1757,7 @@ if (!skipStartup) app.whenReady().then(() => {
       revealScan.poke()
       runeshapeScan.poke()
       stashScan.poke()
+      ritualScan.poke()
     }
     if (cfg.uiLanguage === 'en' || cfg.uiLanguage === 'cmn-Hant' || cfg.uiLanguage === 'cmn-Hans') rebuildTrayMenu(cfg.uiLanguage)
     // 先套用 autoUpdate 再做第一次檢查(舊 renderer / 缺欄位 → 預設開)
@@ -2418,7 +2445,7 @@ if (!skipStartup) app.whenReady().then(() => {
       }
     },
     // renderer 回報查價面板 / 設定 / 框選層開著(符文塑形任一 → 暫停;褻瀆只看設定 / 框選層);send 一律不開放給預覽
-    'runeshape-ui-state': { kind: 'send', fn: (_ctx, s: RuneshapeUiState) => { lastUiState = s; runeshapeScan.setUiState(s); revealScan.setUiState(s); stashScan.setUiState(s) } },
+    'runeshape-ui-state': { kind: 'send', fn: (_ctx, s: RuneshapeUiState) => { lastUiState = s; runeshapeScan.setUiState(s); revealScan.setUiState(s); stashScan.setUiState(s); ritualScan.setUiState(s) } },
     // 第五輪 30.4:renderer 回報 overlay 上有沒有東西要畫(閒置隱藏 overlay 視窗);預覽分頁畫的不在遊戲上 → 不開放
     'overlay-content': {
       kind: 'send',
@@ -2444,7 +2471,7 @@ if (!skipStartup) app.whenReady().then(() => {
         if (rep.source === 'stash') stashScan.maskReported(rep)
         // code review 第 B 批:renderer 沒畫出最近的 rows(資料當時沒載好 / 世代改了)→ 該掃描下一 tick 重新 OCR 並照送
         // (倉庫層的資料不影響 main 送的內容 → 不處理 resend)
-        if (rep.resend && rep.source !== 'stash') (rep.source === 'reveal' ? revealScan : runeshapeScan).resendRows()
+        if (rep.resend && (rep.source === 'reveal' || rep.source === 'rune')) (rep.source === 'reveal' ? revealScan : runeshapeScan).resendRows()
       }
     },
     // 設定頁顯示褻瀆自動辨識統計;預覽端不開放

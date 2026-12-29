@@ -8,7 +8,7 @@
 <template>
   <overlay-gate v-if="!config.overlayMode" />
   <template v-else>
-    <page-hotkeys :ids="['ocr', 'region', 'runeshape', 'runeRegion']" />
+    <page-hotkeys :ids="['ocr', 'region', 'runeshape', 'runeRegion', 'ritualRefresh']" />
     <ocr-shared-section />
 
     <!-- WP-S:靈魂之井褻瀆自動辨識 -->
@@ -41,6 +41,9 @@
       </template>
     </ocr-scan-section>
 
+    <!-- 祭祀面板價格(圖示比對) -->
+    <ritual-prices-section v-if="config.game === 'poe2'" />
+
     <!-- 第 11 步:OCR 徽章外觀(符文與褻瀆共用;第 39 步起符文價格門檻也在這張) -->
     <badge-style-section />
   </template>
@@ -58,9 +61,10 @@ import HelpTip from '../HelpTip.vue'
 import OverlayGate from '../OverlayGate.vue'
 import PageHotkeys from '../PageHotkeys.vue'
 import RuneUnitRow from '../RuneUnitRow.vue'
+import RitualPricesSection from '../RitualPricesSection.vue'
 
 export default defineComponent({
-  components: { OcrScanSection, OcrSharedSection, BadgeStyleSection, HelpTip, OverlayGate, PageHotkeys, RuneUnitRow },
+  components: { OcrScanSection, OcrSharedSection, BadgeStyleSection, HelpTip, OverlayGate, PageHotkeys, RuneUnitRow, RitualPricesSection },
   setup () {
     return { t: useI18n().t, config: AppConfig(), RUNE_PRICE_SHOWS }
   }
