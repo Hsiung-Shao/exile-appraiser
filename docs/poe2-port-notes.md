@@ -327,3 +327,11 @@ Tailwind 3.4 → 4.3 的批次改名,poe1 / poe2 / renderer 共約 49 個 `.vue`
 - **#226** 碑牌「地圖有#個額外變動詞綴」與「…隨機詞綴」遊戲兩種都印 → 正則 `gen.ts` `altPair`:沒有共同片段的兩種寫法合成 `a|b`。
 - **#229 #231**(2026-12-29)「的守護」=「的保護」、「增加15%機率」=「增加有15%機率」:一樣放在 `looseChineseForms`。
 - **#232** poe.ninja 網頁的分類名稱不一定等於請求參數(Ritual → omens、Abyss → abyssal-bones、Delirium → liquid-emotions、Breach → breach-catalyst;PoE1 星盤 / 餘燼 / 邀請是複數)→ `core/src/ninja/lookup.ts` `CATEGORY_SLUG`。
+
+### 傳奇武器的 DPS / 攻速 / 暴擊可以篩(2026-12-29,使用者回報「二元性」)
+
+- 上游 `Parser.ts` `parseWeapon` 讀到傳奇的武器數值後整組清掉,所以沒有這幾列;已拿掉(PoE1 本來就有)。防具的 `parseArmour` 同樣會清,目前維持上游。
+- 同名傳奇有普通 / 符鍛 / 符煉底材,基礎數值不同(二元性暴擊 10% / 15%)。
+- 列可見、預設不勾,也不參與自動勾選(`isUniqueWeaponProp`)→ 預設查詢不變(golden-query 0 變動);詞綴照舊是自己的列。固定值的列最小值 = 物品的值。
+- **沒汙染的傳奇,交易站的 DPS 照品質 20% 算**(掛單 `extended.pdps` 實測:印 178–295 × 1.69 = 400,交易站 479);汙染的照印出來的算 → `calc-q20.ts` `isUntouchedUnique`。
+- 測試 `poe2/test/unique-weapon-props.test.ts`。

@@ -200,5 +200,9 @@
     "level": 0,
     "str": 8
   },
-  "unknownModifiers": []
+  "unknownModifiers": [],
+  "weaponAS": 2.11,
+  "weaponCRIT": 5,
+  "weaponPHYSICAL": 18.5,
+  "weaponRELOAD": 0.83
 }

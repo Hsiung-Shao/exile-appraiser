@@ -1248,19 +1248,8 @@ function parseWeapon(section: string[], item: ParsedItem) {
     parseQualityNested(section, item);
   }
 
-  if (item.rarity === "Unique") {
-    // undo everything
-    item.weaponELEMENTAL = undefined;
-    item.weaponAS = undefined;
-    item.weaponPHYSICAL = undefined;
-    item.weaponCOLD = undefined;
-    item.weaponLIGHTNING = undefined;
-    item.weaponFIRE = undefined;
-    item.weaponCRIT = undefined;
-    item.weaponRELOAD = undefined;
-    item.weaponSPIRIT = undefined;
-  }
-
+  // exile-appraiser: 2026-12-29 上游在這裡把傳奇的武器數值整組清掉 → DPS / 攻速 / 暴擊沒得篩(使用者回報「二元性」;
+  // 同名傳奇有普通 / 符鍛 / 符煉底材,基礎數值不同)。保留,篩選列預設不勾(item-property.ts)
   return isParsed;
 }
 

@@ -91,6 +91,12 @@ export const OTHER_PSEUDO_STATS: InternalStatGroup = {
   },
 };
 
+const isUntouchedUnique = (item: ParsedItem) =>
+  item.rarity === "Unique" &&
+  !item.isCorrupted &&
+  !item.isMirrored &&
+  !item.isSanctified;
+
 export function propAt20Quality(
   total: number,
   statRefs: { flat: string[]; incr: string[] },
@@ -98,7 +104,8 @@ export function propAt20Quality(
 ): { roll: StatRoll; sources: StatSource[] } {
   const { incr, flat, sources } = calcPropBase(statRefs, item);
   const base = calcFlat(total, incr.value, item.quality) - flat.value;
-  const quality = itemIsModifiable(item)
+  // exile-appraiser: 2026-12-29 傳奇(info.craftable 沒有值)沒汙染時交易站的 DPS 也是照品質 20% 算(二元性掛單 extended.pdps 實測)
+  const quality = itemIsModifiable(item) || isUntouchedUnique(item)
     ? Math.max(20, item.quality ?? 0)
     : (item.quality ?? 0);
   return {

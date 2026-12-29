@@ -318,7 +318,7 @@ export function initUiModFilters(
   finalFilterTweaks(ctx);
 
   if (opts.defaultAllSelected) {
-    enableAllFilters(ctx.filters);
+    enableAllFilters(ctx.filters.filter((f) => !isUniqueWeaponProp(f, item)));
   }
 
   return ctx.filters;
@@ -727,6 +727,10 @@ function filterAdjustmentForNegate(roll: NonNullable<StatFilter["roll"]>) {
   roll.max = typeof swap.min === "number" ? -1 * swap.min : undefined;
 }
 
+/** exile-appraiser: 2026-12-29 傳奇的武器數值列(DPS / 攻速 / 暴擊…)只有使用者自己勾,不參與自動勾選 */
+const isUniqueWeaponProp = (filter: StatFilter, item: ParsedItem) =>
+  item.rarity === ItemRarity.Unique && filter.tag === FilterTag.Property;
+
 export function finalFilterTweaks(ctx: FiltersCreationContext) {
   const { item } = ctx;
 
@@ -848,11 +852,16 @@ export function finalFilterTweaks(ctx: FiltersCreationContext) {
   ) {
     // exile-appraiser: 2026-10-16 新列出的原始詞綴列(revealed)不計入
     const countVisible = ctx.filters.reduce(
-      (cnt, filter) => (filter.hidden || filter.revealed ? cnt : cnt + 1),
+      (cnt, filter) =>
+        filter.hidden || filter.revealed || isUniqueWeaponProp(filter, item)
+          ? cnt
+          : cnt + 1,
       0,
     );
     if (countVisible <= 3) {
-      enableAllFilters(ctx.filters);
+      enableAllFilters(
+        ctx.filters.filter((f) => !isUniqueWeaponProp(f, item)),
+      );
     }
   }
 }

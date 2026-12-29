@@ -10,7 +10,7 @@ import {
 } from "@/parser/calc-q20";
 import { stat, StatBetter } from "@/assets/data";
 import { ARMOUR, WEAPON, ItemCategory } from "@/parser/meta";
-import { ParsedItem } from "@/parser";
+import { ItemRarity, ParsedItem } from "@/parser";
 import { ModifierType, StatRoll, StatSource } from "@/parser/modifiers";
 import {
   FilterTag,
@@ -26,7 +26,19 @@ export function filterItemProp(ctx: FiltersCreationContext) {
     armourProps(ctx);
   }
   if (WEAPON.has(ctx.item.category!)) {
+    const before = ctx.filters.length;
     weaponProps(ctx);
+    // exile-appraiser: 2026-12-29 傳奇的武器數值列一律可見、預設不勾(預設查詢仍看詞綴)
+    if (ctx.item.rarity === ItemRarity.Unique) {
+      for (const filter of ctx.filters.slice(before)) {
+        filter.disabled = true;
+        filter.hidden = undefined;
+        // 固定值(沒有浮動範圍)上游留空 = 勾了也沒篩到
+        if (filter.roll && filter.roll.min == null && filter.roll.max == null) {
+          filter.roll.min = filter.roll.value;
+        }
+      }
+    }
   }
   if (ctx.item.category === ItemCategory.Map) {
     mapProps(ctx);
@@ -436,11 +448,13 @@ function weaponProps(ctx: FiltersCreationContext) {
   }
 
   if (
-    item.weaponAS ||
-    item.weaponCRIT ||
-    item.weaponELEMENTAL ||
-    item.weaponPHYSICAL ||
-    item.weaponSPIRIT
+    // exile-appraiser: 傳奇的詞綴維持自己的列(預設勾選規則不變),不收進「原始詞綴」
+    item.rarity !== ItemRarity.Unique &&
+    (item.weaponAS ||
+      item.weaponCRIT ||
+      item.weaponELEMENTAL ||
+      item.weaponPHYSICAL ||
+      item.weaponSPIRIT)
   ) {
     removeUsedStats(ctx, WEAPON_STATS);
   }
