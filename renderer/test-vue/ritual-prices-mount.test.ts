@@ -11,6 +11,7 @@ import { usePoeninja } from '../src/web/background/Prices'
 import { loadedGame } from '../src/web/games/active'
 import { overlayLayers } from '../src/web/overlay/overlay-content'
 import RitualPrices from '../src/web/overlay/RitualPrices.vue'
+import RitualPricesSection from '../src/web/settings/RitualPricesSection.vue'
 import * as Poe2 from '@poe2-entry'
 import { nodeDataSource as poe2DataSource } from '../../poe2/src/assets/data/node-source'
 import { byAttr, findAll, mount, text, type MiniNode } from './mini-dom'
@@ -155,5 +156,18 @@ it('兩個來源都有價格:清單兩個都列;切中英', async () => {
   expect(findAll(m.container, byAttr('data-ritual-note'))).toHaveLength(1)
   AppConfig().ritualUnitLang = 'zh'; await nextTick()
   expect(row()).toMatch(/^高階混沌石 通 [\d.]+ 崇高 \| N 6 崇高$/)
+  m.app.unmount()
+})
+
+it('設定卡片:台服只寫「只支援國際服」,不出現沒作用的開關與選項(2026-12-30 使用者回報)', async () => {
+  const m = mount(RitualPricesSection, [zh()])
+  const settings = () => findAll(m.container, n => String(n.attrs['data-setting'] ?? '').startsWith('ritual-')).map(n => n.attrs['data-setting'])
+  AppConfig().realm = 'intl'; await nextTick()
+  expect(settings()).toContain('ritual-enabled')
+  expect(settings()).not.toContain('ritual-tw')
+  AppConfig().realm = 'tw'; await nextTick()
+  expect(settings()).toEqual(['ritual-section', 'ritual-tw'])
+  expect(text(m.container)).toContain('只支援國際服')
+  AppConfig().realm = 'intl'
   m.app.unmount()
 })
