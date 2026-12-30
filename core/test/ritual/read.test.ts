@@ -88,6 +88,29 @@ describe('祭祀面板:真實截圖', () => {
   })
 })
 
+describe('手把介面:面板比鍵盤滑鼠介面低約 56 px(2026-12-30 使用者回報找不到面板)', () => {
+  // 使用者截圖(原圖 2560×1440,收到的是縮成 2000 寬的,放大回來)裁出面板
+  const pad = async (H: number) => {
+    const W = Math.round(2560 * H / 1440)
+    const full = await sharp({ create: { width: 2560, height: 1440, channels: 3, background: BLANK } })
+      .composite([{ input: path.join(HERE, 'fixtures/favours-gamepad-01.webp'), left: 241, top: 216 }]).png().toBuffer()
+    return await pixels(await sharp(full).resize(W, H).png().toBuffer(), W, H)
+  }
+  for (const H of [1080, 1440, 2160]) {
+    it(`client 高 ${H}:6 件全部認出`, async () => {
+      const { g, r, rows } = got(await pad(H), H)
+      const k = H / 1440
+      expect(Math.abs(g.x - 298 * k)).toBeLessThan(3 * k + 1)
+      expect(Math.abs(g.y - 411 * k)).toBeLessThan(3 * k + 1)
+      expect(rows).toEqual([
+        [0, 1, 2, 3, 'Gloamgown'], [0, 4, 2, 2, 'Shankgonne'], [0, 6, 2, 3, 'Soul Mantle'], [0, 9, 1, 1, 'Venopuncture'],
+        [2, 0, 2, 3, "Daresso's Defiance"], [2, 3, 2, 2, 'Birth of Fury']
+      ])
+      expect(r.unknownCells).toBe(0)
+    })
+  }
+})
+
 describe('傳奇藥劑:祭祀給的是 0 充能,遊戲畫成空瓶', () => {
   // 使用者 2026-12-28 的截圖(一格約 49 px,放大貼到 1440p 面板的空位)
   const at = async () => {

@@ -1,6 +1,7 @@
 /**
  * PoE2 祭祀面板的獎勵格(12 欄 × 10 列):在畫面上找格線。
- * 面板大小與上下位置跟著 client 高度(1440p:第一列上緣約 355、格長約 70.2),左右位置會隨開著的側邊面板移動 → 上下只在小範圍找,左右整個寬度找。
+ * 面板大小與上下位置跟著 client 高度(1440p:格長約 70.2;第一列上緣鍵盤滑鼠介面約 355、手把介面約 411),左右位置會隨開著的側邊面板移動
+ * → 上下只在這兩個位置附近找,左右整個寬度找。
  * 倉庫 / 商店的格子長度相同但列數更多 → 上下各多看一列,格線還繼續就不是祭祀面板。
  */
 
@@ -23,7 +24,8 @@ export interface RitualGrid { x: number, y: number, pitch: number }
 
 export const COLS = 12
 export const ROWS = 10
-const TOP = 355.3 / 1440
+/** 第一列上緣:鍵盤滑鼠介面、手把介面(面板較低;2026-12-30 使用者截圖) */
+const TOPS = [355.3 / 1440, 411 / 1440]
 const PITCH = 70.2 / 1440
 /** 上下可偏多少(1440p px) */
 const DRIFT = 10
@@ -39,12 +41,12 @@ export interface Region { x: number, y: number, w: number, h: number }
 /** 獎勵格要有這麼多落在框內才算。倉庫與祭祀的格子有一半重疊 → 不能只要求一半 */
 const REGION_SHARE = 0.7
 
-/** 要擷取的範圍:獎勵格上下各多一列;寬度 = 整個畫面,有框就只看框附近(至少放得下整個獎勵格) */
+/** 要擷取的範圍:兩種介面的獎勵格上下各多一列;寬度 = 整個畫面,有框就只看框附近(至少放得下整個獎勵格) */
 export function ritualSearchRect (client: { w: number, h: number }, region?: Region | null): Rect {
   const p = PITCH * client.h
   const drift = DRIFT * client.h / 1440
-  const y = Math.max(0, Math.floor(TOP * client.h - p - drift))
-  const h = Math.min(client.h, Math.ceil((TOP * client.h) + (ROWS + 1) * p + drift)) - y
+  const y = Math.max(0, Math.floor(TOPS[0] * client.h - p - drift))
+  const h = Math.min(client.h, Math.ceil((TOPS[TOPS.length - 1] * client.h) + (ROWS + 1) * p + drift)) - y
   if (!region) return { x: 0, y, w: client.w, h }
   const w = Math.min(client.w, Math.ceil(Math.max(region.w * client.w, COLS * p) + (COLS / 2) * p))
   const x = Math.round(Math.min(Math.max((region.x + region.w / 2) * client.w - w / 2, 0), client.w - w))
@@ -102,9 +104,17 @@ const lineAt = (r: Uint8Array, pos: number): number => r[Math.round(pos)] ?? 0
 
 /** 祭祀面板開著 → 獎勵格位置;沒開 = null。`p` 要含 `ritualSearchRect` 的範圍 */
 export function findRitualGrid (p: Pixels, clientH: number): RitualGrid | null {
+  for (const t of TOPS) {
+    const g = findAt(p, clientH, t * clientH - p.y)
+    if (g) return g
+  }
+  return null
+}
+
+/** 第一列上緣在 `top`(p 內的位置)附近時的獎勵格 */
+function findAt (p: Pixels, clientH: number, top: number): RitualGrid | null {
   const k = clientH / 1440
   const pitch = PITCH * clientH
-  const top = TOP * clientH - p.y
   const drift = Math.ceil(DRIFT * k)
   const side = Math.max(2, Math.round(4 * k))
   if (p.width < COLS * pitch + 2 * side || top - drift < 0) return null
