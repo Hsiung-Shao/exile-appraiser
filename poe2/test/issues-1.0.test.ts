@@ -599,3 +599,21 @@ describe('PoE2 GitHub issue #229 #231(實機寫法與資料差一個詞)', () =>
     expect(unknownOf(item)).toEqual([])
   })
 })
+
+describe('PoE2 GitHub issue #267(碑牌「#%機率…」句首沒有「有」)', () => {
+  const id = 'explicit.stat_1940774881'
+  it('神廟碑牌「5%機率從地圖中的瓦爾烽塔獲得額外一個額外水晶」認得,查得到數值', () => {
+    expect(unknownOf(read(267))).toEqual([])
+    expect(valuesOf(read(267), '#% chance to gain an additional Crystal from Vaal Beacons in Map')).toEqual([5])
+    expect(Object.keys(valuesSent(read(267)))).toContain(id)
+  })
+  it('同類:另一條「有#%機率…」少了「有」也認得,而且是同一條', () => {
+    const item = parse(file(267).replace('有30(30-60)%機率擁有', '30(30-60)%機率擁有'))
+    expect(unknownOf(item)).toEqual([])
+    expect(valuesSent(item)).toEqual(valuesSent(read(267)))
+  })
+  it('反例:少了「有」但資料裡沒有這條 → 照舊列為未解析', () => {
+    const item = parse(file(267).replace('獲得額外一個額外水晶', '獲得額外一個不存在的東西'))
+    expect(unknownOf(item)).toHaveLength(1)
+  })
+})

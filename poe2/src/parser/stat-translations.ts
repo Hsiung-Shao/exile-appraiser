@@ -272,6 +272,8 @@ function* looseChineseForms(s: string): Generator<string> {
       .replace(/(增加|減少)(?=[+-]?\d[^\n%]*%機率)/g, "$1有")
       .replace(/的守護/g, "的保護");
     if (word !== s) yield word;
+    // 「5%機率從…」=「有5%機率從…」(#267 神廟碑牌)
+    if (/^[+-]?[\d.]+(?:\([^()]*\))?%機率/.test(s)) yield "有" + s;
   }
 }
 
