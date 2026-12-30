@@ -241,7 +241,6 @@ import GuideCard from './overlay/GuideCard.vue'
 import { guideAction } from './overlay/guide-state'
 import { guideLogEvent, syncGuideLog } from './overlay/guide-todo'
 import type { ItemTextLanguage } from '@exile-appraiser/core/games/adapter'
-import { TRADE_PATHS } from '@exile-appraiser/core/realm'
 import UiErrorBox from '@/web/ui/UiErrorBox.vue'
 import ErrorBoundary from './ui/ErrorBoundary.vue'
 import BgLayer from './ui/BgLayer.vue'
@@ -264,7 +263,7 @@ import { overlayContentKey, overlayContentOf, overlayLayers } from './overlay/ov
 import type { LegacySettingsTabId, SettingsTabId } from '@ipc/types'
 import { AppConfig } from './Config'
 import { Host } from './background/IPC'
-import { openTradeSite } from './trade-site'
+import { openTradeCheck, openTradeSite } from './trade-site'
 import { useLeagues } from './background/Leagues'
 import { useRateLimitWait } from './background/rate-limit-wait'
 import { useRatePairs } from './overlay/use-rate-pair'
@@ -352,7 +351,7 @@ export default defineComponent({
 
     // 上游元件用 inject('builtin-browser') 開交易站網頁(錯誤框「瀏覽器」、builtinBrowser 時 TradeLinks 主鈕)。
     // 一律交給 openTradeSite:預設系統瀏覽器(同「交易」鈕的 Host.openExternal,使用者已登入);
-    // 以前這裡直接開 Host.openCaptcha(沒有登入狀態的 Electron 視窗)。Cloudflare 驗證另有「開啟驗證視窗」鈕。
+    // 以前這裡直接開 Host.openCaptcha(Electron 視窗,多數人沒在那裡登入)。Cloudflare 驗證另有「開啟驗證視窗」鈕。
     provide('builtin-browser', openTradeSite)
     // 就地回報(2026-10-08):未解析詞綴 / 查價錯誤框旁的回報鈕(移植元件經 ui/ReportInline.vue inject)
     provide(REPORT_INLINE_KEY, {
@@ -857,9 +856,7 @@ export default defineComponent({
         parsed.value = null
         pasteText.value = ''
       },
-      openCaptcha () {
-        void Host.openCaptcha(`https://${REALMS[AppConfig().realm].host}${TRADE_PATHS[AppConfig().game].web}`)
-      }
+      openCaptcha: openTradeCheck
     }
   }
 })

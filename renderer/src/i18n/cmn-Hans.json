@@ -1143,6 +1143,11 @@
       "empty_pinned_page": "还没有固定的物品 · 在「全部」按图钉加入"
     },
     "trade_error": {
+      "login": {
+        "title": "未登录的查询超过交易站上限",
+        "body": "交易站调低了未登录查询的上限。请点「登录交易站」,在弹出的窗口登录 PoE 账号,再回来点「重试」。只在 Chrome 等浏览器登录没有用;登录后还是出现时,请减少勾选的条件。",
+        "open": "登录交易站"
+      },
       "rate_limit": {
         "title": "交易站限流中",
         "body": "查价次数太密集,交易站暂时不接受新的查询。请稍等一下再点「重试」。",
@@ -1597,7 +1602,7 @@
     "section_panel": "面板显示",
     "trade_captcha": "交易站验证",
     "trade_captcha_open": "开启验证窗口",
-    "trade_captcha_help": "查价被 Cloudflare 验证挡下时,在这里开启交易站完成验证。",
+    "trade_captcha_help": "查价被 Cloudflare 验证挡下,或出现「Query is too complex」时,在这里开启交易站完成验证或登录 PoE 账号。只在 Chrome 等浏览器登录没有用。",
     "item_hover_help": "overlay 模式显示在面板左侧,窗口模式显示在该行上下方。",
     "overlay_gate": "这一页的功能只在 overlay(叠加在游戏上)模式提供。",
     "overlay_gate_go": "前往「游戏与窗口」开启 overlay",

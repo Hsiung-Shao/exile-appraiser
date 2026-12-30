@@ -172,9 +172,6 @@
   <ui-error-box v-else>
     <template #name>{{ t(":error") }}</template>
     <trade-error-text :error="error" />
-    <div v-if="error && errorFix" class="border p-1 rounded-sm">
-      {{ errorFix }}
-    </div>
     <template #actions>
       <button class="btn" @click="retrySearch">{{ t("Retry") }}</button>
       <button class="btn" @click="openTradeLink">{{ t("Browser") }}</button>
@@ -399,14 +396,7 @@ export default defineComponent({
         props.filters.trade.currency = "exalted_divine";
       },
       error,
-      errorFix: computed(() => {
-        console.log(error.value);
-        if (error.value?.startsWith("Query is too complex.")) {
-          return t(":fix_complex_query");
-        }
-
-        return undefined;
-      }),
+      // exile-appraiser(2026-12-30):上游的 errorFix(fix_complex_query)拿掉,登入說明與按鈕在 TradeErrorText.vue
       showSeller: computed(() => widget.value.showSeller),
       makeTradeLink,
       openTradeLink() {

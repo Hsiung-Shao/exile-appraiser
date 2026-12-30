@@ -35,6 +35,11 @@ describe('classifyTradeError', () => {
     expect(classifyTradeError(tradeListError('search', 503, {})!.message)).toEqual({ kind: 'service_down', status: 503 })
   })
 
+  it('未登入的查詢上限(2026-12-30 實際回應)→ login;沒有提到登入的 too complex 照舊可回報', () => {
+    expect(classifyTradeError('Query is too complex. Please reduce the amount of filters used.\nLogging in will increase this limit.')).toEqual({ kind: 'login' })
+    expect(classifyTradeError('Query is too complex. Please reduce the amount of filters used.')).toBeNull()
+  })
+
   it('網路不通 / 逾時 → network(含 Electron IPC 包的前綴)', () => {
     expect(classifyTradeError("Error invoking remote method 'http-fetch': Error: net::ERR_INTERNET_DISCONNECTED")).toEqual({ kind: 'network' })
     expect(classifyTradeError("Error invoking remote method 'http-fetch': Error: request timed out after 30000 ms: www.pathofexile.com/api/trade2/x")).toEqual({ kind: 'network' })
@@ -68,7 +73,8 @@ describe('接線與字串', () => {
     for (const lang of ['cmn-Hant', 'cmn-Hans', 'en']) {
       const ppz = JSON.parse(read(`renderer/src/i18n/${lang}.json`)).ppz
       const e = ppz.trade_error
-      for (const k of ['rate_limit', 'cloudflare', 'service_down', 'network']) for (const p of ['title', 'body']) expect(e[k][p], `${lang} ${k}.${p}`).toBeTruthy()
+      for (const k of ['rate_limit', 'login', 'cloudflare', 'service_down', 'network']) for (const p of ['title', 'body']) expect(e[k][p], `${lang} ${k}.${p}`).toBeTruthy()
+      expect(e.login.body).toContain(e.login.open)
       expect(e.rate_limit.body_wait).toContain('{wait}')
       expect(e.rate_limit.body_until).toContain('{until}')
       for (const name of [ppz.tab_game, ppz.trade_captcha, ppz.trade_captcha_open]) expect(e.cloudflare.body).toContain(name)

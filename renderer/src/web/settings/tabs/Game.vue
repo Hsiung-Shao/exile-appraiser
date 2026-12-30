@@ -82,9 +82,9 @@
 import { computed, defineComponent } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { AppConfig } from '@/web/Config'
-import { Host } from '@/web/background/IPC'
 import { useLeagues } from '@/web/background/Leagues'
-import { REALMS, REALM_IDS, TRADE_PATHS, type Language } from '@exile-appraiser/core/realm'
+import { REALMS, REALM_IDS, type Language } from '@exile-appraiser/core/realm'
+import { openTradeCheck } from '@/web/trade-site'
 import HelpTip from '../HelpTip.vue'
 
 export default defineComponent({
@@ -108,9 +108,7 @@ export default defineComponent({
         get: () => leagues.selectedId.value,
         set: (id) => { leagues.selectedId.value = id }
       }),
-      openCaptcha () {
-        void Host.openCaptcha(`https://${REALMS[config.realm].host}${TRADE_PATHS[config.game].web}`)
-      }
+      openCaptcha: openTradeCheck
     }
   }
 })

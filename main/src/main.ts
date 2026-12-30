@@ -2125,7 +2125,7 @@ if (!skipStartup) app.whenReady().then(() => {
     'open-external': { kind: 'invoke', fn: (_ctx, url: string) => openExternalSafe(url, 'open-external') },
     'open-captcha': {
       kind: 'invoke',
-      // 只給「開啟驗證視窗」(Cloudflare cookie 要進 Electron session 才對 http-fetch 有用;沒有登入狀態)。
+      // 只給「開啟驗證視窗」:Cloudflare 驗證與交易站登入的 cookie 要進 Electron session 才對 http-fetch 有用。
       // 預覽端也開 Electron 視窗。一般「看交易站」請用 open-external(renderer 的 trade-site.ts)。
       fn: (_ctx, url: string) => {
         if (!isExternalWebUrl(url)) throw new Error('open-captcha: only http(s) URLs are allowed')

@@ -1201,6 +1201,11 @@
       "empty_pinned_page": "Nothing pinned yet · pin items from “All”"
     },
     "trade_error": {
+      "login": {
+        "title": "Search is over the trade site's signed-out limit",
+        "body": "The trade site lowered its limit for signed-out searches. Press \"Sign in to trade site\", sign in to your PoE account in the window that opens, then come back and press Retry. Signing in with Chrome or another browser does not help. If it still happens after signing in, select fewer filters.",
+        "open": "Sign in to trade site"
+      },
       "rate_limit": {
         "title": "Trade site rate limit",
         "body": "Too many searches in a short time, so the trade site is not accepting new ones. Wait a moment, then press Retry.",
@@ -1667,7 +1672,7 @@
     "section_panel": "Panel display",
     "trade_captcha": "Trade site check",
     "trade_captcha_open": "Open check window",
-    "trade_captcha_help": "If price checks are blocked by a Cloudflare challenge, open the trade site here and complete it.",
+    "trade_captcha_help": "If price checks are blocked by a Cloudflare challenge or show \"Query is too complex\", open the trade site here to complete the check or sign in to your PoE account. Signing in with Chrome or another browser does not help.",
     "item_hover_help": "In overlay mode it appears to the left of the panel; in window mode above or below the row.",
     "overlay_gate": "The features on this page are only available in overlay mode.",
     "overlay_gate_go": "Turn on overlay in Game & window",

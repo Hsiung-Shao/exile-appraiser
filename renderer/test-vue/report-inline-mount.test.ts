@@ -4,13 +4,16 @@
  */
 import * as fs from 'node:fs'
 import * as path from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, provide } from 'vue'
 import { createI18n } from 'vue-i18n'
 import Poe1UnknownModifier from '@poe1/filters/UnknownModifier.vue'
 import Poe2UnknownModifier from '../../poe2/src/web/price-check/filters/UnknownModifier.vue'
 import ReportInline from '../src/web/ui/ReportInline.vue'
 import TradeErrorText from '../src/web/ui/TradeErrorText.vue'
+import { REALMS, TRADE_PATHS } from '@exile-appraiser/core/realm'
+import { AppConfig } from '../src/web/Config'
+import { Host } from '../src/web/background/IPC'
 import { REPORT_INLINE_KEY, type InlineReporter } from '../src/web/report-inline'
 import { mount, text, findAll, byAttr, type MiniNode } from './mini-dom'
 
@@ -132,6 +135,32 @@ describe('物品層級提示與查價錯誤', () => {
     expect(down.text).toContain('HTTP 502')
     const other = await show('Query is too complex.')
     expect(other).toEqual({ text: expect.stringContaining('Error: Query is too complex.'), buttons: 1 })
+  })
+
+  it('未登入的查詢上限(2026-12-30)→ 說明要登入、按鈕直接開驗證視窗、不畫回報鈕;Cloudflare 也有按鈕,限流沒有', async () => {
+    const open = vi.spyOn(Host, 'openCaptcha').mockResolvedValue()
+    const show = async (error: string) => {
+      const r = render(() => [h(TradeErrorText, { error }), h(ReportInline, { mode: 'trade', detail: error })], { report: () => {} })
+      await nextTick()
+      expect([r.errors, r.warnings]).toEqual([[], []])
+      return r
+    }
+    const login = await show('Query is too complex. Please reduce the amount of filters used.\nLogging in will increase this limit.')
+    expect(text(login.container)).toContain('登入 PoE 帳號')
+    expect(byAction(login.container, 'report-trade-error')).toHaveLength(0)
+    const button = byAction(login.container, 'trade-check')
+    expect(text(button[0])).toBe('登入交易站')
+    const { realm, game } = AppConfig()
+    click(button[0])
+    expect(open.mock.calls).toEqual([[`https://${REALMS[realm].host}${TRADE_PATHS[game].web}`]])
+    login.app.unmount()
+    const cf = await show('交易站要求 Cloudflare 驗證(HTTP 403)')
+    expect(text(byAction(cf.container, 'trade-check')[0])).toBe('開啟驗證視窗')
+    cf.app.unmount()
+    const queue = await show('Retry after 4 seconds')
+    expect(byAction(queue.container, 'trade-check')).toHaveLength(0)
+    queue.app.unmount()
+    open.mockRestore()
   })
 
   it('沒有注入 → summary / trade 都不畫', async () => {

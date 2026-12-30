@@ -2,9 +2,11 @@
  * 查價失敗的原因分類(2026-12-19 使用者要求;GitHub issue #159 #166–#170 都是限流 / HTTP 502)。
  * 限流、Cloudflare 驗證、交易站故障、網路不通都不是程式問題:錯誤框改用一般說明(TradeErrorText.vue),
  * 而且不放「回報問題」(ReportInline.vue mode="trade")。回 null = 其他錯誤(查詢被拒、回應格式不對…)→ 照舊顯示原文並可回報。
+ * login(2026-12-30):國際服調低未登入查詢的複雜度上限,幾個條件就回 400「Query is too complex … Logging in will increase this limit.」;
+ * 在驗證視窗登入後恢復。只認帶「Logging in will increase」的,其他 too complex 照舊可回報。
  * `error` 是交易層丟出的訊息字串:core/src/http(429、沒有結果清單)、host-fetch.ts(HTML)、兩代 common.ts(Retry after)、main/src/http.ts(逾時)。
  */
-export type TradeErrorKind = 'rate_limit' | 'cloudflare' | 'service_down' | 'network'
+export type TradeErrorKind = 'rate_limit' | 'login' | 'cloudflare' | 'service_down' | 'network'
 
 export interface TradeErrorInfo {
   kind: TradeErrorKind
@@ -31,6 +33,7 @@ export function classifyTradeError (error: string | null | undefined): TradeErro
     }
   }
   if (/^Rate limit exceeded/i.test(error)) return { kind: 'rate_limit' }
+  if (/Query is too complex[^]*Logging in will increase/i.test(error)) return { kind: 'login' }
   if (NETWORK_RE.test(error)) return { kind: 'network' }
   if (/^(?:Service|Temporarily) Unavailable/i.test(error)) return { kind: 'service_down' }
 
