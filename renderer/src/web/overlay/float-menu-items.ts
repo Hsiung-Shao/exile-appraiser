@@ -48,11 +48,9 @@ export const MENU_TOOLS: ReadonlyArray<{ tool: MenuTool, label: string }> = [
 /**
  * 三類攤平。`game` = 目前遊戲(辨識開關依它);`bookmarks` = `bookmarkGroupsOf(書籤清單遊戲, true)`。
  */
-export function menuItemsOf (input: { game: RegexGame, bookmarks: GroupedBookmarks, t: (key: string) => string, timer?: boolean, realm?: string }): MenuItem[] {
+export function menuItemsOf (input: { game: RegexGame, bookmarks: GroupedBookmarks, t: (key: string) => string, timer?: boolean }): MenuItem[] {
   const out: MenuItem[] = []
   for (const s of FLOAT_MENU_TOGGLES[input.game]) {
-    // 祭祀價格台服不支援 → 不列
-    if (s.key === 'ritualPricesEnabled' && input.realm === 'tw') continue
     out.push({ kind: 'scan', id: `scan:${s.key}`, label: input.t(s.label), toggle: s.key })
   }
   const { groups, headers } = input.bookmarks

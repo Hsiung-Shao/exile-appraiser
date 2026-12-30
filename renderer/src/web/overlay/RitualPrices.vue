@@ -1,5 +1,5 @@
 <!--
-  PoE2 祭祀面板(恩賜之物)旁的價格清單(只在 overlay 掛)。main `ocr/ritual-scan.ts` 用圖示認出每件獎勵 → 這裡列名稱與價格(通貨交易所 / poe.ninja)。
+  PoE2 祭祀面板(恩賜之物)旁的價格清單(只在 overlay 掛)。main `ocr/ritual-scan.ts` 用圖示認出每件獎勵 → 這裡列名稱與價格(通貨交易所 / poe.ninja;台服只有通貨交易所)。
   - 物品上不放標籤,只有清單;最高價格由高到低(2026-12-29 使用者裁定)。一件兩行:物品名稱、「通 價格|N 價格」,只有 poe.ninja 有價格的標「僅 ninja」;
     游標停在某件獎勵上 → 標出那一列。簡稱與通貨用中文或英文(設定 `ritualUnitLang`)。
   - 字體 / 字級 / 顏色都跟「徽章外觀」(與符文徽章同一組)。有用到交易所價 → 清單下面固定寫時段與「非即時」。
@@ -70,7 +70,7 @@ export default defineComponent({
     const viewport = shallowRef({ w: window.innerWidth, h: window.innerHeight })
 
     function onScan (e: RitualScanEvent) {
-      if (e.reason !== 'show' || loadedGame.value !== 'poe2' || config.realm === 'tw') { shown.value = null; return }
+      if (e.reason !== 'show' || loadedGame.value !== 'poe2') { shown.value = null; return }
       if (!shown.value) ninja.queuePricesFetch()
       // 同一小時只抓一次
       void cx.request('Exalted Orb')
@@ -80,9 +80,11 @@ export default defineComponent({
 
     const prices = computed(() => {
       const snap = ninja.snapshot.value
+      // 台服沒有 poe.ninja(2026-12-30 使用者要求支援台服):只用台服通貨交易所,傳奇顯示「無價格」
+      const tw = config.realm === 'tw'
       return ritualPrices({
-        snap: snap?.game === 'poe2' ? snap : null,
-        ninjaFailed: ninja.lastError.value != null,
+        snap: !tw && snap?.game === 'poe2' ? snap : null,
+        ninjaFailed: tw || ninja.lastError.value != null,
         cx: { hour: cx.hour.value, idsOf: cx.idsOf, pending: cx.target.value != null && !cx.hour.value && !cx.failed.value }
       })
     })

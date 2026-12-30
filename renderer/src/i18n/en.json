@@ -339,7 +339,7 @@
     },
     "ritual": {
       "section": "Ritual prices",
-      "tw": "International realm only for now; ritual rewards are not priced on the Taiwan realm.",
+      "tw": "The Taiwan realm uses its own currency exchange average over the last full hour (not live); items with no trades in that hour show \"no price\". Uniques have no price source, so only their names are listed.",
       "hint": "While the Ritual favours panel is open, a list beside it shows each reward's name and price, most expensive first.",
       "enabled": "Show prices automatically",
       "more": "…{n} more possible",

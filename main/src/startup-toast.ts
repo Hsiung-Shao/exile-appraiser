@@ -202,7 +202,6 @@ export function ritualRefreshToastMessage (lang: ToastLang, r: RitualRefreshResu
     case 'error': return make(['祭祀價格:讀取遊戲畫面失敗,請再試一次'], ['Ritual prices: could not read the game screen, please try again'])
     case 'blocked': switch (r.block) {
       case 'ui-open': return make(['祭祀價格:暫停中', '先關閉查價面板或設定視窗'], ['Ritual prices: paused', 'Close the price panel or settings first'])
-      case 'not-intl': return make(['祭祀價格:只支援國際服'], ['Ritual prices: international realm only'])
       case 'capture-black': return make(['祭祀價格:讀不到遊戲畫面', '請把遊戲改成無邊框視窗'], ['Ritual prices: the game screen is black', 'Set the game to windowed fullscreen'])
       default: return make(['祭祀價格:目前無法辨識'], ['Ritual prices: not available right now'])
     }

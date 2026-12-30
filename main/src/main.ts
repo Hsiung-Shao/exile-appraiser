@@ -1037,7 +1037,6 @@ if (!skipStartup) app.whenReady().then(() => {
     config: () => ({
       enabled: hostCfg != null && hostCfg.ritualPricesEnabled !== false,
       game: hostCfg?.game ?? 'poe1',
-      realm: hostCfg?.realm === 'tw' ? 'tw' : 'intl',
       region: hostCfg?.ritualRegion ?? null
     }),
     env: scanEnv,

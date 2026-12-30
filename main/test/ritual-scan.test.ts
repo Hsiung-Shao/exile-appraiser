@@ -64,7 +64,7 @@ function fakeClock () {
 interface Box { x: number, y: number, w: number, h: number }
 function harness () {
   const clk = fakeClock()
-  const cfg: RitualScanConfig = { enabled: true, game: 'poe2', realm: 'intl' }
+  const cfg: RitualScanConfig = { enabled: true, game: 'poe2' }
   const env: ScanEnv = { overlay: true, gameActive: true, bounds: { x: 100, y: 50, width: W, height: H } }
   const s = { screen: blank, patches: [] as Array<Box & { v: number }>, cursor: { x: 0, y: 0 }, captures: 0, badges: [] as Box[], hold: false, fail: false, header: '1,037 貢禮' as string | null, reads: 0 }
   const results: RitualRefreshResult[] = []
@@ -446,17 +446,17 @@ describe('RitualScan', () => {
       expect(h.results).toEqual([])
     })
     it('提示文字:每種結果中英都有', () => {
-      const all: RitualRefreshResult[] = [{ kind: 'read', count: 9 }, { kind: 'hover' }, { kind: 'none', region: false }, { kind: 'none', region: true }, { kind: 'error' }, { kind: 'blocked', block: 'ui-open' }, { kind: 'blocked', block: 'not-intl' }, { kind: 'blocked', block: 'capture-black' }, { kind: 'blocked', block: 'game-inactive' }]
+      const all: RitualRefreshResult[] = [{ kind: 'read', count: 9 }, { kind: 'hover' }, { kind: 'none', region: false }, { kind: 'none', region: true }, { kind: 'error' }, { kind: 'blocked', block: 'ui-open' }, { kind: 'blocked', block: 'capture-black' }, { kind: 'blocked', block: 'game-inactive' }]
       for (const lang of ['cmn-Hant', 'en'] as const) {
         const m = all.map(r => ritualRefreshToastMessage(lang, r))
         expect(m.every(x => x.title && x.lang === lang)).toBe(true)
-        expect(new Set(m.map(x => x.title + x.hint)).size).toBeGreaterThanOrEqual(8)
+        expect(new Set(m.map(x => x.title + x.hint)).size).toBe(8)
         expect(m[0].title).toContain('9')
       }
     })
   })
 
-  it('停用 / PoE1 / 台服:收起、不排計時器;失焦、查價面板開著:徽章留著', async () => {
+  it('停用 / PoE1:收起、不排計時器;失焦、查價面板開著:徽章留著', async () => {
     const h = harness()
     h.s.screen = panel
     h.scan.start()
@@ -475,9 +475,9 @@ describe('RitualScan', () => {
     expect(last(h.events).reason).toBe('hide')
     expect(h.clk.pending()).toBe(0)
     const ui = { panel: false, settings: false, picker: false }
-    expect(ritualBlock({ enabled: true, game: 'poe1', realm: 'intl' }, h.env, ui)).toBe('not-poe2')
-    expect(ritualBlock({ enabled: true, game: 'poe2', realm: 'tw' }, h.env, ui)).toBe('not-intl')
-    expect(ritualBlock({ enabled: true, game: 'poe2', realm: 'intl' }, h.env, ui)).toBeNull()
+    expect(ritualBlock({ enabled: true, game: 'poe1' }, h.env, ui)).toBe('not-poe2')
+    // 台服也辨識(2026-12-30 使用者要求):判斷不看伺服器
+    expect(ritualBlock({ enabled: true, game: 'poe2' }, h.env, ui)).toBeNull()
   })
 })
 

@@ -5,15 +5,13 @@
       <span class="label">{{ t('ppz.ritual.section') }}</span>
       <help-tip id="ritual-help" :text="t('ppz.ritual.help')" />
       <span class="grow" />
-      <label v-if="config.realm !== 'tw'" class="scan-switch" :title="t('ppz.ritual.enabled')">
+      <label class="scan-switch" :title="t('ppz.ritual.enabled')">
         <input v-model="config.ritualPricesEnabled" type="checkbox" role="switch" :aria-checked="config.ritualPricesEnabled" :aria-label="t('ppz.ritual.enabled')" data-setting="ritual-enabled">
         <span class="scan-switch-track" aria-hidden="true"><span class="scan-switch-knob" /></span>
       </label>
     </div>
-    <!-- 2026-12-30:台服不掃描(main `ritualBlock` not-intl)→ 說清楚並藏起沒作用的選項 -->
-    <p v-if="config.realm === 'tw'" class="lead" data-setting="ritual-tw">{{ t('ppz.ritual.tw') }}</p>
-    <template v-else>
     <p class="lead">{{ t('ppz.ritual.hint') }}</p>
+    <p v-if="config.realm === 'tw'" class="foot warn" data-setting="ritual-tw">{{ t('ppz.ritual.tw') }}</p>
     <div class="srow">
       <span class="k">{{ t('ppz.ritual.region') }} <help-tip id="ritual-region" :text="t('ppz.ritual.region_hint')" /></span>
       <div class="ctl scan-region">
@@ -48,7 +46,6 @@
         </div>
       </div>
     </div>
-    </template>
   </section>
 </template>
 

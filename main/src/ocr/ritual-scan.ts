@@ -49,17 +49,16 @@ const isTribute = (text: string): boolean => /[貢贡]|tr[i1l]bu/i.test(text)
 const NOISE_MIN_MS = 1000
 const NOISE_MAX_MS = 8000
 
-export type RitualBlock = 'disabled' | 'not-poe2' | 'not-intl' | 'not-overlay' | 'no-window' | 'game-inactive' | 'ui-open' | 'capture-black'
+export type RitualBlock = 'disabled' | 'not-poe2' | 'not-overlay' | 'no-window' | 'game-inactive' | 'ui-open' | 'capture-black'
 /** 停用 / 不是 PoE2 / 台服(沒有 poe.ninja 價格)→ 不排計時器,等設定改變 */
-const IDLE_STOP: ReadonlySet<RitualBlock> = new Set<RitualBlock>(['disabled', 'not-poe2', 'not-intl'])
-const CLEARING: ReadonlySet<RitualBlock> = new Set<RitualBlock>(['disabled', 'not-poe2', 'not-intl', 'not-overlay', 'no-window'])
+const IDLE_STOP: ReadonlySet<RitualBlock> = new Set<RitualBlock>(['disabled', 'not-poe2'])
+const CLEARING: ReadonlySet<RitualBlock> = new Set<RitualBlock>(['disabled', 'not-poe2', 'not-overlay', 'no-window'])
 
-export interface RitualScanConfig { enabled: boolean, game: string, realm: 'intl' | 'tw', region?: OcrRegion | null }
+export interface RitualScanConfig { enabled: boolean, game: string, region?: OcrRegion | null }
 
 export function ritualBlock (cfg: RitualScanConfig, env: ScanEnv, ui: RuneshapeUiState): RitualBlock | null {
   if (!cfg.enabled) return 'disabled'
   if (cfg.game !== 'poe2') return 'not-poe2'
-  if (cfg.realm === 'tw') return 'not-intl'
   if (!env.overlay) return 'not-overlay'
   if (!env.bounds || !(env.bounds.width > 0 && env.bounds.height > 0)) return 'no-window'
   if (!env.gameActive) return 'game-inactive'

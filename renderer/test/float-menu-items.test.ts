@@ -41,8 +41,6 @@ describe('F1 選單項目攤平分三類', () => {
   it('PoE2 辨識 = 褻瀆 / 符文 / 祭祀;沒有資料夾標題時不理收合', () => {
     const items = menuItemsOf({ game: 'poe2', bookmarks: { headers: false, groups: [{ folder: '', collapsed: true, items: [{ index: 1, b: bm('碑牌') }] }] }, t })
     expect(items.filter(i => i.kind === 'scan').map(i => i.toggle)).toEqual(['revealAutoEnabled', 'runeshapeEnabled', 'ritualPricesEnabled'])
-    // 台服不支援祭祀價格 → 不列開關
-    expect(menuItemsOf({ game: 'poe2', bookmarks: { headers: false, groups: [] }, t, realm: 'tw' }).filter(i => i.kind === 'scan').map(i => i.toggle)).toEqual(['revealAutoEnabled', 'runeshapeEnabled'])
     expect(items.find(i => i.kind === 'bookmark')!.collapsed).toBe(false)
   })
 })

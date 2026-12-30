@@ -159,15 +159,38 @@ it('兩個來源都有價格:清單兩個都列;切中英', async () => {
   m.app.unmount()
 })
 
-it('設定卡片:台服只寫「只支援國際服」,不出現沒作用的開關與選項(2026-12-30 使用者回報)', async () => {
+it('台服(2026-12-30 使用者要求):只用台服通貨交易所的成交均價;傳奇與沒有成交的寫「無價格」,不拿國際服 poe.ninja 的價格來用', async () => {
+  const rec = fs.readFileSync(path.join(ROOT, 'core/test/recordings/currency-exchange/poe2-tw.json'), 'utf8')
+  const urls: string[] = []
+  Host.proxy = (async (u: string) => { urls.push(u); return new Response(rec, { status: 200 }) }) as typeof Host.proxy
+  const config = AppConfig()
+  config.realm = 'tw'; config.leagueId = '瓦爾克拉斯征服者'; config.ritualUnitLang = 'zh'
+  const m = mount(RitualPrices, [zh()])
+  const rows = () => findAll(m.container, byAttr('data-ritual-row')).map(text)
+  const one = (items: string[], unique = false) => ({ x: 760, y: 430, w: 70, h: 70, items, unique })
+  send({
+    seq: 30, ts: 0, reason: 'show', client: { w: 2560, h: 1440 }, hover: null, panel,
+    // 這三件在測試用的 poe.ninja 快照裡都有價格
+    rewards: [one(['Hiltless'], true), one(['Omen of Greater Exaltation']), one(['Divine Orb'])]
+  })
+  await expect.poll(rows).toEqual([expect.stringMatching(/^神聖石 通 1 神聖$/), '長卷 無價格', '大幅提升之兆 無價格'])
+  const cx = urls.filter(u => u.includes('/currency-exchange/'))
+  expect(cx.length).toBeGreaterThan(0)
+  expect(cx.every(u => u.includes('webtw.poecdn.com'))).toBe(true)
+  // 非即時的時段照樣要寫
+  expect(findAll(m.container, byAttr('data-ritual-note'))).toHaveLength(1)
+  config.realm = 'intl'
+  m.app.unmount()
+})
+
+it('設定卡片:台服選項照常,多一句說明價格來源', async () => {
   const m = mount(RitualPricesSection, [zh()])
   const settings = () => findAll(m.container, n => String(n.attrs['data-setting'] ?? '').startsWith('ritual-')).map(n => n.attrs['data-setting'])
   AppConfig().realm = 'intl'; await nextTick()
-  expect(settings()).toContain('ritual-enabled')
   expect(settings()).not.toContain('ritual-tw')
   AppConfig().realm = 'tw'; await nextTick()
-  expect(settings()).toEqual(['ritual-section', 'ritual-tw'])
-  expect(text(m.container)).toContain('只支援國際服')
+  expect(settings()).toEqual(expect.arrayContaining(['ritual-enabled', 'ritual-tw', 'ritual-min']))
+  expect(text(m.container)).toContain('傳奇沒有價格來源')
   AppConfig().realm = 'intl'
   m.app.unmount()
 })
