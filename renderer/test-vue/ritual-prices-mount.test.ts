@@ -155,7 +155,7 @@ it('兩個來源都有價格:清單兩個都列;切中英', async () => {
   expect(row()).toMatch(/^高階混沌石 CX [\d.]+ ex \| N 6 ex$/)
   expect(findAll(m.container, byAttr('data-ritual-note'))).toHaveLength(1)
   AppConfig().ritualUnitLang = 'zh'; await nextTick()
-  expect(row()).toMatch(/^高階混沌石 通 [\d.]+ 崇高 \| N 6 崇高$/)
+  expect(row()).toMatch(/^高階混沌石 市 [\d.]+ 崇高 \| N 6 崇高$/)
   m.app.unmount()
 })
 
@@ -173,7 +173,7 @@ it('台服(2026-12-30 使用者要求):只用台服通貨交易所的成交均�
     // 這三件在測試用的 poe.ninja 快照裡都有價格
     rewards: [one(['Hiltless'], true), one(['Omen of Greater Exaltation']), one(['Divine Orb'])]
   })
-  await expect.poll(rows).toEqual([expect.stringMatching(/^神聖石 通 1 神聖$/), '長卷 無價格', '大幅提升之兆 無價格'])
+  await expect.poll(rows).toEqual([expect.stringMatching(/^神聖石 市 1 神聖$/), '長卷 無價格', '大幅提升之兆 無價格'])
   const cx = urls.filter(u => u.includes('/currency-exchange/'))
   expect(cx.length).toBeGreaterThan(0)
   expect(cx.every(u => u.includes('webtw.poecdn.com'))).toBe(true)

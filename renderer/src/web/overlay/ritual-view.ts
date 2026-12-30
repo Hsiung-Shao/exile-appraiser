@@ -18,7 +18,7 @@ export const ritualUnit = (unit: string, lang: LabelLang, hans = false): string 
 
 /** 來源簡稱;英文不用 C / E(會和混沌石、ex 混淆) */
 export const ritualSourceTag = (source: RuneSource, lang: LabelLang): string =>
-  source === 'ninja' ? 'N' : lang === 'en' ? 'CX' : '通'
+  source === 'ninja' ? 'N' : lang === 'en' ? 'CX' : '市'
 
 /** `unit` = ex / div / c;顯示的字由 `ritualUnit` 依設定換 */
 export interface RitualAmount { source: RuneSource, value: string, unit: string, tier: PriceTier, lowConfidence: boolean }

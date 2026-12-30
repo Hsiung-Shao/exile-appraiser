@@ -365,8 +365,8 @@
       "unit_lang": "Source and unit text",
       "unit_lang_auto": "Interface language",
       "unit_lang_en": "English (CX / N, ex / div)",
-      "unit_lang_zh": "Chinese (通 / N, 崇高 / 神聖)",
-      "help": "Items are recognised by their icon, not by text, so the game language does not matter. Rewards you cannot afford are drawn in grey; items that differ only by colour (such as some omens) then look the same and show a lowest–highest price. Rewards that are not recognised get no price. Unique prices are the going rate for the normal base and ignore the rolls; stacks show the price of one. If the prices do not follow the panel, press the \"read again\" hotkey (set it on the Hotkeys page). International realm only. CX (通 in Chinese) is the official currency exchange average over the last full hour, and the list shows which hour; N is the reference price from poe.ninja. Neither is live. “Ninja only” items have no price on the currency exchange."
+      "unit_lang_zh": "Chinese (市 / N, 崇高 / 神聖)",
+      "help": "Items are recognised by their icon; text is only used to check that the panel shows \"Tribute\" at the top. Rewards you cannot afford are drawn in grey; items that differ only by colour (such as some omens) then look the same and show a lowest–highest price. Rewards that are not recognised get no price. Unique prices are the going rate for the normal base and ignore the rolls; stacks show the price of one. If the prices do not follow the panel, press the \"read again\" hotkey (set it on the Hotkeys page). The Taiwan realm only has currency exchange prices, so uniques show \"no price\". CX (市 in Chinese) is the official currency exchange average over the last full hour, and the list shows which hour; N is the reference price from poe.ninja. Neither is live. “Ninja only” items have no price on the currency exchange."
     },
     "runeshape": {
       "section": "Runeshape",

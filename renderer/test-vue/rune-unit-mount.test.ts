@@ -78,14 +78,14 @@ it('兩列面板:標題不畫;換成混沌石 / 其他通貨立刻重算,切回�
   await settle()
   const auto = badges(container)
   expect(auto).toHaveLength(2)
-  expect(auto[0]).toMatch(/^通 ?2 ?神聖.* N ?2 ?神聖/)
-  expect(auto[1]).toMatch(/^通 ?3 ?崇高.* N ?3 ?崇高/)
+  expect(auto[0]).toMatch(/^市 ?2 ?神聖.* N ?2 ?神聖/)
+  expect(auto[1]).toMatch(/^市 ?3 ?崇高.* N ?3 ?崇高/)
   AppConfig().runeshapePriceUnit = 'currency|Chaos Orb'
   await settle()
-  for (const b of badges(container)) expect(b).toMatch(/^通 ?[\d.]+ ?混沌.* N ?[\d.]+ ?混沌/)
+  for (const b of badges(container)) expect(b).toMatch(/^市 ?[\d.]+ ?混沌.* N ?[\d.]+ ?混沌/)
   AppConfig().runeshapePriceUnit = 'currency|Regal Orb'
   await settle()
-  for (const b of badges(container)) expect(b).toMatch(/^通 ?[\d.]+ ?富豪石.* N ?[\d.]+ ?富豪石/)
+  for (const b of badges(container)) expect(b).toMatch(/^市 ?[\d.]+ ?富豪石.* N ?[\d.]+ ?富豪石/)
   AppConfig().runeshapePriceUnit = 'auto'
   await settle()
   expect(badges(container)).toEqual(auto)
@@ -100,7 +100,7 @@ it('預設同時列兩個來源:每列「簡稱 價格」、同一種單位;只�
   emit({ seq: 30, ts: 30, reason: 'rows', client: { w: 1920, h: 1080 }, rows })
   await settle()
   const b = badges(container)
-  expect(b[0]).toMatch(/^通 ?[\d.]+ ?(\S+) N ?[\d.]+ ?\1$/)
+  expect(b[0]).toMatch(/^市 ?[\d.]+ ?(\S+) N ?[\d.]+ ?\1$/)
   expect(b[1]).toMatch(/^N ?[\d.]+ ?崇高$/)
   expect(b[2]).toBe('不可交易')
   const [first, second] = findAll(container, byAttr('data-runeshape', 'badge'))
@@ -121,12 +121,12 @@ it('只看通貨交易所:上一小時的成交均價,寫出時段與非即時;�
   emit({ seq: 2, ts: 2, reason: 'rows', client: { w: 1920, h: 1080 }, rows })
   await settle()
   const b = badges(container)
-  expect(b[0]).toMatch(/^通/)
+  expect(b[0]).toMatch(/^市/)
   // 高階混沌石:61818 / 21580 混沌 × 14.25 崇高 ≈ 41,兩個 ≈ 82
-  expect(b[0]).toMatch(/^通 ?82 ?崇高/)
+  expect(b[0]).toMatch(/^市 ?82 ?崇高/)
   expect(b[1]).toMatch(/^N ?[\d.]+ ?崇高/)
   expect(b[2]).toBe('不可交易')
-  expect(b[3]).toMatch(/^通 ?10 ?神聖/)
+  expect(b[3]).toMatch(/^市 ?10 ?神聖/)
   expect(text(findAll(container, byAttr('data-runeshape', 'note'))[0])).toMatch(/通貨交易所 \d\d:\d\d–\d\d:\d\d 成交均價 · 非即時/)
   emit({ seq: 3, ts: 3, reason: 'rows', client: { w: 1920, h: 1080 }, rows })
   await settle()
@@ -135,7 +135,7 @@ it('只看通貨交易所:上一小時的成交均價,寫出時段與非即時;�
   app.unmount()
 })
 
-it('價格來源改 poe.ninja:有價的立刻換成 ninja 價並標 N;ninja 沒有的用交易所並標「通」+ 時段;切回恢復', async () => {
+it('價格來源改 poe.ninja:有價的立刻換成 ninja 價並標 N;ninja 沒有的用交易所並標「市」+ 時段;切回恢復', async () => {
   let emit: (e: RuneshapeScanEvent) => void = () => {}
   Host.onRuneshapeScanResult = ((cb: typeof emit) => { emit = cb; return () => {} }) as never
   const { container, app } = show(RuneshapePrices)
@@ -164,7 +164,7 @@ it('價格來源改 poe.ninja:有價的立刻換成 ninja 價並標 N;ninja 沒�
     const c = badges(container)
     expect(c[0]).toMatch(/^N/)
     // 交易所 61818 / 21580 混沌,照 poe.ninja 的匯率換成崇高石
-    expect(c[1]).toMatch(new RegExp(`^通 ?${formatAmount(2 * 61818 / 21580 / usePoeninja().exaltedRate.value!)} ?崇高`))
+    expect(c[1]).toMatch(new RegExp(`^市 ?${formatAmount(2 * 61818 / 21580 / usePoeninja().exaltedRate.value!)} ?崇高`))
     expect(text(notes()[0])).toMatch(/成交均價 · 非即時/)
     prices['currency|Greater Chaos Orb'] = kept
 
@@ -213,7 +213,7 @@ it('價格來源 poe.ninja:指定計價通貨與市集價都用 poe.ninja 的匯
     refs[3].value = null
     scan(21, ['2x 高階混沌石', '1x 富豪石', GEM_ROW])
     await settle()
-    expect(badges(container)[0]).toMatch(/^通 ?82 ?崇高/)
+    expect(badges(container)[0]).toMatch(/^市 ?82 ?崇高/)
     expect(badges(container)[1]).toBe('…')
     refs[3].value = 'timeout'
     await settle()
@@ -318,8 +318,8 @@ it('台服:有成交的用台服交易所均價(寫時段與非即時),可指定
     await settle()
     const b = badges(container)
     // 高階混沌石:總值最大的是對神聖石 82 / 644 ≈ 0.127 神聖 ≈ 62 崇高,兩個 ≈ 124
-    expect(b[0]).toMatch(/^通 ?124 ?崇高/)
-    expect(b[1]).toMatch(/^通 ?1 ?神聖/)
+    expect(b[0]).toMatch(/^市 ?124 ?崇高/)
+    expect(b[1]).toMatch(/^市 ?1 ?神聖/)
     expect(b[2]).toBe('無價格')
     expect(b[3]).toMatch(/^市 ?1 ?神聖 ?少 ?· L20$/)
     expect(text(findAll(container, byAttr('data-runeshape', 'note'))[0])).toMatch(/成交均價 · 非即時/)
@@ -327,7 +327,7 @@ it('台服:有成交的用台服交易所均價(寫時段與非即時),可指定
     expect(urls.filter(u => u.includes('/api/trade2/')).map(u => u.split('/api/trade2/')[1].split('/')[0])).toEqual(['search', 'fetch'])
     AppConfig().runeshapePriceUnit = 'currency|Chaos Orb'
     await settle()
-    expect(badges(container)[1]).toMatch(/^通 ?22 ?混沌/)
+    expect(badges(container)[1]).toMatch(/^市 ?22 ?混沌/)
     AppConfig().runeshapePriceUnit = 'auto'
     await settle()
     // 台服沒有 poe.ninja:國際服留下的設定不影響

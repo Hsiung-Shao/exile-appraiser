@@ -79,7 +79,7 @@ describe('祭祀面板價格', () => {
   })
   it('單位中 / 英、設定正規化、字大時一欄放得下的件數變少', () => {
     expect([ritualUnit('div', 'en'), ritualUnit('div', 'zh'), ritualUnit('div', 'zh', true), ritualUnit('ex', 'zh')]).toEqual(['div', '神聖', '神圣', '崇高'])
-    expect([ritualSourceTag('exchange', 'zh'), ritualSourceTag('exchange', 'en'), ritualSourceTag('ninja', 'zh'), ritualSourceTag('ninja', 'en')]).toEqual(['通', 'CX', 'N', 'N'])
+    expect([ritualSourceTag('exchange', 'zh'), ritualSourceTag('exchange', 'en'), ritualSourceTag('ninja', 'zh'), ritualSourceTag('ninja', 'en')]).toEqual(['市', 'CX', 'N', 'N'])
     expect([normRitualUnitLang(1), normRitualUnitLang('zh'), normRitualUnitLang('en')]).toEqual(['auto', 'zh', 'en'])
     expect([ritualLabelLang('auto', 'cmn-Hant'), ritualLabelLang('auto', 'cmn-Hans'), ritualLabelLang('auto', 'en'), ritualLabelLang('en', 'cmn-Hant'), ritualLabelLang('zh', 'en')]).toEqual(['zh', 'zh', 'en', 'en', 'zh'])
     expect(ritualListRows(266, 1080, 13)).toBe(18)

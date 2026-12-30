@@ -130,7 +130,7 @@ export interface Config {
   /** 祭祀價格清單的位置(overlay 內左上角比例;null = 面板旁邊,跟著面板走);顯示時夾回畫面內、不回寫。不進 host-config */
   ritualListPos: OverlayPos | null
   ritualMin: RitualMin
-  /** 祭祀清單的來源簡稱與通貨單位:`auto` = 跟著介面語言(預設)、`en` = CX / N、ex / div、`zh` = 通 / N、崇高 / 神聖 */
+  /** 祭祀清單的來源簡稱與通貨單位:`auto` = 跟著介面語言(預設)、`en` = CX / N、ex / div、`zh` = 市 / N、崇高 / 神聖 */
   ritualUnitLang: RitualUnitLang
   /** PoE1 倉庫價格疊層:掃描間隔 ms(100–3000,預設 1000)。 */
   stashPricesIntervalMs: number
