@@ -9,7 +9,6 @@
 //               要等 overlay 真的取得焦點(window 'focus')才降:鎖定查價在面板還沒畫出來時就 activateOverlay,
 //               同時降層級會在全螢幕遊戲下被蓋住(快速查價是面板先顯示、游標移開物品面板就直接消失了,所以沒事)。
 import { BrowserWindow, dialog, screen } from 'electron'
-import { isGamescope } from '../linux/session'
 import { OverlayController } from './overlay-controller'
 import type { GameWindow } from './GameWindow'
 import { boundsDrifted } from './overlay-bounds'
@@ -25,6 +24,7 @@ export class OverlayWindow {
   set isInteractable (v: boolean) {
     if (this._isInteractable === v) return
     this._isInteractable = v
+    if (!v) this.poeWindow.focusHeld = false
     this.onInteractableChange?.(v)
     if (process.platform === 'darwin') this.applyLevel()
   }
@@ -67,13 +67,17 @@ export class OverlayWindow {
   ) {
     this.poeWindow.on('active-change', this.handlePoeWindowActiveChange)
     this.poeWindow.onAttach(this.handleOverlayAttached)
-    this.poeWindow.onFocusChange((focused) => { if (focused) this.restoreBounds('遊戲取得前景') })
+    this.poeWindow.onFocusChange((focused) => {
+      if (focused) this.restoreBounds('遊戲取得前景')
+      // 套件在遊戲取得焦點時一律改成點擊穿透
+      if (focused && this.poeWindow.focusHeld) this.window.setIgnoreMouseEvents(false)
+    })
     this.window.webContents.on('before-input-event', this.handleExtraCommands)
     // exile-appraiser(2026-11-20 計時器切窗暫停):overlay 拿著焦點時切到別的視窗,遊戲早就不是 active → 沒有 focus-change。
     // 等 200 ms 讓「焦點還給遊戲」先完成(那條路會把 isInteractable 清掉),仍在外面才通知計時器;不改 overlay 狀態
     this.window.on('blur', () => {
       setTimeout(() => {
-        if (this.isInteractable && !this.poeWindow.isActive && !this.window.isDestroyed() && !this.window.isFocused()) this.send('timer-action', 'away')
+        if (this.isInteractable && !this.poeWindow.isActive && !this.poeWindow.focusHeld && !this.window.isDestroyed() && !this.window.isFocused()) this.send('timer-action', 'away')
       }, 200)
     })
     // 從別的視窗直接點回自己的面板(不是回遊戲)→ 繼續(審查 2026-11-20 第 2 輪)
@@ -107,10 +111,10 @@ export class OverlayWindow {
         // 套件 activateOverlay 的焦點部分(focusNext 讓它的 blur 處理不把 overlay 藏起來),不碰 setIgnoreMouseEvents
         ;(OverlayController as unknown as { focusNext?: string }).focusNext = 'overlay'
         this.window.focus()
-      } else if (opts?.mouse !== false || !isGamescope()) {
-        // SteamOS 遊戲模式用手把操作時不換焦點:手把由我們獨占(linux/evdev.ts),不需要鍵盤滑鼠
+      } else if (opts?.mouse !== false || process.platform !== 'linux') {
+        // Linux 用手把操作時不換焦點:手把由我們獨占(linux/evdev.ts),而且焦點離開遊戲時
+        // Steam 會把手把換成「桌面配置」(送鍵盤滑鼠),虛擬手把就沒有按鍵(2026-12-31 玩家錄製收到 0 次,○ 變成 Esc)
         OverlayController.activateOverlay()
-        if (opts?.mouse === false && process.platform === 'linux') this.window.setIgnoreMouseEvents(true)
       }
       this.poeWindow.isActive = false
     }
@@ -122,6 +126,22 @@ export class OverlayWindow {
       this.isInteractable = false
       OverlayController.focusTarget()
       this.poeWindow.isActive = true
+    }
+  }
+
+  /**
+   * Linux:面板維持開著、滑鼠照樣能點,只把焦點放在遊戲(錄製手把按鍵時;原因見 assertOverlayActive)。
+   * 結束時遊戲還在前景才把焦點拿回來 —— 使用者可能已經切去別的視窗。
+   */
+  holdGameFocus = (on: boolean) => {
+    if (process.platform !== 'linux' || this.poeWindow.focusHeld === on || (on && !this.isInteractable)) return
+    console.log(`[overlay] 面板開著,焦點${on ? '留在遊戲' : '拿回面板'}`)
+    this.poeWindow.focusHeld = on
+    if (on) {
+      OverlayController.focusTarget()
+      this.window.setIgnoreMouseEvents(false)
+    } else if (this.poeWindow.targetHasFocus) {
+      OverlayController.activateOverlay()
     }
   }
 
@@ -167,7 +187,7 @@ export class OverlayWindow {
       case 'Ctrl + W': {
         console.log(`[overlay] overlay 內按 ${code} → 回遊戲`)
         event.preventDefault()
-        process.nextTick(this.assertGameActive)
+        if (!this.poeWindow.focusHeld) process.nextTick(this.assertGameActive) // 錄製手把中:這個 Esc 可能就是手把的 ○ / B
         break
       }
       case this.overlayKey: {
