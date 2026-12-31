@@ -1,5 +1,6 @@
 /** Linux 啟動設定(app ready 之前) */
 import { spawn } from 'node:child_process'
+import { openSync } from 'node:fs'
 import { app, safeStorage } from 'electron'
 import { isGamescope } from './session'
 
@@ -23,7 +24,10 @@ export const relaunchArgs = (pid: number, appImage: string, args: readonly strin
 export function relaunchAppImage (args: readonly string[]): boolean {
   const appImage = process.env.APPIMAGE
   if (process.platform !== 'linux' || !appImage) return false
-  spawn('/bin/sh', relaunchArgs(process.pid, appImage, args), { cwd: '/', detached: true, stdio: 'ignore' }).unref()
+  // 從啟動腳本(run.sh)開的:重新啟動後的錯誤輸出繼續寫進同一個 launch.log
+  let err: number | 'ignore' = 'ignore'
+  try { if (process.env.EXILE_LAUNCH_LOG) err = openSync(process.env.EXILE_LAUNCH_LOG, 'a') } catch (e) { console.warn('[linux] 開不了 launch.log', e) }
+  spawn('/bin/sh', relaunchArgs(process.pid, appImage, args), { cwd: '/', detached: true, stdio: ['ignore', 'ignore', err] }).unref()
   return true
 }
 

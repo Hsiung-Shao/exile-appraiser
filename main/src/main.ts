@@ -7,6 +7,7 @@ import { uIOhook } from 'uiohook-napi'
 import { cursorPhys } from './cursor'
 import { keyTap } from './key-out'
 import { clientLogs, gameExePaths, protonDocuments } from './linux/paths'
+import { launchOutput, startLinuxDiag, statusReport } from './linux/diag'
 import { markWindow } from './linux/gamescope-overlay'
 import { isGamescope } from './linux/session'
 import { StashScroll } from './stash-scroll'
@@ -870,6 +871,7 @@ if (!skipStartup) app.whenReady().then(() => {
   void new LogFileWriter({ dir: LOG_DIR(), isOwnFile: isStashCaptureFile }).purgeOld().then((removed) => {
     if (removed.length) console.log(`[log] 已刪除 ${removed.length} 個 7 天前的倉庫擷取檔`)
   })
+  startLinuxDiag()
   logEmit = (entries) => { send('log-lines', entries) }
   // 視窗重新載入(F5 / 開發模式熱重載)後 renderer 的訂閱就沒了:重置,記錄分頁重新掛上時會再送 log-subscribe
   w.webContents.on('did-start-loading', () => { appLog.setSubscribed(false) })
@@ -2303,7 +2305,10 @@ if (!skipStartup) app.whenReady().then(() => {
           defaultPath: path.join(systemFolder('desktop'), `exile-appraiser-log-${dateStamp(now)}-${timeStamp(now).slice(0, 8).replace(/:/g, '')}.txt`),
           filters: [{ name: 'Text', extensions: ['txt'] }]
         }
-        const res = win && !win.isDestroyed() ? await dialog.showSaveDialog(win, opts) : await dialog.showSaveDialog(opts)
+        // 遊戲模式看不到存檔對話框 → 直接存到桌面
+        const res = isGamescope()
+          ? { canceled: false, filePath: opts.defaultPath }
+          : win && !win.isDestroyed() ? await dialog.showSaveDialog(win, opts) : await dialog.showSaveDialog(opts)
         if (res.canceled || !res.filePath) return null
         await logWriter.idle() // 剛記的幾行也寫進檔案再讀
         const dir = LOG_DIR()
@@ -2314,16 +2319,18 @@ if (!skipStartup) app.whenReady().then(() => {
         }
         // 記錄檔寫不進去時(磁碟滿 / 被鎖)退回記憶體裡最近的行
         if (!parts.length) parts.push(`----- 記憶體內最近 ${appLog.snapshot().entries.length} 行 -----\n${appLog.snapshot().entries.map(formatLogEntry).join('\n')}`)
+        if (process.platform === 'linux') parts.unshift(launchOutput(dir))
         const header = [
           `匯出時間 ${dateStamp(now)} ${timeStamp(now)}`,
-          `版本 ${app.getVersion()}${app.isPackaged ? '' : '(開發版)'}、Electron ${process.versions.electron}、Windows ${os.release()} ${process.arch}、語系 ${app.getLocale()}`,
+          `版本 ${app.getVersion()}${app.isPackaged ? '' : '(開發版)'}、Electron ${process.versions.electron}、${process.platform === 'linux' ? 'Linux' : 'Windows'} ${os.release()} ${process.arch}、語系 ${app.getLocale()}`,
           `視窗模式 ${windowMode}、遊戲視窗 ${poeWindow ? (poeWindow.isActive ? '在前景' : '不在前景') : '未附著'}`,
+          ...(process.platform === 'linux' ? statusReport() : []),
           ...(Array.isArray(summary) ? summary.filter((s): s is string => typeof s === 'string').slice(0, 60).map(s => s.slice(0, 400)) : [])
         ]
         // 記錄裡的路徑含 Windows 使用者名稱 → 換成 %USERPROFILE%
-        await fs.writeFile(res.filePath, maskHomeDir(buildLogExport(header, parts.join('\n')), os.homedir()), 'utf8')
+        await fs.writeFile(res.filePath, maskHomeDir(buildLogExport(header, parts.join('\n')), os.homedir(), process.platform === 'linux' ? '~' : undefined), 'utf8')
         console.log(`[log] 已匯出記錄檔 ${path.basename(res.filePath)}(${names.length} 個檔)`)
-        shell.showItemInFolder(res.filePath)
+        if (!isGamescope()) shell.showItemInFolder(res.filePath)
         return res.filePath
       }
     },

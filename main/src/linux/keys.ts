@@ -5,6 +5,7 @@
  */
 import { koffi } from '../win-native'
 import { inputDisplay } from './session'
+import { note } from './status'
 import type { XConn } from './xcb'
 
 /** 按鍵名稱(同 uiohook `UiohookKey`)→ keysym */
@@ -27,33 +28,58 @@ export function keysym (name: string): number {
 }
 
 let sender: { name: string, dpy: unknown } | null = null
-let xtest: { open: (n: string) => unknown, close: (d: unknown) => void, code: (d: unknown, sym: number) => number, key: (d: unknown, code: number, down: number, delay: number) => number, flush: (d: unknown) => void } | undefined
+let xtest: { open: (n: string) => unknown, close: (d: unknown) => void, code: (d: unknown, sym: number) => number, key: (d: unknown, code: number, down: number, delay: number) => number, sync: (d: unknown, discard: number) => void, query: (d: unknown, ev: Int32Array, err: Int32Array, major: Int32Array, minor: Int32Array) => number } | undefined
+/** 已確認按鍵真的到得了的畫面 */
+let verified = ''
+
+/** 開好送鍵用的連線並確認 XTest 可用(不送任何鍵);不行就丟例外 */
+export function openSender (): NonNullable<typeof sender> & { x: XConn, lib: NonNullable<typeof xtest> } {
+  const x = inputDisplay()
+  if (!x) throw new Error('沒有 X 畫面可以送鍵')
+  if (!xtest) {
+    const k = koffi()
+    const xl = k.load('libX11.so.6'); const t = k.load('libXtst.so.6')
+    xtest = {
+      open: xl.func('void* XOpenDisplay(const char* n)'),
+      close: xl.func('int XCloseDisplay(void* d)'),
+      code: xl.func('uint8_t XKeysymToKeycode(void* d, unsigned long sym)'),
+      key: t.func('int XTestFakeKeyEvent(void* d, unsigned int code, int down, unsigned long delay)'),
+      sync: xl.func('int XSync(void* d, int discard)'),
+      query: t.func('int XTestQueryExtension(void* d, _Out_ int* ev, _Out_ int* err, _Out_ int* major, _Out_ int* minor)')
+    }
+  }
+  if (sender?.name !== x.name) {
+    if (sender) xtest.close(sender.dpy)
+    sender = null
+    const dpy = xtest.open(x.name)
+    if (!dpy) throw new Error(`開不了 X 畫面 ${x.name}`)
+    const n = [0, 1, 2, 3].map(() => new Int32Array(1))
+    if (!xtest.query(dpy, n[0], n[1], n[2], n[3])) { xtest.close(dpy); throw new Error(`X 畫面 ${x.name} 不支援 XTest,無法送鍵`) }
+    sender = { name: x.name, dpy }
+    note('送鍵', 'wait', `${x.name} 可用(XTest ${n[2][0]}.${n[3][0]}),還沒送過`)
+  }
+  return { ...sender, x, lib: xtest }
+}
+
+/** 遊戲接上時先確認送鍵可不可用,不必等使用者按了才知道 */
+export function checkSender (): void {
+  try { openSender() } catch (e) { note('送鍵', 'fail', (e as Error).message) }
+}
 
 /** 對遊戲所在的畫面送一個鍵 */
 export function sendKey (name: string, down: boolean): void {
-  const target = inputDisplay()?.name
-  if (!target) throw new Error('沒有 X 畫面可以送鍵')
-  if (!xtest) {
-    const k = koffi()
-    const x = k.load('libX11.so.6'); const t = k.load('libXtst.so.6')
-    xtest = {
-      open: x.func('void* XOpenDisplay(const char* n)'),
-      close: x.func('int XCloseDisplay(void* d)'),
-      code: x.func('uint8_t XKeysymToKeycode(void* d, unsigned long sym)'),
-      key: t.func('int XTestFakeKeyEvent(void* d, unsigned int code, int down, unsigned long delay)'),
-      flush: x.func('int XFlush(void* d)')
-    }
+  let s: ReturnType<typeof openSender>
+  try { s = openSender() } catch (e) { note('送鍵', 'fail', (e as Error).message); throw e }
+  const code = s.lib.code(s.dpy, keysym(name))
+  if (!code) { note('送鍵', 'fail', `${s.name} 的鍵盤配置沒有 ${name} 這個鍵`); return }
+  const sent = s.lib.key(s.dpy, code, down ? 1 : 0, 0)
+  s.lib.sync(s.dpy, 0)
+  // 有些 XWayland 會把 XTest 轉給桌面審核,呼叫成功但鍵沒有到 → 第一次按下時回頭看鍵盤狀態
+  if (down && verified !== s.name) {
+    const arrived = sent !== 0 && s.x.keysDown()(code)
+    if (arrived) verified = s.name
+    note('送鍵', arrived ? 'ok' : 'fail', arrived ? `按鍵有送到 ${s.name}` : `${name} 沒有送到 ${s.name}(XTest 回傳 ${sent});可能是桌面環境擋下模擬按鍵`)
   }
-  if (sender?.name !== target) {
-    if (sender) xtest.close(sender.dpy)
-    const dpy = xtest.open(target)
-    sender = dpy ? { name: target, dpy } : null
-    if (!sender) throw new Error(`開不了 X 畫面 ${target}`)
-  }
-  const code = xtest.code(sender.dpy, keysym(name))
-  if (!code) { console.warn(`[linux] 目前的鍵盤配置沒有 ${name} 這個鍵`); return }
-  xtest.key(sender.dpy, code, down ? 1 : 0, 0)
-  xtest.flush(sender.dpy)
 }
 
 /** 現在有沒有按著 Ctrl(遊戲所在的畫面) */
@@ -97,14 +123,14 @@ const POLL_MS = 15
 
 /** `globalShortcut` 的替身(只用到這兩個方法);在遊戲所在的畫面攔截 */
 export class GameHotkeys {
-  private readonly keys: Array<{ mods: number, sym: number, fn: () => void }> = []
+  private readonly keys: Array<{ accel: string, mods: number, sym: number, fn: () => void }> = []
   private grabbed: { x: XConn, codes: number[] } | null = null
   private timer: NodeJS.Timeout | undefined
 
   register (accel: string, fn: () => void): boolean {
     const k = parseAccelerator(accel)
-    if (!k) return false
-    this.keys.push({ ...k, fn })
+    if (!k) { note('熱鍵', 'fail', `不認得的組合鍵 ${accel}`); return false }
+    this.keys.push({ accel, ...k, fn })
     this.release()
     this.timer ??= setInterval(() => { this.poll() }, POLL_MS)
     return true
@@ -132,8 +158,10 @@ export class GameHotkeys {
       this.release()
       const code = x.keycodes()
       const codes = this.keys.map(k => code(k.sym))
-      codes.forEach((c, i) => { if (c) for (const l of LOCKS) x.grabKey(c, this.keys[i].mods | l) })
-      x.flush()
+      const names = (test: (c: number, i: number) => boolean): string => this.keys.filter((_, i) => test(codes[i], i)).map(k => k.accel).join('、')
+      const taken = names((c, i) => c > 0 && !LOCKS.map(l => x.grabKey(c, this.keys[i].mods | l)).every(Boolean))
+      const absent = names(c => c === 0)
+      note('熱鍵', taken || absent ? 'fail' : 'ok', `在 ${x.name} 攔截 ${this.keys.length} 組${taken ? `;被別的程式佔用:${taken}` : ''}${absent ? `;鍵盤配置沒有這些鍵:${absent}` : ''}`)
       this.grabbed = { x, codes }
     }
     for (const e of x.keyPresses()) {

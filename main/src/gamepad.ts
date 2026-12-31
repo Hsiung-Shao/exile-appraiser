@@ -14,6 +14,7 @@
  * 協定:送出 `ready` 與 `parseGamepadLine` 的各種行;收 `1`(開始輪詢,馬上回報目前組合)/ `0`(停止)。
  * 純邏輯(按鍵名稱 ↔ 遮罩、組合觸發判斷、輪詢器狀態機)有測試 `main/test/gamepad.test.ts`(假行程 + 假時鐘)。
  */
+import { note } from './linux/status'
 import { START_TIMEOUT_MS, IDLE_EXIT_MS, MAX_FAILURES, type CtrlProc } from './ctrl-watch'
 
 /** 沒有綁任何手把熱鍵、只因為開過介面才啟動的行程,多久沒用就關 */
@@ -89,10 +90,12 @@ export type GamepadLine =
   | { type: 'open', id: number, kind: string, bluetooth: boolean }
   | { type: 'gone', id: number }
   | { type: 'error', kind: string }
+  | { type: 'status', state: 'ok' | 'fail' | 'wait', text: string }
 
 /**
  * stdout 一行 → 事件:`ready`、`x<XInput 遮罩>`、`h<裝置> <按鍵兩個位元組>`(Sony 手把)、
- * `o<裝置> <ds4|dualsense>` 開啟、`g<裝置>` 拔掉 / 關閉、`e<ds4|dualsense>` 開不了(被別的程式獨占)
+ * `o<裝置> <ds4|dualsense>` 開啟、`g<裝置>` 拔掉 / 關閉、`e<ds4|dualsense>` 開不了(被別的程式獨占)、
+ * `l<ok|fail|wait> <文字>` Linux 的手把狀態
  */
 export function parseGamepadLine (line: string): GamepadLine | null {
   const s = line.trim()
@@ -105,6 +108,8 @@ export function parseGamepadLine (line: string): GamepadLine | null {
   if (m) return { type: 'open', id: Number(m[1]), kind: m[2], bluetooth: m[3] === 'bt' }
   m = /^g(\d+)$/.exec(s)
   if (m) return { type: 'gone', id: Number(m[1]) }
+  m = /^l(ok|fail|wait) (.+)$/.exec(s)
+  if (m) return { type: 'status', state: m[1] as 'ok' | 'fail' | 'wait', text: m[2] }
   m = /^e(\w+)$/.exec(s)
   return m ? { type: 'error', kind: m[1] } : null
 }
@@ -293,6 +298,8 @@ export class GamepadWatcher {
         this.log('[gamepad] 手把輪詢器就緒')
         if (this.grab) p.write('g1')
         if (this.wanted) p.write('1')
+      } else if (ev?.type === 'status') {
+        note('手把', ev.state, ev.text)
       } else if (!this.wanted || !ev) {
         // 不需要期間收到的行不回報
       } else if (ev.type === 'xinput') {
@@ -352,6 +359,7 @@ export class GamepadWatcher {
 
   private fail (reason: string): void {
     this.log(`[gamepad] 無法讀取手把(${reason}),手把按鍵不會觸發;鍵盤熱鍵照常`)
+    note('手把', 'fail', `輪詢器無法執行:${reason}`)
     this.cancel('start'); this.cancel('idle')
     if (this.proc) { const p = this.proc; this.proc = null; p.kill() }
     this._state = 'unavailable'

@@ -54,6 +54,7 @@ describe('按鍵名稱與組合', () => {
     expect(parseGamepadLine('o1 ds4 usb')).toEqual({ type: 'open', id: 1, kind: 'ds4', bluetooth: false })
     expect(parseGamepadLine('g2')).toEqual({ type: 'gone', id: 2 })
     expect(parseGamepadLine('eds4')).toEqual({ type: 'error', kind: 'ds4' })
+    expect(parseGamepadLine('lfail 開不了 X EACCES')).toEqual({ type: 'status', state: 'fail', text: '開不了 X EACCES' })
     expect(parseGamepadLine('#< CLIXML')).toBeNull()
   })
   it('只讀手把,不裝掛鉤、不送輸入、不寫裝置;共用開啟不獨占', () => {

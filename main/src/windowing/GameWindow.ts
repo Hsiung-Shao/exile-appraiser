@@ -5,6 +5,9 @@ import type { BrowserWindow } from 'electron'
 import { EventEmitter } from 'events'
 import type { AttachEvent } from 'electron-overlay-window'
 import { captureGame } from '../linux/gamescope-overlay'
+import { checkSender } from '../linux/keys'
+import { isGamescope } from '../linux/session'
+import { note } from '../linux/status'
 import { OverlayController } from './overlay-controller'
 import { macGameBounds } from './mac-game-bounds'
 
@@ -38,7 +41,14 @@ export class GameWindow extends EventEmitter {
       // attach log 只在這裡註冊一次(onAttach 有多處呼叫,放在它裡面會每次 attach 印多行)
       OverlayController.events.on('attach', (e: AttachEvent) => {
         console.log(`[overlay] attach hasAccess=${e.hasAccess} fullscreen=${e.isFullscreen} bounds=${e.x},${e.y} ${e.width}x${e.height}`)
+        if (process.platform === 'linux') checkSender()
       })
+      if (!isGamescope()) { // 遊戲模式由 gamescope-overlay.ts 記(那裡知道更多細節)
+        OverlayController.events.on('attach', (e: AttachEvent) => { note('遊戲視窗', 'ok', `${e.width}x${e.height} 位置 ${e.x},${e.y}`); note('疊加層', 'ok', '已貼到遊戲視窗') })
+        OverlayController.events.on('detach', () => { note('遊戲視窗', 'wait', '遊戲視窗已關閉') })
+        OverlayController.events.on('focus', () => { note('遊戲前景', 'ok', '遊戲在前景') })
+        OverlayController.events.on('blur', () => { note('遊戲前景', 'wait', '遊戲不在前景') })
+      }
       console.log(`[overlay] attachByTitle "${title}"${game ? ` (game=${game})` : ''}`)
       this.title = title
       OverlayController.attachByTitle(window, title, { hasTitleBarOnMac: true })

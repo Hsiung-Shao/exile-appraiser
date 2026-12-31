@@ -12,7 +12,9 @@ import { gameFocused } from '../src/linux/gamescope-overlay'
 import { keysym, parseAccelerator } from '../src/linux/keys'
 import { parseLibraries } from '../src/linux/paths'
 import { displayNames } from '../src/linux/session'
+import { distro } from '../src/linux/diag'
 import { needsX11Relaunch, relaunchArgs } from '../src/linux/setup'
+import { ITEMS, StatusBoard } from '../src/linux/status'
 
 describe('熱鍵', () => {
   it('設定頁能選的鍵都轉得出來', () => {
@@ -96,5 +98,29 @@ describe('路徑', () => {
   })
   it('捷徑:路徑含空白、百分號', () => {
     expect(linuxDesktopEntry('/home/u/my apps/100%.AppImage', '/i.png')).toContain('Exec="/home/u/my apps/100%%.AppImage" --ozone-platform=x11\n')
+  })
+})
+
+describe('診斷記錄', () => {
+  it('狀態有變才記;失敗用警告;every 每次都記', () => {
+    const out: Array<[string, boolean]> = []
+    const b = new StatusBoard((l, f) => { out.push([l, f]) })
+    b.note('送鍵', 'ok', '有送到 :1')
+    b.note('送鍵', 'ok', '有送到 :1')
+    b.note('送鍵', 'fail', '沒有送到')
+    b.note('複製物品', 'fail', '逾時', true)
+    b.note('複製物品', 'fail', '逾時', true)
+    expect(out).toEqual([['[linux] ✓ 送鍵:有送到 :1', false], ['[linux] ✗ 送鍵:沒有送到', true], ['[linux] ✗ 複製物品:逾時', true], ['[linux] ✗ 複製物品:逾時', true]])
+  })
+  it('匯出列出每一項,沒發生過的也看得到', () => {
+    const b = new StatusBoard(() => {})
+    b.note('手把', 'fail', '開不了')
+    expect(b.lines()).toHaveLength(ITEMS.length)
+    expect(b.lines().filter(l => l.endsWith('還沒發生'))).toHaveLength(ITEMS.length - 1)
+    expect(b.lines().find(l => l.startsWith('✗ 手把:開不了'))).toBeTruthy()
+  })
+  it('發行版名稱', () => {
+    expect(distro('NAME="SteamOS"\nPRETTY_NAME="SteamOS"\nVERSION_ID="3.7"\nBUILD_ID=20250101.1\n')).toBe('SteamOS 3.7 20250101.1')
+    expect(distro('')).toBe('不明')
   })
 })

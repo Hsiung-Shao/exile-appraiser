@@ -38,8 +38,7 @@ bash install.sh --uninstall
 
 ## 請測試者確認
 
-回報時請附上 **設定 › 記錄 › 匯出記錄檔**,並註明機型、SteamOS 版本、桌面或遊戲模式、遊戲解析度、PoE1 或 PoE2。
-記錄檔也在 `~/.config/exile-appraiser/logs/`。
+回報時請附上**記錄檔**,並註明桌面或遊戲模式、做了哪個動作、大約幾點幾分、PoE1 或 PoE2。取得記錄檔的方法見下一節。
 
 桌面模式、遊戲模式各做一次:
 
@@ -51,6 +50,46 @@ bash install.sh --uninstall
 6. PoE1 / PoE2 切換:關掉一款、開另一款,程式會自己重新啟動並換過去。
 7. 章節助手與計時器:有沒有自動找到 `Client.txt`。
 8. 玩 30 分鐘,看有沒有掉幀、面板閃爍或程式消失。
+
+## 記錄檔
+
+**程式打不開、閃退、或在遊戲模式時,用這個**(收集最近三天的記錄、當掉時的輸出、系統資訊,打包成一個檔放到桌面):
+
+- 桌面模式:應用程式選單的「流亡鑑價」按右鍵 → **收集記錄檔到桌面**。
+- 或在終端機執行:
+
+  ```bash
+  ~/.local/share/exile-appraiser/collect-logs.sh
+  ```
+
+程式還能用時,**設定 › 記錄 › 匯出記錄檔** 也可以;遊戲模式會直接存到桌面。
+
+記錄只存在本機,不會自動上傳;不含剪貼簿內容與帳號,家目錄路徑換成 `~`。原始檔在 `~/.config/exile-appraiser/logs/`:
+
+| 檔案 | 內容 |
+|---|---|
+| `exile-appraiser-<日期>.log` | 程式記錄,保留 7 天 |
+| `launch.log` | 每次啟動的時間、錯誤輸出、結束碼與原因(從選單或遊戲模式啟動才有) |
+
+### 怎麼看是哪一項壞了
+
+搜尋 `[linux] ✗`。每個功能只在狀態改變時記一行;匯出檔的最前面有全部項目的最後狀態(`✓` 正常、`✗` 失敗、`…` 還沒用到)。
+
+| 項目 | 失敗時會寫 | 先看哪個檔 |
+|---|---|---|
+| X 畫面 | 連不上哪一個 | `linux/session.ts` |
+| 遊戲視窗 | 各畫面看到什麼視窗、標題相近的有哪些 | `linux/session.ts` |
+| 遊戲前景 | gamescope 目前顯示的視窗與遊戲的視窗 | `linux/gamescope-overlay.ts` |
+| 疊加層 | 標記沒寫進去、解析度比例不同 | `linux/gamescope-overlay.ts` |
+| 操作面板 | 鍵盤目前交給哪個畫面 | `linux/gamescope-overlay.ts` |
+| 熱鍵 | 哪些鍵被別的程式佔用、鍵盤配置沒有 | `linux/keys.ts` |
+| 送鍵 | XTest 不支援、按鍵沒有送到遊戲畫面 | `linux/keys.ts` |
+| 複製物品 | 各畫面的剪貼簿由誰提供:遊戲畫面有、自己的沒有 = 沒同步過來 | `HostClipboard.ts` |
+| 擷取 | X server 沒回傳、大小或色深不對 | `linux/xcb.ts` |
+| 手把 | 哪一支開不了、沒有權限、無法獨占 | `linux/evdev.ts` |
+| 遊戲檔案 | 遊戲庫、`Client.txt`、Proton 資料夾有沒有找到 | `linux/paths.ts` |
+
+另外會記:`上次沒有正常結束`、`畫面行程結束`、`子行程結束`、`未處理的錯誤`。
 
 ## 建置
 
@@ -74,6 +113,7 @@ npm run package        # main/dist/ExileAppraiser-<版本>-linux-x64.AppImage �
 | 熱鍵、送鍵 | 遊戲模式在遊戲畫面攔截熱鍵;送鍵用 XTest | `linux/keys.ts` |
 | 手把 | 讀 evdev,操作面板時獨占 | `linux/evdev.ts` |
 | 重新啟動 | 不可用 `app.relaunch`:AppImage 掛載點卸載後新的起不來 | `linux/setup.ts` |
+| 診斷記錄 | 各功能呼叫 `note()` 記狀態;新增 Linux 功能時一併加 | `linux/status.ts`、`linux/diag.ts` |
 | Electron 內的原生呼叫 | 不可用 `koffi.view`、不可指名 libc 的 `free`,兩者都會整個當掉 | `linux/xcb.ts` |
 
 ## 驗證狀況(2026-12-31,v0.9.14 測試版)
@@ -84,5 +124,6 @@ npm run package        # main/dist/ExileAppraiser-<版本>-linux-x64.AppImage �
 - gamescope 3.17.4 無畫面模式:跨畫面找到遊戲、判斷前景、擷取與辨識、疊加層合成、輸入焦點切換。沒有顯示卡,畫面會隨機漏掉,看不出流暢度。
 - 內建辨識:16 張樣本 288 行,與 Windows 版文字、位置完全相同。
 - 安裝、執行中重裝、移除、Wayland 重新啟動、自動更新(兩個版本實際更新)。
+- 記錄:各功能狀態、熱鍵被佔用、強制當掉後的結束碼與下次啟動提示、匯出、收集腳本。容器沒有 systemd,當機堆疊與服務記錄那幾段沒有實際內容可驗。
 
 **沒有驗證**:真的遊戲、實機、按熱鍵與送鍵的效果、手把、KDE Plasma、遊戲模式的 systemd 服務是否隨開機啟動、效能。

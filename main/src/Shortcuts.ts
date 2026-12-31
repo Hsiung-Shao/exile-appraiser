@@ -28,6 +28,8 @@
 import { globalShortcut } from 'electron'
 import { uIOhook, UiohookKey } from 'uiohook-napi'
 import { cursorDip } from './cursor'
+import { clipboardOwners } from './linux/session'
+import { note } from './linux/status'
 import { keyTap, keyToggle, type KeyName } from './key-out'
 import { GameHotkeys } from './linux/keys'
 import { isGamescope } from './linux/session'
@@ -192,6 +194,7 @@ export class Shortcuts {
     this.isRegistered = true
     this.taken = this.actions.filter(entry => !this.registerOne(entry))
     console.log(`[shortcuts] register ${this.actions.map(a => a.shortcut).join(' / ')}${this.taken.length ? `(失敗:${this.taken.map(a => a.shortcut).join(', ')})` : ''}`)
+    if (hotkeys === globalShortcut) note('熱鍵', this.taken.length ? 'fail' : 'ok', this.taken.length ? `註冊不到(被別的程式佔用或桌面環境不允許):${this.taken.map(a => a.shortcut).join('、')}` : `註冊 ${this.actions.length} 組`)
     this.syncRetry()
     return this.resultOf(this.taken)
   }
@@ -407,9 +410,11 @@ export class Shortcuts {
       await refocus
       // 逾時 = 游標下沒有物品,靜默;其他錯誤(讀剪貼簿失敗)才記 log
       if (!(e instanceof Error && e.message.includes('timed out'))) console.warn('[shortcuts] 讀剪貼簿失敗', e)
+      if (process.platform === 'linux') note('複製物品', 'fail', `${(e as Error).message}(游標下沒有物品時是正常的);剪貼簿提供者 ${clipboardOwners()},遊戲前景 ${String(this.opts.poeWindow?.targetHasFocus)}`, true)
       return
     }
     this.opts.areaTracker?.removeListeners()
+    note('複製物品', 'ok', '讀到物品文字')
     console.log(`[shortcuts] 讀到物品文字 ${clipboard.length} 字元(詞綴標頭 ${clipboard.match(/^\{.+\}\s*$/gm)?.length ?? 0} 個),focusOverlay=${focusOverlay},游標 ${pressPosition.x},${pressPosition.y}`)
     this.opts.onItem(target ? { clipboard, position: pressPosition, focusOverlay, target } : { clipboard, position: pressPosition, focusOverlay })
     const { overlay } = this.opts

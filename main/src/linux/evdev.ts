@@ -30,7 +30,7 @@ function keyBit (code: number, vendor: string): number {
   return KEYS[code] ?? 0
 }
 
-export interface PadInfo { path: string, vendor: string, product: string }
+export interface PadInfo { name: string, path: string, vendor: string, product: string }
 /** `/proc/bus/input/devices` → 手把(有 BTN_GAMEPAD 這個鍵的裝置) */
 export function parsePads (text: string): PadInfo[] {
   const out: PadInfo[] = []
@@ -40,7 +40,7 @@ export function parsePads (text: string): PadInfo[] {
     if (!event || !words) continue
     const word = words[BTN_GAMEPAD >> 6]
     if (!word || ((BigInt(`0x${word}`) >> BigInt(BTN_GAMEPAD & 63)) & 1n) === 0n) continue
-    out.push({ path: `/dev/input/${event}`, vendor: /Vendor=([0-9a-f]{4})/i.exec(block)?.[1].toLowerCase() ?? '', product: /Product=([0-9a-f]{4})/i.exec(block)?.[1].toLowerCase() ?? '' })
+    out.push({ name: /^N: Name="(.*)"$/m.exec(block)?.[1] ?? '', path: `/dev/input/${event}`, vendor: /Vendor=([0-9a-f]{4})/i.exec(block)?.[1].toLowerCase() ?? '', product: /Product=([0-9a-f]{4})/i.exec(block)?.[1].toLowerCase() ?? '' })
   }
   return out
 }
@@ -96,11 +96,20 @@ export function createEvdevReader (out: (line: string) => void, now: () => numbe
   const ioctlPtr = libc.func('int ioctl(int fd, unsigned long req, void* arg)')
   const ioctlInt = libc.func('ioctl', 'int', ['int', 'unsigned long', 'intptr_t'])
   const devs = new Map<string, { fd: number, state: PadState, grabbed: boolean }>()
-  const denied = new Set<string>()
   const buf = Buffer.alloc(EVENT_SIZE * 64)
   let nextScan = 0
   let last = -1
   let grab = false
+  let said = ''
+  /** 狀態有變才說一次 */
+  const say = (state: 'ok' | 'fail' | 'wait', text: string): void => {
+    const line = `l${state} ${text}`
+    if (line !== said) out(said = line)
+  }
+
+  const setGrabbed = (d: { fd: number, grabbed: boolean }): void => {
+    if (ioctlInt(d.fd, EVIOCGRAB, grab ? 1 : 0) >= 0) { d.grabbed = grab; out(`lok ${grab ? '操作面板期間獨占手把' : '手把已還給遊戲'}`); said = '' } else say('fail', '無法獨占手把(被別的程式獨占?),操作面板時遊戲也會收到按鍵')
+  }
 
   const drop = (path: string): void => {
     const d = devs.get(path)
@@ -109,7 +118,10 @@ export function createEvdevReader (out: (line: string) => void, now: () => numbe
   }
 
   function scan (): void {
-    const pads = pickPads(parsePads(readFileSync('/proc/bus/input/devices', 'utf8')))
+    const all = parsePads(readFileSync('/proc/bus/input/devices', 'utf8'))
+    const pads = pickPads(all)
+    const failed: string[] = []
+    const label = (p: PadInfo): string => `${p.name}(${p.vendor}:${p.product})`
     for (const path of [...devs.keys()]) if (!pads.some(p => p.path === path)) drop(path)
     for (const p of pads) {
       if (devs.has(p.path)) continue
@@ -119,11 +131,12 @@ export function createEvdevReader (out: (line: string) => void, now: () => numbe
         const info = Buffer.alloc(24)
         for (const a of Object.values(ABS)) if (ioctlPtr(fd, EVIOCGABS + a, info) >= 0) ranges.set(a, { min: info.readInt32LE(4), max: info.readInt32LE(8) })
         devs.set(p.path, { fd, state: new PadState(p.vendor, a => ranges.get(a) ?? { min: 0, max: 0 }), grabbed: false })
-      } catch {
-        // 沒有讀取權限:每支只說一次
-        if (!denied.has(p.path)) { denied.add(p.path); out('epad') }
+      } catch (e) {
+        failed.push(`${label(p)} ${(e as NodeJS.ErrnoException).code ?? String(e)}`)
       }
     }
+    const open = pads.filter(p => devs.has(p.path)).map(label)
+    say(failed.length ? 'fail' : open.length ? 'ok' : 'wait', !all.length ? '沒有接手把' : `讀取 ${open.join('、') || '無'}${failed.length ? `;開不了 ${failed.join('、')}(EACCES = 沒有讀取權限)` : ''}${all.length > pads.length ? `;Steam 虛擬手把以外的 ${all.length - pads.length} 支不讀` : ''}`)
   }
 
   return {
@@ -142,7 +155,7 @@ export function createEvdevReader (out: (line: string) => void, now: () => numbe
         }
         mask |= d.state.mask
       }
-      if (mask === 0) for (const d of devs.values()) if (d.grabbed !== grab && ioctlInt(d.fd, EVIOCGRAB, grab ? 1 : 0) >= 0) d.grabbed = grab
+      if (mask === 0) for (const d of devs.values()) if (d.grabbed !== grab) setGrabbed(d)
       if (mask !== last) { last = mask; out(`x${mask}`) }
     },
     // 關閉檔案時系統會自動放開獨占

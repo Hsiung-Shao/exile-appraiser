@@ -11,9 +11,11 @@
 import { EventEmitter } from 'node:events'
 import { screen, type BrowserWindow } from 'electron'
 import { gameWindow, ownDisplay } from './session'
+import { note } from './status'
 import type { Rect } from './xcb'
 
 const TICK_MS = 250
+const INPUT_CHECK_MS = 500
 
 /** 前景是不是這個遊戲視窗:gamescope 公布的視窗編號 + 所在畫面(編號只在同一個畫面裡唯一) */
 export function gameFocused (focusedWindow: number | null, focusDisplay: string | null, w: number, display: string): boolean {
@@ -56,6 +58,8 @@ class GamescopeOverlay {
   private win: BrowserWindow | undefined
   private title = ''
   private attached = false
+  /** 前景狀態記過了 */
+  private noted = false
   /** 鍵盤滑鼠目前交給 overlay */
   private input = false
 
@@ -66,8 +70,11 @@ class GamescopeOverlay {
       markWindow(win, false)
       keepMapped(win, () => { markWindow(win, this.input) })
     }
-    setInterval(() => { this.tick() }, TICK_MS)
-    this.tick()
+    const tick = (): void => {
+      try { this.tick() } catch (e) { note('疊加層', 'fail', `更新失敗:${String(e)}`) }
+    }
+    setInterval(tick, TICK_MS)
+    tick()
   }
 
   private tick (): void {
@@ -75,7 +82,8 @@ class GamescopeOverlay {
     const b = g?.x.geometry(g.w)
     if (!g || !b) {
       if (!this.attached) return
-      this.attached = false
+      this.attached = this.noted = false
+      note('遊戲視窗', 'wait', '遊戲視窗已關閉')
       this.setFocus(false)
       this.events.emit('detach', {})
       return
@@ -93,7 +101,13 @@ class GamescopeOverlay {
     }
     const x = ownDisplay()
     const shown = x?.prop(x.root, 'GAMESCOPE_FOCUS_DISPLAY')?.toString('latin1').split('\0')[0] ?? null
-    this.setFocus(gameFocused(x?.cardinal(x.root, 'GAMESCOPE_FOCUSED_WINDOW') ?? null, shown, g.w, g.x.name))
+    const focused = x?.cardinal(x.root, 'GAMESCOPE_FOCUSED_WINDOW') ?? null
+    const on = gameFocused(focused, shown, g.w, g.x.name)
+    if (on !== this.targetHasFocus || !this.noted) {
+      this.noted = true
+      note('遊戲前景', on ? 'ok' : 'wait', on ? '遊戲在前景' : `遊戲不在前景(gamescope 目前顯示 0x${(focused ?? 0).toString(16)} 在 ${shown ?? '不明'},Steam 編號 ${x?.cardinal(x.root, 'GAMESCOPE_FOCUSED_APP') ?? '不明'};遊戲是 0x${g.w.toString(16)} 在 ${g.x.name})`)
+    }
+    this.setFocus(on)
   }
 
   private setFocus (on: boolean): void {
@@ -110,7 +124,11 @@ class GamescopeOverlay {
     this.win?.setBounds(d.bounds)
     const { width, height } = this.targetBounds
     const off = Math.abs(width / height - d.bounds.width / d.bounds.height)
-    if (off > 0.02) console.warn(`[overlay] 遊戲 ${width}x${height} 與畫面 ${d.bounds.width}x${d.bounds.height} 比例不同,標示位置會偏;請把遊戲解析度設成與畫面相同`)
+    const x = ownDisplay()
+    const id = this.win?.getNativeWindowHandle().readUInt32LE() ?? 0
+    const marked = x?.cardinal(id, 'GAMESCOPE_EXTERNAL_OVERLAY') === 1
+    const size = `遊戲 ${width}x${height}、畫面 ${d.bounds.width}x${d.bounds.height}(縮放 ${d.scaleFactor})、疊加層 0x${id.toString(16)}`
+    note('疊加層', off > 0.02 || !marked ? 'fail' : 'ok', size + (marked ? '' : ';標記沒有寫進去,疊加層不會出現') + (off > 0.02 ? ';比例不同,標示位置會偏,請把遊戲解析度設成與畫面相同' : ''))
   }
 
   activateOverlay (): void {
@@ -118,6 +136,16 @@ class GamescopeOverlay {
     this.win.setIgnoreMouseEvents(false)
     markWindow(this.win, this.input = true)
     this.win.focus()
+    setTimeout(() => { this.checkInput() }, INPUT_CHECK_MS)
+  }
+
+  /** 交出輸入後看 gamescope 有沒有真的換過來 */
+  private checkInput (): void {
+    const win = this.win
+    if (!this.input || !win || win.isDestroyed()) return
+    const x = ownDisplay()
+    const keys = x?.prop(x.root, 'GAMESCOPE_KEYBOARD_FOCUS_DISPLAY')?.toString('latin1').split('\0')[0] ?? '不明'
+    note('操作面板', win.isFocused() ? 'ok' : 'fail', `${win.isFocused() ? '面板拿到鍵盤滑鼠' : '面板沒有拿到鍵盤滑鼠'}(鍵盤目前在 ${keys},面板在 ${x?.name})`)
   }
 
   focusTarget (): void {
@@ -136,6 +164,14 @@ export const gamescopeOverlay = new GamescopeOverlay()
 /** 遊戲視窗的畫面(BGRA);大小要等於 `bounds`,不然呼叫端會當成尺寸不符 */
 export function captureGame (title: string, bounds: { width: number, height: number }): Buffer {
   const g = gameWindow(title)
-  if (!g) throw new Error('找不到遊戲視窗')
-  return g.x.capture(g.w, bounds.width, bounds.height)
+  try {
+    if (!g) throw new Error('找不到遊戲視窗')
+    const px = g.x.capture(g.w, bounds.width, bounds.height)
+    note('擷取', 'ok', `${bounds.width}x${bounds.height},來自 ${g.x.name}`)
+    return px
+  } catch (e) {
+    const b = g?.x.geometry(g.w)
+    note('擷取', 'fail', `${(e as Error).message};要求 ${bounds.width}x${bounds.height},視窗 ${b ? `${b.width}x${b.height}` : '不明'}`)
+    throw e
+  }
 }

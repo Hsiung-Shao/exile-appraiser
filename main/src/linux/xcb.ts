@@ -37,13 +37,15 @@ function load (): Lib {
     flush: x.func('int xcb_flush(void* c)'),
     poll: x.func('void* xcb_poll_for_event(void* c)'),
     changeProp: req('xcb_change_property', 'uint8_t mode, uint32_t w, uint32_t prop, uint32_t type, uint8_t format, uint32_t n, void* data'),
-    grabKey: req('xcb_grab_key', 'uint8_t owner, uint32_t w, uint16_t mods, uint8_t key, uint8_t pm, uint8_t km'),
+    checkRequest: x.func('void* xcb_request_check(void* c, uint32_t cookie)'),
+    grabKey: req('xcb_grab_key_checked', 'uint8_t owner, uint32_t w, uint16_t mods, uint8_t key, uint8_t pm, uint8_t km'),
     ungrabKey: req('xcb_ungrab_key', 'uint8_t key, uint32_t w, uint16_t mods')
   }
   for (const [name, args] of [
     ['xcb_intern_atom', 'uint8_t only, uint16_t n, const char* name'],
     ['xcb_get_property', 'uint8_t del, uint32_t w, uint32_t prop, uint32_t type, uint32_t off, uint32_t len'],
     ['xcb_query_tree', 'uint32_t w'],
+    ['xcb_get_selection_owner', 'uint32_t selection'],
     ['xcb_get_geometry', 'uint32_t w'],
     ['xcb_get_window_attributes', 'uint32_t w'],
     ['xcb_translate_coordinates', 'uint32_t src, uint32_t dst, int16_t x, int16_t y'],
@@ -145,6 +147,14 @@ export class XConn {
     return r ? Array.from({ length: r.readUInt16LE(16) }, (_, i) => r.readUInt32LE(32 + i * 4)) : []
   }
 
+  /** 看得到的最上層視窗(診斷用) */
+  topWindows (): Array<{ title: string, size: string }> {
+    return this.children(this.root).filter(w => this.visible(w)).map((w) => {
+      const g = this.geometry(w)
+      return { title: this.title(w), size: `${g?.width}x${g?.height}` }
+    })
+  }
+
   /** 標題完全相同的視窗(含最小化;`visibleOnly` 只要看得到的)。視窗管理員會多包一到兩層 */
   findByTitle (title: string, visibleOnly = false): number | null {
     if (!title) return null
@@ -198,7 +208,17 @@ export class XConn {
     return sym => map.get(sym) ?? 0
   }
 
-  grabKey (keycode: number, mods: number): void { load().grabKey(this.c, 1, this.root, mods, keycode, 1, 1) }
+  /** 攔截一個組合鍵;被別的程式佔用 → false */
+  grabKey (keycode: number, mods: number): boolean {
+    const l = load()
+    const err = l.checkRequest(this.c, l.grabKey(this.c, 1, this.root, mods, keycode, 1, 1))
+    if (err) l.free(err)
+    return !err
+  }
+
+  /** 剪貼簿現在由哪個視窗提供(0 = 沒有);診斷「遊戲有沒有複製」用 */
+  clipboardOwner (): number { return this.ask('xcb_get_selection_owner', this.atom('CLIPBOARD'))?.readUInt32LE(8) ?? 0 }
+
   ungrabKey (keycode: number, mods: number): void { load().ungrabKey(this.c, keycode, this.root, mods) }
   flush (): void { load().flush(this.c) }
 
