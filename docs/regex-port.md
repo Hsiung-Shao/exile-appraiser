@@ -114,7 +114,7 @@ PobTools 已移除正則功能(使用者 2026-11-13 裁定),資料產生器搬�
   舊書籤 / 分享碼指向 `scarabs` 頁 → 既有的「找不到頁」提示(`bookmarkApplyOf` 回 null、`resolveState` 的 `unknownPages`)。
 - 步驟:
   1. 重抽 GGPK(PobTools 的 `tools/ggpk_zh` / `ggpk2_zh`,新賽季才需要)。
-  2. `node scripts/gen-regex-data.mjs --from <pob-zh-engine 路徑>`(需要 Python 3.12;在 worktree 裡給絕對路徑)→ 寫
+  2. `node scripts/gen-regex-data.mjs --from <tools-local/ggpk-engine 絕對路徑>`(需要 Python 3.12;在 worktree 裡給絕對路徑)→ 寫
      `data/regex/regex_poe{1,2}.json`、重寫 MANIFEST `data/regex`(`fetchedAt` + 兩代 `game_version` + `stats.json` sha256)。
      只想看不想寫:`POB_ZH_ENGINE=<路徑> python regex/gen/gen_regex_data.py --report`(或 `--diag --only <頁 id>` 看哪些詞綴被丟掉、為什麼)。
   3. `npm test`。數量類斷言(`data.test.ts` 的 `EXPECTED`)跟著改;`golden/selftest-report.json` 原本抽自 C++ 報告,現在該頁的列
@@ -637,7 +637,7 @@ PoE1 地圖詞綴 3 條 + 階級 ≥16 + 物品數量 ≥80 + 6L → `"成凋| �
 `NumberOfPortalsPerWaystone`(可用的復活數)已加進 `LABEL_IDS`,資料檔自帶;`gen-labels.mjs` 的清單保留當後援。
 golden 重算:`npx tsx test/golden/recompute.ts --game poe1|poe2 [--write]`(原 `recompute-poe1.ts`,改成兩代共用)。
 
-**列數**:換界石 34、碑牌 83、聖物 36、遺物 55、藥劑與護符 21 不變;寶石 1050 → 1305、基底 1763 → 1826。PoE1(3.30.0e)列數與鍵不變,只改幾處英文大小寫 / 錯字。
+**列數**:換界石 34、碑牌 83、聖物 36、遺物 55、藥劑與護符 21 不變;寶石 1050 → 1308、基底 1763 → 1851。PoE1(3.30.0.9)列數與鍵不變,只有幾處英文大小寫 / 錯字與野獸頁 ambient 多 9 行。
 
 **碑牌與換界石詞綴缺口**(前綴 / 後綴;換界石 116 條、碑牌 90 條,與 0.5.5 的 Id 完全相同,沒有增減):
 
@@ -648,9 +648,9 @@ golden 重算:`npx tsx test/golden/recompute.ts --game poe1|poe2 [--write]`(原 
 - 產生器摘要的 `note_no_wording`(換界石 24、碑牌 1)是同一條詞綴的輔助 stat(`map_ground_effect_patches_per_100_tiles`、`map_ground_effect_radius`、`expedition_elite_pack_size_+%`)本來就不印字,那幾條詞綴的主要文字都有收。
 - 碑牌的 `TowerMapAdditionalModifier`、`TowerExpeditionFrozenBosses` roll 由 1–2 改成固定 1 → 不再有「#個」的第二種寫法。
 
-**資料版本落差(未解)**:本次來源是 `pob-zh-engine` 的 1.0.0.3.2;`tools-local/ggpk-engine` 已有 1.0.1.2(產生器同樣跑得過)。1.0.1.2 又改了三條繁中寫法:
-換界石「怪物獲得等同於#%最大生命的額外最大能量護盾」「怪物破壞等同於#%造成物理傷害的護甲值」、碑牌「增加#%區域中被獻祭至祭祀神壇的怪物所賦予的貢禮」。
-以本次資料單選的字串比對 1.0.1.2 文字:換界石「玩家#%最大抗性」的 `"%最"` 會多中能量護盾那條;碑牌獻祭貢禮的 `"供"` 不中、頭目經驗的 `"予"` 會多中獻祭貢禮。改用 1.0.1.2 重產就消失。
+**資料來源**:`--from <tools-local/ggpk-engine 絕對路徑>`(PoE2 1.0.1.2、PoE1 3.30.0.9),比 `pob-zh-engine`(1.0.0.3.2、3.30.0e)新,之後重產用前者。
+1.0.1.2 換界石能量護盾那條改成「怪物獲得等同於#%最大生命的額外最大能量護盾」,舊資料「玩家#%最大抗性」的 `"%最"` 會多中它;重產後變 `"大抗"`,換界石與碑牌每一條都能單獨指定且不誤中。
+`data.ts` 原本把兩條碑牌換成現行寫法的 `TABLET_LINES` 已與資料相同,刪除(`TABLET_ALT_LINES` 仍需要)。
 
 **舊書籤**:英文名改掉或移除的鍵(碑牌 1、遺物 1、藥劑 2、寶石 65、基底 48;其中部分靠中文名還原)套用時會算「找不到」,要重新勾選。
 

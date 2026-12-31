@@ -260,7 +260,7 @@
     {
      "id": "MapMonsterArmourBreak1",
      "zh": [
-      "怪物破壞的護甲值等同於造成的#%物理傷害"
+      "怪物破壞等同於#%造成物理傷害的護甲值"
      ],
      "en": [
       "Monsters Break Armour equal to #% of Physical Damage dealt"
@@ -526,7 +526,7 @@
     {
      "id": "MapMonsterEnergyShield1",
      "zh": [
-      "怪物獲得等同於最大生命#%的額外最大能量護盾"
+      "怪物獲得等同於#%最大生命的額外最大能量護盾"
      ],
      "en": [
       "Monsters gain #% of maximum Life as Extra maximum Energy Shield"
@@ -3232,7 +3232,7 @@
     {
      "id": "TowerRitualTributeIncrease",
      "zh": [
-      "增加#%在地圖內的祭祀神壇所獻祭的怪物提供的貢禮數量"
+      "增加#%區域中被獻祭至祭祀神壇的怪物所賦予的貢禮"
      ],
      "en": [
       "Monsters Sacrificed at Ritual Altars in Map grant #% increased Tribute"
@@ -7164,6 +7164,16 @@
      "g": 1
     },
     {
+     "id": "ExpeditionRelicDownsideArmourBreak",
+     "zh": [
+      "怪物的擊中會破壞等同於#%造成物理傷害的護甲值"
+     ],
+     "en": [
+      "Monsters' Hits Break Armour equal to #% of Physical Damage dealt"
+     ],
+     "g": 1
+    },
+    {
      "id": "ExpeditionRelicDownsideBleedOnHitBleedDuration",
      "zh": [
       "怪物的攻擊擊中造成流血"
@@ -7250,16 +7260,6 @@
      ],
      "en": [
       "Monsters have #% increased Movement Speed while on Low Life"
-     ],
-     "g": 1
-    },
-    {
-     "id": "ExpeditionRelicDownsideArmourBreak",
-     "zh": [
-      "擊中破壞的護甲值等同於造成的#%物理傷害"
-     ],
-     "en": [
-      "Monsters' Hits Break Armour equal to #% of Physical Damage dealt"
      ],
      "g": 1
     },
@@ -9456,12 +9456,12 @@
      "hiddenZh": [
       "攻擊, 劍, 近戰, 打擊, 範圍效果, 物理, 條件",
       "攻擊,劍,近戰,打擊,範圍效果,物理,條件",
-      "消耗你的狂怒球，傳送至你周圍的敵人身邊並對其發動打擊。擊殺敵人會將其肢解，並提升該次技能剩餘攻擊的效益。"
+      "消耗你的狂怒球，傳送至你周圍的敵人身邊並對其發動打擊。擊殺敵人會將其肢解並延長該次技能使用，使你在更大的範圍內傳送並打擊更多次。"
      ],
      "hiddenEn": [
       "Attack, Sword, Melee, Strike, AoE, Physical, Conditional",
       "Attack,Sword,Melee,Strike,AoE,Physical,Conditional",
-      "Consumes your Frenzy Charges to teleport to enemies around you and Strike them. Killing blows Dismember enemies and increase the rest of the Skill use's effectiveness."
+      "Consumes your Frenzy Charges to teleport to enemies around you and Strike them. Killing blows Dismember enemies and prolong the Skill use, causing you to teleport and Strike even more times in a larger area."
      ]
     },
     {
@@ -9617,14 +9617,14 @@
      ],
      "g": 0,
      "hiddenZh": [
-      "攻擊, 近戰, 範圍效果, 物理, 引導",
-      "攻擊,近戰,範圍效果,物理,引導",
-      "舉起你的十字弓以格擋所有來襲的可格擋擊中。鬆開時會產生一道動能衝擊波，對你前方的敵人造成物理傷害。根據你的沉重暈眩累積造成更多傷害。舉起十字弓期間，格擋過多傷害可能會對你造成沉重暈眩。"
+      "格擋, 攻擊, 近戰, 範圍效果, 物理, 引導",
+      "格擋,攻擊,近戰,範圍效果,物理,引導",
+      "舉起你的十字弓以格擋所有來襲的可格擋擊中。舉起十字弓期間，格擋的擊中會對你造成沉重暈眩累積。在格擋一次擊中後不久鬆開會產生一道動能衝擊波，對你前方的敵人造成物理傷害。根據你的沉重暈眩累積造成更多傷害。"
      ],
      "hiddenEn": [
-      "Attack, Melee, AoE, Physical, Channelling",
-      "Attack,Melee,AoE,Physical,Channelling",
-      "Raise your Crossbow to Block all incoming Blockable hits. Releasing creates a kinetic blast, dealing Physical damage to enemies in front of you. Deals more damage based on your Heavy Stun Buildup. While your Crossbow is raised Blocking too much damage may Heavy Stun you."
+      "Blocking, Attack, Melee, AoE, Physical, Channelling",
+      "Blocking,Attack,Melee,AoE,Physical,Channelling",
+      "Raise your Crossbow to Block all incoming Blockable hits. While your Crossbow is raised Blocked Hits build up Heavy Stun on you. Releasing shortly after you Block a Hit creates a kinetic blast, dealing Physical damage to enemies in front of you. Deals more damage based on your Heavy Stun Buildup."
      ]
     },
     {
@@ -10364,7 +10364,7 @@
       "攻擊, 觸發, 投射物, 範圍效果, 冰冷, 碎片",
       "攻擊,觸發,投射物,範圍效果,冰冷,碎片",
       "發射投射物，在短暫延遲後引爆，於範圍內造成攻擊冰霜傷害。",
-      "發射投射物，在短暫延遲後引爆，於範圍內造成攻擊冰冷傷害。"
+      "當你擊中一名冰凍目標時觸發冰霜碎片。冰霜碎片為投射物，在短暫延遲後引爆，於範圍內造成攻擊冰冷傷害。"
      ],
      "hiddenEn": [
       "Attack, Ammunition, Projectile, AoE, Sustained, Cold, Duration, Hazard",
@@ -10721,14 +10721,14 @@
      ],
      "g": 0,
      "hiddenZh": [
-      "陷阱, 引爆器",
-      "陷阱,引爆器",
-      "觸發你所有已放置的陷阱，使其依照你放置的順序依序引爆。若你在潛行狀態下使用此技能，所有引爆皆視同伏擊，並從你的黑暗獲得額外傷害。"
+      "法術, 陷阱, 引爆器",
+      "法術,陷阱,引爆器",
+      "觸發大範圍內你已放置的陷阱，使其依照你放置的順序依序引爆。若你在潛行狀態下使用此技能，所有引爆皆視同伏擊，且此技能會消耗你的黑暗，將其傷害加成賦予陷阱。"
      ],
      "hiddenEn": [
-      "Trap, Detonator",
-      "Trap,Detonator",
-      "Trigger all of your placed Traps, causing them to detonate in the order in which you placed them. If you use this Skill from Stealth, all of the detonations count as Ambushing, and gain damage from your Darkness."
+      "Spell, Trap, Detonator",
+      "Spell,Trap,Detonator",
+      "Trigger your placed Traps within a large area, causing them to detonate in the order in which you placed them. If you use this Skill from Stealth, all of the detonations count as Ambushing, and this Skill spends your Darkness to grant its damage bonus to the Traps."
      ]
     },
     {
@@ -10768,7 +10768,7 @@
      "hiddenEn": [
       "Buff, Spell, Duration, Channelling, Staged",
       "Buff,Spell,Duration,Channelling,Staged",
-      "Draw out latent power from your amulet for a short time, granting you a Buff that increases the bonuses gained from your equipped Amulet. Channelling gains stages, making the Buff more powerful and refreshing it's duration."
+      "Draw out latent power from your amulet for a short time, granting you a Buff that increases the bonuses gained from your equipped Amulet. Channelling gains stages, making the Buff more powerful and refreshing its duration."
      ]
     },
     {
@@ -10843,12 +10843,12 @@
      "hiddenZh": [
       "攻擊, 觸發, 近戰, 投射物, 範圍效果, 閃電, 持續時間, 連鎖",
       "攻擊,觸發,近戰,投射物,範圍效果,閃電,持續時間,連鎖",
-      "為你的武器充能並擲向目標地點，創造一個通電導引。打擊該導引會觸發活體導引現身並朝敵人發射閃電箭。穿過該導引的投射物會使其觸發致命的布琳洛特電弧。再次使用此技能可召回你的武器。"
+      "為你的武器充能並擲向目標地點，創造一個通電導引。打擊該導引會觸發活體導引現身並朝敵人發射閃電箭。穿過該導引的箭矢、投擲的長矛與十字弓箭矢會使其觸發致命的布琳洛特電弧。再次使用此技能可召回你的武器。"
      ],
      "hiddenEn": [
       "Attack, Trigger, Melee, Projectile, AoE, Lightning, Duration, Chaining",
       "Attack,Trigger,Melee,Projectile,AoE,Lightning,Duration,Chaining",
-      "Charge your weapon and hurl it at the target location, creating an electrified Conduit. Striking the Conduit Triggers Living Conduits to emerge and fire lightning bolts at enemies. Projectiles that pass through the Conduit cause it to Trigger deadly Brinerot Arcs. Reusing this Skill recalls your weapon."
+      "Charge your weapon and hurl it at the target location, creating an electrified Conduit. Striking the Conduit Triggers Living Conduits to emerge and fire lightning bolts at enemies. Arrows, thrown Spears, and Crossbow bolts that pass through the Conduit cause it to Trigger deadly Brinerot Arcs. Reusing this Skill recalls your weapon."
      ]
     },
     {
@@ -11019,12 +11019,12 @@
      "hiddenZh": [
       "增益效果, 陷阱, 持續時間",
       "增益效果,陷阱,持續時間",
-      "動用你的緊急儲備，獲得一個暫時性增益，使你能投擲更多陷阱。每投擲一個陷阱都會消耗一次冷卻使用次數。"
+      "動用你的緊急儲備，獲得一個暫時性增益，使你能投擲更多陷阱。"
      ],
      "hiddenEn": [
       "Buff, Trap, Duration",
       "Buff,Trap,Duration",
-      "Dip into your emergency reserves, gaining a temporary Buff that lets you throw more Traps. Each Trap thrown spends a Cooldown use."
+      "Dip into your emergency reserves, gaining a temporary Buff that lets you throw more Traps."
      ]
     },
     {
@@ -11102,7 +11102,8 @@
       "備妥你的輕盾或圓盾來招架即將承受的下一次擊中，格擋該次擊中，並還以一次會使敵人失衡的快速揮掃反擊，在短時間內大幅增加其承受的攻擊傷害。招架會使你獲得沉重暈眩累積。你無法閃避可招架的擊中，但閃避會賦予同等的機率來避免該沉重暈眩累積。在準備姿態下使用此技能時，你會先衝向目標，再進行招架。",
       "格擋, 攻擊, 劍, 近戰, 範圍效果, 物理, 持續時間, 引導",
       "格擋,攻擊,劍,近戰,範圍效果,物理,持續時間,引導",
-      "備妥你的劍來招架即將承受的下一次擊中，格擋該次擊中，並還以一次會使敵人失衡的快速揮掃，在短時間內大幅增加其承受的攻擊傷害。招架會使你獲得沉重暈眩累積。你無法閃避可招架的擊中，但閃避會賦予同等的機率來避免該沉重暈眩累積。"
+      "備妥你的劍來招架即將承受的下一次擊中，格擋該次擊中，並還以一次會使敵人失衡的快速揮掃，在短時間內大幅增加其承受的攻擊傷害。招架會使你獲得沉重暈眩累積。你無法閃避可招架的擊中，但閃避會賦予同等的機率來避免該沉重暈眩累積。",
+      "DNT Ready your Quarterstaff to parry the next Hit you would take, Blocking the Hit and retaliating with a quick sweep that leaves enemies off balance, causing them to take massively increased Attack damage for a short duration. Parrying causes you to accumulate Heavy Stun buildup. You cannot Evade a Hit you could parry, but Evasion instead grants an equal chance to avoid this Heavy Stun buildup."
      ],
      "hiddenEn": [
       "Blocking, Attack, Melee, AoE, Physical, Duration, Channelling",
@@ -11111,7 +11112,8 @@
       "Blocking, Attack, Sword, Melee, AoE, Physical, Duration, Channelling",
       "Blocking,Attack,Sword,Melee,AoE,Physical,Duration,Channelling",
       "Ready your Sword to parry the next Hit you would take, Blocking the Hit and retaliating with a quick sweep that leaves enemies off balance, causing them to take massively increased Attack damage for a short duration. Parrying causes you to accumulate Heavy Stun buildup. You cannot Evade a Hit you could parry, but Evasion instead grants an equal chance to avoid this Heavy Stun buildup.",
-      "Ready your Dagger to parry the next Hit you would take, Blocking the Hit and retaliating with a quick sweep that leaves enemies off balance, causing them to take massively increased Attack damage for a short duration. Parrying causes you to accumulate Heavy Stun buildup. You cannot Evade a Hit you could parry, but Evasion instead grants an equal chance to avoid this Heavy Stun buildup."
+      "Ready your Dagger to parry the next Hit you would take, Blocking the Hit and retaliating with a quick sweep that leaves enemies off balance, causing them to take massively increased Attack damage for a short duration. Parrying causes you to accumulate Heavy Stun buildup. You cannot Evade a Hit you could parry, but Evasion instead grants an equal chance to avoid this Heavy Stun buildup.",
+      "DNT Ready your Quarterstaff to parry the next Hit you would take, Blocking the Hit and retaliating with a quick sweep that leaves enemies off balance, causing them to take massively increased Attack damage for a short duration. Parrying causes you to accumulate Heavy Stun buildup. You cannot Evade a Hit you could parry, but Evasion instead grants an equal chance to avoid this Heavy Stun buildup."
      ]
     },
     {
@@ -12203,12 +12205,12 @@
      "hiddenZh": [
       "攻擊, 投射物, 混沌",
       "攻擊,投射物,混沌",
-      "投擲一枚在潛行狀態下使用時會連鎖並吞噬中毒的蛇形投射物。若該投射物擊中處於中毒狀態的目標，便會根據毒蛇鞭笞的傷害，將其身上的普通中毒替換為壞死劇毒。"
+      "投擲一枚會吞噬中毒的蛇形投射物。若該投射物擊中處於中毒狀態的目標，便會在目標之間連鎖，並將該目標身上的非壞死中毒擴散至每個後續被擊中的目標。"
      ],
      "hiddenEn": [
       "Attack, Projectile, Chaos",
       "Attack,Projectile,Chaos",
-      "Throw a serpentine Projectile that Chains when used from Stealth and feeds on Poison. If the Projectile Hits a Poisoned target, it replaces their regular Poison with Necrotic Poison based off Cobra Lash's damage."
+      "Throw a serpentine Projectile that feeds on Poison. If the Projectile Hits a Poisoned target, it Chains between targets, and Spreads that target's non-Necrotic Poison to each subsequent target Hit."
      ]
     },
     {
@@ -12981,13 +12983,13 @@
      ],
      "g": 0,
      "hiddenZh": [
-      "攻擊, 觸發, 近戰, 持續性, 持續時間",
-      "攻擊,觸發,近戰,持續性,持續時間",
+      "攻擊, 觸發, 近戰, 範圍效果, 持續性, 持續時間",
+      "攻擊,觸發,近戰,範圍效果,持續性,持續時間",
       "你的烏旗守衛訓練向你展現了令人震撼的殘暴之力。你的重擊會於目標位置觸發烏旗守衛之刃破土而出，對附近目標造成傷害。這些利刃可透過連鎖閃電光束充能，使其週期性地發射各自的連鎖閃電。"
      ],
      "hiddenEn": [
-      "Attack, Trigger, Melee, Sustained, Duration",
-      "Attack,Trigger,Melee,Sustained,Duration",
+      "Attack, Trigger, Melee, AoE, Sustained, Duration",
+      "Attack,Trigger,Melee,AoE,Sustained,Duration",
       "Your Blackguard training showed you the power of shocking brutality. Your Slams Trigger Blades of the Blackguard to erupt at their target location, dealing damage to nearby targets. These blades can be charged with Chaining Lightning beams, causing them to fire their own periodic Chain Lightning."
      ]
     },
@@ -13023,7 +13025,7 @@
      "hiddenZh": [
       "攻擊, 劍, 近戰, 打擊, 範圍效果, 遣散",
       "攻擊,劍,近戰,打擊,範圍效果,遣散",
-      "以你的武器向前突刺。擊中受招架的敵人時會消耗減益效果以在其周遭造成一陣爆炸，且賦予你一顆狂怒球。可於使用其他技能時使用此技能以中斷它們。此技能無法被先祖強化。"
+      "以你的武器向前突刺。擊中受招架的敵人時會消耗減益效果以在其周遭造成一陣爆炸，且賦予你一顆狂怒球。可於使用其他技能時使用此技能以中斷它們。"
      ],
      "hiddenEn": [
       "Attack, Sword, Melee, Strike, AoE, Payoff",
@@ -13101,13 +13103,13 @@
      ],
      "g": 0,
      "hiddenZh": [
-      "攻擊, 觸發, 範圍效果, 火焰, 持續時間",
-      "攻擊,觸發,範圍效果,火焰,持續時間",
+      "攻擊, 觸發, 近戰, 範圍效果, 火焰, 持續時間",
+      "攻擊,觸發,近戰,範圍效果,火焰,持續時間",
       "將你的武器過熱並擲向目標地點，使其被包裹在一顆熔岩球體之中。站在球體附近會週期性賦予你紅刃鍛造效果，你的打擊會消耗此效果以釋放一道閃焰。擊中球體的重擊會引發熔岩噴發。再次使用此技能可召回你的武器。"
      ],
      "hiddenEn": [
-      "Attack, Trigger, AoE, Fire, Duration",
-      "Attack,Trigger,AoE,Fire,Duration",
+      "Attack, Trigger, Melee, AoE, Fire, Duration",
+      "Attack,Trigger,Melee,AoE,Fire,Duration",
       "Superheat your weapon and hurl it at the target location, encapsulating it in a molten sphere. Standing near the sphere periodically grants you Redblade-Forged, which is Consumed by your Strikes to unleash a fiery flare. Slams that hit the sphere cause an eruption of lava. Reusing this Skill recalls your weapon."
      ]
     },
@@ -13241,12 +13243,12 @@
      "hiddenZh": [
       "攻擊, 投射物, 範圍效果, 物理, 持續時間, 可重複, 疾風",
       "攻擊,投射物,範圍效果,物理,持續時間,可重複,疾風",
-      "朝天射出一箭，在落點捲起一道烈焰漩渦，持續造成火焰傷害並阻礙身處其中的敵人。朝漩渦發射的箭矢、投擲的長矛與十字弓矢會被吸入其中，使漩渦朝四周噴射出一圈複製的投射物。漩渦會持續一段時間，或直到複製了一定數量的投射物為止。複製的投射物可被其他漩渦再次複製。"
+      "朝天射出一箭，在落點捲起一道烈焰漩渦，持續造成火焰傷害並阻礙身處其中的敵人。朝漩渦發射的箭矢、投擲的長矛與十字弓矢會被吸入其中，使漩渦朝四周噴射出一圈複製的投射物。漩渦會持續一段時間，或直到複製了一定數量的投射物為止。複製的投射物可被其他漩渦再次複製。返回或連鎖的投射物無法被複製。"
      ],
      "hiddenEn": [
       "Attack, Projectile, AoE, Physical, Duration, Repeatable, Wind",
       "Attack,Projectile,AoE,Physical,Duration,Repeatable,Wind",
-      "Fire a skyward shot that whips up a fiery Vortex where it lands, dealing Fire damage over time and Hindering enemies standing in it. Arrows, thrown Spears and Crossbow bolts fired at the Vortex are sucked into it, causing the Vortex to spit out a ring of copied Projectiles. Vortices last for a duration, or until they have copied a number of Projectiles. Copied Projectiles can be copied by other Vortices."
+      "Fire a skyward shot that whips up a fiery Vortex where it lands, dealing Fire damage over time and Hindering enemies standing in it. Arrows, thrown Spears and Crossbow bolts fired at the Vortex are sucked into it, causing the Vortex to spit out a ring of copied Projectiles. Vortices last for a duration, or until they have copied a number of Projectiles. Copied Projectiles can be copied by other Vortices. Returning Projectile|Projectiles] cannot be copied."
      ]
     },
     {
@@ -13281,12 +13283,12 @@
      "hiddenZh": [
       "法術, 範圍效果, 持續性, 火焰, 持續時間, 引導",
       "法術,範圍效果,持續性,火焰,持續時間,引導",
-      "透過任何技能消耗魔力來獲得燃料，並使用累積的燃料施展一道火焰波浪，對你前方的敵人施加點燃。你引導的時間越長，火焰就越熾烈。情況許可時，會消耗一道火焰灌注來產生點燃地面。使用此技能時無法獲得燃料。"
+      "透過任何技能消耗魔力來獲得燃料，接著使用累積的燃料從手中喚出一道火焰洪流，對你前方的敵人施加點燃。若允許，會消耗一個火焰灌注來同時產生點燃地面。使用此技能時無法獲得燃料。"
      ],
      "hiddenEn": [
       "Spell, AoE, Sustained, Fire, Duration, Channelling",
       "Spell,AoE,Sustained,Fire,Duration,Channelling",
-      "Gain fuel by spending Mana on any Skill, then use the accumulated fuel to conjure a torrent of Fire from your hand, Igniting enemies in front of you. The flames grow stronger the longer you Channel. Consumes a Fire Infusion if possible to also create Ignited Ground. Cannot gain fuel while using this skill."
+      "Gain fuel by spending Mana on any Skill, then use the accumulated fuel to conjure a torrent of Fire from your hand, Igniting enemies in front of you. Consumes a Fire Infusion if possible to also create Ignited Ground. Cannot gain fuel while using this skill."
      ]
     },
     {
@@ -13582,12 +13584,12 @@
      "hiddenZh": [
       "法術, 範圍效果, 混沌, 持續時間, 可重複",
       "法術,範圍效果,混沌,持續時間,可重複",
-      "使一名敵人受到混沌持續傷害的減益效果。如果該敵人在受到瘟疫影響時死亡，其會擴散目標上自身的效果、詛咒、和其他混沌持續傷害減益效果至附近的敵人身上。以此方式擴散的每個中毒會擴散至範圍內的單一目標，其他被擴散的減益效果則會擴散至所有目標。若復活或引爆受到瘟疫影響的屍體，召喚物或爆炸則會在擊中時散播瘟疫。"
+      "使一名敵人受到混沌持續傷害的減益效果。如果該敵人在受到瘟疫影響時死亡，其會擴散目標上自身的效果、詛咒、和其他混沌持續傷害減益效果至附近的敵人身上。以此方式擴散的每個中毒會擴散至範圍內固定數量的目標，其他被擴散的減益效果則會擴散至所有目標。若復活或引爆受到瘟疫影響的屍體，召喚物或爆炸則會在擊中時散播瘟疫。"
      ],
      "hiddenEn": [
       "Spell, AoE, Chaos, Duration, Repeatable",
       "Spell,AoE,Chaos,Duration,Repeatable",
-      "Afflict a single enemy with a Debuff that deals Chaos damage over time. If the enemy dies while affected by Contagion, it spreads itself, Curses, and other Chaos damage over time Debuffs on the target to nearby enemies. Each PoisonSpread this way is spread to one target in range, other spread Debuffs are spread to all targets. Reanimating or detonating a corpse affected by Contagion will cause the Minion or explosion to spread Contagion on hit."
+      "Afflict a single enemy with a Debuff that deals Chaos damage over time. If the enemy dies while affected by Contagion, it spreads itself, Curses, and other Chaos damage over time Debuffs on the target to nearby enemies. Each Poison Spread this way is Spread to a fixed number of targets in range, whereas other Debuffs are Spread to all targets. Reanimating or detonating a corpse affected by Contagion will cause the Minion or explosion to apply Contagion on Hit."
      ]
     },
     {
@@ -13922,7 +13924,7 @@
      "hiddenZh": [
       "攻擊, 觸發, 近戰, 範圍效果",
       "攻擊,觸發,近戰,範圍效果",
-      "Send forward a Large Blade when you Heavy Stun an enemy to deal large damage and Impale."
+      "當你對一名敵人造成沉重暈眩時向前方發射一把巨刃，造成大量傷害並施加穿刺。"
      ],
      "hiddenEn": [
       "Attack, Trigger, Melee, AoE",
@@ -14895,7 +14897,7 @@
      "hiddenZh": [
       "攻擊, 觸發, 近戰, 範圍效果, 持續時間, 引導, 痕跡",
       "攻擊,觸發,近戰,範圍效果,持續時間,引導,痕跡",
-      "準備誘使敵人發動攻擊並藉此佔據優勢。下一次當附近的敵人即將擊中你時，將該敵人及周圍的其他敵人吞沒於黑暗，並在潛行狀態下傳送至其身後，同時在原位留下一具幽影代為承受該次擊中並發動反擊。以此方式迴避傷害會使你累積沉重暈眩值；若該次擊中使你遭受沉重暈眩，則此技能的其他效果皆不會發生。"
+      "準備誘使敵人發動攻擊並藉此佔據優勢。下一次當附近的敵人即將擊中你時，使該敵人及周圍的所有敵人沒於影中，並在潛行狀態下傳送至其身後，同時在原位留下一具幽影代為承受該次擊中並發動反擊。以此方式迴避傷害會使你累積沉重暈眩累積值；若該次擊中使你遭受沉重暈眩，則此技能的其他效果皆不會發生。"
      ],
      "hiddenEn": [
       "Attack, Trigger, Melee, AoE, Duration, Channelling, Remnant",
@@ -14935,12 +14937,12 @@
      "hiddenZh": [
       "鬥旗, 攻擊, 近戰, 範圍效果, 物理, 持續時間, 引導, 快行, 條件",
       "鬥旗,攻擊,近戰,範圍效果,物理,持續時間,引導,快行,條件",
-      "透過攻擊敵人來累積榮耀。當你的榮耀達到上限時，你可以進行引導並駕馭解放者戰車衝入戰場，造成顯著的暈眩累積，推擠並穿過敵人，並在撞擊無法被推擠的障礙物時引爆。在引導期間提供鬥旗光環，並在衝鋒結束時插下。此技能的速度受移動速度而非攻擊速度影響。"
+      "透過攻擊敵人來累積榮耀。當你的榮耀達到上限時，你可以進行引導並駕馭解放者戰車衝入戰場，造成顯著的暈眩累積，並在撞擊障礙物時引爆。在引導期間提供鬥旗光環，並在衝鋒結束時插下。此技能的速度受移動速度而非攻擊速度影響。"
      ],
      "hiddenEn": [
       "Banner, Attack, Melee, AoE, Physical, Duration, Channelling, Travel, Conditional",
       "Banner,Attack,Melee,AoE,Physical,Duration,Channelling,Travel,Conditional",
-      "Build Glory by Attacking enemies. When you have maximum Glory, you may Channel to ride into battle on the Liberator's Chariot, causing significant Stun buildup, pushing through enemies and exploding when crashing into obstacles that cannot be pushed. Provides a Banner Aura while Channelling which is placed when the charge ends. The speed of this Skill is affected by movement speed insteaf of Attack speed."
+      "Build Glory by Attacking enemies. When you have maximum Glory, you may Channel to ride into battle on the Liberator's Chariot, causing significant Stun buildup and exploding when crashing into obstacles. Provides a Banner Aura while Channelling which is placed when the charge ends. The speed of this Skill is affected by movement speed instead of Attack speed."
      ]
     },
     {
@@ -14995,12 +14997,12 @@
      "hiddenZh": [
       "戰吼, 範圍效果, 混沌, 持續時間, 新星",
       "戰吼,範圍效果,混沌,持續時間,新星",
-      "低語一段詛咒，使所有聆聽者承受共同的命運。對其中一個連結目標造成的混沌傷害，會使其他所有連結目標失去等同於部分該混沌傷害的生命。此外，亦會賦能你後續的攻擊，以造成額外混沌傷害。此效果不會打破潛行。"
+      "低語一段詛咒，使所有聆聽者承受共同的命運。對其中一個連結目標造成的混沌傷害，會使其他所有連結目標失去等同於部分該混沌傷害的生命。此外，亦會賦能你後續的攻擊或觸發 ，以造成額外混沌傷害。此效果不會打破潛行。"
      ],
      "hiddenEn": [
       "Warcry, AoE, Chaos, Duration, Nova",
       "Warcry,AoE,Chaos,Duration,Nova",
-      "Whisper a malediction that condemns all who hear it to a shared fate. Chaos damage dealt to one linked target causes every other linked targets to Lose Life equal to a portion the Chaos damage dealt. Also Empowers your subsequent Attacks to deal extra Chaos damage. Does not break Stealth."
+      "Whisper a malediction that condemns all who hear it to a shared fate. Chaos damage dealt to one linked target causes every other linked targets to Lose Life equal to a portion the Chaos damage dealt. Also Empowers subsequent Attacks you use or Trigger to deal extra Chaos damage. Does not break Stealth."
      ]
     },
     {
@@ -15823,12 +15825,12 @@
      "hiddenZh": [
       "攻擊, 觸發, 近戰, 範圍效果, 冰冷, 持續時間",
       "攻擊,觸發,近戰,範圍效果,冰冷,持續時間",
-      "將你的武器覆上寒霜並擲向目標地點，使其被籠罩在一場寒冰風暴之中。觸及此風暴的投射物會被複製並在飛行結束時觸發一次冰霜爆發。對此風暴使用重擊會於周遭敵人腳下觸發冰霜爆發。再次使用此技能可召回你的武器。"
+      "將你的武器覆上寒霜並擲向目標地點，使其被籠罩在一場寒冰風暴之中。觸及此風暴的箭矢、投擲的長矛與十字弓箭矢會被複製並在飛行結束時觸發一次冰霜爆發。對此風暴使用重擊會於周遭敵人腳下觸發冰霜爆發。再次使用此技能可召回你的武器。返回或連鎖的投射物無法被複製。"
      ],
      "hiddenEn": [
       "Attack, Trigger, Melee, AoE, Cold, Duration",
       "Attack,Trigger,Melee,AoE,Cold,Duration",
-      "Coat your weapon in frost and hurl it at the target location, enveloping it in an icy Tempest. Projectiles that touch the Tempest are copied and Trigger a burst of ice at the end of their flight. Slamming the Tempest Triggers bursts of ice under nearby enemies. Reusing this Skill recalls your weapon."
+      "Coat your weapon in frost and hurl it at the target location, enveloping it in an icy Tempest. Arrows, thrown Spears, and Crossbow bolts that touch the Tempest are copied and Trigger a burst of ice at the end of their flight. Slamming the Tempest Triggers bursts of ice under nearby enemies. Reusing this Skill recalls your weapon. Returning Projectiles cannot be copied."
      ]
     },
     {
@@ -16249,14 +16251,14 @@
      ],
      "g": 0,
      "hiddenZh": [
-      "攻擊, 觸發, 陷阱, 範圍效果, 持續時間, 遣散, 危險, 疾風",
-      "攻擊,觸發,陷阱,範圍效果,持續時間,遣散,危險,疾風",
-      "投擲一個觸發時會釋放一道強力的衝擊波的陷阱，造成顯著的重擊眩暈累積。被擊中的冰凍目標其冰霜外殼會碎裂並引爆；被點燃的目標會釋放一道將點燃擴散為點燃地面的扇形餘燼；並使範圍內的毒霧擴張。"
+      "攻擊, 觸發, 陷阱, 投射物, 範圍效果, 持續時間, 遣散, 危險, 疾風",
+      "攻擊,觸發,陷阱,投射物,範圍效果,持續時間,遣散,危險,疾風",
+      "投擲一個觸發時會釋放一道強力衝擊波的陷阱，造成顯著的沉重暈眩累積。被擊中的冰凍目標其冰霜外殼會碎裂並引爆；被點燃的目標會釋放出在碰撞時爆炸，並將點燃擴散為點燃地面的投射物；且範圍內的任何毒霧都會擴張。"
      ],
      "hiddenEn": [
-      "Attack, Trigger, Trap, AoE, Duration, Payoff, Hazard, Wind",
-      "Attack,Trigger,Trap,AoE,Duration,Payoff,Hazard,Wind",
-      "Throw a Trap that emits a forceful blast wave when Triggered, causing significant Heavy Stun buildup. Frozen targets Hit have their icy coating shattered into an explosion, Ignited targets release a cone of embers that Spread the Ignite as Ignited Ground, and any gas clouds in the area are expanded."
+      "Attack, Trigger, Trap, Projectile, AoE, Duration, Payoff, Hazard, Wind",
+      "Attack,Trigger,Trap,Projectile,AoE,Duration,Payoff,Hazard,Wind",
+      "Throw a Trap that emits a forceful blast wave when Triggered, causing significant Heavy Stun buildup. Frozen targets Hit have their icy coating shattered into an explosion, Ignited targets release Projectiles that explode and Spread the Ignite as Ignited Ground on impact, and any gas clouds in the area are expanded."
      ]
     },
     {
@@ -16621,6 +16623,32 @@
      ]
     },
     {
+     "id": "Metadata/Items/Gems/SkillGemTriggeredAcceleratedGrowthOnDrench",
+     "zh": [
+      "飛速生長"
+     ],
+     "en": [
+      "Accelerated Growth"
+     ],
+     "g": 0,
+     "hiddenZh": [
+      "輔助, 法術, 攻擊, 觸發, 範圍效果, 物理, 植物",
+      "輔助,法術,攻擊,觸發,範圍效果,物理,植物",
+      "輔助植物技能，使它們在過度生長後觸發一朵會爆炸的盛放花朵。",
+      "法術, 觸發, 範圍效果, 物理, 植物",
+      "法術,觸發,範圍效果,物理,植物",
+      "生成一朵翠綠的花朵，使其生長並爆炸。"
+     ],
+     "hiddenEn": [
+      "Support, Spell, Attack, Trigger, AoE, Physical, Plant",
+      "Support,Spell,Attack,Trigger,AoE,Physical,Plant",
+      "Supports Plant Skills, causing them to Trigger an explosive blooming flower when they Overgrow.",
+      "Spell, Trigger, AoE, Physical, Plant",
+      "Spell,Trigger,AoE,Physical,Plant",
+      "Spawn a verdant flower that grows and explodes."
+     ]
+    },
+    {
      "id": "Metadata/Items/Gems/SkillGemAscendancyDartTraps",
      "zh": [
       "飛鏢陷阱"
@@ -16928,7 +16956,7 @@
      "hiddenZh": [
       "攻擊, 觸發, 範圍效果, 物理, 持續時間",
       "攻擊,觸發,範圍效果,物理,持續時間",
-      "消耗生命造成不基於你武器的物理攻擊傷害，並留下一灘鮮血地面。"
+      "向四周發射一圈鮮血新星，造成不基於你武器的物理攻擊傷害，並留下一灘鮮血地面。"
      ],
      "hiddenEn": [
       "Attack, Trigger, AoE, Physical, Duration",
@@ -17068,12 +17096,12 @@
      "hiddenZh": [
       "攻擊, 投射物, 範圍效果, 物理, 持續時間, 可重複, 疾風",
       "攻擊,投射物,範圍效果,物理,持續時間,可重複,疾風",
-      "朝天空發射一支箭矢，在落地處捲起一陣龍捲風，持續造成物理傷害並阻礙身處其中的敵人。射向龍捲風的箭矢、投出長矛和十字弓弩箭會被吸入，使龍捲風朝外射出環狀的複製投射物。複製投射物無法再次被複製，即使是其他的龍捲風。"
+      "朝天空發射一支箭矢，在落地處捲起一陣龍捲風，持續造成物理傷害並阻礙身處其中的敵人。射向龍捲風的箭矢、投出長矛和十字弓弩箭會被吸入，使龍捲風朝外射出環狀的複製投射物。複製投射物無法再次被複製，即使是其他的龍捲風。返回或連鎖的投射物無法被複製。"
      ],
      "hiddenEn": [
       "Attack, Projectile, AoE, Physical, Duration, Repeatable, Wind",
       "Attack,Projectile,AoE,Physical,Duration,Repeatable,Wind",
-      "Fire a skyward shot that whips up a Tornado where it lands, dealing Physical damage over time and Hindering enemies standing in it. Arrows, thrown Spears and Crossbow bolts fired at the Tornado are sucked into it, causing the Tornado to spit out a ring of copied Projectiles. Copied Projectiles cannot be copied again, even by further Tornados."
+      "Fire a skyward shot that whips up a Tornado where it lands, dealing Physical damage over time and Hindering enemies standing in it. Arrows, thrown Spears and Crossbow bolts fired at the Tornado are sucked into it, causing the Tornado to spit out a ring of copied Projectiles. Copied Projectiles cannot be copied again, even by further Tornados. Returning Projectiles cannot be copied."
      ]
     },
     {
@@ -19589,12 +19617,12 @@
      "hiddenZh": [
       "輔助, 陷阱",
       "輔助,陷阱",
-      "輔助陷阱技能，使其額外投擲一枚陷阱，但造成的傷害較少。每投擲一枚陷阱都會消耗一次冷卻使用次數。"
+      "輔助陷阱技能，使其額外投擲陷阱，但冷卻使用次數少 1 次。若技能沒有冷卻使用次數，可能導致該技能無法使用。"
      ],
      "hiddenEn": [
       "Support, Trap",
       "Support,Trap",
-      "Supports Trap Skills, making them throw an additional Trap but deal less damage. Each Trap thrown spends a Cooldown use."
+      "Supports Trap Skills, making them throw additional Traps but have one less Cooldown use. This can cause the Skill to become unusable if it has no Cooldown uses."
      ]
     },
     {
@@ -20547,12 +20575,12 @@
      "hiddenZh": [
       "輔助, 增益效果, 持續",
       "輔助,增益效果,持續",
-      "輔助鬥旗技能，使其範圍內的目標減少元素抗性。"
+      "輔助鬥旗技能，使位於你放置的鬥旗範圍內的敵人元素抗性降低。"
      ],
      "hiddenEn": [
       "Support, Buff, Persistent",
       "Support,Buff,Persistent",
-      "Supports Banner Skills, causing enemies within their area to have lowered Elemental Resistances."
+      "Supports Banner Skills, causing enemies within the area of Banners you place to have lowered Elemental Resistances."
      ]
     },
     {
@@ -21093,12 +21121,12 @@
      "hiddenZh": [
       "輔助, 增益效果, 持續",
       "輔助,增益效果,持續",
-      "輔助鬥旗技能，使受到其創造之光環影響的人獲得折射護板，這是一種增益效果，會賦予偏斜值，並使護甲值部分套用至元素擊中傷害。"
+      "輔助鬥旗技能，使受到你放置的鬥旗之光環影響的人獲得折射護板，這是一種增益效果，會賦予偏斜值，並使護甲值部分套用至元素擊中傷害。"
      ],
      "hiddenEn": [
       "Support, Buff, Persistent",
       "Support,Buff,Persistent",
-      "Supports Banner Skills, causing those affected by Auras they create to gain Refractive Plating, a Buff which grants Deflection Rating and causes Armour to partially apply to Elemental Hit damage."
+      "Supports Banner Skills, causing those affected by Auras of Banners you place to gain Refractive Plating, a Buff which grants Deflection Rating and causes Armour to partially apply to Elemental Hit damage."
      ]
     },
     {
@@ -21113,12 +21141,12 @@
      "hiddenZh": [
       "輔助, 增益效果, 持續",
       "輔助,增益效果,持續",
-      "輔助鬥旗技能，使受到其創造之光環影響的人獲得折射護板，這是一種增益效果，會賦予偏斜值，並使護甲值部分套用至元素擊中傷害。"
+      "輔助鬥旗技能，使受到你放置的鬥旗之光環影響的人獲得折射護板，這是一種增益效果，會賦予偏斜值，並使護甲值部分套用至元素擊中傷害。"
      ],
      "hiddenEn": [
       "Support, Buff, Persistent",
       "Support,Buff,Persistent",
-      "Supports Banner Skills, causing those affected by Auras they create to gain Refractive Plating, a Buff which grants Deflection Rating and causes Armour to partially apply to Elemental Hit damage."
+      "Supports Banner Skills, causing those affected by Auras of Banners you place to gain Refractive Plating, a Buff which grants Deflection Rating and causes Armour to partially apply to Elemental Hit damage."
      ]
     },
     {
@@ -21886,42 +21914,6 @@
      ]
     },
     {
-     "id": "Metadata/Items/Gem/SupportGemExpedite",
-     "zh": [
-      "易怒 I"
-     ],
-     "en": [
-      "Short Fuse I"
-     ],
-     "g": 1,
-     "hiddenZh": [
-      "輔助",
-      "輔助在經過一段時間後引爆的技能，縮短其引爆前的時間。"
-     ],
-     "hiddenEn": [
-      "Support",
-      "Supports Skills which Detonate after a delay, shortening the time before Detonation."
-     ]
-    },
-    {
-     "id": "Metadata/Items/Gem/SupportGemExpediteTwo",
-     "zh": [
-      "易怒 II"
-     ],
-     "en": [
-      "Short Fuse II"
-     ],
-     "g": 1,
-     "hiddenZh": [
-      "輔助",
-      "輔助在經過一段時間後引爆的技能，大幅縮短其引爆前的時間，但使其傷害減少。"
-     ],
-     "hiddenEn": [
-      "Support",
-      "Supports Skills which Detonate after a delay, massively shortening the time before Detonation at the cost of damage."
-     ]
-    },
-    {
      "id": "Metadata/Items/Gem/SupportGemVolatility",
      "zh": [
       "易爆"
@@ -22032,7 +22024,7 @@
      "hiddenEn": [
       "Support, Attack, Melee, Strike",
       "Support,Attack,Melee,Strike",
-      "Supports Strikes you use yourself, cvausing enemies Heavily Stunned bythose Strikes to grant Forged in Flame when Struck."
+      "Supports Strikes you use yourself, causing enemies Heavily Stunned by those Strikes to grant Forged in Flame when Struck."
      ]
     },
     {
@@ -22441,7 +22433,7 @@
      "hiddenZh": [
       "輔助, 族裔",
       "輔助,族裔",
-      "輔助會擊中敵人的技能，使其魔力偷取基於元素傷害而不是物理傷害。"
+      "輔助任何會擊中敵人的技能，使其魔力偷取基於元素傷害而不是物理傷害。"
      ],
      "hiddenEn": [
       "Support, Lineage",
@@ -22588,26 +22580,6 @@
      ]
     },
     {
-     "id": "Metadata/Items/Gem/SupportGemRupture",
-     "zh": [
-      "殘破"
-     ],
-     "en": [
-      "Compound Fracture"
-     ],
-     "g": 1,
-     "hiddenZh": [
-      "輔助, 物理",
-      "輔助,物理",
-      "輔助會擊中的技能。被輔助的技能擊中沉重暈眩的目標時，會加劇其身上的流血。"
-     ],
-     "hiddenEn": [
-      "Support, Physical",
-      "Support,Physical",
-      "Supports Skills that Hit. Supported Skills Aggravate Bleeding on Hitting Heavily Stunned targets."
-     ]
-    },
-    {
      "id": "Metadata/Items/Gems/SupportGemMurderousIntent",
      "zh": [
       "殺人意圖"
@@ -22663,6 +22635,26 @@
       "Support, Lightning, Duration",
       "Support,Lightning,Duration",
       "Supports any Skill you use yourself that Hits. Culling a Shocked or Electrocuted target with Supported Skills grants you Lightning damage and increased chance to Shock for a short time."
+     ]
+    },
+    {
+     "id": "Metadata/Items/Gem/SupportGemToxicResidue",
+     "zh": [
+      "毒性殘留"
+     ],
+     "en": [
+      "Toxic Residue"
+     ],
+     "g": 1,
+     "hiddenZh": [
+      "輔助, 投射物, 混沌",
+      "輔助,投射物,混沌",
+      "輔助能產生毒霧的技能，使其為你或你的友方所發射且穿過毒霧的投射物附上一層中毒塗層。帶有塗層的投射物在擊中時會造成中毒。"
+     ],
+     "hiddenEn": [
+      "Support, Projectile, Chaos",
+      "Support,Projectile,Chaos",
+      "Supports Skills that create Poisonous gas clouds, causing them to apply a Poison coating to Projectiles fired by you or your Allies that pass through the cloud. Coated Projectiles Poison on Hit."
      ]
     },
     {
@@ -25686,6 +25678,42 @@
      ]
     },
     {
+     "id": "Metadata/Items/Gem/SupportGemExpedite",
+     "zh": [
+      "短引線 I"
+     ],
+     "en": [
+      "Short Fuse I"
+     ],
+     "g": 1,
+     "hiddenZh": [
+      "輔助",
+      "輔助在經過一段時間後引爆的技能，縮短其引爆前的時間。"
+     ],
+     "hiddenEn": [
+      "Support",
+      "Supports Skills which Detonate after a delay, shortening the time before Detonation."
+     ]
+    },
+    {
+     "id": "Metadata/Items/Gem/SupportGemExpediteTwo",
+     "zh": [
+      "短引線 II"
+     ],
+     "en": [
+      "Short Fuse II"
+     ],
+     "g": 1,
+     "hiddenZh": [
+      "輔助",
+      "輔助在經過一段時間後引爆的技能，大幅縮短其引爆前的時間，但使其傷害減少。"
+     ],
+     "hiddenEn": [
+      "Support",
+      "Supports Skills which Detonate after a delay, massively shortening the time before Detonation at the cost of damage."
+     ]
+    },
+    {
      "id": "Metadata/Items/Gems/SupportGemBladeEruption",
      "zh": [
       "破土刀刃"
@@ -25743,6 +25771,26 @@
       "Support, Attack",
       "Support,Attack",
       "Supports Attacks that Hit, causing them to Daze targets when they fully Break Armour."
+     ]
+    },
+    {
+     "id": "Metadata/Items/Gem/SupportGemRupture",
+     "zh": [
+      "破裂累積"
+     ],
+     "en": [
+      "Compound Fracture"
+     ],
+     "g": 1,
+     "hiddenZh": [
+      "輔助, 物理",
+      "輔助,物理",
+      "輔助會擊中的技能。被輔助的技能擊中沉重暈眩的目標時，會加劇其身上的流血。"
+     ],
+     "hiddenEn": [
+      "Support, Physical",
+      "Support,Physical",
+      "Supports Skills that Hit. Supported Skills Aggravate Bleeding on Hitting Heavily Stunned targets."
      ]
     },
     {
@@ -27072,6 +27120,26 @@
      ]
     },
     {
+     "id": "Metadata/Items/Gems/SupportGemCorrosion",
+     "zh": [
+      "腐蝕"
+     ],
+     "en": [
+      "Corrosion"
+     ],
+     "g": 1,
+     "hiddenZh": [
+      "輔助, 物理, 混沌",
+      "輔助,物理,混沌",
+      "輔助任何會擊中的技能，造成中毒並且會破壞目標的護甲。無法輔助會消耗完全護甲破壞的技能。"
+     ],
+     "hiddenEn": [
+      "Support, Physical, Chaos",
+      "Support,Physical,Chaos",
+      "Supports any Skill that Hits, causing Poison it applies to also Break target Armour. Cannot Support Skills that Consume Fully Broken Armour."
+     ]
+    },
+    {
      "id": "Metadata/Items/Gems/SupportGemErodingSands",
      "zh": [
       "腐蝕沙塵"
@@ -27724,26 +27792,19 @@
      ]
     },
     {
-     "id": "Metadata/Items/Gems/SupportGemCorrosion",
+     "id": "Metadata/Items/Gems/SupportGemDecay",
      "zh": [
       "衰敗"
      ],
      "en": [
-      "Corrosion",
       "Decay"
      ],
      "g": 1,
      "hiddenZh": [
-      "輔助, 物理, 混沌",
-      "輔助,物理,混沌",
-      "輔助任何會擊中的技能，造成中毒並且會破壞目標的護甲。無法輔助會消耗[ArmourBreak|完全護甲破壞的技能。",
       "輔助",
       "輔助會造成衰敗的技能，使該技能套用更多衰敗，但造成的傷害減少。"
      ],
      "hiddenEn": [
-      "Support, Physical, Chaos",
-      "Support,Physical,Chaos",
-      "Supports any Skill that Hits, causing Poison it applies to also Break target Armour. Cannot Support Skills that Consume Fully Broken Armour.",
       "Support",
       "Supports Skills that inflict Decay, causing the Skill to apply more Decay but deal less damage."
      ]
@@ -28570,12 +28631,12 @@
      "hiddenZh": [
       "輔助, 攻擊, 近戰",
       "輔助,攻擊,近戰",
-      "輔助近戰攻擊。若你在過去兩秒內以投射物攻擊擊中，被輔助的技能造成的近戰傷害便會提高，但自身不會造成投射物傷害。"
+      "輔助會擊中的近戰攻擊。若你在過去四秒內以投射物攻擊擊中，被輔助的技能會造成更多近戰傷害，但自身無法造成投射物傷害。"
      ],
      "hiddenEn": [
       "Support, Attack, Melee",
       "Support,Attack,Melee",
-      "Supports Melee Attacks that Hit. Supported Skills deal more Melee damage if you have struck with a Projectile Attack Hit in the last two seconds, but cannot themselves deal Projectile damage."
+      "Supports Melee Attacks that Hit. Supported Skills deal more Melee damage if you have struck with a Projectile Attack Hit in the last four seconds, but cannot themselves deal Projectile damage."
      ]
     },
     {
@@ -29708,6 +29769,26 @@
      ]
     },
     {
+     "id": "Metadata/Items/Gems/SupportGemScatteredFragments",
+     "zh": [
+      "零星碎片"
+     ],
+     "en": [
+      "Scattered Fragments"
+     ],
+     "g": 1,
+     "hiddenZh": [
+      "輔助, 投射物",
+      "輔助,投射物",
+      "輔助能產生碎片的技能，使這些碎片以高度多變的角度與速度射出，藉此擴散至更廣的區域。"
+     ],
+     "hiddenEn": [
+      "Support, Projectile",
+      "Support,Projectile",
+      "Supports Skills which create Fragments, causing those Fragments to be ejected with highly variable angle and speed to spread over a wider area."
+     ]
+    },
+    {
      "id": "Metadata/Items/Gems/SupportGemGalvanisingBlades",
      "zh": [
       "雷導利刃 I"
@@ -29718,11 +29799,11 @@
      "g": 1,
      "hiddenZh": [
       "輔助",
-      "輔助埋藏之刃技能，使你和友方從附近的受輔助埋藏之刃獲得傷害。"
+      "輔助埋藏之刃技能，使你和友方從附近受輔助的埋藏之刃獲得傷害。"
      ],
      "hiddenEn": [
       "Support",
-      "Supports Buried Blade skills, causing you and Allies to gain damage from neaby supported  Buried Blades."
+      "Supports Buried Blade skills, causing you and Allies to gain damage from nearby supported  Buried Blades."
      ]
     },
     {
@@ -30275,26 +30356,6 @@
       "Support, Minion, Trigger, Physical, Duration",
       "Support,Minion,Trigger,Physical,Duration",
       "Supports Skills which create Earthen Formations, causing formations created by Supported Skills to Trigger Skittering Stone Minions when shattered."
-     ]
-    },
-    {
-     "id": "Metadata/Items/Gems/SupportGemExplosiveGrowth",
-     "zh": [
-      "飛速生長"
-     ],
-     "en": [
-      "Accelerated Growth"
-     ],
-     "g": 1,
-     "hiddenZh": [
-      "輔助, 法術, 攻擊, 觸發, 範圍效果, 物理, 植物",
-      "輔助,法術,攻擊,觸發,範圍效果,物理,植物",
-      "輔助植物技能，使它們在過度生長後觸發一朵會爆炸的盛放花朵。"
-     ],
-     "hiddenEn": [
-      "Support, Spell, Attack, Trigger, AoE, Physical, Plant",
-      "Support,Spell,Attack,Trigger,AoE,Physical,Plant",
-      "Supports Plant Skills, causing them to Trigger an explosive blooming flower when they Overgrow."
      ]
     },
     {
@@ -31684,12 +31745,12 @@
      "hiddenZh": [
       "增益效果, 攻擊, 持續, 範圍效果, 物理",
       "增益效果,攻擊,持續,範圍效果,物理",
-      "啟動時，衝刺會使你成為一陣蝗蟲群，在你周遭的區域內造成不基於武器傷害的物理攻擊傷害。若此擊中任何目標，你會承受傷害並累積沉重暈眩，但你衝刺期間不會受到來自其他來源的沉重暈眩累積或被中斷衝刺。"
+      "啟動時，衝刺會使你成為一陣蝗蟲群，在你周遭的區域內造成穿刺攻擊傷害。若此擊中任何目標，你會承受傷害並獲得沉重暈眩累積，但你衝刺期間來自其他來源的傷害不會施加沉重暈眩或中斷你的衝刺。"
      ],
      "hiddenEn": [
       "Buff, Attack, Persistent, AoE, Physical",
       "Buff,Attack,Persistent,AoE,Physical",
-      "While active, Sprinting turns you into a locust swarm which deals Physical Attack damage, which is not based on your Weapon's damage, in an area around you. You take damage and gain Heavy Stun buildup if this Hits any targets, but damage you take from other sources while sprinting will not apply Heavy Stun or interrupt your sprinting."
+      "While active, Sprinting turns you into a locust swarm which deals Impaling Attack damage in an area around you. You take damage and gain Heavy Stun buildup if this Hits any targets, but damage you take from other sources while sprinting will not apply Heavy Stun or interrupt your sprinting."
      ]
     },
     {
@@ -32004,12 +32065,12 @@
      "hiddenZh": [
       "增益效果, 召喚物, 持續, 火焰, 持續時間, 不死族",
       "增益效果,召喚物,持續,火焰,持續時間,不死族",
-      "啟動期間，你自己施放的火焰法術也會召喚憤怒狂靈，這種持續時間短暫的火焰骷髏會衝向附近的敵人並快速攻擊，但會無視號令。敵人不會直接與這些召喚物交戰，並可穿過他們。"
+      "啟動期間，由你或你的主要召喚物所使用的火焰法術也會召喚憤怒狂靈，這種持續時間短暫的火焰骷髏會衝向附近的敵人並快速攻擊，但會無視號令。敵人不會直接與這些召喚物交戰，並可穿過他們。"
      ],
      "hiddenEn": [
       "Buff, Minion, Persistent, Fire, Duration, Undead",
       "Buff,Minion,Persistent,Fire,Duration,Undead",
-      "While active, Fire Spells you use yourself will also summon Raging Spirits, which are short-lived flaming skulls that rush at nearby enemies and rapidly Attack them, ignoring commands. Enemies will not directly engage these Minions, and can pass through them."
+      "While active, Fire Spells you or your Meta Minions use will also summon Raging Spirits, which are short-lived flaming skulls that rush at nearby enemies and rapidly Attack them, ignoring commands. Enemies will not directly engage these Minions, and can pass through them."
      ]
     },
     {
@@ -32104,12 +32165,12 @@
      "hiddenZh": [
       "法術, 增益效果, 持續, 範圍效果, 火焰, 持續時間",
       "法術,增益效果,持續,範圍效果,火焰,持續時間",
-      "當你使用先祖強化的火焰法術擊中敵人時，召喚一名拿馬乎之魂。拿馬乎之魂會尋找敵人並施放你的先祖怒炎法術。"
+      "當由你或你的主要召喚物使用先祖強化的火焰法術擊中敵人時，召喚一名拿馬乎之魂。拿馬乎之魂會尋找敵人並施放你的先祖怒炎法術。"
      ],
      "hiddenEn": [
       "Spell, Buff, Persistent, AoE, Fire, Duration",
       "Spell,Buff,Persistent,AoE,Fire,Duration",
-      "Summons a Spirit of Ngamahu when you Hit enemies with Ancestrally Boosted Fire Spells. Spirits of Ngamahu seek out enemies and cast your Ancestral Flame spell."
+      "While active, manifest a Spirit of Ngamahu when you or your Meta Minions Hit enemies with Ancestrally Boosted Fire Spells. Spirits of Ngamahu seek out enemies and cast your Ancestral Flame spell."
      ]
     },
     {
@@ -33163,12 +33224,12 @@
      "hiddenZh": [
       "法術, 增益效果, 持續, 範圍效果, 火焰, 持續時間",
       "法術,增益效果,持續,範圍效果,火焰,持續時間",
-      "啟動期間，由你自身使用的火焰法術同時會在短時間內顯現一個索拉萊之魂。這些無敵的靈魂會搜尋敵人並施放你的靈魂之火法術。"
+      "啟動期間，由你或你的主要召喚物所使用的火焰法術同時會在短時間內顯現一個索拉萊之魂。這些無敵的靈魂會搜尋敵人並施放你的靈魂之火法術。"
      ],
      "hiddenEn": [
       "Spell, Buff, Persistent, AoE, Fire, Duration",
       "Spell,Buff,Persistent,AoE,Fire,Duration",
-      "While active, Fire Spells you use yourself will also manifest a Spirit of Solerai for a short time. These invulnerable Spirits seek out enemies and cast your Spiritfire Spell."
+      "While active, Fire Spells you or your Meta Minions use will also manifest a Spirit of Solerai for a short time. These invulnerable Spirits seek out enemies and cast your Spiritfire Spell."
      ]
     },
     {
@@ -33483,7 +33544,7 @@
      "hiddenZh": [
       "增益效果, 召喚物, 持續, 物理, 混沌, 持續時間",
       "增益效果,召喚物,持續,物理,混沌,持續時間",
-      "當啟動時存在敵人，會從你的體內出現蟲族追擊附近敵人。蟲群為無法做為目標的召喚物，會攻擊敵人並使其中毒。"
+      "啟動期間且存在敵人時，會從你的體內湧出蟲群追擊附近敵人。蟲群為無法做為目標的召喚物，會攻擊敵人，使其中毒並破壞其護甲。"
      ],
      "hiddenEn": [
       "Buff, Minion, Persistent, Physical, Chaos, Duration",
@@ -34671,6 +34732,38 @@
      ],
      "hiddenEn": [
       "# to Intelligence"
+     ]
+    },
+    {
+     "id": "Metadata/Items/Amulets/FourAmuletVampire2",
+     "zh": [
+      "濃郁血石護身符"
+     ],
+     "en": [
+      "Enriched Bloodstone Amulet"
+     ],
+     "g": 0,
+     "hiddenZh": [
+      "增加#%最大生命"
+     ],
+     "hiddenEn": [
+      "#% increased maximum Life"
+     ]
+    },
+    {
+     "id": "Metadata/Items/Amulets/FourAmuletVampire1",
+     "zh": [
+      "濃郁赤紅護身符"
+     ],
+     "en": [
+      "Enriched Crimson Amulet"
+     ],
+     "g": 0,
+     "hiddenZh": [
+      "每秒回復#%生命"
+     ],
+     "hiddenEn": [
+      "Regenerate #% of maximum Life per second"
      ]
     },
     {
@@ -36300,6 +36393,38 @@
      "g": 2
     },
     {
+     "id": "Metadata/Items/Armours/BodyArmours/FourBodyStrDex9VerisiumUnique1",
+     "zh": [
+      "符煉分層鎖甲"
+     ],
+     "en": [
+      "Runemastered Lamellar Mail"
+     ],
+     "g": 2,
+     "hiddenZh": [
+      "增加#%冷卻時間恢復率"
+     ],
+     "hiddenEn": [
+      "#% increased Cooldown Recovery Rate"
+     ]
+    },
+    {
+     "id": "Metadata/Items/Armours/BodyArmours/FourBodyDexInt11VerisiumUnique1",
+     "zh": [
+      "符煉制裁者外衣"
+     ],
+     "en": [
+      "Runemastered Reckoner Jacket"
+     ],
+     "g": 2,
+     "hiddenZh": [
+      "當你進入潛行時獲得#層流順之風"
+     ],
+     "hiddenEn": [
+      "Gain # Tailwind when you enter Stealth"
+     ]
+    },
+    {
      "id": "Metadata/Items/Armours/BodyArmours/FourBodyDexInt13VerisiumUnique1",
      "zh": [
       "符煉刺客裝束"
@@ -36674,20 +36799,24 @@
      "g": 2
     },
     {
-     "id": "Metadata/Items/Armours/BodyArmours/FourBodyDexInt11VerisiumUnique1",
+     "id": "Metadata/Items/Armours/BodyArmours/FourBodyStrDexVerisium1Unique1",
      "zh": [
-      "符煉苦難外衣"
+      "符煉聖賢重鎧"
      ],
      "en": [
-      "Runemastered Torment Jacket"
+      "Runemastered Maji Platemail"
      ],
-     "g": 2,
-     "hiddenZh": [
-      "當你進入潛行時獲得#層流順之風"
+     "g": 2
+    },
+    {
+     "id": "Metadata/Items/Armours/BodyArmours/FourBodyDexInt8VerisiumUnique1",
+     "zh": [
+      "符煉苦行者裝束"
      ],
-     "hiddenEn": [
-      "Gain # Tailwind when you enter Stealth"
-     ]
+     "en": [
+      "Runemastered Ascetic Garb"
+     ],
+     "g": 2
     },
     {
      "id": "Metadata/Items/Armours/BodyArmours/FourBodyStrDex11VerisiumUnique1",
@@ -36734,6 +36863,22 @@
       "Runemastered Serpentscale Coat"
      ],
      "g": 2
+    },
+    {
+     "id": "Metadata/Items/Armours/BodyArmours/FourBodyStrDex10VerisiumUnique1",
+     "zh": [
+      "符煉衛士護甲"
+     ],
+     "en": [
+      "Runemastered Gladiator Armour"
+     ],
+     "g": 2,
+     "hiddenZh": [
+      "被一名敵人擊中時生成#榮耀"
+     ],
+     "hiddenEn": [
+      "Generate # Glory when Hit by an Enemy"
+     ]
     },
     {
      "id": "Metadata/Items/Armours/BodyArmours/FourBodyDex2VerisiumUnique1",
@@ -36812,6 +36957,22 @@
       "Runemastered Votive Raiment"
      ],
      "g": 2
+    },
+    {
+     "id": "Metadata/Items/Armours/BodyArmours/FourBodyStr10VerisiumUnique1",
+     "zh": [
+      "符煉酋長胸甲"
+     ],
+     "en": [
+      "Runemastered Chieftain Cuirass"
+     ],
+     "g": 2,
+     "hiddenZh": [
+      "#精魂"
+     ],
+     "hiddenEn": [
+      "# to Spirit"
+     ]
     },
     {
      "id": "Metadata/Items/Armours/BodyArmours/FourBodyDexIntUnique1VerisiumUnique1",
@@ -39776,6 +39937,32 @@
      ]
     },
     {
+     "id": "Metadata/Items/Armours/Boots/FourBootsDexInt1VerisiumUnique1",
+     "zh": [
+      "符煉磨損輕鞋"
+     ],
+     "en": [
+      "Runemastered Frayed Shoes"
+     ],
+     "g": 3,
+     "hiddenZh": [
+      "增加#%移動速度"
+     ],
+     "hiddenEn": [
+      "#% increased Movement Speed"
+     ]
+    },
+    {
+     "id": "Metadata/Items/Armours/Boots/FourBootsStr6VerisiumUnique1",
+     "zh": [
+      "符煉礁鋼脛甲"
+     ],
+     "en": [
+      "Runemastered Reefsteel Greaves"
+     ],
+     "g": 3
+    },
+    {
      "id": "Metadata/Items/Armours/Boots/FourBootsStr1VerisiumUnique1",
      "zh": [
       "符煉粗糙脛甲"
@@ -39848,6 +40035,16 @@
      "g": 3
     },
     {
+     "id": "Metadata/Items/Armours/Boots/FourBootsDexUnique1VerisiumUnique1",
+     "zh": [
+      "符煉羽翼輕鞋"
+     ],
+     "en": [
+      "Runemastered Featherweight Boots"
+     ],
+     "g": 3
+    },
+    {
      "id": "Metadata/Items/Armours/Boots/FourBootsDex5VerisiumUnique1",
      "zh": [
       "符煉蜥蜴鱗長靴"
@@ -39874,6 +40071,16 @@
      ]
     },
     {
+     "id": "Metadata/Items/Armours/Boots/FourBootsStr7VerisiumUnique1",
+     "zh": [
+      "符煉豐碑脛甲"
+     ],
+     "en": [
+      "Runemastered Monument Greaves"
+     ],
+     "g": 3
+    },
+    {
      "id": "Metadata/Items/Armours/Boots/FourBootsStrIntVerisiumUnique1",
      "zh": [
       "符煉遠古護腿"
@@ -39890,6 +40097,16 @@
      ],
      "en": [
       "Runemastered Covered Sabatons"
+     ],
+     "g": 3
+    },
+    {
+     "id": "Metadata/Items/Armours/Boots/FourBootsStrDex6VerisiumUnique1",
+     "zh": [
+      "符煉醒目鎧靴"
+     ],
+     "en": [
+      "Runemastered Bold Sabatons"
      ],
      "g": 3
     },
@@ -41908,6 +42125,16 @@
      "g": 5
     },
     {
+     "id": "Metadata/Items/Armours/Shields/FourShieldDex9VerisiumUnique1",
+     "zh": [
+      "符煉層壓輕盾"
+     ],
+     "en": [
+      "Runemastered Laminate Buckler"
+     ],
+     "g": 5
+    },
+    {
      "id": "Metadata/Items/Armours/Shields/FourShieldDex12VerisiumUnique1",
      "zh": [
       "符煉排列輕盾"
@@ -42728,6 +42955,16 @@
      "g": 8
     },
     {
+     "id": "Metadata/Items/Armours/Shields/FourShieldStrInt11VerisiumUnique1",
+     "zh": [
+      "符煉神化紋章盾"
+     ],
+     "en": [
+      "Runemastered Deified Crest Shield"
+     ],
+     "g": 8
+    },
+    {
      "id": "Metadata/Items/Armours/Shields/FourShieldStrInt2VerisiumUnique1",
      "zh": [
       "符煉符印紋章盾"
@@ -43095,7 +43332,7 @@
      ],
      "g": 9,
      "hiddenZh": [
-      "有#%機率會使融合技能的投射物數量變為兩倍"
+      "融合技能有#%機率會使投射物數量變為兩倍"
      ],
      "hiddenEn": [
       "#% chance to double Projectiles of Merging Skills"
@@ -43265,7 +43502,7 @@
      ],
      "g": 9,
      "hiddenZh": [
-      "有#%機率會使融合技能的投射物數量變為兩倍"
+      "融合技能有#%機率會使投射物數量變為兩倍"
      ],
      "hiddenEn": [
       "#% chance to double Projectiles of Merging Skills"
@@ -43328,6 +43565,22 @@
       "Runeforged Sturdy Crossbow"
      ],
      "g": 9
+    },
+    {
+     "id": "Metadata/Items/Weapons/TwoHandWeapons/Crossbows/FourCrossbowVerisium10",
+     "zh": [
+      "符鍛穿刺十字弓"
+     ],
+     "en": [
+      "Runeforged Piercing Crossbow"
+     ],
+     "g": 9,
+     "hiddenZh": [
+      "弩箭會額外穿透#名目標"
+     ],
+     "hiddenEn": [
+      "Bolts Pierce # additional target"
+     ]
     },
     {
      "id": "Metadata/Items/Weapons/TwoHandWeapons/Crossbows/FourCrossbowVerisium2a",
@@ -43777,6 +44030,44 @@
      "hiddenEn": [
       "Ambushing Hits with this weapon Break # Armour"
      ]
+    },
+    {
+     "id": "Metadata/Items/Weapons/OneHandWeapons/Daggers/FourDaggerVerisium8",
+     "zh": [
+      "符鍛出血匕首"
+     ],
+     "en": [
+      "Runeforged Bloodletting Dagger"
+     ],
+     "g": 10,
+     "hiddenZh": [
+      "以此武器造成的伏擊擊中會於擊中時施加",
+      "等同於#%造成傷害的腐化之血"
+     ],
+     "hiddenEn": [
+      "Ambushing Hits with this Weapon inflict Corrupted Blood on",
+      "Hit equal to #% of Damage dealt"
+     ]
+    },
+    {
+     "id": "Metadata/Items/Weapons/OneHandWeapons/Daggers/FourDaggerVerisium2",
+     "zh": [
+      "符鍛巫婆小刀"
+     ],
+     "en": [
+      "Runeforged Crone Knife"
+     ],
+     "g": 10
+    },
+    {
+     "id": "Metadata/Items/Weapons/OneHandWeapons/Daggers/FourDaggerVerisium1",
+     "zh": [
+      "符鍛玻璃利片"
+     ],
+     "en": [
+      "Runeforged Glass Shank"
+     ],
+     "g": 10
     },
     {
      "id": "Metadata/Items/Weapons/OneHandWeapons/Daggers/FourDagger3",
@@ -45204,6 +45495,16 @@
      ],
      "en": [
       "Runemastered Spined Bracers"
+     ],
+     "g": 14
+    },
+    {
+     "id": "Metadata/Items/Armours/Gloves/FourGlovesStr8VerisiumUnique1",
+     "zh": [
+      "符煉殘毀手套"
+     ],
+     "en": [
+      "Runemastered Destroyer Mitts"
      ],
      "g": 14
     },
@@ -47414,6 +47715,16 @@
      "g": 15
     },
     {
+     "id": "Metadata/Items/Armours/Helmets/FourHelmetStrInt7VerisiumUnique1",
+     "zh": [
+      "符煉奢華之冠"
+     ],
+     "en": [
+      "Runemastered Lavish Crown"
+     ],
+     "g": 15
+    },
+    {
      "id": "Metadata/Items/Armours/Helmets/FourHelmetInt1VerisiumUnique1",
      "zh": [
       "符煉嫩枝頭環"
@@ -47440,6 +47751,16 @@
      ],
      "en": [
       "Runemastered Spired Greathelm"
+     ],
+     "g": 15
+    },
+    {
+     "id": "Metadata/Items/Armours/Helmets/FourHelmetStr10VerisiumUnique1",
+     "zh": [
+      "符煉巨靈巨盔"
+     ],
+     "en": [
+      "Runemastered Goliath Greathelm"
      ],
      "g": 15
     },
@@ -47644,6 +47965,16 @@
      "g": 15
     },
     {
+     "id": "Metadata/Items/Armours/Helmets/FourHelmetStrDex6VerisiumUnique1",
+     "zh": [
+      "符煉緊閉之盔"
+     ],
+     "en": [
+      "Runemastered Closed Helm"
+     ],
+     "g": 15
+    },
+    {
      "id": "Metadata/Items/Armours/Helmets/FourHelmetStr3VerisiumUnique1",
      "zh": [
       "符煉纏繞巨盔"
@@ -47790,6 +48121,16 @@
      ],
      "en": [
       "Runemastered Rusted Greathelm"
+     ],
+     "g": 15
+    },
+    {
+     "id": "Metadata/Items/Armours/Helmets/FourHelmetDexInt7VerisiumUnique1",
+     "zh": [
+      "符煉陰影之面"
+     ],
+     "en": [
+      "Runemastered Shaded Mask"
      ],
      "g": 15
     },
@@ -50257,7 +50598,7 @@
      ],
      "g": 21,
      "hiddenZh": [
-      "號召#%武器傷害"
+      "集結#%武器傷害"
      ],
      "hiddenEn": [
       "Rallies for #% of Weapon Damage"
@@ -50283,7 +50624,7 @@
      ],
      "g": 21,
      "hiddenZh": [
-      "號召#%武器傷害"
+      "集結#%武器傷害"
      ],
      "hiddenEn": [
       "Rallies for #% of Weapon Damage"
@@ -50424,6 +50765,26 @@
      "hiddenEn": [
       "# to maximum Sockets"
      ]
+    },
+    {
+     "id": "Metadata/Items/Weapons/OneHandWeapons/OneHandSwords/FourOneHandSwordVerisium1a",
+     "zh": [
+      "符鍛短劍"
+     ],
+     "en": [
+      "Runeforged Shortsword"
+     ],
+     "g": 21
+    },
+    {
+     "id": "Metadata/Items/Weapons/OneHandWeapons/OneHandSwords/FourOneHandSwordVerisium3",
+     "zh": [
+      "符鍛聖域之劍"
+     ],
+     "en": [
+      "Runeforged Sanctuary Sword"
+     ],
+     "g": 21
     },
     {
      "id": "Metadata/Items/Weapons/OneHandWeapons/OneHandSwords/FourOneHandSword3",
@@ -51173,7 +51534,7 @@
      ],
      "g": 23,
      "hiddenZh": [
-      "有#%滿溢機率穿透一名敵人"
+      "有#%滿溢機率穿透一個目標"
      ],
      "hiddenEn": [
       "#% Surpassing chance to Pierce a target"
@@ -54046,7 +54407,7 @@
       "投擲陷阱的技能+#冷卻使用次數"
      ],
      "hiddenEn": [
-      "Skills which Throw Traps have +# Cooldown Use"
+      "Skills which Throw Traps have +# Cooldown use"
      ]
     },
     {
@@ -54100,7 +54461,7 @@
       "投擲陷阱的技能+#冷卻使用次數"
      ],
      "hiddenEn": [
-      "Skills which Throw Traps have +# Cooldown Use"
+      "Skills which Throw Traps have +# Cooldown use"
      ]
     },
     {

@@ -115,7 +115,7 @@
       "game": "poe2",
       "page": "waystone_mods",
       "length": 21,
-      "plain": 157
+      "plain": 156
     },
     {
       "lang": "zh",
@@ -135,8 +135,8 @@
       "lang": "zh",
       "game": "poe2",
       "page": "expedition_relic_mods",
-      "length": 23,
-      "plain": 135
+      "length": 21,
+      "plain": 128
     },
     {
       "lang": "zh",
@@ -150,14 +150,14 @@
       "game": "poe2",
       "page": "gem_names",
       "length": 31,
-      "plain": 50
+      "plain": 55
     },
     {
       "lang": "zh",
       "game": "poe2",
       "page": "vendor_bases",
-      "length": 44,
-      "plain": 59
+      "length": 36,
+      "plain": 52
     },
     {
       "lang": "en",
@@ -268,8 +268,8 @@
       "lang": "en",
       "game": "poe2",
       "page": "expedition_relic_mods",
-      "length": 32,
-      "plain": 440
+      "length": 57,
+      "plain": 438
     },
     {
       "lang": "en",
@@ -283,14 +283,14 @@
       "game": "poe2",
       "page": "gem_names",
       "length": 56,
-      "plain": 144
+      "plain": 147
     },
     {
       "lang": "en",
       "game": "poe2",
       "page": "vendor_bases",
-      "length": 87,
-      "plain": 188
+      "length": 79,
+      "plain": 153
     }
   ],
   "pages": [
@@ -447,7 +447,7 @@
       "game": "poe1",
       "page": "beasts",
       "entries": 51,
-      "ambientLines": 563,
+      "ambientLines": 572,
       "findable": 51,
       "tried": 51,
       "stuckExamples": [],
@@ -543,10 +543,10 @@
       "lang": "zh",
       "game": "poe2",
       "page": "gem_names",
-      "entries": 1305,
+      "entries": 1308,
       "ambientLines": 6,
-      "findable": 435,
-      "tried": 435,
+      "findable": 436,
+      "tried": 436,
       "stuckExamples": [],
       "stuckByHidden": 0,
       "stuckByHiddenExamples": []
@@ -555,10 +555,10 @@
       "lang": "zh",
       "game": "poe2",
       "page": "vendor_bases",
-      "entries": 1826,
+      "entries": 1851,
       "ambientLines": 50,
-      "findable": 457,
-      "tried": 457,
+      "findable": 463,
+      "tried": 463,
       "stuckExamples": [],
       "stuckByHidden": 0,
       "stuckByHiddenExamples": []
@@ -823,12 +823,14 @@
       "lang": "en",
       "game": "poe2",
       "page": "gem_names",
-      "entries": 1305,
+      "entries": 1308,
       "ambientLines": 6,
-      "findable": 433,
-      "tried": 435,
+      "findable": 432,
+      "tried": 436,
       "stuckExamples": [
-        "Compressed Duration I",
+        "Harmonic Remnants II",
+        "Prolonged Duration II",
+        "Compressed Duration II",
         "Abundant Remnants II"
       ],
       "stuckByHidden": 0,
@@ -838,16 +840,16 @@
       "lang": "en",
       "game": "poe2",
       "page": "vendor_bases",
-      "entries": 1826,
+      "entries": 1851,
       "ambientLines": 51,
-      "findable": 434,
-      "tried": 457,
+      "findable": 442,
+      "tried": 463,
       "stuckExamples": [
-        "Sacrificial Regalia",
         "Runemastered Sacrificial Regalia",
         "Runemastered Leather Vest",
-        "Runeforged Feathered Raiment",
-        "Runeforged Serpentscale Coat"
+        "Runeforged Ancestral Mail",
+        "Runeforged Lizardscale Coat",
+        "Serpentscale Coat"
       ],
       "stuckByHidden": 0,
       "stuckByHiddenExamples": []

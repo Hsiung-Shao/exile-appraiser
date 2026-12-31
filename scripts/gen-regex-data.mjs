@@ -52,5 +52,5 @@ execFileSync(process.execPath, [
   path.join(ROOT, 'scripts', 'verify-data-manifest.mjs'), '--write', '--prefix', 'data/regex',
   '--fetched-at', fetchedAt,
   '--source', `regex/gen/gen_regex_data{,2}.py 產生(GGPK 抽取:${versions.join(';')})`,
-  '--path', 'pob-zh-engine/tools/{ggpk_zh,ggpk2_zh}(維護者本機 GGPK 抽取,不進 git);scripts/gen-regex-data.mjs 產生'
+  '--path', `${path.basename(FROM)}/tools/{ggpk_zh,ggpk2_zh}(維護者本機 GGPK 抽取,不進 git);scripts/gen-regex-data.mjs 產生`
 ], { stdio: 'inherit' })

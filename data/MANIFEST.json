@@ -121,10 +121,10 @@
       "generatedAt": "2026-12-26T04:10:14.886Z"
     },
     "data/regex": {
-      "repo": "regex/gen/gen_regex_data{,2}.py 產生(GGPK 抽取:poe1 game_version 3.30.0e(build 3.30.0.6,stats.json sha256 1b24b51e4e12494f063a6b460b6126f6fb170c4fc6df476ccc530db63933ec55);poe2 game_version 1.0.0.3.2(build 1.0.0.3.2,stats.json sha256 8082b8de399d38bfdb2d0e4a4da6951712ea1acfb6fe5fdec790b0bf3d16732d))",
-      "path": "pob-zh-engine/tools/{ggpk_zh,ggpk2_zh}(維護者本機 GGPK 抽取,不進 git);scripts/gen-regex-data.mjs 產生",
-      "generatedAt": "2026-12-31T15:10:47.298Z",
-      "fetchedAt": "2026-12-13T05:59:47.000Z"
+      "repo": "regex/gen/gen_regex_data{,2}.py 產生(GGPK 抽取:poe1 game_version 3.30.0.9(build 3.30.0.9.2,stats.json sha256 1e64802acdfc63569238c86dec73f929266003450ba4a72ec43473b5bb51b9bc);poe2 game_version 1.0.1.2(build 1.0.1.2.2,stats.json sha256 f0c0d229b06ddaaff229e64088918e9dbd234c685311aef5e4d9518ccbe714d6))",
+      "path": "ggpk-engine/tools/{ggpk_zh,ggpk2_zh}(維護者本機 GGPK 抽取,不進 git);scripts/gen-regex-data.mjs 產生",
+      "generatedAt": "2026-12-31T15:19:37.924Z",
+      "fetchedAt": "2026-12-26T04:13:05.000Z"
     },
     "data/regex/item-mod-forms.json": {
       "repo": "poe2db.tw / poedb.tw 仲裁(regex/scripts/data/item-mod-forms-arb.json → regex/scripts/gen-item-mod-forms.mjs 產生;產出檔 arbSha256 = 原始結果檔雜湊)",
@@ -537,12 +537,12 @@
       "bytes": 2166
     },
     "data/regex/regex_poe1.json": {
-      "sha256": "39c9ebfece3b5ee43bcf492598f8e59f4ffe2b852b764d073b6d39e904e58729",
-      "bytes": 2588847
+      "sha256": "e453d6c0fb3009a0a1a352e17ca30058c3b8af2e7b469f93a808632cdae4df5a",
+      "bytes": 2589055
     },
     "data/regex/regex_poe2.json": {
-      "sha256": "6cbdd289fc52e06f0bbbd8c07e2f7aefb6fddca774b828c40eba151c6867f79e",
-      "bytes": 1660390
+      "sha256": "386ccc0c9808d0574059b27329c758284e1ead394ccdebb402d071c5c7436b54",
+      "bytes": 1670672
     },
     "data/regex/templates.json": {
       "sha256": "e72bde584557134025f4e0fd30ddfde97e96afda7f7e9a8c62c91864c190ee49",
