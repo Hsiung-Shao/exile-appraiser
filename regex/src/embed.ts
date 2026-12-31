@@ -9,6 +9,8 @@ import { algoEntryIndex, applyPageKeys, combineOrder, isSectionPage, pageKeysOf,
 import { isAlgoPage, type AlgoValue } from './pages/types'
 import type { CombineSel } from './combine'
 import { numericKeyOf, planMerge } from './sections'
+import { isValuePage } from './value-mods'
+import { rangeOp } from './pages/types'
 import type { RegexBookmark, RegexUiState } from './state'
 import type { ShareState } from './share'
 
@@ -61,6 +63,15 @@ export function mergeSels (
   return { sels, picked, skippedPages: plan.skippedPages }
 }
 
+/** 語料頁勾選中有填的詞綴數值(value-mods.ts);沒有 = null */
+function modValuesOf (page: RegexPage, picked: readonly number[], values: ValuesMap): Record<string, AlgoValue> | null {
+  if (!isValuePage(page)) return null
+  const cur = valuesOfPage(values, page.id) ?? {}
+  const m: Record<string, AlgoValue> = {}
+  for (const i of picked) { const id = page.entries[i].id; if (rangeOp(cur[id])) m[id] = { ...cur[id] } }
+  return Object.keys(m).length ? m : null
+}
+
 /** 宿主頁(或任何清單頁)目前內容 → 書籤本體;詞綴與數值區都沒勾 = null */
 export function bookmarkBodyOf (
   pages: readonly RegexPage[], page: RegexPage, picks: PicksMap, values: ValuesMap,
@@ -75,6 +86,8 @@ export function bookmarkBodyOf (
     for (const i of own) { const e = page.entries[i]; m[e.id] = { ...(cur[e.id] ?? e.input.def) } }
     if (own.length) body.numeric = m
   }
+  const mods = modValuesOf(page, own, values)
+  if (mods) body.numeric = mods
   const sec = sectionPageOf(pages, page)
   const secPicked = sec ? [...(picks[sec.id] ?? [])] : []
   if (sec && secPicked.length) {
@@ -128,6 +141,12 @@ export function bookmarkApplyOf (pages: readonly RegexPage[], b: RegexBookmark):
     out.missed += rs.missed
     if (b.numeric && num?.length) out.values[numericKeyOf(sec.id)] = remapAlgoValues(sec, b.numeric)
   }
+  // 詞綴的數值條件:書籤 = 整頁快照,沒填的要清成空值,不然會沿用畫面上原本那個數字
+  if (isValuePage(page) && r.picked.length) {
+    const m = { ...(out.values[page.id] ?? {}) }
+    for (const i of r.picked) { const id = page.entries[i].id; m[id] = { ...(b.numeric?.[id] ?? {}) } }
+    out.values[page.id] = m
+  }
   // 演算法頁本身的值(宿主有條件區時與它共用同一個存放鍵,合併)
   if (b.numeric && isAlgoPage(page)) {
     const m = { ...(out.values[page.id] ?? {}), ...remapAlgoValues(page, b.numeric) }
@@ -158,6 +177,8 @@ export function shareStateOf (
       // 宿主演算法頁與它的條件區共用宿主 id(項目 id 不重疊)→ 合併
       s.numeric[numericKeyOf(p.id)] = { ...(s.numeric[numericKeyOf(p.id)] ?? {}), ...m }
     }
+    const mods = modValuesOf(p, pk, values)
+    if (mods) s.numeric[p.id] = { ...(s.numeric[p.id] ?? {}), ...mods }
   }
   return s
 }

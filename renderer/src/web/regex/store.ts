@@ -40,7 +40,7 @@ import {
   type AlgoEntry, type AlgoPage, type AlgoValue, type CombineResult, type Mode, type RegexBookmark, type RegexCatalogue,
   type RegexGame, type RegexLabels, type RegexLang, type RegexPage, type RegexTemplate, type Result, type ShareState, type T17Filter,
   type RegexUiState, type ResolvedState, type BookmarkPack, type MergeResult, bookmarkMissed, mergeBookmarks,
-  customBookmark, isCustomBookmark
+  customBookmark, isCustomBookmark, splitValued, valueFragment
 } from '@exile-appraiser/regex'
 import type { CurrentCombo } from './incoming-share'
 import { Host } from '@/web/background/IPC'
@@ -486,7 +486,12 @@ const visible = computed(() => page.value ? visibleRows(page.value, pickedSet.va
 const result = computed<Result | null>(() => {
   const p = page.value
   if (!p || isAlgoPage(p)) return null
-  return buildCorpus(p, ui.lang).build(picked.value, ui.mode)
+  // 有填數值的詞綴不走這裡(combine.ts 用「數值 + 唯一片段」);無法單獨指定的照樣列出來
+  const values = ui.numeric[p.id]
+  const { plain, valued } = splitValued(p, picked.value, values, ui.lang)
+  const r = buildCorpus(p, ui.lang).build(plain, ui.mode)
+  const stuck = valued.filter(i => !valueFragment(p, i, { min: 2 }, ui.lang))
+  return stuck.length ? { ...r, unresolved: [...r.unresolved, ...stuck].sort((a, b) => a - b) } : r
 })
 
 /** 演算法頁 / 數值區項目目前的值(沒存過 = 預設值;數值區的值存在宿主頁 id 底下) */
@@ -625,6 +630,20 @@ export function setValue (pageId: string, e: AlgoEntry, v: AlgoValue, tick = tru
     const i = p.entries.indexOf(e)
     if (i >= 0 && !picksOf(pageId).includes(i)) { togglePickOn(pageId, i, true); return }
   }
+  scheduleSave()
+}
+
+/** 語料頁詞綴的數值條件(regex/src/value-mods.ts;沒填 = 不限) */
+export function modValueOf (pageId: string, entryId: string): AlgoValue {
+  return ui.numeric[pageId]?.[entryId] ?? {}
+}
+
+export function setModValue (pageId: string, entryId: string, key: 'min' | 'max', raw: string): void {
+  const v = { ...modValueOf(pageId, entryId) }
+  const n = Math.trunc(Number(raw))
+  if (raw.trim() === '' || !Number.isFinite(n) || n < 0) delete v[key]
+  else v[key] = n
+  ui.numeric[pageId] = { ...(ui.numeric[pageId] ?? {}), [entryId]: v }
   scheduleSave()
 }
 

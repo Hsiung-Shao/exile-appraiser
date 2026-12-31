@@ -14,6 +14,7 @@ import type { RegexGame, RegexPage } from './data'
 import { algoEntryIndex, applyPageKeys, isAlgoPage, sanitizeValue, sectionPageOf } from './pages'
 import type { AlgoValue } from './pages/types'
 import { SECTION_HOSTS, unionKeys } from './sections'
+import { isValuePage } from './value-mods'
 
 export interface ShareState {
   v: 2
@@ -267,6 +268,10 @@ export function resolveState (s: ShareState, pages: readonly RegexPage[]): Resol
     const r = applyPageKeys(page, keys)
     out.picks[id] = r.picked
     out.missed += r.missed
+    // 詞綴的數值條件(value-mods.ts):沒填的也給空值,套用時才會蓋掉畫面上原本的數字
+    if (isValuePage(page)) {
+      out.values[id] = Object.fromEntries(r.picked.map(i => [page.entries[i].id, { ...(s.numeric[id]?.[page.entries[i].id] ?? {}) }]))
+    }
   }
   for (const [host, keys] of Object.entries(s.sections ?? {})) {
     const sec = sectionPageOf(mine, host)

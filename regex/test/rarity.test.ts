@@ -176,6 +176,7 @@ describe('舊值相容與往返', () => {
     const d = await decodeShare(await encodeShare(s))
     const r = resolveState(d.state, pages[g])
     expect(r.picks[sec.id]).toEqual([0])
-    expect(resolvedValues(r.values).tablet_mods).toEqual({ item_rarity_class: ch(['magic']) })
+    // 勾選但沒填數值的詞綴帶空值(value-mods.ts:套用時蓋掉畫面上原本的數字)
+    expect(resolvedValues(r.values).tablet_mods).toEqual({ item_rarity_class: ch(['magic']), [pages[g].find(p => p.id === 'tablet_mods')!.entries[1].id]: {} })
   })
 })

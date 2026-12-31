@@ -11,6 +11,8 @@
 //   * 自訂文字:使用者輸入 → 正則跳脫 → 獨立 term(不驗證,標 unverified)。
 //   * 排除詞:跳脫後併進 none 的那個 `!` term。
 //   * 物品類型條件(`class-term.ts`):勾選的語料頁全部屬於同一類(目前只有 PoE2 碑牌頁)時多一個 AND term(`"碑牌"`)。
+//   * 語料頁詞綴的數值條件(`value-mods.ts`;目前只有 PoE2 碑牌頁):那幾條不進 Corpus,改用「數值 + 唯一片段」,
+//     跟著模式併進 any term / 各自一個 term / 併進 `!` term。整串超過上限時這些數值改用短寫(`\d`)再組一次。
 //   順序:any term、all terms、演算法 terms、物品類型 term、自訂 terms、none term。
 //   只有一個語料頁時,結果與該頁 `Corpus.build().query` 逐字相同(有物品類型條件的頁再多那一段)。
 // 驗證:參與的語料頁 **corpus 聯集**(entries 與 ambient 都聯集)對「語料頁 token 組成的那部分」做 `Verify`
@@ -28,11 +30,12 @@ import { buildCorpus, entryLines, isCorpusPage, pageAmbient, type PageKind, type
 import { isAlgoPage, type AlgoEntry, type AlgoValue, type CondGuard } from './pages/types'
 import { parseRarityChoice, rarityConditionText, type RarityChoice } from './rarity'
 import { sharedClassTerm } from './class-term'
+import { ownLinesOf, splitValued, valueFragment } from './value-mods'
 
 export interface CombineSel {
   page: RegexPage
   picks: readonly number[]
-  /** 演算法頁:entryId → 值(沒給就用項目預設值) */
+  /** 演算法頁:entryId → 值(沒給就用項目預設值);語料頁:詞綴的數值條件(value-mods.ts,沒給 = 不限) */
   values?: Readonly<Record<string, AlgoValue>>
 }
 
@@ -260,6 +263,12 @@ function mergeConditions (
 }
 
 export function combine (input: CombineInput): CombineResult {
+  const r = combineWith(input, false)
+  const valued = r.length > r.limit && input.pages.some(s => !isAlgoPage(s.page) && splitValued(s.page, s.picks, s.values, input.lang).valued.length > 0)
+  return valued ? combineWith(input, true) : r
+}
+
+function combineWith (input: CombineInput, compact: boolean): CombineResult {
   const { lang, mode } = input
   const anyTokens: string[] = []
   /** any 模式併進同一個 term 的數值條件(接在全部詞綴 token 後面) */
@@ -272,6 +281,8 @@ export function combine (input: CombineInput): CombineResult {
   const conflicts: Conflict[] = []
   const corpusSels: CombineSel[] = []
   const corpusUnresolved: number[][] = []
+  /** 有數值條件的語料頁勾選(與 corpusSels 同索引) */
+  const corpusValued: number[][] = []
   /** 有產出 token 的語料頁(物品類型條件只看它們) */
   const tokenPages: RegexPage[] = []
   const algoFrags: Array<{ page: string, entry: string, frag: string, own?: (line: string) => boolean }> = []
@@ -365,17 +376,34 @@ export function combine (input: CombineInput): CombineResult {
       continue
     }
     if (!isCorpusPage(sel.page)) continue
-    const r = buildCorpus(sel.page, lang).build(picks, mode)
-    corpusSels.push({ page: sel.page, picks })
-    if (r.usedTokens.length) tokenPages.push(sel.page)
+    const { plain, valued } = splitValued(sel.page, picks, sel.values, lang)
+    const r = buildCorpus(sel.page, lang).build(plain, mode)
+    const valueFrags: string[] = []
+    let bad = 0
+    for (const i of valued) {
+      const e = sel.page.entries[i]
+      const f = valueFragment(sel.page, i, sel.values![e.id], lang, compact)
+      if (!f) {
+        bad++
+        conflicts.push({ kind: 'invalid', page: sel.page.id, entry: e.id, text: entryLines(e, lang).texts[0] ?? e.id })
+        continue
+      }
+      const own = ownLinesOf(sel.page, i, lang)
+      valueFrags.push(f)
+      algoFrags.push({ page: sel.page.id, entry: e.id, frag: f, own: l => own.has(l) })
+    }
+    corpusSels.push({ page: sel.page, picks: plain })
+    corpusValued.push(valued)
+    if (r.usedTokens.length || valueFrags.length) tokenPages.push(sel.page)
     corpusUnresolved.push(r.unresolved)
     modTokens.push(...r.usedTokens)
-    if (mode === 'any') anyTokens.push(...r.usedTokens)
-    else if (mode === 'none') noneTokens.push(...r.usedTokens)
-    else allTerms.push(...r.usedTokens.map(quoteIfNeeded))
+    const used = [...r.usedTokens, ...valueFrags]
+    if (mode === 'any') anyTokens.push(...used)
+    else if (mode === 'none') noneTokens.push(...used)
+    else allTerms.push(...used.map(quoteIfNeeded))
     perPage.push({
-      id: sel.page.id, kind, picked: picks.length, unresolved: r.unresolved.length, fragments: r.usedTokens,
-      length: r.usedTokens.reduce((n, t) => n + charCount(mode === 'all' ? quoteIfNeeded(t) : t) + 1, 0)
+      id: sel.page.id, kind, picked: picks.length, unresolved: r.unresolved.length + bad, fragments: used,
+      length: used.reduce((n, t) => n + charCount(mode === 'all' ? quoteIfNeeded(t) : t) + 1, 0)
     })
   }
 
@@ -443,6 +471,7 @@ export function combine (input: CombineInput): CombineResult {
     }
     if (mode !== 'none') {
       const picked = new Set(selected)
+      corpusValued.forEach((v, k) => { for (const i of v) picked.add(u.offsets[k] + i) })
       for (const x of excludes) {
         const re = safeRegExp(x.token)
         if (!re) continue

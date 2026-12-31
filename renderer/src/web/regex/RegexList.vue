@@ -2,7 +2,8 @@
   Poe Regex 清單(WP5):搜尋 / 分類 / T17 三態 / 全選(篩選後)/ 清除 + 虛擬捲動列表。
   移植自 PobTools `host/regex_tool_ui.cpp` drawList :493、drawRow :590、drawEntryTooltip :621。
   列高固定(依字級算出 px、每列釘死):列表很長時,每列差一點點高度就會讓最底下捲不到(C++ 同樣的理由)。
-  勾選的浮到最上(regex/src/view.ts visibleRows)。提示框是單一個浮動層(不是每列一個 tippy)。
+  勾選的浮到最上(regex/src/view.ts visibleRows)。碑牌頁勾選的詞綴右邊有最小 / 最大值(regex/src/value-mods.ts);
+  只有已勾選的列才有輸入格:一打字就自動勾選會讓那一列移到最上面、失去焦點。提示框是單一個浮動層(不是每列一個 tippy)。
 -->
 <template>
   <section class="card rx-list-card" data-regex="list">
@@ -24,6 +25,8 @@
         @click="clearPicks">{{ t('ppz.regex.clear') }}</button>
     </div>
 
+    <p v-if="valuePage" class="dim rx-mv-hint" data-regex="mod-value-hint">{{ t('ppz.regex.mod_value_hint') }}</p>
+
     <div ref="scroller" class="rx-rows" data-regex="rows" :data-count="visible.length" @scroll="onScroll"
       @mouseleave="hideTip">
       <div v-if="!visible.length" class="rx-empty">{{ t('ppz.regex.empty_filter') }}</div>
@@ -39,6 +42,11 @@
                 class="rx-more">{{ t('ppz.regex.extra_lines', { n: extraLines(r.e, lang) }) }}</span>
             </span>
             <span v-if="bilingual" class="rx-sub">{{ otherLine(r.e, lang) || t('ppz.regex.no_counterpart') }}</span>
+          </span>
+          <span v-if="pickedSet.has(r.idx) && hasValue(r.idx)" class="rx-mv" :class="{ bad: badRange(r.e.id) }" @click.stop.prevent>
+            <input v-for="k in (['min', 'max'] as const)" :key="k" class="input sm num" type="number" min="0"
+              :value="modValue(r.e.id)[k]" :placeholder="t(`ppz.regex.mod_value_${k}`)" :aria-label="t(`ppz.regex.mod_value_${k}`)"
+              :data-regex="`mod-${k}-${r.e.id}`" @click.stop @input="setValue(r.e.id, k, $event)">
           </span>
         </label>
       </div>
@@ -71,11 +79,11 @@
 <script lang="ts">
 import { computed, defineComponent, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { extraLines, hiddenPreview, lineIn, otherLine, pageHasT17, type RegexEntry, type T17Filter } from '@exile-appraiser/regex'
+import { entryHasValue, extraLines, hiddenPreview, isValuePage, lineIn, otherLine, pageHasT17, type RegexEntry, type T17Filter } from '@exile-appraiser/regex'
 import { AppConfig } from '@/web/Config'
 import { useSettingsFs } from '@/web/settings/settings-fs'
 import { rafThrottle, windowEndIdx, windowStartIdx } from '../virtual-window'
-import { clearPicks, selectVisible, togglePick, useRegexStore } from './store'
+import { clearPicks, modValueOf, selectVisible, setModValue, togglePick, useRegexStore } from './store'
 
 const OVERSCAN = 6
 
@@ -170,7 +178,16 @@ export default defineComponent({
       tip.value = null
     }
 
+    // ---- 詞綴數值 ----
+    const pageId = computed(() => store.page.value?.id ?? '')
+    const modValue = (id: string) => modValueOf(pageId.value, id)
+
     return {
+      valuePage: computed(() => !!store.page.value && isValuePage(store.page.value)),
+      hasValue: (i: number) => !!store.page.value && entryHasValue(store.page.value, i, lang.value),
+      modValue,
+      badRange: (id: string) => { const v = modValue(id); return v.min !== undefined && v.max !== undefined && v.min > v.max },
+      setValue: (id: string, key: 'min' | 'max', ev: Event) => setModValue(pageId.value, id, key, (ev.target as HTMLInputElement).value),
       fsStyle: settingsFs.style,
       fsClass: settingsFs.cls,
       t,
@@ -263,6 +280,26 @@ export default defineComponent({
   flex-direction: column;
   min-width: 0;
   line-height: 1.45;
+}
+.rx-mv-hint {
+  margin: 0;
+  font-size: var(--fs-xs);
+  color: var(--ink-3);
+}
+.rx-mv {
+  display: flex;
+  flex-shrink: 0;
+  gap: 4px;
+  margin-left: auto;
+}
+.rx-mv .input {
+  width: 5em;
+  height: 1.7em;
+  min-height: 0;
+  padding: 0 4px;
+}
+.rx-mv.bad .input {
+  border-color: var(--bad);
 }
 .rx-main,
 .rx-sub {
