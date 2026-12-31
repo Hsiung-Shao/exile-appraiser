@@ -117,11 +117,18 @@ def read_i32_array(t: datzh.Table, row: int, off: int) -> list[int]:
 # - PassiveSkills 354 → 409:0–353 每個數值欄位位置相同(5706 條)→ 55 bytes 全在表尾;本產生器只讀 Id / Name / Stats。
 # - GrantedEffects 235 → 259:0–234 位置相同(12829 條)→ 24 bytes 全在表尾;讀 Id / IsSupport / ActiveSkill(0–114)。
 # - WorldAreas 662 → 646:數值欄位到 526 都相同(1922 條);讀 Id / Name / SpawnWeight_*(0–227)。
-# 鍵含遊戲(1 = PoE1、2 = PoE2):兩代表名相同、驗證只對 PoE1 做過。
+# PoE2 1.0(0.5.5.10 與 1.0.0.3.2 以 Id 對齊共有列比對;只驗證本產生器讀的欄位):
+# - BaseItemTypes 360 → 365、GemEffects 142 → 146、ActiveSkills 338 → 348、CurrencyItems 209 → 225:讀的欄位位置不變。
+# - GrantedEffects 297 → 298:IsSupport@8 不變;@33 起整體後移 1 byte,由 COLUMN_SHIFT 補(ActiveSkill 79 → 80:8317 列中 8291 列相同,原位置 0)。
+# 鍵含遊戲(1 = PoE1、2 = PoE2):兩代表名相同、各自驗證。
 VERIFIED_DRIFT: dict[tuple[int, str], tuple[int, int]] = {
     (1, "mods"): (654, 692), (1, "baseitemtypes"): (374, 373), (1, "passiveskills"): (354, 409),
     (1, "grantedeffects"): (235, 259), (1, "worldareas"): (662, 646),
+    (2, "baseitemtypes"): (360, 365), (2, "gemeffects"): (142, 146), (2, "activeskills"): (338, 348),
+    (2, "currencyitems"): (209, 225), (2, "grantedeffects"): (297, 298),
 }
+# 列寬漂移時中段多出位元組的表:(schema 起始位移, 後移量)。只在實際列寬等於 VERIFIED_DRIFT 記的那個值時套用。
+COLUMN_SHIFT: dict[tuple[int, str], tuple[int, int]] = {(2, "grantedeffects"): (33, 1)}
 
 # GGPK 不附繁中檔、改用英文檔代入的表(鍵含遊戲)。3.30.0.1:本機 Supabase poe1.ggpk_row_table 的 pair_note 記
 # 「GGPK 無繁中檔(以英文檔代入,視同 tc_identical)」,且 3.29.3.3 這些表中英檔逐位元相同。不在清單上的繁中檔缺了照舊報錯(抽取不完整)。
@@ -143,7 +150,14 @@ class SchemaTables:
         self._cache: dict[tuple[str, bool], datzh.Table] = {}
 
     def cols(self, table: str) -> dict[str, dict]:
-        return col_map(self.idx, table)
+        out = col_map(self.idx, table)
+        key = (self.game, table.lower())
+        shift = COLUMN_SHIFT.get(key)
+        if shift and self.table(table).row_size == VERIFIED_DRIFT[key][1]:
+            for c in out.values():
+                if c["off"] >= shift[0]:
+                    c["off"] += shift[1]
+        return out
 
     def table(self, name: str, tc: bool = False, strict: bool = True) -> datzh.Table:
         key = (name.lower(), tc)

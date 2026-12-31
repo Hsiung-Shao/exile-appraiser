@@ -118,7 +118,7 @@ PobTools 已移除正則功能(使用者 2026-11-13 裁定),資料產生器搬�
      `data/regex/regex_poe{1,2}.json`、重寫 MANIFEST `data/regex`(`fetchedAt` + 兩代 `game_version` + `stats.json` sha256)。
      只想看不想寫:`POB_ZH_ENGINE=<路徑> python regex/gen/gen_regex_data.py --report`(或 `--diag --only <頁 id>` 看哪些詞綴被丟掉、為什麼)。
   3. `npm test`。數量類斷言(`data.test.ts` 的 `EXPECTED`)跟著改;`golden/selftest-report.json` 原本抽自 C++ 報告,現在該頁的列
-     由 TS 實作算出後手動更新;`golden/perf-equivalence.json` 用 `PERF_EQ_WRITE=1` 重產並逐鍵確認只有預期的頁變動。任何差異都要能用資料變更解釋。
+     由 TS 實作算出後更新(`npx tsx test/golden/recompute.ts --game poe1|poe2 [--write]`);`golden/perf-equivalence.json` 用 `PERF_EQ_WRITE=1` 重產並逐鍵確認只有預期的頁變動。任何差異都要能用資料變更解釋。
 - 加頁 / 改語料:改 `PAGES`(宣告式,見檔頭註解)再重產;不手改 JSON。
 
 ## WP-C:演算法頁 / 合併 / 分享碼 / 範本(2026-09-29)
@@ -128,7 +128,7 @@ PobTools 已移除正則功能(使用者 2026-11-13 裁定),資料產生器搬�
 ### 資料 schema 2
 - `regex_poe*.json` 頂層 `labels{zh,en}`(clientstrings 鍵 → 文字)、頁面 `kind`(`mods` / `names`)。`data.ts` 同時接受 schema 1(缺 `kind` = mods、缺 `labels` = null);未知 kind 當 mods。
 - `normalizeLabel`:`{0}` → `#`、PoE2 的 `[Id|文字]` → 文字、`[Id]` → Id。
-- 標籤合併 `mergeLabels(資料檔 labels, 暫代檔)`:資料檔**逐鍵優先**,暫代檔 `data/regex/labels.poe{1,2}.json` 只補缺鍵(PoE2 schema 2 目前缺 `ItemDisplayMap{Magic,Rare}MonsterQuantityBonus`、`ExperienceGained`、`MonsterEffectiveness`;`ItemPopupCorrupted` 早期也缺,2026-10-06 確認資料檔已有)。兩份都有的鍵在測試裡斷言逐字相同。
+- 標籤合併 `mergeLabels(資料檔 labels, 暫代檔)`:資料檔**逐鍵優先**,暫代檔 `data/regex/labels.poe{1,2}.json` 只補缺鍵(2026-12-31 起 PoE2 已自帶全部用到的鍵;PoE1 仍靠它補 `ItemDisplayMapDropScalingBonus`、`ItemPopupDoubleCorrupted`)。兩份都有的鍵在測試裡斷言逐字相同。
 - 暫代檔產生:`node regex/scripts/gen-labels.mjs --from ../Pob2/pob-zh-engine`(讀 `tools/ggpk_zh/out/poe1/tables/clientstrings.json`、`tools/ggpk2_zh/out/poe2/tables/clientstrings.json` 的 `Text` 欄,以**鍵**取值、缺鍵 exit 1、與 `regex_poe*.json` ambient 行交叉比對),寫完以 `verify-data-manifest --write --prefix data/regex/labels.<game>.json` 各記一個來源(最長前綴歸屬,不併入 PobTools 同步的 `data/regex` 前綴)。`templates.json` 同樣自成一個前綴。
 
 ### 數值 → 正則(`regex/src/numeric.ts`)
@@ -623,6 +623,36 @@ PoE1 地圖詞綴 3 條 + 階級 ≥16 + 物品數量 ≥80 + 6L → `"成凋| �
   改了會動到既有輸出)。
 - 測試:`regex/test/tincture.test.ts`;實跑旅程 `.claude/skills/verify/features/regex-tincture-page.md`。
 - **待使用者實機確認**:產生的字串貼進倉庫搜尋的命中結果(避讓語料只依 GGPK 字串,沒有真實剪貼簿樣本)。
+
+## PoE2 1.0 資料重產:產生器修正與詞綴缺口(2026-12-31)
+
+`gen_regex_data2.py` 對 1.0 抽取檔會中止。原因與修法(都在產生器,不手改 `data/`):
+
+| 問題 | 修法 |
+|---|---|
+| `Mods.Domain` 列舉中段插入新值:碑牌 34 → 36、探險遺物 29 → 31。碑牌因為找不到固有詞綴才報錯;**遺物頁只會靜靜變空** | 頁設定不再寫數字,改給 `domain_tag`(生成標籤條件),`resolve_domains()` 從資料推出 Domain;0 個或 2 個以上就中止 |
+| 五張表列寬變大(BaseItemTypes、GemEffects、ActiveSkills、CurrencyItems、GrantedEffects) | 以 0.5.5.10 與 1.0 依 Id 逐欄比對後登記 `VERIFIED_DRIFT`;GrantedEffects @33 起整體 +1 byte,由 `COLUMN_SHIFT` 補(沒補的話技能說明會讀錯,不會報錯) |
+| 1.0 有 5 個「由技能 / 裝備賦予」的技能與真正的寶石英文同名、中文不同(Crater、Bone Shrapnel、Accelerated Growth、Withering Presence、Parry) | `drop_granted_twins()`:同一英文名只留可銘刻(`SkillGems.CraftingTypes` 非空)的那個中文名,都不可銘刻就留有翻譯的。分兩列會讓英文客戶端兩列都「無法單獨指定」 |
+
+`NumberOfPortalsPerWaystone`(可用的復活數)已加進 `LABEL_IDS`,資料檔自帶;`gen-labels.mjs` 的清單保留當後援。
+golden 重算:`npx tsx test/golden/recompute.ts --game poe1|poe2 [--write]`(原 `recompute-poe1.ts`,改成兩代共用)。
+
+**列數**:換界石 34、碑牌 83、聖物 36、遺物 55、藥劑與護符 21 不變;寶石 1050 → 1305、基底 1763 → 1826。PoE1(3.30.0e)列數與鍵不變,只改幾處英文大小寫 / 錯字。
+
+**碑牌與換界石詞綴缺口**(前綴 / 後綴;換界石 116 條、碑牌 90 條,與 0.5.5 的 Id 完全相同,沒有增減):
+
+- 有生成權重的(換界石 108、碑牌 86)**全部收錄,沒有缺行、沒有未翻譯**。
+- 沒有生成權重、照規則不收的 12 條:
+  - 換界石 8:`MapWildwoodWispEmpowered1`、`MapSuffixesNullified1`、`MapGainRarityOnKill1`(三條無顯示文字)、`MapRareMonstersAdditionalModifier1`(稀有怪物有#個額外詞綴)、`MapMonsterAdditionalProjectiles1`–`3`(怪物發射#個額外投射物)、`MapMonsterIncreasedAreaOfEffect1`(增加怪物#%範圍效果)。
+  - 碑牌 4:`TowerRareAdditionalModChance`、`TowerExpeditionExplosionPlacement`、`TowerExpeditionRareMonsters`、`TowerAbyssEnhancedMonstersPerChasm`。
+- 產生器摘要的 `note_no_wording`(換界石 24、碑牌 1)是同一條詞綴的輔助 stat(`map_ground_effect_patches_per_100_tiles`、`map_ground_effect_radius`、`expedition_elite_pack_size_+%`)本來就不印字,那幾條詞綴的主要文字都有收。
+- 碑牌的 `TowerMapAdditionalModifier`、`TowerExpeditionFrozenBosses` roll 由 1–2 改成固定 1 → 不再有「#個」的第二種寫法。
+
+**資料版本落差(未解)**:本次來源是 `pob-zh-engine` 的 1.0.0.3.2;`tools-local/ggpk-engine` 已有 1.0.1.2(產生器同樣跑得過)。1.0.1.2 又改了三條繁中寫法:
+換界石「怪物獲得等同於#%最大生命的額外最大能量護盾」「怪物破壞等同於#%造成物理傷害的護甲值」、碑牌「增加#%區域中被獻祭至祭祀神壇的怪物所賦予的貢禮」。
+以本次資料單選的字串比對 1.0.1.2 文字:換界石「玩家#%最大抗性」的 `"%最"` 會多中能量護盾那條;碑牌獻祭貢禮的 `"供"` 不中、頭目經驗的 `"予"` 會多中獻祭貢禮。改用 1.0.1.2 重產就消失。
+
+**舊書籤**:英文名改掉或移除的鍵(碑牌 1、遺物 1、藥劑 2、寶石 65、基底 48;其中部分靠中文名還原)套用時會算「找不到」,要重新勾選。
 
 ## 相關文件
 - [regex-share-cli.md](regex-share-cli.md)(從命令列 / PobTools 送分享碼:`--regex-share`、確認對話框、找 exe)

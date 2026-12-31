@@ -41,10 +41,11 @@ const withAlts = raw.pages.flatMap(p => (p.entries ?? [])
 describe('依 roll 值換寫法的詞綴:單選產生的字串命中每一種寫法', () => {
   it('碑牌頁確實有這類列(守門不是空轉)', () => {
     const tablet = withAlts.filter(x => x.pageId === 'tablet_mods')
+    // 1.0:TowerExpeditionFrozenBosses、TowerMapAdditionalModifier 的 roll 由 1–2 改成固定 1,只剩一種寫法
     expect(tablet.map(x => x.e.id).sort()).toEqual([
       'TowerAdditionalEssence1', 'TowerAdditionalShrine1', 'TowerAdditionalStrongbox1',
       'TowerBreachAdditionalRares', 'TowerExpeditionAdditionalSentinels', 'TowerExpeditionBuriedStrongboxes',
-      'TowerExpeditionFrozenBosses', 'TowerExpeditionUnearthedRares', 'TowerExpeditionVaalRemnants', 'TowerMapAdditionalModifier',
+      'TowerExpeditionUnearthedRares', 'TowerExpeditionVaalRemnants',
       'TowerMapBossAdditionalSpirit', 'TowerRitualAdditionalReroll'])
     const sentinels = tablet.find(x => x.e.id === 'TowerExpeditionAdditionalSentinels')!.e
     expect(sentinels.zh).toEqual(['地圖中的探險含有1個額外維里西姆守望'])

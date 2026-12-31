@@ -23,7 +23,8 @@ const EXPECTED = {
   poe2: {
     // tablet_mods 81 → 83:2026-10-09 GGPK 0.5.5.4.2 重抽補上探險「炸藥範圍」「瓦爾遺物」
     waystone_mods: 34, tablet_mods: 83, relic_mods: 36, expedition_relic_mods: 55,
-    flask_charm_mods: 21, gem_names: 1050, vendor_bases: 1763
+    // 2026-12-31 GGPK 1.0.0.3.2 重產:寶石 1050 → 1305、基底 1763 → 1826(1.0 新增 / 改名);碑牌、換界石、聖物、遺物列數不變
+    flask_charm_mods: 21, gem_names: 1305, vendor_bases: 1826
   }
 } as const
 const KIND: Record<string, 'mods' | 'names'> = {
