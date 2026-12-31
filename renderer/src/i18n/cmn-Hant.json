@@ -262,6 +262,8 @@
       "status_checking": "檢查中…",
       "status_error": "無法使用:{error}",
       "status_model_load": "無法使用:內建的辨識程式起不來,多半是檔案被防毒軟體刪除或封鎖。請把 ExileAppraiser 的安裝資料夾加入防毒的排除清單,重新安裝後再試",
+      "status_compat_download": "這顆 CPU 需要另外的辨識程式,正在下載(約 6 MB),完成後會自動開始",
+      "status_compat_failed": "無法使用:這顆 CPU 需要另外的辨識程式,但下載失敗。請確認能連上 GitHub,再按「重新檢查」",
       "status_preview": "瀏覽器預覽無法檢查",
       "check": "重新檢查",
       "region": {

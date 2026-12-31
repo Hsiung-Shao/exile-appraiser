@@ -10,6 +10,16 @@ type Koffi = typeof import('koffi')
 let koffiMod: Koffi | undefined
 export const koffi = (): Koffi => koffiMod ??= createRequire(__filename)('koffi') as Koffi
 
+/** CPU 有沒有 AVX2;問不到當成有(絕大多數電腦) */
+export function hasAvx2 (): boolean {
+  try {
+    return koffi().load('kernel32.dll').func('int __stdcall IsProcessorFeaturePresent(uint32_t f)')(40 /* PF_AVX2_INSTRUCTIONS_AVAILABLE */) !== 0
+  } catch (e) {
+    console.warn('[ocr] 查不到 CPU 指令集', e)
+    return true
+  }
+}
+
 const VK_CONTROL = 0x11
 /** 回傳「現在有沒有按著 Ctrl」的函式(`GetAsyncKeyState`) */
 export function isCtrlDown (): () => boolean {

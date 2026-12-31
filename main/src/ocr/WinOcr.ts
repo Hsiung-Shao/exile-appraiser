@@ -60,7 +60,7 @@ export interface OcrReady {
 export type OcrErrorKind = 'unsupported-platform' | 'spawn-failed' | 'timeout' | 'crashed' | 'ocr-failed'
 
 /** 起不來的原因(設定頁依它說明) */
-export type OcrStartReason = 'model-load'
+export type OcrStartReason = 'model-load' | 'compat-download' | 'compat-failed'
 
 export class OcrError extends Error {
   readonly kind: OcrErrorKind
@@ -235,7 +235,7 @@ export class WinOcr {
     } catch (e) {
       // Node 對 EPERM 是當場拋出(不走 'error' 事件)→ 一樣要記失敗,否則掃描每秒重試
       const err = new OcrError('spawn-failed', (e as Error).message)
-      if (native) err.reason = 'model-load'
+      if (native) err.reason = (e as { reason?: OcrStartReason }).reason ?? 'model-load'
       this.startFail = { at: Date.now(), count: (this.startFail?.count ?? 0) + 1, error: err }
       this.opts.log(`[ocr] 無法啟動:${err.message}`)
       return Promise.reject(err)
@@ -350,6 +350,9 @@ export class WinOcr {
     try { proc.kill() } catch {}
     this.onExit(reason)
   }
+
+  /** 起不來的原因排除了 → 下一次辨識馬上再試,不等重試間隔 */
+  retryNow (): void { this.startFail = null }
 
   /** 語言包是否可用(會視需要啟動行程)。`fresh` = 不沿用 30 秒內的缺包結果(使用者剛裝好、按重新檢查)。 */
   async available (opts: { fresh?: boolean } = {}): Promise<{ ok: true, lang: string, langs: string[] } | { ok: false, error: OcrErrorKind, lang: string, message: string, reason?: OcrStartReason }> {

@@ -39,12 +39,13 @@ export function tighten<T extends { x: number, y: number, w: number, h: number }
   return { ...l, x: l.x + side, y: l.y + pad, w: l.w - side * 2, h: l.h - pad * 2 }
 }
 
-export function openRustOcr (wanted: string, dir: string): OcrOpened {
+/** `engineDir`:`exile-ocr.node` 在別的資料夾(舊 CPU 用的引擎);模型一律在 `dir` */
+export function openRustOcr (wanted: string, dir: string, engineDir = dir): OcrOpened {
   const threads = ocrThreads()
   process.env.RAYON_NUM_THREADS = String(threads)
   // 不和遊戲搶 CPU
   try { os.setPriority(os.constants.priority.PRIORITY_BELOW_NORMAL) } catch {} // 設不了就照一般優先權跑,不影響辨識,刻意忽略
-  const native = createRequire(path.join(dir, 'x.js'))('./exile-ocr.node') as NativeModule
+  const native = createRequire(path.join(engineDir, 'x.js'))('./exile-ocr.node') as NativeModule
   const file = (name: string): Buffer => readFileSync(path.join(dir, name))
   const ocr = new native.Ocr(file('det.onnx'), file('rec.onnx'), file('rec.yml').toString('utf8'), threads, MAX_SIDE)
   return {

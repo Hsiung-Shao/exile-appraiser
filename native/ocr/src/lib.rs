@@ -27,6 +27,16 @@ fn dictionary(yml: &str) -> Option<String> {
     (!chars.is_empty()).then(|| chars.join("\n"))
 }
 
+/// 先載入同資料夾的 VC++ 執行階段:沒裝的電腦上 `onnxruntime.dll` 才找得到(Windows 不會看它自己的資料夾)
+#[cfg(feature = "compat")]
+fn preload_crt() {
+    let Some(dir) = std::env::var_os("ORT_DYLIB_PATH").and_then(|p| std::path::Path::new(&p).parent().map(|d| d.to_path_buf())) else { return };
+    for f in ["vcruntime140.dll", "vcruntime140_1.dll", "msvcp140.dll", "msvcp140_1.dll"] {
+        // 載不到就用系統裡的
+        let _ = ort::util::preload_dylib(dir.join(f));
+    }
+}
+
 #[napi(object)]
 pub struct Line {
     pub text: String,
@@ -54,6 +64,8 @@ impl Ocr {
     #[napi(constructor, catch_unwind)]
     pub fn new(det: Buffer, rec: Buffer, yml: String, threads: u32, max_side: u32) -> Result<Self> {
         let dict = dictionary(&yml).ok_or_else(|| fail("inference.yml 沒有字表"))?;
+        #[cfg(feature = "compat")]
+        preload_crt();
         // ONNX Runtime 預設會記錄使用資料 → 關掉(已經設過 = 同一行程第二個實例,沿用)
         let env = ort::init().with_telemetry(false).build().map_err(fail)?;
         let _ = set_ort_environment(env);

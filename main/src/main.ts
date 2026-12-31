@@ -80,6 +80,7 @@ import {
   TOAST_FADE_MS, TOAST_VISIBLE_MS, configRecoveredToastMessage, diskShortageToastMessage, gameNoAccessToastMessage, hotkeyTakenToastMessage, isFirstRunAfterUpdate, needsOcr, ocrFailedToastMessage, ocrRegionPicked, parseLastRun, priceCheckHotkeyLabel, scanToastMessage, serializeLastRun,
   shouldShowGameAttachToast, shouldShowStartupToast, startupInstallToastMessage, stashArmMissToastMessage, ritualRefreshToastMessage, toastBounds, toastHtml, toastLang, toastMessage, toastWorkArea, type ScanToastKind, type ToastMessage
 } from './startup-toast'
+import { createTradeWindow } from './trade-window'
 
 // WP-S:`--ocr-selftest <png>`:無視窗跑 OCR(capture 以外的整條)後結束;不拿單一實例鎖、不建視窗/托盤/熱鍵。
 // WP-R2:`--runeshape-selftest <png>`:同上,跑符文塑形掃描管線(變化偵測 + OCR)。
@@ -298,7 +299,6 @@ if (shouldDisableHardwareAcceleration({ skipStartup, setting: HW_ACCEL_SETTING }
 if (!skipStartup) console.log(`[main] 硬體加速 ${HW_ACCEL_SETTING ? '開' : '關'}(設定 hardwareAcceleration)`)
 
 let win: BrowserWindow | null = null
-let captchaWin: BrowserWindow | null = null
 let tray: Tray | null = null
 let quitting = false
 
@@ -1478,6 +1478,7 @@ if (!skipStartup) app.whenReady().then(() => {
   // window:沒有綁定,game 跟著 renderer 走,不重啟。
   // 瀏覽器預覽送來的 host-config 一律不重新啟動(只回 needsRestart);Electron 視窗隨後套用同一份設定時也不重啟(`deferredByPreview`)。
   let hostCfg: HostConfigForMain | null = null
+  const openTradeWindow = createTradeWindow({ lang: () => toastLang(hostCfg?.uiLanguage), denyNewWindows: wc => { denyNewWindows(wc, '驗證視窗新視窗') } })
   /** 只由 Electron 視窗的 host-config 更新(overlayMode 變更判斷用;預覽端的不算)。 */
   let electronCfg: HostConfigForMain | null = null
   let bound: { game: GameId, title: string } | null = null
@@ -1588,7 +1589,7 @@ if (!skipStartup) app.whenReady().then(() => {
   async function notifyOcrFailed (): Promise<void> {
     const r = await winOcr.available({ fresh: true })
     if (r.ok) return
-    presentToast(ocrFailedToastMessage(toastLang(hostCfg?.uiLanguage)), gameToastArea())
+    presentToast(ocrFailedToastMessage(toastLang(hostCfg?.uiLanguage), r.reason), gameToastArea())
   }
 
   // 第 16 步:遊戲視窗從「不在」變成「附著到」→ 再顯示一次「已在背景執行」(startup-toast.ts `shouldShowGameAttachToast`)
@@ -2130,12 +2131,7 @@ if (!skipStartup) app.whenReady().then(() => {
       // 預覽端也開 Electron 視窗。一般「看交易站」請用 open-external(renderer 的 trade-site.ts)。
       fn: (_ctx, url: string) => {
         if (!isExternalWebUrl(url)) throw new Error('open-captcha: only http(s) URLs are allowed')
-        if (captchaWin && !captchaWin.isDestroyed()) { captchaWin.focus(); void captchaWin.loadURL(url); return }
-        captchaWin = new BrowserWindow({ width: 1000, height: 760, title: 'ExileAppraiser — trade site', autoHideMenuBar: true })
-        captchaWin.on('closed', () => { captchaWin = null })
-        // 驗證視窗裡交易站開的新視窗(物品連結、登入…)也不在 Electron 裡開
-        denyNewWindows(captchaWin.webContents, '驗證視窗新視窗')
-        void captchaWin.loadURL(url)
+        openTradeWindow(url)
       }
     },
     'window-hide': {

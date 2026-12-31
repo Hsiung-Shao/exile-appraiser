@@ -44,6 +44,15 @@
    (右下角啟動提示第一行為「已更新至 vX,在背景執行中」)。
    ⚠ Release 建立後約 1 分鐘內,GitHub 的 `releases/latest` 可能仍回舊版(客戶端看到「沒有新版」),稍等再檢查。
 
+## 舊 CPU 用的辨識引擎(改了 `native/ocr` 才要做)
+沒有 AVX2 的電腦會從 Release `ocr-compat-<n>` 下載引擎(`main/src/ocr/compat-engine.ts`)。清單 `native/ocr/compat.json` 隨程式出貨,**對應的檔案要先上傳,程式才能發**。
+1. `scripts/build-ocr-compat.mjs` 的 `ID` 加一 → `node scripts/build-ocr-compat.mjs`(舊的 Release 不要刪、不要換檔,舊版程式還在用)。
+2. 使用者同意後上傳;**一定要 `--prerelease --latest=false`**,否則自動更新會把它當成最新版:
+   ```bash
+   gh release create ocr-compat-<n> --repo Hsiung-Shao/exile-appraiser --prerelease --latest=false \
+     --title "ocr-compat-<n>" --notes "舊 CPU 用的辨識引擎,程式會自動下載,不需要手動安裝。" native/ocr/target/compat-dist/*.br
+   ```
+
 ## 發版紀錄
 - **v0.1.0**:首個公開版本(2026-09-30 重新發佈;舊的 v0.1.0 Release / tag 已刪除重建)。
 - ~~v0.1.1(2026-09-30)~~:線上自動更新測試版(驗證 GitHub Releases 上的自動下載與結束時套用),**已撤下**(Release 與 tag 刪除,版號還原為 0.1.0)。

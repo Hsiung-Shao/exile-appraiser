@@ -165,7 +165,12 @@ export function scanToastMessage (lang: ToastLang, items: Array<{ kind: ScanToas
 }
 
 /** 使用者按了繼續辨識 / 改了辨識區域,但內建辨識起不來(只顯示「已啟動」看不出為什麼沒反應) */
-export function ocrFailedToastMessage (lang: ToastLang): ToastMessage {
+export function ocrFailedToastMessage (lang: ToastLang, reason?: string): ToastMessage {
+  if (reason === 'compat-download') {
+    return lang === 'en'
+      ? { lang, title: 'Downloading a recognition engine for this CPU (about 6 MB)', hint: 'Detection starts when it finishes' }
+      : { lang, title: '正在下載適合這顆 CPU 的辨識程式(約 6 MB)', hint: '完成後會自動開始辨識' }
+  }
   return lang === 'en'
     ? { lang, title: 'Detection unavailable: built-in text recognition could not start', hint: 'See Settings › Auto recognition › OCR status' }
     : { lang, title: '無法辨識:內建的辨識程式起不來', hint: '原因見 設定 › 自動辨識 的「OCR 狀態」' }

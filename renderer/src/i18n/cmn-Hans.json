@@ -262,6 +262,8 @@
       "status_checking": "检查中…",
       "status_error": "无法使用:{error}",
       "status_model_load": "无法使用:内置的识别程序无法启动,多半是文件被杀毒软件删除或拦截。请把 ExileAppraiser 的安装文件夹加入杀毒软件的排除列表,重新安装后再试",
+      "status_compat_download": "这颗 CPU 需要另外的识别程序,正在下载(约 6 MB),完成后会自动开始",
+      "status_compat_failed": "无法使用:这颗 CPU 需要另外的识别程序,但下载失败。请确认能连上 GitHub,再按「重新检查」",
       "status_preview": "浏览器预览无法检查",
       "check": "重新检查",
       "region": {

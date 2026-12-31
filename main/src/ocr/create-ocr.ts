@@ -1,7 +1,10 @@
-/** 建立這台電腦要用的 OCR:Windows = 內建模型(子行程;起不來就說明原因,不換成 Windows OCR);macOS = Vision */
-import { app, utilityProcess } from 'electron'
+/** 建立這台電腦要用的 OCR:Windows = 內建模型(子行程;起不來就說明原因,不換成 Windows OCR;沒有 AVX2 的 CPU 用 `compat-engine.ts`);macOS = Vision */
+import { app, net, utilityProcess } from 'electron'
 import path from 'node:path'
 import { PassThrough, Writable } from 'node:stream'
+import compatManifest from '../../../native/ocr/compat.json'
+import { hasAvx2 } from '../win-native'
+import { CompatEngine } from './compat-engine'
 import { MacOcr } from './MacOcr'
 import { MAC_OCR_SCRIPT } from './script'
 import { WinOcr, type OcrProc, type WinOcrOptions } from './WinOcr'
@@ -28,5 +31,27 @@ function forkWorker (env: NodeJS.ProcessEnv): OcrProc {
 export function createOcr (opts: WinOcrOptions): WinOcr {
   if (process.platform === 'darwin') return new MacOcr(MAC_OCR_SCRIPT, opts)
   const dir = path.join(app.isPackaged ? process.resourcesPath : __dirname, 'ocr')
-  return new WinOcr('', { ...opts, native: env => forkWorker({ ...env, EXILE_OCR_DIR: dir }) })
+  // 開發版可用環境變數模擬舊 CPU、改用本機的下載來源
+  const dev = app.isPackaged ? {} : process.env
+  if (hasAvx2() && !dev.EXILE_OCR_FORCE_COMPAT) return new WinOcr('', { ...opts, native: env => forkWorker({ ...env, EXILE_OCR_DIR: dir }) })
+  const compat = new CompatEngine({
+    manifest: { ...compatManifest, base: dev.EXILE_OCR_COMPAT_BASE ?? compatManifest.base },
+    root: path.join(app.getPath('userData'), 'ocr-compat'),
+    bundled: dir,
+    fetch: async (url) => {
+      const r = await net.fetch(url, { signal: AbortSignal.timeout(5 * 60_000) })
+      if (!r.ok) throw new Error(`HTTP ${r.status}`)
+      return Buffer.from(await r.arrayBuffer())
+    },
+    onReady: () => { ocr.retryNow() }
+  })
+  const ocr: WinOcr = new WinOcr('', {
+    ...opts,
+    native: (env) => {
+      const engine = compat.require()
+      return forkWorker({ ...env, EXILE_OCR_DIR: dir, EXILE_OCR_ENGINE_DIR: engine, ORT_DYLIB_PATH: path.join(engine, 'onnxruntime.dll') })
+    }
+  })
+  compat.resume()
+  return ocr
 }

@@ -12,9 +12,16 @@ crate-type = ["cdylib"]
 [dependencies]
 napi = { version = "3", default-features = false, features = ["napi8"] }
 napi-derive = "3"
-oar-ocr = "=0.12.0"
+oar-ocr = { version = "=0.12.0", default-features = false, features = ["simd"] }
 # 只用來關掉 ONNX Runtime 的使用資料;版本要與 oar-ocr 用的相同
 ort = { version = "=2.0.0-rc.15", default-features = false }
+
+[features]
+default = ["bundled"]
+# ONNX Runtime 編進模組(需要 AVX2)
+bundled = ["oar-ocr/download-binaries"]
+# 執行時載入微軟官方 onnxruntime.dll(舊 CPU 用;scripts/build-ocr-compat.mjs)
+compat = ["ort/load-dynamic"]
 
 [build-dependencies]
 napi-build = "2"

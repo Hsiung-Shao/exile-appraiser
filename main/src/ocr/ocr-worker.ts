@@ -3,6 +3,6 @@ import { serveOcr } from './ocr-serve'
 import { openRustOcr } from './rust-ocr'
 
 const port = process.parentPort
-const handle = serveOcr(process.env.EXILE_OCR_LANG || 'zh-Hant-TW', l => openRustOcr(l, process.env.EXILE_OCR_DIR ?? ''), (m) => { port.postMessage(m) })
+const handle = serveOcr(process.env.EXILE_OCR_LANG || 'zh-Hant-TW', l => openRustOcr(l, process.env.EXILE_OCR_DIR ?? '', process.env.EXILE_OCR_ENGINE_DIR), (m) => { port.postMessage(m) })
 // 起不來:訊息已送出;由主行程結束這個行程(自己立刻 exit 訊息可能還沒送到)
 if (handle) port.on('message', (e) => { void handle(e.data) })

@@ -262,6 +262,8 @@
       "status_checking": "Checking…",
       "status_error": "Unavailable: {error}",
       "status_model_load": "Unavailable: the built-in text recognition could not start, most likely because antivirus removed or blocked its files. Add the ExileAppraiser install folder to your antivirus exclusions, reinstall, then try again",
+      "status_compat_download": "This CPU needs a separate recognition engine. Downloading it now (about 6 MB); detection starts when it finishes",
+      "status_compat_failed": "Unavailable: this CPU needs a separate recognition engine and the download failed. Make sure GitHub is reachable, then press Check again",
       "status_preview": "Cannot check from the browser preview",
       "check": "Check again",
       "region": {

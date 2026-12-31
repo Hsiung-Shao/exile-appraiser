@@ -521,8 +521,8 @@ export interface OcrRevealLine {
 /** `ocrRevealAvailable()` 的結果(設定頁顯示)。 */
 export type OcrAvailability =
   | { ok: true, lang: string, langs: string[] }
-  /** `reason: 'model-load'` = 內建辨識起不來(檔案被防毒刪除 / 封鎖等) */
-  | { ok: false, error: string, lang?: string, message?: string, reason?: 'model-load' }
+  /** `reason`:`model-load` = 內建辨識起不來(檔案被防毒刪除 / 封鎖等);`compat-*` = 舊 CPU 用的引擎下載中 / 下載失敗 */
+  | { ok: false, error: string, lang?: string, message?: string, reason?: 'model-load' | 'compat-download' | 'compat-failed' }
 
 /** `host-config` 的回傳 = main `Shortcuts.updateActions` 的熱鍵註冊結果(設定頁「熱鍵與視窗」顯示)。 */
 export interface HotkeyRegistration {

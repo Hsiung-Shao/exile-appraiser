@@ -1,0 +1,22 @@
+{
+  "id": "ocr-compat-1",
+  "base": "https://github.com/Hsiung-Shao/exile-appraiser/releases/download/ocr-compat-1",
+  "source": "74c66df77079dd9060a8a752e97350fcc7f7ccd058c22d112918e2875b208e83",
+  "files": [
+    {
+      "name": "exile-ocr.node",
+      "size": 6598656,
+      "sha256": "d431286ab7f1c40fd5b1cd5d820a8dcef473666fa26871f6c86b5e9825d87cc2"
+    },
+    {
+      "name": "onnxruntime.dll",
+      "size": 17253728,
+      "sha256": "cb2fa518b18356617f6f9f460c012501da2819ec7e5c1d80bd8f5de20492db0c"
+    },
+    {
+      "name": "onnxruntime-LICENSES.txt",
+      "size": 345553,
+      "sha256": "fda2a28e3f80da8ded0b73a37b8c54c5496c0bd9c724b29a47a107068a1648c5"
+    }
+  ]
+}

@@ -23,14 +23,14 @@
       <span class="k">{{ t('ppz.ocr.status') }}</span>
       <div class="ctl">
         <span class="ocr-status" :class="ocrStatus.kind" data-setting="ocr-status">{{ ocrStatus.text }}</span>
-        <button v-if="canCheck" class="btn ghost sm" data-action="ocr-check" :disabled="checking" @click="checkOcr">{{ t('ppz.ocr.check') }}</button>
+        <button v-if="canCheck" class="btn ghost sm" data-action="ocr-check" :disabled="checking" @click="checkOcr()">{{ t('ppz.ocr.check') }}</button>
       </div>
     </div>
   </section>
 </template>
 
 <script lang="ts">
-import { computed, defineComponent, onMounted, shallowRef, watch } from 'vue'
+import { computed, defineComponent, onMounted, onUnmounted, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { OcrAvailability } from '@ipc/types'
 import { AppConfig, hostConfigSettled } from '@/web/Config'
@@ -49,9 +49,9 @@ export default defineComponent({
     const ocrAvail = shallowRef<OcrAvailability | undefined | null>(null)
     const checking = shallowRef(false)
     const canCheck = Host.isElectron && !Host.isPreview
-    async function checkOcr () {
+    async function checkOcr (quiet = false) {
       if (!canCheck) return
-      checking.value = true
+      checking.value = !quiet
       try {
         ocrAvail.value = await Host.ocrRevealAvailable()
       } catch (e) {
@@ -61,6 +61,13 @@ export default defineComponent({
       }
     }
     onMounted(() => { void checkOcr() })
+    // 舊 CPU 用的引擎下載中 → 過幾秒再看一次,直到可用或失敗
+    let again: ReturnType<typeof setTimeout> | undefined
+    watch(ocrAvail, (a) => {
+      clearTimeout(again)
+      if (a && !a.ok && a.reason === 'compat-download') again = setTimeout(() => { void checkOcr(true) }, 3000)
+    })
+    onUnmounted(() => { clearTimeout(again) })
     // 第 22 步:辨識語言跟著客戶端語言;第 25 步起可用 `ocrLang` 獨立指定(main 收到設定後換語言包)→ 設定送到 main 之後重新檢查
     watch(() => [config.language, config.ocrLang], () => {
       if (canCheck) void afterHostConfigApplied(hostConfigSettled, () => { void checkOcr() }, 0)
@@ -71,6 +78,7 @@ export default defineComponent({
       if (checking.value || a === null) return { kind: 'dim', text: t('ppz.ocr.status_checking') }
       if (a === undefined) return { kind: 'dim', text: t('ppz.ocr.status_preview') }
       if (a.ok) return { kind: 'good', text: t('ppz.ocr.status_ok', { lang: a.lang }) }
+      if (a.reason === 'compat-download') return { kind: 'dim', text: t('ppz.ocr.status_compat_download') }
       if (a.reason) return { kind: 'bad', text: t(`ppz.ocr.status_${a.reason.replace(/-/g, '_')}`) }
       return { kind: 'bad', text: t('ppz.ocr.status_error', { error: a.message ?? a.error }) }
     })
