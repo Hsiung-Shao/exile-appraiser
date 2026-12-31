@@ -11,6 +11,18 @@ const CLASS_TERMS: Readonly<Record<string, Readonly<Record<RegexLang, string>>>>
   'poe2/tablet_mods': { zh: '碑牌', en: 'tablet' }
 }
 
+/** 碑牌種類(碑牌頁條件區的「碑牌種類」列);名稱 = 基底名,`tablet-variants.test.ts` 對 items.ndjson 守門 */
+export const TABLET_TYPES: ReadonlyArray<{ id: string, zh: string, en: string }> = [
+  { id: 'irradiated', zh: '輻照碑牌', en: 'Irradiated Tablet' },
+  { id: 'ritual', zh: '祭祀碑牌', en: 'Ritual Tablet' },
+  { id: 'expedition', zh: '探險碑牌', en: 'Expedition Tablet' },
+  { id: 'delirium', zh: '譫妄碑牌', en: 'Delirium Tablet' },
+  { id: 'breach', zh: '裂痕碑牌', en: 'Breach Tablet' },
+  { id: 'abyss', zh: '深淵碑牌', en: 'Abyss Tablet' },
+  { id: 'temple', zh: '神廟碑牌', en: 'Temple Tablet' },
+  { id: 'overseer', zh: '總督碑牌', en: 'Overseer Tablet' }
+]
+
 /** 這一頁的物品類型條件(沒有 = null) */
 export function classTermOf (page: RegexPage, lang: RegexLang): string | null {
   return CLASS_TERMS[`${page.game}/${page.id}`]?.[lang] ?? null

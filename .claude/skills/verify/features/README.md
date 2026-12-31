@@ -13,6 +13,7 @@
 | 介面語言三種(繁中 / 簡中 / English 切換、簡中缺鍵退回繁中) | [ui-language.md](ui-language.md) | `check-ui-language.mjs` |
 | 符文面板:辨識語言繁中 → 切成英文後再辨識(真 Windows OCR) | [rune-ocr-language.md](rune-ocr-language.md) | `check-rune-ocr-language.mjs` |
 | 通貨價格卡:poe.ninja 與通貨交易所並排、份量相同(假 host + 事先抓好的資料) | [currency-prices.md](currency-prices.md) | `check-currency-prices.mjs` |
+| 詞綴數量(查價面板兩代、正則換界石) | [mod-count.md](mod-count.md) | `check-mod-count.mjs` |
 | 台服通貨交易所均價(查價面板卡片 / PoE2 符文徽章;假 host + 真實回應) | [exchange-tw.md](exchange-tw.md) | `check-exchange-tw.mjs` |
 
 | 祭祀價格清單:由貴到便宜、拖曳、蓋到獎勵格時重讀先收起(假 host) | [ritual-list.md](ritual-list.md) | — |
@@ -20,3 +21,4 @@
 待補(純瀏覽器做得到、尚未寫):正則清單勾選 → 輸出字串、書籤資料夾、設定分頁導覽、拆粉排行表。
 純瀏覽器做不到(見 `../SKILL.md`):查價、熱鍵、貼進遊戲、OCR、overlay。
 | 正則頁版面(兩欄門檻 / 數值條件換欄與焦點 / 書籤頁兩張小卡) | [regex-layout.md](regex-layout.md) | `check-regex-layout.mjs` |
+| 正則 › 碑牌「單條就亮」與碑牌種類(套用範本後自動切頁、存檔重載) | [regex-tablet-solo.md](regex-tablet-solo.md) | `check-tablet-solo.mjs` |

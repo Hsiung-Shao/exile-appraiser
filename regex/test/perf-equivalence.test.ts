@@ -21,6 +21,9 @@
 // heist_equipment / heist_contracts / vendor_bases / beasts / magic_affixes)與 poe1 multi;poe2、演算法頁、flask / cluster / tincture 0 變動。
 // 2026-11-26 PoE1 地圖數值區「物品數量」換成「輿圖掉落物」後重產:72 鍵變 = poe1|map_numeric 36 + poe1 multi 36(數值頁勾 [0,1] = 階級 / 輿圖掉落物);其他鍵 0 變動。
 // 2026-12-28 GitHub issue #226(兩種寫法合成「a|b」)重產:804 鍵中只有 6 鍵變 —— poe2|tablet_mods zh all 3、multi waystone_mods+tablet_mods zh 3。
+// 2026-12-31 碑牌頁條件區加「碑牌種類」列後重產:1064 鍵中只有 poe2|tablet_mods_cond 36 鍵變。
+// 2026-12-31 PoE2 正則資料以 GGPK 1.0.1.2 重產後重產(PoE1 3.30.0.9):1062 鍵中 141 鍵變,全是資料有變的 poe2 語料頁(gem_names 36、vendor_bases 36、
+// tablet_mods 16、flask_charm_mods 12、expedition_relic_mods 20、waystone_mods 3)與含這些頁的 multi 18;relic_mods、演算法頁與 poe1 0 變動。
 // 重生(僅在演算法有意改動時):`PERF_EQ_WRITE=1 npx vitest run test/perf-equivalence.test.ts`
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'

@@ -114,11 +114,11 @@ PobTools 已移除正則功能(使用者 2026-11-13 裁定),資料產生器搬�
   舊書籤 / 分享碼指向 `scarabs` 頁 → 既有的「找不到頁」提示(`bookmarkApplyOf` 回 null、`resolveState` 的 `unknownPages`)。
 - 步驟:
   1. 重抽 GGPK(PobTools 的 `tools/ggpk_zh` / `ggpk2_zh`,新賽季才需要)。
-  2. `node scripts/gen-regex-data.mjs --from <pob-zh-engine 路徑>`(需要 Python 3.12;在 worktree 裡給絕對路徑)→ 寫
+  2. `node scripts/gen-regex-data.mjs --from <tools-local/ggpk-engine 絕對路徑>`(需要 Python 3.12;在 worktree 裡給絕對路徑)→ 寫
      `data/regex/regex_poe{1,2}.json`、重寫 MANIFEST `data/regex`(`fetchedAt` + 兩代 `game_version` + `stats.json` sha256)。
      只想看不想寫:`POB_ZH_ENGINE=<路徑> python regex/gen/gen_regex_data.py --report`(或 `--diag --only <頁 id>` 看哪些詞綴被丟掉、為什麼)。
   3. `npm test`。數量類斷言(`data.test.ts` 的 `EXPECTED`)跟著改;`golden/selftest-report.json` 原本抽自 C++ 報告,現在該頁的列
-     由 TS 實作算出後手動更新;`golden/perf-equivalence.json` 用 `PERF_EQ_WRITE=1` 重產並逐鍵確認只有預期的頁變動。任何差異都要能用資料變更解釋。
+     由 TS 實作算出後更新(`npx tsx test/golden/recompute.ts --game poe1|poe2 [--write]`);`golden/perf-equivalence.json` 用 `PERF_EQ_WRITE=1` 重產並逐鍵確認只有預期的頁變動。任何差異都要能用資料變更解釋。
 - 加頁 / 改語料:改 `PAGES`(宣告式,見檔頭註解)再重產;不手改 JSON。
 
 ## WP-C:演算法頁 / 合併 / 分享碼 / 範本(2026-09-29)
@@ -128,7 +128,7 @@ PobTools 已移除正則功能(使用者 2026-11-13 裁定),資料產生器搬�
 ### 資料 schema 2
 - `regex_poe*.json` 頂層 `labels{zh,en}`(clientstrings 鍵 → 文字)、頁面 `kind`(`mods` / `names`)。`data.ts` 同時接受 schema 1(缺 `kind` = mods、缺 `labels` = null);未知 kind 當 mods。
 - `normalizeLabel`:`{0}` → `#`、PoE2 的 `[Id|文字]` → 文字、`[Id]` → Id。
-- 標籤合併 `mergeLabels(資料檔 labels, 暫代檔)`:資料檔**逐鍵優先**,暫代檔 `data/regex/labels.poe{1,2}.json` 只補缺鍵(PoE2 schema 2 目前缺 `ItemDisplayMap{Magic,Rare}MonsterQuantityBonus`、`ExperienceGained`、`MonsterEffectiveness`;`ItemPopupCorrupted` 早期也缺,2026-10-06 確認資料檔已有)。兩份都有的鍵在測試裡斷言逐字相同。
+- 標籤合併 `mergeLabels(資料檔 labels, 暫代檔)`:資料檔**逐鍵優先**,暫代檔 `data/regex/labels.poe{1,2}.json` 只補缺鍵(2026-12-31 起 PoE2 已自帶全部用到的鍵;PoE1 仍靠它補 `ItemDisplayMapDropScalingBonus`、`ItemPopupDoubleCorrupted`)。兩份都有的鍵在測試裡斷言逐字相同。
 - 暫代檔產生:`node regex/scripts/gen-labels.mjs --from ../Pob2/pob-zh-engine`(讀 `tools/ggpk_zh/out/poe1/tables/clientstrings.json`、`tools/ggpk2_zh/out/poe2/tables/clientstrings.json` 的 `Text` 欄,以**鍵**取值、缺鍵 exit 1、與 `regex_poe*.json` ambient 行交叉比對),寫完以 `verify-data-manifest --write --prefix data/regex/labels.<game>.json` 各記一個來源(最長前綴歸屬,不併入 PobTools 同步的 `data/regex` 前綴)。`templates.json` 同樣自成一個前綴。
 
 ### 數值 → 正則(`regex/src/numeric.ts`)
@@ -568,6 +568,29 @@ PoE1 地圖詞綴 3 條 + 階級 ≥16 + 物品數量 ≥80 + 6L → `"成凋| �
 - 與 R10 的交互:R10 合併只併同一物品組(`sections.ts planMerge`),碑牌頁與換界石頁不同組,所以「已選(合併)」以碑牌為目前頁時一定只有碑牌語料 → 會加 class-term。R10 條件縮短的防護語料(`combine.ts mergeConditions`)也收 `altZh` / `altEn`(`merge-group.test.ts` M4)。
 - PobTools 端已移植(PobTools 46d1ae2 / 829c19d;C++ golden 已由本分支重產,`--regex-selftest` 1056 / 0)。
 
+## 碑牌詞綴的數值條件(2026-12-31)
+- 碑牌頁勾選的詞綴可填最小 / 最大值;不填(或最小 1)= 不限,輸出與以前逐字相同。實作 `regex/src/value-mods.ts`,`combine.ts` 把有填的從 Corpus 拆出來。
+- 片段 = 數值 + 選擇性的範圍 `(\([^)]*\))?` + 單位 + `.*` + 該條原本的唯一片段(片段在數字前面時對調),例:怪物群大小 ≥ 6 = `([6-9]|[1-9][0-9]{1,})(\([^)]*\))?%.*內的怪`。
+  不寫整句,因為實機同一條會印「地圖內 / 地圖中」與數字兩側有無空白等不同寫法。
+- 模式:任一 = 併進同一個 term、全部 = 各自一個 term、排除 = 併進 `!`(排除數值符合的)。整串超過上限時,數值改用 `\d` 短寫再組一次。
+- 值存在 `numeric.tablet_mods`(鍵 = 項目 id,與條件列共用);書籤 / 分享碼套用時,沒填的項目寫空值,蓋掉畫面上原本的數字。
+- 英文的 Map Bosses 物品稀有度本來就無法單獨指定,填了數值會列為無法指定(兩條 Azmeri Spirit 填數值時共用一個片段,見下方「單條就亮…」)。
+- 待使用者在遊戲內實測:`.*` 是否只在同一行內;搜尋讀的是「7%」還是「7(5-7)%」(兩種都寫進片段了)。
+
+## 任 n 個(2026-12-31)
+- 「含任一個」模式可設「至少中 n 個」,所有清單頁通用。n = 1 的輸出與以前逐字相同。實作 `regex/src/at-least.ts`。
+- 遊戲搜尋沒有計數語法:m 個片段至少中 n 個 = 每挑 m-n+1 個就要中 1 個,每種挑法一個 term、全部同時成立。例:3 中 2 = `"a|b" "a|c" "b|c"`。
+- n ≥ 2 時每條詞綴用自己的唯一片段(同「全部都有」),無法單獨指定的不計入。勾選數不到 n 時等於全部都要。
+- 換界石 / 地圖的數值條件與詞綴一起數;物品詞綴數值頁自成一組,該組自己至少 n 個。
+- 長度會很快變長:繁中碑牌不填數值約為 5 選 3 = 100 字、8 選 2 = 170 字、8 選 3 = 520 字(超過上限);有填數值的每條更長。組合超過 100 種直接不出字串(`tooMany`)。
+- 存成 `need`(狀態檔、書籤、書籤包、分享碼 v2),只在 any 模式且 n ≥ 2 時寫出。不認得這個欄位的舊版會忽略它,變回「任一」。
+
+## 地圖 / 換界石數值條件改短寫(2026-12-31,使用者要求)
+- 取代第 35 步與 R10 的「完整標籤 + `[0-9]`」可讀寫法。例:換界石掉落機率 ≥ 130 = `落機率: .?(1[3-9]|[2-9]\d|\d{3,})\d%`。
+- 標籤只取結尾 2–4 個字(`numeric-pages.ts` 的 `short`),`numeric-short.test.ts` 驗過不會中同一代遊戲的其他屬性行與詞綴;資料改名對不上時退回整個標籤。
+- 數值用 `atLeastRegex`:各分支共同的結尾 `\d` 提到括號外。前面的 `.?` 吃「+」;不用 `.*`,避免萬一 `.` 會跨行時抓到下一行的數字。≤ 與區間維持 `\+?`。
+- 階級仍是 `階級 *N）`。物品詞綴數值頁、商店頁、碑牌詞綴數值不變。舊書籤與分享碼只存數值,載入後自動用新寫法。
+
 ## 自訂字串書籤(2026-11-12)
 
 使用者需求:會自己寫正則的人要能把字串直接存成書籤,並享有書籤原有的全部功能。
@@ -601,8 +624,53 @@ PoE1 地圖詞綴 3 條 + 階級 ≥16 + 物品數量 ≥80 + 6L → `"成凋| �
 - 測試:`regex/test/tincture.test.ts`;實跑旅程 `.claude/skills/verify/features/regex-tincture-page.md`。
 - **待使用者實機確認**:產生的字串貼進倉庫搜尋的命中結果(避讓語料只依 GGPK 字串,沒有真實剪貼簿樣本)。
 
+## PoE2 1.0 資料重產:產生器修正與詞綴缺口(2026-12-31)
+
+`gen_regex_data2.py` 對 1.0 抽取檔會中止。原因與修法(都在產生器,不手改 `data/`):
+
+| 問題 | 修法 |
+|---|---|
+| `Mods.Domain` 列舉中段插入新值:碑牌 34 → 36、探險遺物 29 → 31。碑牌因為找不到固有詞綴才報錯;**遺物頁只會靜靜變空** | 頁設定不再寫數字,改給 `domain_tag`(生成標籤條件),`resolve_domains()` 從資料推出 Domain;0 個或 2 個以上就中止 |
+| 五張表列寬變大(BaseItemTypes、GemEffects、ActiveSkills、CurrencyItems、GrantedEffects) | 以 0.5.5.10 與 1.0 依 Id 逐欄比對後登記 `VERIFIED_DRIFT`;GrantedEffects @33 起整體 +1 byte,由 `COLUMN_SHIFT` 補(沒補的話技能說明會讀錯,不會報錯) |
+| 1.0 有 5 個「由技能 / 裝備賦予」的技能與真正的寶石英文同名、中文不同(Crater、Bone Shrapnel、Accelerated Growth、Withering Presence、Parry) | `drop_granted_twins()`:同一英文名只留可銘刻(`SkillGems.CraftingTypes` 非空)的那個中文名,都不可銘刻就留有翻譯的。分兩列會讓英文客戶端兩列都「無法單獨指定」 |
+
+`NumberOfPortalsPerWaystone`(可用的復活數)已加進 `LABEL_IDS`,資料檔自帶;`gen-labels.mjs` 的清單保留當後援。
+golden 重算:`npx tsx test/golden/recompute.ts --game poe1|poe2 [--write]`(原 `recompute-poe1.ts`,改成兩代共用)。
+
+**列數**:換界石 34、碑牌 83、聖物 36、遺物 55、藥劑與護符 21 不變;寶石 1050 → 1308、基底 1763 → 1851。PoE1(3.30.0.9)列數與鍵不變,只有幾處英文大小寫 / 錯字與野獸頁 ambient 多 9 行。
+
+**碑牌與換界石詞綴缺口**(前綴 / 後綴;換界石 116 條、碑牌 90 條,與 0.5.5 的 Id 完全相同,沒有增減):
+
+- 有生成權重的(換界石 108、碑牌 86)**全部收錄,沒有缺行、沒有未翻譯**。
+- 沒有生成權重、照規則不收的 12 條:
+  - 換界石 8:`MapWildwoodWispEmpowered1`、`MapSuffixesNullified1`、`MapGainRarityOnKill1`(三條無顯示文字)、`MapRareMonstersAdditionalModifier1`(稀有怪物有#個額外詞綴)、`MapMonsterAdditionalProjectiles1`–`3`(怪物發射#個額外投射物)、`MapMonsterIncreasedAreaOfEffect1`(增加怪物#%範圍效果)。
+  - 碑牌 4:`TowerRareAdditionalModChance`、`TowerExpeditionExplosionPlacement`、`TowerExpeditionRareMonsters`、`TowerAbyssEnhancedMonstersPerChasm`。
+- 產生器摘要的 `note_no_wording`(換界石 24、碑牌 1)是同一條詞綴的輔助 stat(`map_ground_effect_patches_per_100_tiles`、`map_ground_effect_radius`、`expedition_elite_pack_size_+%`)本來就不印字,那幾條詞綴的主要文字都有收。
+- 碑牌的 `TowerMapAdditionalModifier`、`TowerExpeditionFrozenBosses` roll 由 1–2 改成固定 1 → 不再有「#個」的第二種寫法。
+
+**資料來源**:`--from <tools-local/ggpk-engine 絕對路徑>`(PoE2 1.0.1.2、PoE1 3.30.0.9),比 `pob-zh-engine`(1.0.0.3.2、3.30.0e)新,之後重產用前者。
+1.0.1.2 換界石能量護盾那條改成「怪物獲得等同於#%最大生命的額外最大能量護盾」,舊資料「玩家#%最大抗性」的 `"%最"` 會多中它;重產後變 `"大抗"`,換界石與碑牌每一條都能單獨指定且不誤中。
+`data.ts` 原本把兩條碑牌換成現行寫法的 `TABLET_LINES` 已與資料相同,刪除(`TABLET_ALT_LINES` 仍需要)。
+
+**舊書籤**:英文名改掉或移除的鍵(碑牌 1、遺物 1、藥劑 2、寶石 65、基底 48;其中部分靠中文名還原)套用時會算「找不到」,要重新勾選。
+
 ## 相關文件
 - [regex-share-cli.md](regex-share-cli.md)(從命令列 / PobTools 送分享碼:`--regex-share`、確認對話框、找 exe)
 - [phase2-summary.md](phase2-summary.md)(WP5 摘要與待辦:逐字 golden)
 - [release-flow.md](release-flow.md)(資料同步後照發版流程出版)
 - 專案守則:[../CLAUDE.md](../CLAUDE.md)
+
+## 換界石詞綴數量(2026-12-31)
+遊戲搜尋不能數詞綴。換界石的「可用的復活數」= max(0, 6 − 詞綴數)(國際服掛單 24 件逐件對過:1 → 5、2 → 4、3 → 3、5 → 1、7 條以上 → 0;
+剪貼簿樣本 4 → 2、6 → 0),所以數值區的「詞綴數量」換算成那一行:≥ 6 → `復活數: 0`、正好 5 → `復活數: 1`。6 條與更多條分不出來,輸入上限 6 = 6 條以上。
+像階級一樣一律要成立(不跟「含任一個」)。標籤鍵 `NumberOfPortalsPerWaystone` 在暫代檔 `labels.poe2.json`(`gen-labels.mjs` 產生)。
+其他物品沒有這種行,正則做不到;查價面板的「詞綴數量」用交易站偽屬性(`core/src/games/mod-count.ts`),不受此限。
+
+## 單條就亮、碑牌種類(2026-12-31)
+- 「單條就亮」:碑牌頁在「至少中 n 個」(n ≥ 2)時,每個勾選的詞綴多一個開關。有它就亮,否則其餘的至少中 n 個。做法 = 把它併進每一個展開的 term(`at-least.ts soloGroups`)。n = 1、全部、排除模式不起作用,字串逐字不變。
+- 存在詞綴自己的條件值(`AlgoValue.solo`),跟著存檔、書籤、分享碼、範本走;舊版讀到會忽略這個欄位。
+- 碑牌頁條件區多一列「碑牌種類」(`tablet_type`,`class-term.ts TABLET_TYPES`),輸出「祭祀碑牌」這種完整基底名;有它時不再另外輸出「碑牌」。
+- 英文兩條阿茲莫里魂靈(`# additional Azmeri Spirit` / `Spirits`)單獨指定不出來、意思相同:填數值時共用一個片段(`value-mods.ts SAME_MEANING`)。
+- 不提供高價碑牌範本(使用者 2026-12-31 裁定):玩家網站的分組只當功能設計的參考。
+- 套用範本 / 分享碼時,目前頁的物品組沒有勾選就切到有勾選的第一頁(以前輸出會是空的)。
+- 測試 `regex/test/tablet-solo.test.ts`:每種命中組合逐一比對,別種碑牌與清單其他詞綴不亮。遊戲搜尋框的行為待使用者實測。

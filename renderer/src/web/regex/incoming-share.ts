@@ -26,6 +26,8 @@ export interface CurrentCombo {
 export interface ShareSummary {
   game: RegexGame
   mode: Mode
+  /** any 模式至少要中幾個 */
+  need: number
   /** 套用後有勾選的清單(頁 id;數值區用內部頁 id)與勾選數 */
   incoming: Array<{ id: string, n: number }>
   /** 目前有勾選、套用後會被覆蓋(換成分享碼的內容或清空)的清單 */
@@ -88,6 +90,7 @@ export function summarizeShare (s: ShareState, r: ResolvedState, cur: CurrentCom
   return {
     game: s.game,
     mode: s.mode,
+    need: s.need ?? 1,
     incoming,
     replaced: cur.pages.filter(p => p.n > 0),
     custom: s.custom.length,

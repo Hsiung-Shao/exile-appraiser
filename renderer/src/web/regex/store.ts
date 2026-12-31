@@ -40,7 +40,7 @@ import {
   type AlgoEntry, type AlgoPage, type AlgoValue, type CombineResult, type Mode, type RegexBookmark, type RegexCatalogue,
   type RegexGame, type RegexLabels, type RegexLang, type RegexPage, type RegexTemplate, type Result, type ShareState, type T17Filter,
   type RegexUiState, type ResolvedState, type BookmarkPack, type MergeResult, bookmarkMissed, mergeBookmarks,
-  customBookmark, isCustomBookmark
+  customBookmark, isCustomBookmark, splitValued, valueFragment, sanitizeNeed
 } from '@exile-appraiser/regex'
 import type { CurrentCombo } from './incoming-share'
 import { Host } from '@/web/background/IPC'
@@ -192,7 +192,7 @@ export const bookmarkRemap = shallowRef<((index: number) => number) | null>(null
 
 function bookmarkRemapOf (old: RegexBookmark[], next: RegexBookmark[]): (index: number) => number {
   const id = (b: RegexBookmark) => JSON.stringify([b.game, b.folder ?? '', b.name])
-  const body = (b: RegexBookmark) => JSON.stringify([b.game, b.page, b.mode, b.lang, b.keys])
+  const body = (b: RegexBookmark) => JSON.stringify([b.game, b.page, b.mode, b.need ?? 1, b.lang, b.keys])
   return (index) => {
     const b = old[index]
     if (!b) return -1
@@ -486,7 +486,12 @@ const visible = computed(() => page.value ? visibleRows(page.value, pickedSet.va
 const result = computed<Result | null>(() => {
   const p = page.value
   if (!p || isAlgoPage(p)) return null
-  return buildCorpus(p, ui.lang).build(picked.value, ui.mode)
+  // 有填數值的詞綴不走這裡(combine.ts 用「數值 + 唯一片段」);無法單獨指定的照樣列出來
+  const values = ui.numeric[p.id]
+  const { plain, valued } = splitValued(p, picked.value, values, ui.lang)
+  const r = buildCorpus(p, ui.lang).build(plain, ui.mode === 'any' && ui.need > 1 ? 'all' : ui.mode)
+  const stuck = valued.filter(i => !valueFragment(p, i, { min: 2 }, ui.lang))
+  return stuck.length ? { ...r, unresolved: [...r.unresolved, ...stuck].sort((a, b) => a - b) } : r
 })
 
 /** 演算法頁 / 數值區項目目前的值(沒存過 = 預設值;數值區的值存在宿主頁 id 底下) */
@@ -499,7 +504,7 @@ const pageCombined = computed<CombineResult | null>(() => {
   const cat = catalogue.value
   const p = page.value
   if (!cat || !p) return null
-  return combine({ lang: ui.lang, mode: ui.mode, pages: combineSels(cat.pages, picks, ui.numeric, p.id) })
+  return combine({ lang: ui.lang, mode: ui.mode, need: ui.need, pages: combineSels(cat.pages, picks, ui.numeric, p.id) })
 })
 
 /**
@@ -519,6 +524,7 @@ const combined = computed<CombineResult | null>(() => {
   return combine({
     lang: ui.lang,
     mode: ui.mode,
+    need: ui.need,
     pages: m.sels,
     custom: ui.custom,
     excludes: ui.excludes
@@ -628,6 +634,29 @@ export function setValue (pageId: string, e: AlgoEntry, v: AlgoValue, tick = tru
   scheduleSave()
 }
 
+/** 語料頁詞綴的數值條件(regex/src/value-mods.ts;沒填 = 不限) */
+export function modValueOf (pageId: string, entryId: string): AlgoValue {
+  return ui.numeric[pageId]?.[entryId] ?? {}
+}
+
+export function setModValue (pageId: string, entryId: string, key: 'min' | 'max', raw: string): void {
+  const v = { ...modValueOf(pageId, entryId) }
+  const n = Math.trunc(Number(raw))
+  if (raw.trim() === '' || !Number.isFinite(n) || n < 0) delete v[key]
+  else v[key] = n
+  ui.numeric[pageId] = { ...(ui.numeric[pageId] ?? {}), [entryId]: v }
+  scheduleSave()
+}
+
+/** 「任 n 個」時這一條單獨中就亮 */
+export function toggleSolo (pageId: string, entryId: string): void {
+  const v = { ...modValueOf(pageId, entryId) }
+  if (v.solo) delete v.solo
+  else v.solo = true
+  ui.numeric[pageId] = { ...(ui.numeric[pageId] ?? {}), [entryId]: v }
+  scheduleSave()
+}
+
 /** 數值區收合(以宿主頁 id 記,存檔;預設展開) */
 export function isCollapsed (hostId: string): boolean {
   return ui.collapsed.includes(hostId)
@@ -685,6 +714,14 @@ export function setPanelView (v: PanelView): void {
   panelView.value = v
 }
 
+/** any 模式:至少要中幾個 */
+export function setNeed (n: number): void {
+  const v = sanitizeNeed(n)
+  if (v === ui.need) return
+  ui.need = v
+  scheduleSave()
+}
+
 export function setMode (m: Mode): void {
   if (m === ui.mode) return
   ui.mode = m
@@ -733,7 +770,7 @@ export function removeCustom (kind: 'custom' | 'excludes', index: number): void 
 export function currentShareState (): ShareState | null {
   const cat = catalogue.value
   if (!cat) return null
-  return shareStateOf(selGame.value, cat.pages, picks, ui.numeric, { mode: ui.mode, custom: ui.custom, excludes: ui.excludes })
+  return shareStateOf(selGame.value, cat.pages, picks, ui.numeric, { mode: ui.mode, need: ui.need, custom: ui.custom, excludes: ui.excludes })
 }
 
 export async function makeShareCode (): Promise<string> {
@@ -764,7 +801,11 @@ function applyCombo (s: ShareState, what: 'template' | 'share', name: string): v
   ui.custom = [...s.custom]
   ui.excludes = [...s.excludes]
   ui.mode = s.mode
+  ui.need = s.need ?? 1
   ui.game = s.game
+  // 合併只看目前頁的物品組:目前頁那一組沒有勾選時切到有勾選的第一頁,不然套用後輸出是空的
+  const filled = combineSels(cat.pages, picks, ui.numeric)
+  if (filled.length && !mergeSels(cat.pages, picks, ui.numeric, page.value?.id ?? '').picked.length) switchPage(filled[0].page.id)
   ui.outScope = 'combined'
   panelView.value = 'combined'
   const lost = r.missed
@@ -873,7 +914,7 @@ function currentBookmarkBody (): Omit<RegexBookmark, 'name'> | null {
   const cat = catalogue.value
   const p = page.value
   if (!cat || !p) return null
-  const meta = { game: selGame.value, mode: ui.mode, lang: ui.lang }
+  const meta = { game: selGame.value, mode: ui.mode, lang: ui.lang, ...(ui.mode === 'any' && ui.need > 1 ? { need: ui.need } : {}) }
   const body = bookmarkBodyOf(cat.pages, p, picks, ui.numeric, meta)
   // 仲裁檔沒載入時暫存的還原不到的鍵(物品詞綴頁)也寫進書籤,連同它們在 ui.numeric 裡的值;否則儲存 / 更新書籤會永久丟掉
   const kept = keptKeys[p.id]
@@ -937,6 +978,7 @@ export function updateBookmark (index: number): void {
   }
   if (!body.numeric) delete b.numeric
   if (!body.num) delete b.num
+  if (!body.need) delete b.need
   Object.assign(b, body)
   notice.value = { key: 'ppz.regex.notice_updated', params: { name: b.name } }
   scheduleSave()
@@ -997,6 +1039,7 @@ export function loadBookmark (index: number): void {
   selPageId.value = a.page.id
   panelView.value = 'page'
   ui.mode = b.mode
+  ui.need = b.need ?? 1
   ui.lang = b.lang
   for (const [id, list] of Object.entries(a.picks)) {
     picks[id] = list

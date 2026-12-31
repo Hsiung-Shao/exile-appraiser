@@ -1219,7 +1219,7 @@ export function createTradeRequest(
 
   stats = stats.filter((stat) => !INTERNAL_TRADE_IDS.includes(stat.tradeId[0]));
   // exile-appraiser: 2026-10-16 被偽屬性合計吃掉、新列出的原始詞綴列(fromAggregate)未勾選時不送(避免條件數暴增)
-  stats = stats.filter((stat) => !(stat.fromAggregate && stat.disabled));
+  stats = stats.filter((stat) => !((stat.fromAggregate || stat.modCount) && stat.disabled));
 
   // if (filters.influences) {
   //   for (const influence of filters.influences) {

@@ -212,6 +212,25 @@ export function readableRangeRegex (r: NumRange, o: ReadableOptions): string {
   return joinAlternatives([...head, `[1-9]${ANY}{${n},}`])
 }
 
+/**
+ * 「≥ min、沒有上界」的最短寫法(2026-12-31,使用者:換界石與地圖的數值條件改短):
+ *   30 → `([3-9]|\d\d+)\d`、130 → `(1[3-9]|[2-9]\d|\d{3,})\d`、100 → `\d{3,}`。
+ * 各分支共同的結尾 `\d` 提到括號外。後面必須緊接 `%` 之類的後界;前面吃掉幾個數字無妨(尾段 ≥ min 推得出整個數字 ≥ min)。
+ */
+export function atLeastRegex (min: number): string {
+  const lo = Math.max(0, Math.ceil(min))
+  if (!Number.isFinite(lo)) return ''
+  const digits = (k: number): string => k < 3 ? '\\d'.repeat(k) : `\\d{${k}}`
+  const open = (k: number): string => k < 3 ? `${digits(k)}+` : `\\d{${k},}`
+  const n = String(lo).length
+  if (lo === 0 || (n >= 2 && lo === Math.pow(10, n - 1))) return open(n)
+  const heads = sameLength(String(lo), '9'.repeat(n))
+  const isAny = (x: Atom): boolean => x.lo === 0 && x.hi === 9
+  let tail = 0
+  while (tail < n - 1 && heads.every(p => isAny(p[n - 1 - tail]))) tail++
+  return `(${[...heads.map(p => renderPattern(p.slice(0, n - tail))), open(n + 1 - tail)].join('|')})${digits(tail)}`
+}
+
 /** 樸素寫法(逐一列舉),測試用來比長度 */
 export function naiveRangeRegex (r: NumRange, o: NumOptions): string {
   const span = normalizeRange(r, o)

@@ -31,7 +31,11 @@ describe('條件區接線', () => {
         expect(host, id).toBeTruthy()
         const sec = sectionPageOf(pages[g], host) as AlgoPage
         expect(sec?.id, `${g} ${host}`).toBe(id)
-        expect(sec.entries.map(e => [e.id, e.input.kind, e.input.def])).toEqual([['item_rarity_class', 'rarity', { choice: 'r' }]])
+        expect(sec.entries.map(e => [e.id, e.input.kind, e.input.def])).toEqual([
+          ['item_rarity_class', 'rarity', { choice: 'r' }],
+          // 碑牌頁多一列「碑牌種類」(2026-12-31,tablet-solo.test.ts)
+          ...(id === 'tablet_mods_cond' ? [['tablet_type', 'select', { choice: 'irradiated' }]] : [])
+        ])
         expect(listedPages(pages[g]).some(p => p.id === id), id).toBe(false)
       }
       // 語料宿主(物品基底 / 碑牌)存在於清單,單頁輸出 = 宿主 + 條件區
@@ -176,6 +180,7 @@ describe('舊值相容與往返', () => {
     const d = await decodeShare(await encodeShare(s))
     const r = resolveState(d.state, pages[g])
     expect(r.picks[sec.id]).toEqual([0])
-    expect(resolvedValues(r.values).tablet_mods).toEqual({ item_rarity_class: ch(['magic']) })
+    // 勾選但沒填數值的詞綴帶空值(value-mods.ts:套用時蓋掉畫面上原本的數字)
+    expect(resolvedValues(r.values).tablet_mods).toEqual({ item_rarity_class: ch(['magic']), [pages[g].find(p => p.id === 'tablet_mods')!.entries[1].id]: {} })
   })
 })

@@ -9,6 +9,8 @@ import { algoEntryIndex, applyPageKeys, combineOrder, isSectionPage, pageKeysOf,
 import { isAlgoPage, type AlgoValue } from './pages/types'
 import type { CombineSel } from './combine'
 import { numericKeyOf, planMerge } from './sections'
+import { isValuePage } from './value-mods'
+import { rangeOp } from './pages/types'
 import type { RegexBookmark, RegexUiState } from './state'
 import type { ShareState } from './share'
 
@@ -61,20 +63,32 @@ export function mergeSels (
   return { sels, picked, skippedPages: plan.skippedPages }
 }
 
+/** 語料頁勾選中有填的詞綴數值(value-mods.ts)與「單條就亮」;沒有 = null */
+function modValuesOf (page: RegexPage, picked: readonly number[], values: ValuesMap): Record<string, AlgoValue> | null {
+  if (!isValuePage(page)) return null
+  const cur = valuesOfPage(values, page.id) ?? {}
+  const m: Record<string, AlgoValue> = {}
+  for (const i of picked) { const id = page.entries[i].id; if (rangeOp(cur[id]) || cur[id]?.solo) m[id] = { ...cur[id] } }
+  return Object.keys(m).length ? m : null
+}
+
 /** 宿主頁(或任何清單頁)目前內容 → 書籤本體;詞綴與數值區都沒勾 = null */
 export function bookmarkBodyOf (
   pages: readonly RegexPage[], page: RegexPage, picks: PicksMap, values: ValuesMap,
-  meta: { game: RegexGame, mode: Mode, lang: 'zh' | 'en' }
+  meta: { game: RegexGame, mode: Mode, need?: number, lang: 'zh' | 'en' }
 ): Omit<RegexBookmark, 'name'> | null {
   const own = [...(picks[page.id] ?? [])]
   const k = pageKeysOf(page, own)
   const body: Omit<RegexBookmark, 'name'> = { page: page.id, game: meta.game, mode: meta.mode, lang: meta.lang, keys: k.keys, alt: k.alt }
+  if (meta.mode === 'any' && (meta.need ?? 1) > 1) body.need = meta.need
   if (isAlgoPage(page)) {
     const m: Record<string, AlgoValue> = {}
     const cur = valuesOfPage(values, page.id) ?? {}
     for (const i of own) { const e = page.entries[i]; m[e.id] = { ...(cur[e.id] ?? e.input.def) } }
     if (own.length) body.numeric = m
   }
+  const mods = modValuesOf(page, own, values)
+  if (mods) body.numeric = mods
   const sec = sectionPageOf(pages, page)
   const secPicked = sec ? [...(picks[sec.id] ?? [])] : []
   if (sec && secPicked.length) {
@@ -128,6 +142,12 @@ export function bookmarkApplyOf (pages: readonly RegexPage[], b: RegexBookmark):
     out.missed += rs.missed
     if (b.numeric && num?.length) out.values[numericKeyOf(sec.id)] = remapAlgoValues(sec, b.numeric)
   }
+  // 詞綴的數值條件:書籤 = 整頁快照,沒填的要清成空值,不然會沿用畫面上原本那個數字
+  if (isValuePage(page) && r.picked.length) {
+    const m = { ...(out.values[page.id] ?? {}) }
+    for (const i of r.picked) { const id = page.entries[i].id; m[id] = { ...(b.numeric?.[id] ?? {}) } }
+    out.values[page.id] = m
+  }
   // 演算法頁本身的值(宿主有條件區時與它共用同一個存放鍵,合併)
   if (b.numeric && isAlgoPage(page)) {
     const m = { ...(out.values[page.id] ?? {}), ...remapAlgoValues(page, b.numeric) }
@@ -141,9 +161,10 @@ export function bookmarkApplyOf (pages: readonly RegexPage[], b: RegexBookmark):
 /** 目前遊戲的勾選 → 分享碼 / 範本形狀(v2;只含有勾選的頁,數值只含已勾選項目) */
 export function shareStateOf (
   game: RegexGame, pages: readonly RegexPage[], picks: PicksMap, values: ValuesMap,
-  rest: { mode: Mode, custom: readonly string[], excludes: readonly string[] }
+  rest: { mode: Mode, need?: number, custom: readonly string[], excludes: readonly string[] }
 ): ShareState {
   const s: ShareState = { v: 2, game, mode: rest.mode, pages: {}, sections: {}, numeric: {}, custom: [...rest.custom], excludes: [...rest.excludes] }
+  if (rest.mode === 'any' && (rest.need ?? 1) > 1) s.need = rest.need
   for (const p of pages) {
     if (p.game !== game) continue
     const pk = [...(picks[p.id] ?? [])]
@@ -158,6 +179,8 @@ export function shareStateOf (
       // 宿主演算法頁與它的條件區共用宿主 id(項目 id 不重疊)→ 合併
       s.numeric[numericKeyOf(p.id)] = { ...(s.numeric[numericKeyOf(p.id)] ?? {}), ...m }
     }
+    const mods = modValuesOf(p, pk, values)
+    if (mods) s.numeric[p.id] = { ...(s.numeric[p.id] ?? {}), ...mods }
   }
   return s
 }

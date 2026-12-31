@@ -115,7 +115,7 @@
       "game": "poe2",
       "page": "waystone_mods",
       "length": 21,
-      "plain": 157
+      "plain": 156
     },
     {
       "lang": "zh",
@@ -135,29 +135,29 @@
       "lang": "zh",
       "game": "poe2",
       "page": "expedition_relic_mods",
-      "length": 23,
-      "plain": 135
+      "length": 21,
+      "plain": 128
     },
     {
       "lang": "zh",
       "game": "poe2",
       "page": "flask_charm_mods",
-      "length": 20,
-      "plain": 112
+      "length": 22,
+      "plain": 114
     },
     {
       "lang": "zh",
       "game": "poe2",
       "page": "gem_names",
-      "length": 41,
-      "plain": 53
+      "length": 31,
+      "plain": 55
     },
     {
       "lang": "zh",
       "game": "poe2",
       "page": "vendor_bases",
-      "length": 31,
-      "plain": 59
+      "length": 36,
+      "plain": 52
     },
     {
       "lang": "en",
@@ -268,29 +268,29 @@
       "lang": "en",
       "game": "poe2",
       "page": "expedition_relic_mods",
-      "length": 32,
-      "plain": 440
+      "length": 57,
+      "plain": 438
     },
     {
       "lang": "en",
       "game": "poe2",
       "page": "flask_charm_mods",
       "length": 32,
-      "plain": 320
+      "plain": 328
     },
     {
       "lang": "en",
       "game": "poe2",
       "page": "gem_names",
-      "length": 68,
-      "plain": 133
+      "length": 56,
+      "plain": 147
     },
     {
       "lang": "en",
       "game": "poe2",
       "page": "vendor_bases",
-      "length": 57,
-      "plain": 190
+      "length": 79,
+      "plain": 153
     }
   ],
   "pages": [
@@ -447,7 +447,7 @@
       "game": "poe1",
       "page": "beasts",
       "entries": 51,
-      "ambientLines": 563,
+      "ambientLines": 572,
       "findable": 51,
       "tried": 51,
       "stuckExamples": [],
@@ -528,14 +528,13 @@
       "game": "poe2",
       "page": "flask_charm_mods",
       "entries": 21,
-      "ambientLines": 52,
-      "findable": 17,
+      "ambientLines": 53,
+      "findable": 18,
       "tried": 21,
       "stuckExamples": [
         "增加#%恢復量",
         "使用後恢復#生命",
-        "使用後恢復#魔力",
-        "增加#%充能"
+        "使用後恢復#魔力"
       ],
       "stuckByHidden": 0,
       "stuckByHiddenExamples": []
@@ -544,10 +543,10 @@
       "lang": "zh",
       "game": "poe2",
       "page": "gem_names",
-      "entries": 1050,
+      "entries": 1308,
       "ambientLines": 6,
-      "findable": 525,
-      "tried": 525,
+      "findable": 436,
+      "tried": 436,
       "stuckExamples": [],
       "stuckByHidden": 0,
       "stuckByHiddenExamples": []
@@ -556,10 +555,10 @@
       "lang": "zh",
       "game": "poe2",
       "page": "vendor_bases",
-      "entries": 1763,
-      "ambientLines": 48,
-      "findable": 441,
-      "tried": 441,
+      "entries": 1851,
+      "ambientLines": 50,
+      "findable": 463,
+      "tried": 463,
       "stuckExamples": [],
       "stuckByHidden": 0,
       "stuckByHiddenExamples": []
@@ -810,7 +809,7 @@
       "game": "poe2",
       "page": "flask_charm_mods",
       "entries": 21,
-      "ambientLines": 56,
+      "ambientLines": 57,
       "findable": 19,
       "tried": 21,
       "stuckExamples": [
@@ -824,15 +823,15 @@
       "lang": "en",
       "game": "poe2",
       "page": "gem_names",
-      "entries": 1050,
+      "entries": 1308,
       "ambientLines": 6,
-      "findable": 521,
-      "tried": 525,
+      "findable": 432,
+      "tried": 436,
       "stuckExamples": [
+        "Harmonic Remnants II",
         "Prolonged Duration II",
-        "Projectile Acceleration II",
-        "Projectile Deceleration I",
-        "Compressed Duration I"
+        "Compressed Duration II",
+        "Abundant Remnants II"
       ],
       "stuckByHidden": 0,
       "stuckByHiddenExamples": []
@@ -841,16 +840,16 @@
       "lang": "en",
       "game": "poe2",
       "page": "vendor_bases",
-      "entries": 1763,
-      "ambientLines": 49,
-      "findable": 423,
-      "tried": 441,
+      "entries": 1851,
+      "ambientLines": 51,
+      "findable": 442,
+      "tried": 463,
       "stuckExamples": [
-        "Runeforged Armoured Vest",
-        "Serpentscale Coat",
-        "Embroidered Boots",
-        "Runemastered Feathered Sandals",
-        "Runeforged Elegant Greaves"
+        "Runemastered Sacrificial Regalia",
+        "Runemastered Leather Vest",
+        "Runeforged Ancestral Mail",
+        "Runeforged Lizardscale Coat",
+        "Serpentscale Coat"
       ],
       "stuckByHidden": 0,
       "stuckByHiddenExamples": []

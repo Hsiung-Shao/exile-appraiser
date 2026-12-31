@@ -9,13 +9,17 @@ readers of one byte layout that drift apart are a silent data bug.
 
 Pages (PAGES below):
 
-    Waystones  換界石   Domain 6,  tags map_key_*
-    Tablets    碑牌     Domain 34, tags tower_augment_*
-    Relics     聖物     Domain 8,  tags *_sanctum_relic
-    Remnants   探險遺物 Domain 29, tags expedition_*
-    Flasks / charms     Domain 2                        (schema 2)
+    Waystones  換界石   tags map_key_*
+    Tablets    碑牌     tags tower_augment_*
+    Relics     聖物     tags *_sanctum_relic
+    Remnants   探險遺物 tags expedition_*
+    Flasks / charms     tags *_flask                    (schema 2)
     Gems       寶石名稱  SkillGems -> BaseItemTypes       (schema 2, names)
     Bases      物品基底  BaseItemTypes by item class      (schema 2, names)
+
+Mods.Domain is an index into an enum GGG inserts into (1.0 moved tablets 34 -> 36
+and remnants 29 -> 31), so no page writes the number down: resolve_domains()
+reads it off the rows carrying the page's own spawn tags.
 
 Two things PoE1 does not have:
 
@@ -112,6 +116,8 @@ LABEL_IDS = [
     "ItemDisplayMapMonsterRarity", "ItemDisplayMapWaystoneDropChance",
     "ItemDisplayMapMagicMonsterQuantityBonus", "ItemDisplayMapRareMonsterQuantityBonus",
     "ItemDisplayMapExperienceGained", "ItemDisplayMapMonsterEffectiveness",
+    # waystone modifier-count condition: revivals available = max(0, 6 - modifiers)
+    "NumberOfPortalsPerWaystone",
     "ItemLevelPopup", "Quality", "ItemDisplayStringSockets", "Level", "ItemPopupCorrupted",
     # rarity row of the numeric section (exile-appraiser step 35; was labels.<game>.json there)
     "ItemDisplayStringRarity", "ItemDisplayStringNormal", "ItemDisplayStringMagic",
@@ -433,7 +439,7 @@ def tablet_ambient(ctx) -> tuple[list[str], list[str]]:
     """Printed text every tablet carries besides its rolled modifiers, as
     (zh lines, en lines) for the tablet page's ambient text.
 
-      * the implicit of each tablet kind (TowerAdd<X>ToMapsImplicit, Domain 34,
+      * the implicit of each tablet kind (TowerAdd<X>ToMapsImplicit, the page's Domain,
         GenerationType 3): 「在地圖內加入一個卡爾葛墓地」 + 「剩餘#次使用次數」.
         The uses count goes down to 1 as the tablet is used, so every wording
         the 1..N range can print is taken -- every fitting variant of the
@@ -455,7 +461,7 @@ def tablet_ambient(ctx) -> tuple[list[str], list[str]]:
     kinds = 0
     for r in range(mr.en.rows):
         mid = mr.mod_id(r)
-        if (mr.domain(r) != 34 or read_i32(mr.en, r, O_GENTYPE) != GEN_IMPLICIT
+        if (mr.domain(r) != spec["domain"] or read_i32(mr.en, r, O_GENTYPE) != GEN_IMPLICIT
                 or not mid.startswith("Tower") or "ToMapsImplicit" not in mid
                 or mid.endswith("Unique")):
             continue
@@ -490,7 +496,7 @@ def tablet_ambient(ctx) -> tuple[list[str], list[str]]:
         if not e_lines and len(zh) == before:
             raise SystemExit(f"tablet implicit {mid}: no wording found")
     if kinds == 0:
-        raise SystemExit("no TowerAdd*ToMapsImplicit rows in Domain 34; tablet ambient short")
+        raise SystemExit(f"no TowerAdd*ToMapsImplicit rows in Domain {spec['domain']}; tablet ambient short")
 
     b = get_bases(ctx)
     classes = []
@@ -517,7 +523,7 @@ PAGES = [
         "id": "waystone_mods",
         "kind": "mods",
         "legacy": True,
-        "domain": 6,
+        "domain_tag": lambda t: t.startswith("map_key_"),
         "title": "換界石詞綴",
         "titleEn": "Waystone modifiers",
         "note": "勾選要找的詞綴，把產生的字串貼進倉庫搜尋列。"
@@ -548,13 +554,13 @@ PAGES = [
         "id": "tablet_mods",
         "kind": "mods",
         "legacy": True,
-        "domain": 34,
+        "domain_tag": lambda t: t.startswith("tower_augment_"),
         "title": "碑牌詞綴",
         "titleEn": "Precursor tablet modifiers",
         "note": "八種碑牌共用一份清單，左欄依碑牌分組。"
                 "「通用」那組每種碑牌都會出，輻照碑牌只會出那一組。"
                 "不會誤中的保證只涵蓋這份清單裡的其他詞綴。",
-        "accept": lambda live: True,   # every live domain-34 affix is a tablet affix
+        "accept": lambda live: True,   # every live affix of the domain is a tablet affix
         # A tablet prints its modifiers as lines, including the ones a waystone
         # would have folded into a property. Nothing to drop here.
         "aggregate": lambda sid: False,
@@ -580,7 +586,7 @@ PAGES = [
         "id": "relic_mods",
         "kind": "mods",
         "legacy": True,
-        "domain": 8,
+        "domain_tag": lambda t: t.endswith("_sanctum_relic"),
         "title": "聖物詞綴",
         "titleEn": "Relic modifiers",
         "note": "聖域試煉的聖物詞綴。不會誤中的保證只涵蓋這份清單。",
@@ -600,7 +606,7 @@ PAGES = [
         "id": "expedition_relic_mods",
         "kind": "mods",
         "legacy": True,
-        "domain": 29,
+        "domain_tag": lambda t: t.startswith("expedition_"),
         "title": "探險遺物詞綴",
         "titleEn": "Expedition remnant modifiers",
         "note": "探險遺物的增益與減益。不會誤中的保證只涵蓋這份清單。",
@@ -620,7 +626,7 @@ PAGES = [
     {
         "id": "flask_charm_mods",
         "kind": "mods",
-        "domain": 2,
+        "domain_tag": lambda t: t.endswith("_flask"),
         "title": "藥劑與護符詞綴",
         "titleEn": "Flask and charm modifiers",
         "note": "生命／魔力藥劑與護符的前綴、後綴。"
@@ -669,6 +675,25 @@ PAGES = [
 ]
 PAGE_BY_ID = {p["id"]: p for p in PAGES}
 
+
+def resolve_domains(mr: ModReader) -> None:
+    """Fill in each modifier page's `domain` from its `domain_tag`.
+
+    A page whose tags sit in no domain, or in more than one, stops the run: a
+    stale domain number does not fail by itself, it builds an empty page.
+    """
+    found: dict[str, Counter] = {p["id"]: Counter() for p in PAGES if "domain_tag" in p}
+    for r, _gen, live in mr.affix_rows(set(range(1, 41)), {GEN_PREFIX, GEN_SUFFIX}):
+        for key, seen in found.items():
+            if any(PAGE_BY_ID[key]["domain_tag"](t) for t in live):
+                seen[mr.domain(r)] += 1
+    for key, seen in found.items():
+        if len(seen) != 1:
+            raise SystemExit(f"{key}: spawn tags found in domains {dict(seen)}, expected exactly one")
+        PAGE_BY_ID[key]["domain"] = next(iter(seen))
+    print("domains:", {k: PAGE_BY_ID[k]["domain"] for k in found})
+
+
 # PoE2 keeps charms under Flasks/ and adds focus / sceptre / spear ... under
 # Weapons/ and Armours/ -- the same eight folders cover it.
 VENDOR_FOLDERS_POE2 = VENDOR_FOLDERS
@@ -685,6 +710,29 @@ def build_flask_charm(ctx):
     entries = build_mod_page(ctx.mr, ctx.blocks, page, ctx.counts, ctx.ex, ctx.wording)
     ctx.seam["flask_charm_mods"] = seam_words(page["affix_sink"], bases)
     return entries, bases, None
+
+
+def drop_granted_twins(items: list[dict], engravable: set[str]) -> tuple[list[dict], list[str]]:
+    """Since 1.0 a few skills that are granted, not socketed, share a gem's English name
+    under another Chinese one (Crater = 隕石坑, the support gem, and 隕坑衝擊, a triggered
+    skill). As two rows neither could be singled out in English, although only one of them
+    is ever an item in a stash. So per English name one Chinese name stays: the gem that
+    can be engraved (SkillGems.CraftingTypes), else the translated one (Parry = 招架).
+    Two engravable gems under one English name are left alone -- self_check_v2 stops the
+    run on them. Returns (items kept, ids dropped)."""
+    names: dict[str, dict[str, bool]] = {}
+    for it in items:
+        zhs = names.setdefault(it["en"], {})
+        zhs[it["zh"]] = zhs.get(it["zh"], False) or it["id"] in engravable
+    kept, dropped = [], []
+    for it in items:
+        zhs = names[it["en"]]
+        best = max(zhs, key=lambda zh: (zhs[zh], zh != it["en"]))
+        if zhs[it["zh"]] or it["zh"] == best:
+            kept.append(it)
+        else:
+            dropped.append(it["id"])
+    return kept, dropped
 
 
 def build_gem_names2(ctx):
@@ -704,10 +752,13 @@ def build_gem_names2(ctx):
     ask, ask_tc = st.pair("ActiveSkills")
     ca = st.cols("ActiveSkills")
     items = []
+    engravable: set[str] = set()
     for r in range(sg.rows):
         base = read_fkey(sg, r, cg["BaseItemType"]["off"])
         if base is None:
             continue
+        if read_fkey_array(sg, r, cg["CraftingTypes"]["off"]):
+            engravable.add(b.id(base))
         zh, en = b.name(base)
         if not usable_name(zh, en):
             continue
@@ -735,6 +786,9 @@ def build_gem_names2(ctx):
         group = 1 if support else (2 if spirit else 0)
         items.append({"id": b.id(base), "zh": zh, "en": en, "g": group,
                       "hiddenZh": tz + hz, "hiddenEn": te + he})
+    items, dropped = drop_granted_twins(items, engravable)
+    if dropped:
+        print("gem_names: granted skills dropped for sharing a gem's English name:", ", ".join(dropped))
     entries = names_entries(items)
     ctx.counts["gem_names.hidden_equal_to_a_name"] += scrub_hidden_against_printed(entries)
     return entries, [], None
@@ -747,6 +801,7 @@ class Ctx:
         self.st = SchemaTables(SCHEMA_PATH, 2, DATA_EN, DATA_TC)
         self.blocks = json.loads(STATS_JSON.read_text(encoding="utf-8"))
         self.mr = ModReader()
+        resolve_domains(self.mr)
         self.ex = Extras()
         self.wording: dict = {}
         self.counts: Counter = Counter()

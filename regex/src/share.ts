@@ -9,16 +9,20 @@
 //   `sections:{ 宿主頁 id: [項目 id] }`,數值區的值存在 `numeric[宿主頁 id]`。
 // v1 分享碼與範本照讀:`pages` / `numeric` 裡的 `map_numeric` / `waystone_numeric` 轉到宿主頁(`migrateShareSections`);
 // 解碼 / 正規化的結果一律是 v2。舊版程式(只認 v1)讀 v2 會明確回「版本不符」,不會靜默丟掉數值條件。
+import { sanitizeNeed } from './at-least'
 import type { Mode } from './gen'
 import type { RegexGame, RegexPage } from './data'
 import { algoEntryIndex, applyPageKeys, isAlgoPage, sanitizeValue, sectionPageOf } from './pages'
 import type { AlgoValue } from './pages/types'
 import { SECTION_HOSTS, unionKeys } from './sections'
+import { isValuePage } from './value-mods'
 
 export interface ShareState {
   v: 2
   game: RegexGame
   mode: Mode
+  /** any 模式至少要中幾個(「任 n 個」;沒有 = 1,不寫出 → 舊版讀得懂的碼不變;舊版讀到會忽略並警告) */
+  need?: number
   pages: Record<string, string[]>
   /** 宿主詞綴頁 id → 數值區勾選的項目 id(v2) */
   sections: Record<string, string[]>
@@ -41,7 +45,7 @@ const READABLE_VERSIONS: readonly unknown[] = [1, 2]
 
 type Json = Record<string, unknown>
 const isObj = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v)
-const KNOWN = new Set(['v', 'game', 'mode', 'pages', 'sections', 'numeric', 'custom', 'excludes'])
+const KNOWN = new Set(['v', 'game', 'mode', 'need', 'pages', 'sections', 'numeric', 'custom', 'excludes'])
 
 function strList (v: unknown, where: string, warnings: string[]): string[] {
   if (v === undefined) return []
@@ -114,6 +118,7 @@ export function normalizeShareState (raw: unknown, requireVersion = true): { sta
       v: 2,
       game,
       mode,
+      ...(mode === 'any' && sanitizeNeed(raw.need) > 1 ? { need: sanitizeNeed(raw.need) } : {}),
       pages,
       sections,
       numeric,
@@ -211,6 +216,7 @@ export async function encodeShare (state: ShareState): Promise<string> {
     v: 2,
     game: state.game,
     mode: state.mode,
+    ...(state.need && state.need > 1 ? { need: state.need } : {}),
     pages: state.pages,
     sections: state.sections,
     numeric: state.numeric,
@@ -267,6 +273,10 @@ export function resolveState (s: ShareState, pages: readonly RegexPage[]): Resol
     const r = applyPageKeys(page, keys)
     out.picks[id] = r.picked
     out.missed += r.missed
+    // 詞綴的數值條件(value-mods.ts):沒填的也給空值,套用時才會蓋掉畫面上原本的數字
+    if (isValuePage(page)) {
+      out.values[id] = Object.fromEntries(r.picked.map(i => [page.entries[i].id, { ...(s.numeric[id]?.[page.entries[i].id] ?? {}) }]))
+    }
   }
   for (const [host, keys] of Object.entries(s.sections ?? {})) {
     const sec = sectionPageOf(mine, host)

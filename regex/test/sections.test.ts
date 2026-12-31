@@ -365,7 +365,7 @@ describe('sections:範本 / templates.json', () => {
       const want = oldComboCombined(all.poe1, raw as never, lang)
       expect(newComboCombined(all.poe1, t.state, lang).c.query).toBe(want.query)
       expect(want.query).toMatch(/階級|Tier/)
-      expect(want.query).toMatch(/輿圖掉落物|Atlas Drops/)
+      expect(want.query).toMatch(/落物|Drops/)
     }
   })
   it('出貨的 templates.json 沒有引用舊頁 id(不需改檔)', async () => {

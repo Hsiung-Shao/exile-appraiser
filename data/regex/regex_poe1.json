@@ -23533,7 +23533,7 @@
      "hiddenEn": [
       "Minion, Spell, AoE, Chaining, Chaos, Nova",
       "Minion,Spell,AoE,Chaining,Chaos,Nova",
-      "This spell removes some life from one of your Skeleton minions near you or the targeted location to deal chaos damage in an area around it. This effect will chain beams to your other nearby skeletons. If you have no skeletons near you or the targeted location, it will sacrifice your own life to deal damage instead."
+      "This spell removes some life from one of your Skeleton minions near you or the targeted location to deal chaos damage in an area around it. This effect will chain beams to your other nearby skeletons. If you have no skeletons near you or the targeted location, it will Sacrifice your own life to deal damage instead."
      ]
     },
     {
@@ -27783,7 +27783,7 @@
      "hiddenEn": [
       "Spell, Duration, Minion",
       "Spell,Duration,Minion",
-      "Consumes a corpse, and sacrifices a portion of your life, granting your minions life regeneration based on the life sacrificed, and a bonus to damage. The skill consumes other nearby corpses, increasing the duration and life regeneration for each corpse consumed."
+      "Consumes a corpse, and Sacrifices a portion of your life, granting your minions life regeneration based on the life Sacrificed, and a bonus to damage. The skill consumes other nearby corpses, increasing the duration and life regeneration for each corpse consumed."
      ]
     },
     {
@@ -35963,7 +35963,7 @@
      "hiddenEn": [
       "Spell, AoE, Chaos, Nova",
       "Spell,AoE,Chaos,Nova",
-      "This spell deals chaos damage in an area around you. Casting this spell will cause you to gain Ruin. If this spell inflicts your seventh Ruin, it will sacrifice a large portion of your life to deal extra chaos damage based on the amount sacrificed, and remove all Ruin from you."
+      "This spell deals chaos damage in an area around you. Casting this spell will cause you to gain Ruin. If this spell inflicts your seventh Ruin, it will Sacrifice a large portion of your life to deal extra chaos damage based on the amount Sacrificed, and remove all Ruin from you."
      ]
     },
     {
@@ -66402,15 +66402,24 @@
     "費爾羅的荒野之姿",
     "星界之觸",
     "深淵隕石",
+    "Abyssal Meteors",
     "柯戈之攫",
+    "Kurgal's Gasp",
     "DNT - UNUSED",
     "深淵汲取者",
+    "Abyssal Siphoner",
     "深淵裂爆",
+    "Abyssal Eruption",
     "耗損之井",
+    "Wasting Well",
     "索伏之使徒",
+    "Xoph's Chosen",
     "托沃之使徒",
+    "Tul's Chosen",
     "烏爾尼托之使徒",
-    "艾許之使徒"
+    "Uul-Netol's Chosen",
+    "艾許之使徒",
+    "Esh's Chosen"
    ],
    "ambientEn": [
     "Right-click to add this to your bestiary.",
@@ -66961,7 +66970,7 @@
     "Farrul's Wild Presence",
     "Astral-touched",
     "Abyssal Meteors",
-    "Kurgal's Grasp",
+    "Kurgal's Gasp",
     "DNT - UNUSED",
     "Abyssal Siphoner",
     "Abyssal Eruption",

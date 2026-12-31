@@ -15,6 +15,7 @@
 // 標籤取自 clientstrings:`ItemDisplayStringRarity` + `ItemDisplayString{Normal,Magic,Rare,Unique}`(PoE2 普通 =「中」)、`ItemPopupCorrupted`。
 import type { RegexGame, RegexLabels, RegexLang } from './data'
 import { labelBase, rarityFragment, wholeLine } from './pages/frag'
+import { TABLET_TYPES } from './class-term'
 import type { AlgoEntry, AlgoOption, AlgoPage, AlgoValue, CondGuard } from './pages/types'
 import { SECTION_HOSTS } from './sections'
 
@@ -222,6 +223,22 @@ export function isConditionSectionId (id: string): boolean {
   return CONDITION_SECTIONS.poe1.includes(id) || CONDITION_SECTIONS.poe2.includes(id)
 }
 
+/** 碑牌頁條件區的第二列:限定哪一種碑牌(與詞綴同時成立) */
+const TABLET_TYPE_ENTRY: AlgoEntry = {
+  id: 'tablet_type',
+  g: 0,
+  t17: false,
+  affixZh: '',
+  zh: ['碑牌種類'],
+  en: ['Tablet type'],
+  hiddenZh: [],
+  hiddenEn: [],
+  input: { kind: 'select', options: [...TABLET_TYPES], def: { choice: TABLET_TYPES[0].id } },
+  fragment: (v, lang) => TABLET_TYPES.find(x => x.id === v.choice)?.[lang] ?? null,
+  // 碑牌名稱行(「挑戰之輻照碑牌」)就是要比對的對象
+  ownLine: line => TABLET_TYPES.some(x => line.includes(x.zh) || line.includes(x.en))
+}
+
 /** 一個遊戲的條件區頁(宿主頁不存在也照建:合併時 `combineOrder` 只跟著存在的宿主走) */
 export function conditionSections (game: RegexGame, labels: RegexLabels | null): AlgoPage[] {
   const e = rarityConditionEntry(labels, 'item_rarity_class', 'r')
@@ -237,7 +254,7 @@ export function conditionSections (game: RegexGame, labels: RegexLabels | null):
     limit: 250,
     groups: ['條件'],
     groupsEn: ['Conditions'],
-    entries: [e],
+    entries: id === 'tablet_mods_cond' ? [e, TABLET_TYPE_ENTRY] : [e],
     ambientZh: [],
     ambientEn: [],
     namePrefixZh: [],

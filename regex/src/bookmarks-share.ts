@@ -3,7 +3,7 @@
 //
 //   { "kind": "regex-bookmarks", "v": 1,
 //     "folders": { "poe1": [{ "name", "collapsed" }], "poe2": [...] },
-//     "bookmarks": [{ "name", "page", "game", "mode", "lang", "keys", "alt", "numeric"?, "num"?, "folder"? }] }
+//     "bookmarks": [{ "name", "page", "game", "mode", "lang", "keys", "alt", "need"?, "numeric"?, "num"?, "folder"? }] }
 //
 // - 書籤欄位與 regex_state.json schema 5 相同,驗證共用 state.ts `parseBookmark`;`hotkey` 一律不帶(encode 不寫、decode 丟掉:避免熱鍵衝突);
 //   `game` 必填(poe1 / poe2)。壞掉的書籤 / 資料夾略過並記 warning(不讓半壞的包整個失敗);kind / v 不符 = 丟例外。
@@ -43,6 +43,7 @@ function packBookmark (b: RegexBookmark): Json {
     lang: b.lang,
     keys: [...b.keys],
     alt: [...b.alt],
+    ...(b.need && b.need > 1 ? { need: b.need } : {}),
     ...(b.numeric && Object.keys(b.numeric).length ? { numeric: b.numeric } : {}),
     ...(b.num?.length ? { num: [...b.num] } : {}),
     ...(b.folder ? { folder: b.folder } : {})

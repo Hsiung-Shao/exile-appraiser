@@ -13,7 +13,7 @@
 - PoE2 GGPK:`Pob2/pob-zh-engine/tools/ggpk2_zh/cache/data/balance/{mods,stats,tags}.datc64`(game_version 0.5.5.4.2,2026-10-08 抽)。抽取的 `out/poe2/tables/mods.json` 只有本地化字串、沒有 stat/Domain 欄,故改自行解碼原始 datc64。mods 表實際列寬 693 bytes、偏離 dat-schema(653),依 Obsidian〈PoE2 GGPK 佈局與 bundle 定址〉的反推法:Domain/GenerationType/Stat 取 schema 位置,SpawnWeight_Tags 取位移 158、權重取位移 677(16,784 列「標籤數 = 權重數」全數一致,0 筆不符)。
 - PoE1 GGPK:`tools/ggpk_zh/cache/data_all/data/{mods,stats,tags}.datc64`(3.29.0.1,schema 吻合 654 bytes)。
 - PoB 資料:`Pob2/pob-zh-engine/dist/PathOfBuildingCommunity{,-PoE2-Portable}/Data/Mod*.lua`(以 tradeHashes 的交易站 stat id 對應 mod id 與權重標籤)。
-- 名稱對照:Domain / GenerationType 取 dat-schema 列舉;PoE2 常用值(1 裝備、6 地圖/換界石、28 UNVEILED=褻瀆、29 探險遺物、34 碑牌)依 Obsidian 筆記;碑牌種類由 `tower_augment_*` 標籤對照 baseitemtypes(探險 / 譫妄 / 祭祀 / 深淵 / 總督 / 裂痕 / 神廟 / 輻照)。
+- 名稱對照:Domain / GenerationType 取 dat-schema 列舉;PoE2 常用值(1 裝備、6 地圖/換界石、28 UNVEILED=褻瀆、29 探險遺物、34 碑牌;PoE2 1.0 起探險遺物 31、碑牌 36)依 Obsidian 筆記;碑牌種類由 `tower_augment_*` 標籤對照 baseitemtypes(探險 / 譫妄 / 祭祀 / 深淵 / 總督 / 裂痕 / 神廟 / 輻照)。
 
 ## 判定方法
 

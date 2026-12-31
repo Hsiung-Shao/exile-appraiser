@@ -27,8 +27,13 @@
         </div>
         <div class="seg" data-regex="mode">
           <button v-for="m in modes" :key="m" :class="{ on: ui.mode === m }" :data-value="m"
-            :title="m === 'none' ? t('ppz.regex.mode_none_tip') : ''" @click="setMode(m)">{{ t(`ppz.regex.mode_${m}`) }}</button>
+            :title="m === 'none' ? t('ppz.regex.mode_none_tip') : ''" @click="setMode(m)">{{ m === 'any' && ui.need > 1 ? t('ppz.regex.mode_any_n', { n: ui.need }) : t(`ppz.regex.mode_${m}`) }}</button>
         </div>
+        <label v-if="ui.mode === 'any'" class="rx-need" :title="t('ppz.regex.need_tip')">
+          {{ t('ppz.regex.need_before') }}
+          <input class="input sm num" type="number" min="1" :max="needMax" data-regex="need" :value="ui.need" @change="onNeed">
+          {{ t('ppz.regex.need_after') }}
+        </label>
         <span v-if="page && panelView === 'page'" class="rx-count num" data-regex="count">{{ t('ppz.regex.picked', { n: picked.length, total: page.entries.length }) }}</span>
         <span class="grow" />
         <label class="chk" :title="t('ppz.regex.bilingual_tip')">
@@ -140,6 +145,7 @@
           <!-- 以下幾行描述的是勾選產生的字串;手動輸入中(manual 有值)不顯示,免得和框裡的字串對不上 -->
           <!-- R10:稀有度 / 汙染條件互相矛盾 → 不出字串;合併只併目前頁的物品組 -->
           <p v-if="manual === null && !out.query && conditionClash" class="rx-bad rx-conflict-line" data-regex="condition-clash">{{ t('ppz.regex.condition_clash_out') }}</p>
+          <p v-if="manual === null && !out.query && tooMany" class="rx-bad rx-conflict-line" data-regex="too-many">{{ t('ppz.regex.need_too_many') }}</p>
           <p v-if="manual === null && scope === 'combined' && mergeSkipped > 0" class="dim rx-conflict-line" data-regex="merge-skipped">
             {{ t('ppz.regex.merge_skipped', { n: mergeSkipped }) }}
           </p>
@@ -256,7 +262,7 @@
             </ul>
             <p class="dim" data-regex="incoming-rest">
               {{ t('ppz.regex.incoming_rest', {
-                custom: incoming.summary.custom, excludes: incoming.summary.excludes, mode: t(`ppz.regex.mode_${incoming.summary.mode}`),
+                custom: incoming.summary.custom, excludes: incoming.summary.excludes, mode: incoming.summary.need > 1 ? t('ppz.regex.mode_any_n', { n: incoming.summary.need }) : t(`ppz.regex.mode_${incoming.summary.mode}`),
                 curCustom: incoming.summary.current.custom, curExcludes: incoming.summary.current.excludes
               }) }}
             </p>
@@ -278,7 +284,7 @@
 <script lang="ts">
 import { computed, defineComponent, nextTick, onBeforeUnmount, shallowRef, watch, type PropType } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { CUSTOM_BOOKMARK_LIMIT, charCount, isAlgoPage, isItemModPageId, lengthLevel, lineIn, type Mode, type RegexPage, type RegexTemplate } from '@exile-appraiser/regex'
+import { CUSTOM_BOOKMARK_LIMIT, NEED_MAX, charCount, isAlgoPage, isItemModPageId, lengthLevel, lineIn, type Mode, type RegexPage, type RegexTemplate } from '@exile-appraiser/regex'
 import { AppConfig, addStashSearchEntry } from '@/web/Config'
 import { useSettingsFs } from '@/web/settings/settings-fs'
 import RegexList from './RegexList.vue'
@@ -289,7 +295,7 @@ import RegexBookmarks from './RegexBookmarks.vue'
 import RegexNumericSection from './RegexNumericSection.vue'
 import {
   GAMES, applyShareCode, applyTemplate, bookmarkSaveRequest, customBookmarkDraft, dismissNotice, ensureStarted, flushSave, gameLabel, hasPendingSave, isCollapsed, makeShareCode,
-  pagePickCount, retryCatalogue, setBilingual, setLang, setMode, setOutScope, setPanelView, switchGame, switchPage, useRegexStore
+  pagePickCount, retryCatalogue, setBilingual, setLang, setMode, setNeed, setOutScope, setPanelView, switchGame, switchPage, useRegexStore
 } from './store'
 import { incomingShare } from './incoming'
 
@@ -440,6 +446,13 @@ export default defineComponent({
       switchGame,
       switchPage,
       setMode,
+      needMax: NEED_MAX,
+      onNeed: (ev: Event) => {
+        const el = ev.target as HTMLInputElement
+        setNeed(Number(el.value))
+        el.value = String(store.ui.need)
+      },
+      tooMany: computed(() => !!out.value?.conflicts.some(c => c.kind === 'tooMany')),
       setOutScope,
       setPanelView,
       setLang,
@@ -613,6 +626,16 @@ export default defineComponent({
 .rx-tpl {
   min-width: 140px;
   max-width: 260px;
+}
+.rx-need {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+}
+.rx-need .input {
+  width: 4em;
 }
 .rx-count {
   font-size: var(--fs-xs);

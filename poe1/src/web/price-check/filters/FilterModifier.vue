@@ -73,6 +73,7 @@
             show-checked="always"
             :options="rollOptions"
             :filter="filter" />
+          <mod-count-picker v-if="filter.modCount" :filter="filter" />
         </div>
         <stat-roll-slider v-if="roll && roll.bounds && showBounds()"
           class="ml-2 mr-4" style="width: 12.5rem;"
@@ -110,6 +111,7 @@ import FilterModifierFractured from './FilterModifierFractured.vue'
 import FilterModifierMechanism from './FilterModifierMechanism.vue'
 import ModSwitch from '@/web/price-panel/ModSwitch.vue'
 import ModRange from '@/web/price-panel/ModRange.vue'
+import ModCountPicker from '@/web/price-panel/ModCountPicker.vue'
 import { AppConfig } from '@/web/Config'
 import { ItemCategory, ItemRarity, ParsedItem } from '@/parser'
 import { FilterTag, StatFilter, INTERNAL_TRADE_IDS, ItemHasEmptyModifier } from './interfaces'
@@ -118,7 +120,7 @@ import { SearchMode as MercSearchMode } from './pseudo/mercenary.js'
 
 export default defineComponent({
   // exile-appraiser: 多註冊 FilterModifierFractured / FilterModifierMechanism
-  components: { ItemModifierText, ModifierAnointment, FilterModifierOptions, FilterModifierTiers, FilterModifierFractured, FilterModifierMechanism, SourceInfo, StatRollSlider, UiPopover, ModSwitch, ModRange },
+  components: { ItemModifierText, ModifierAnointment, FilterModifierOptions, FilterModifierTiers, FilterModifierFractured, FilterModifierMechanism, SourceInfo, StatRollSlider, UiPopover, ModSwitch, ModRange, ModCountPicker },
   emits: ['update:groupExpanded'],
   props: {
     filter: {
@@ -294,6 +296,7 @@ export default defineComponent({
       fontSize: computed(() => AppConfig().fontSize),
       isDisabled: computed(() => props.filter.disabled),
       text: computed(() => {
+        if (props.filter.modCount) return t('ppz.mod_count.title')
         if (!INTERNAL_TRADE_IDS.includes(props.filter.tradeId[0])) {
           return props.filter.text
         } else {

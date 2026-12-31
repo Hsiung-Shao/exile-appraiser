@@ -37,7 +37,7 @@ const KEYS = {
   poe2: [
     'ItemDisplayMapTier', 'ItemDisplayMapItemRarity', 'ItemDisplayMapPack', 'ItemDisplayMapMonsterRarity',
     'ItemDisplayMapWaystoneDropChance', 'ItemDisplayMapMagicMonsterQuantityBonus', 'ItemDisplayMapRareMonsterQuantityBonus',
-    'ItemDisplayMapExperienceGained', 'ItemDisplayMapMonsterEffectiveness',
+    'ItemDisplayMapExperienceGained', 'ItemDisplayMapMonsterEffectiveness', 'NumberOfPortalsPerWaystone',
     'ItemLevelPopup', 'Quality', 'ItemDisplayStringSockets', 'ItemPopupCorrupted', 'Level',
     'ItemDisplayStringRarity', 'ItemDisplayStringNormal', 'ItemDisplayStringMagic', 'ItemDisplayStringRare', 'ItemDisplayStringUnique'
   ]

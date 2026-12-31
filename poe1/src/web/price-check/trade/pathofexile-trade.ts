@@ -644,7 +644,7 @@ export function createTradeRequest (filters: ItemFilters, stats: FilterOrGroup[]
     !stat.group &&
     !INTERNAL_TRADE_IDS.includes(stat.tradeId[0]) &&
     // exile-appraiser: 2026-10-16 被合計吃掉、新列出的原始詞綴列(fromAggregate)未勾選時不送(避免條件數暴增)
-    !(stat.fromAggregate && stat.disabled))
+    !((stat.fromAggregate || stat.modCount) && stat.disabled))
   // exile-appraiser: 2026-10-16 機制選擇(mechanism-toggle.ts):勾選中、模式一般、來源本身是破裂 / 工藝的列,
   // 該機制的 ids 併進同一個 not 群組(只排除來源本身的機制);已被勾選列直接送出的 id 不放
   const mechanismNot = mechanismNotIds((realStats as StatFilter[]).filter(stat => !stat.not))

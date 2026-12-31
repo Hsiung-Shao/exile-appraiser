@@ -128,6 +128,7 @@
               :filter="filter"
               v-if="tradeId === 'item.has_empty_modifier'"
             />
+            <mod-count-picker v-if="filter.modCount" :filter="filter" />
           </div>
           <filter-modifier-item-is-elemental
             :filter="filter"
@@ -189,6 +190,7 @@ import FilterModifierFractured from "./FilterModifierFractured.vue";
 import FilterModifierMechanism from "./FilterModifierMechanism.vue";
 import ModSwitch from "@/web/price-panel/ModSwitch.vue";
 import ModRange from "@/web/price-panel/ModRange.vue";
+import ModCountPicker from "@/web/price-panel/ModCountPicker.vue";
 import { CLIENT_STRINGS as _$ } from "@/assets/data";
 
 export default defineComponent({
@@ -206,6 +208,7 @@ export default defineComponent({
     FilterModifierMechanism,
     ModSwitch,
     ModRange,
+    ModCountPicker,
   },
   emits: ["submit"],
   props: {
@@ -320,6 +323,7 @@ export default defineComponent({
     }
 
     const text = computed(() => {
+      if (props.filter.modCount) return t("ppz.mod_count.title");
       if (
         !(INTERNAL_TRADE_IDS as readonly string[]).includes(
           props.filter.tradeId[0],

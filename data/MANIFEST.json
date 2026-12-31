@@ -121,10 +121,10 @@
       "generatedAt": "2026-12-26T04:10:14.886Z"
     },
     "data/regex": {
-      "repo": "regex/gen/gen_regex_data{,2}.py 產生(GGPK 抽取:poe1 game_version 3.30.0(build 3.30.0.1,stats.json sha256 463418c674ff272ff4161ac3ec9cb2bc9c8ea87e1d31989fdd3102d76b82bd60);poe2 game_version 0.5.5e(build 0.5.5.4.2,stats.json sha256 5babaab12e62c813f0103eec9b727e514d89f54284e647119a79457c4ca72531))",
-      "path": "pob-zh-engine/tools/{ggpk_zh,ggpk2_zh}(維護者本機 GGPK 抽取,不進 git);scripts/gen-regex-data.mjs 產生",
-      "generatedAt": "2026-11-18T05:37:39.598Z",
-      "fetchedAt": "2026-11-13T18:24:23.000Z"
+      "repo": "regex/gen/gen_regex_data{,2}.py 產生(GGPK 抽取:poe1 game_version 3.30.0.9(build 3.30.0.9.2,stats.json sha256 1e64802acdfc63569238c86dec73f929266003450ba4a72ec43473b5bb51b9bc);poe2 game_version 1.0.1.2(build 1.0.1.2.2,stats.json sha256 f0c0d229b06ddaaff229e64088918e9dbd234c685311aef5e4d9518ccbe714d6))",
+      "path": "ggpk-engine/tools/{ggpk_zh,ggpk2_zh}(維護者本機 GGPK 抽取,不進 git);scripts/gen-regex-data.mjs 產生",
+      "generatedAt": "2026-12-31T15:19:37.924Z",
+      "fetchedAt": "2026-12-26T04:13:05.000Z"
     },
     "data/regex/item-mod-forms.json": {
       "repo": "poe2db.tw / poedb.tw 仲裁(regex/scripts/data/item-mod-forms-arb.json → regex/scripts/gen-item-mod-forms.mjs 產生;產出檔 arbSha256 = 原始結果檔雜湊)",
@@ -133,16 +133,16 @@
       "generatedAt": "2026-12-30T16:56:24.258Z"
     },
     "data/regex/labels.poe1.json": {
-      "repo": "clientstrings(pob-zh-engine tools/ggpk_zh/out/poe1/tables/clientstrings.json(clientstrings,欄 Text;meta game_version 3.30.0d);regex/scripts/gen-labels.mjs 產生)",
+      "repo": "clientstrings(pob-zh-engine tools/ggpk_zh/out/poe1/tables/clientstrings.json(clientstrings,欄 Text;meta game_version 3.30.0e);regex/scripts/gen-labels.mjs 產生)",
       "path": "../../../../Pob2/pob-zh-engine/tools/ggpk_zh/out/poe1/tables/clientstrings.json",
-      "fetchedAt": "2026-11-20T09:06:43.651Z",
-      "generatedAt": "2026-11-25T20:31:28.770Z"
+      "fetchedAt": "2026-12-01T20:25:21.661Z",
+      "generatedAt": "2026-12-31T14:45:06.135Z"
     },
     "data/regex/labels.poe2.json": {
-      "repo": "clientstrings(pob-zh-engine tools/ggpk2_zh/out/poe2/tables/clientstrings.json(clientstrings,欄 Text;meta game_version 0.5.5e);regex/scripts/gen-labels.mjs 產生)",
+      "repo": "clientstrings(pob-zh-engine tools/ggpk2_zh/out/poe2/tables/clientstrings.json(clientstrings,欄 Text;meta game_version 1.0.0.3.2);regex/scripts/gen-labels.mjs 產生)",
       "path": "../../../../Pob2/pob-zh-engine/tools/ggpk2_zh/out/poe2/tables/clientstrings.json",
-      "fetchedAt": "2026-10-26T08:41:47.935Z",
-      "generatedAt": "2026-11-25T20:31:28.859Z"
+      "fetchedAt": "2026-12-13T05:59:46.400Z",
+      "generatedAt": "2026-12-31T14:45:06.212Z"
     },
     "data/regex/templates.json": {
       "repo": "exile-appraiser 內建範本(手寫,鍵對應 data/regex/regex_poe*.json 與 regex/src/pages/)",
@@ -529,20 +529,20 @@
       "bytes": 47168
     },
     "data/regex/labels.poe1.json": {
-      "sha256": "76a14597ca43b9ed471277b4467aedac3baa55b9f86f1b17389cd112c4f7c7a5",
+      "sha256": "20a8ff94d18b557d1c3c60b69262d17130e1660218315f3b1753e27d75748ad7",
       "bytes": 2878
     },
     "data/regex/labels.poe2.json": {
-      "sha256": "2062feb18377905e85942bcb1e5c803edc65d0f014e75cfbee1a2c4c0eb34d27",
-      "bytes": 2054
+      "sha256": "2828f850fe1925e4f7a49b6a2bb1b7bf2f6646ccf7b8b60e53c263b1dd38f7fd",
+      "bytes": 2166
     },
     "data/regex/regex_poe1.json": {
-      "sha256": "85decc39d921febfc5b54d566081db28478e4be97207156425900602c30269b0",
-      "bytes": 2588848
+      "sha256": "e453d6c0fb3009a0a1a352e17ca30058c3b8af2e7b469f93a808632cdae4df5a",
+      "bytes": 2589055
     },
     "data/regex/regex_poe2.json": {
-      "sha256": "b38dcce515ffb71f9d102ab4c73bd37607ba6d5a006ee47ddb8bf5cc2b760c09",
-      "bytes": 1407912
+      "sha256": "386ccc0c9808d0574059b27329c758284e1ead394ccdebb402d071c5c7436b54",
+      "bytes": 1670672
     },
     "data/regex/templates.json": {
       "sha256": "e72bde584557134025f4e0fd30ddfde97e96afda7f7e9a8c62c91864c190ee49",

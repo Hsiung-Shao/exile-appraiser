@@ -1,5 +1,6 @@
 import type { ItemInfluence, ItemCategory } from '@/parser'
 import type { StatCalculated } from '@/parser/modifiers'
+import type { ModCount } from '@exile-appraiser/core/games/mod-count'
 import type { RarityFilter } from '@exile-appraiser/core/games/rarity-choice'
 
 export interface FilterPreset {
@@ -165,6 +166,8 @@ export interface StatFilter {
   noMechanism?: boolean
   // mechanismExclude = 使用者在機制選擇選了「一般」(預設「不限」= 不排除;2026-10-18)
   mechanismExclude?: boolean
+  // exile-appraiser: 2026-12-31 「詞綴數量」列(mod-count.ts);沒勾不送
+  modCount?: ModCount
 }
 
 const _INTERNAL_TRADE_IDS = [

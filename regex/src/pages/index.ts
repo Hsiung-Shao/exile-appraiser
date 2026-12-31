@@ -143,5 +143,6 @@ export function sanitizeValue (raw: unknown): AlgoValue | null {
   if (typeof r.min === 'number' && Number.isFinite(r.min)) v.min = Math.trunc(r.min)
   if (typeof r.max === 'number' && Number.isFinite(r.max)) v.max = Math.trunc(r.max)
   if (typeof r.choice === 'string') v.choice = r.choice.slice(0, 16)
+  if (r.solo === true) v.solo = true
   return v
 }
