@@ -52,6 +52,7 @@
 import { computed, defineComponent, nextTick, onMounted, onUnmounted, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { AppConfig, normOcrRegion } from '../Config'
+import { fitRegion } from '../../../../core/src/ocr-region'
 import { Host } from '../background/IPC'
 import {
   closeRegionPicker, lastDetectedRegion, openRegionPicker, regionPickerOpen, regionPickerSource, regionPickerSpec, regionPickerTarget,
@@ -82,7 +83,7 @@ export default defineComponent({
 
     // WP-R2:框哪一種區域(欄位 / 確認後動作 / 標題)由 spec 決定
     const spec = computed(() => regionPickerSpec(regionPickerTarget.value))
-    const savedRegion = computed(() => config[spec.value.field])
+    const savedRegion = computed(() => fitRegion(config[spec.value.field], { width: vpSize.value.w, height: vpSize.value.h }, spec.value.anchor))
     /** 參考框 / 初始框:已存的區域;沒存過但有預設區域(倉庫面板區)→ 預設區域 */
     const shownRegion = computed(() => savedRegion.value ?? spec.value.defaultRegion?.(vpSize.value) ?? null)
     const lastRegion = computed(() => spec.value.showLastDetected ? lastDetectedRegion.value : null)
@@ -126,7 +127,8 @@ export default defineComponent({
     function confirm () {
       const b = box.value
       if (!b) return
-      const region = normOcrRegion(toRegion(b, vp()))
+      const v = vp()
+      const region = normOcrRegion({ ...toRegion(b, v), a: v.w / v.h })
       if (!region) {
         console.log(`[ocr-region] 區域無效,略過:${JSON.stringify(b)}`)
         return

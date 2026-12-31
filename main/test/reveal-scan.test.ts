@@ -163,7 +163,7 @@ describe('漏讀數字的行以原尺寸補讀(GitHub issue #121)', () => {
     const h = harness(HELMET05)
     h.scan.start()
     await h.clk.advance(0)
-    expect(h.state.ocrs.map(o => o.scale)).toEqual([1, 3, 1, 2]) // 最後的 ×2 = 找標題 / 確認鈕
+    expect(h.state.ocrs.map(o => o.scale)).toEqual([1, 3, 1]) // 裁切框已含「確認」,不必另外找
     expect(h.state.ocrs[2].rect).toEqual(h.state.ocrs[1].rect)
     const rows = h.events[0].rows.map(r => norm(r.text))
     expect(rows).toContain('+34最大能量護盾')
@@ -177,7 +177,7 @@ describe('漏讀數字的行以原尺寸補讀(GitHub issue #121)', () => {
     const h = harness({ ...HELMET05, lines1: HELMET05.lines1!.map(l => ({ ...l, text: l.text.replace('34', '') })) })
     h.scan.start()
     await h.clk.advance(0)
-    expect(h.state.ocrs.map(o => o.scale)).toEqual([1, 3, 1, 2])
+    expect(h.state.ocrs.map(o => o.scale)).toEqual([1, 3, 1])
     expect(h.events[0].rows.map(r => norm(r.text))).toContain('+最大能量頀盾')
   })
   it('補讀丟例外 → 照送 ×3 的結果,不整個丟掉', async () => {
@@ -185,7 +185,7 @@ describe('漏讀數字的行以原尺寸補讀(GitHub issue #121)', () => {
     h.state.failReread = true
     h.scan.start()
     await h.clk.advance(0)
-    expect(h.state.ocrs.map(o => o.scale)).toEqual([1, 3, 1, 2])
+    expect(h.state.ocrs.map(o => o.scale)).toEqual([1, 3, 1])
     expect(h.events[0].rows.map(r => norm(r.text))).toContain('+最大能量頀盾')
     expect(h.logs.some(l => l.includes('補讀失敗'))).toBe(true)
   })
@@ -216,7 +216,7 @@ describe('RevealScan 自動持續辨識(假時鐘 + 快照畫面)', () => {
     const h = harness(FULL02)
     h.scan.start()
     await h.clk.advance(0)
-    expect(h.state.ocrs.map(o => o.scale)).toEqual([1, 3, 2]) // ×2 = 裁切框裡沒有「確認」,到附近找
+    expect(h.state.ocrs.map(o => o.scale)).toEqual([1, 3]) // 裁切框已含「確認」,不必另外找
     expect(h.state.ocrs[0].rect).toEqual({ x: 0, y: 0, width: FULL02.w, height: FULL02.h })
     expect(h.events).toHaveLength(1)
     const ev = h.events[0]
@@ -227,7 +227,7 @@ describe('RevealScan 自動持續辨識(假時鐘 + 快照畫面)', () => {
     for (const m of MODS02) expect(texts).toContain(m)
     // 下一個 tick:畫面沒變 → 不 OCR、不送事件(徽章持續顯示,沒有逾時)
     await h.clk.advance(1000)
-    expect(h.state.ocrs).toHaveLength(3)
+    expect(h.state.ocrs).toHaveLength(2)
     expect(h.events).toHaveLength(1)
     await h.clk.advance(60_000)
     expect(h.events).toHaveLength(1)
@@ -435,7 +435,7 @@ describe('排程(效能修正第 6 步)', () => {
     release()
     for (let i = 0; i < 50; i++) await Promise.resolve()
     expect(h.scan.tickInProgress).toBe(false)
-    expect(h.state.ocrs.map(o => o.scale)).toEqual([1, 3, 2])
+    expect(h.state.ocrs.map(o => o.scale)).toEqual([1, 3])
     expect(h.events).toHaveLength(1)
     h.scan.stop()
   })

@@ -322,7 +322,7 @@ export function normOcrRegion (v: unknown): OcrRegion | null {
   if (!nums.every(n => typeof n === 'number' && Number.isFinite(n) && n >= 0 && n <= 1)) return null
   const [x, y, w, h] = nums as number[]
   if (w <= 0 || h <= 0 || x + w > 1.0001 || y + h > 1.0001) return null
-  return { x, y, w, h }
+  return typeof r.a === 'number' && r.a > 0.2 && r.a < 10 ? { x, y, w, h, a: r.a } : { x, y, w, h }
 }
 
 /**

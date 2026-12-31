@@ -500,6 +500,8 @@ export interface OcrRegion {
   y: number
   w: number
   h: number
+  /** 框選當時的長寬比(寬 / 高);換長寬比時據此換算(core `fitRegion`)。舊設定沒有 */
+  a?: number
 }
 
 /** 框選熱鍵要框哪一種區域(事件 `ocr-region-pick` 的內容;省略 = 揭露面板) */

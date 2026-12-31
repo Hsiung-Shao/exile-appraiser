@@ -36,6 +36,9 @@ const MIN_SHARE = 0.5
 /** 格子外的那一列 / 欄位還看得到這麼多條垂直線 = 更大的格子(倉庫、商店) */
 const OUTSIDE_SHARE = 0.6
 
+/** 格線最多往右認錯幾欄 */
+const MAX_COLUMN_SLIP = 3
+
 /** 使用者框的範圍(client 比例 0–1) */
 export interface Region { x: number, y: number, w: number, h: number }
 /** 獎勵格要有這麼多落在框內才算。倉庫與祭祀的格子有一半重疊 → 不能只要求一半 */
@@ -156,13 +159,15 @@ function findAt (p: Pixels, clientH: number, top: number): RitualGrid | null {
     if (seen(b, x) >= OUTSIDE_SHARE * (COLS + 1)) return null
   }
 
-  // 左右可能差一格(外框像格線、第一欄的線被物品蓋住):遊戲從第一欄最上面開始放 → 左邊那格有物品底色就往左,第一欄是空的而下一欄有就往右。
+  // 左右可能差幾欄(外框像格線、左邊幾欄的線被物品蓋住;2 格寬的物品會差兩欄):遊戲從第一欄開始放 → 左邊那欄有物品底色就往左,
+  // 第一欄整欄是空的而下一欄最上面有就往右。拿走的獎勵會留空格,所以不能只看第一列;第一列以外要兩格以上才算,單獨一格可能是背景碰巧像底色。
   // 面板外框很亮但沒有物品底色,所以往左只認底色
   const grid = { x: x + p.x, y: y + p.y, pitch }
-  const has = (c: number) => itemBackground(p, cellRect(grid, c, 0)) > 0.1
-  if (grid.x - pitch >= p.x && has(-1)) x -= pitch
-  else if (!has(0) && has(1)) x += pitch
-  grid.x = x + p.x
+  const items = (c: number) => Array.from({ length: ROWS }, (_, r) => itemBackground(p, cellRect(grid, c, r)) > 0.1)
+  const used = (c: number) => { const v = items(c); return v[0] || v.filter(Boolean).length >= 2 }
+  let moved = 0
+  while (moved < MAX_COLUMN_SLIP && grid.x - pitch >= p.x && used(-1)) { grid.x -= pitch; moved++ }
+  if (!moved && !items(0).some(Boolean) && items(1)[0]) grid.x += pitch
   return grid
 }
 

@@ -308,8 +308,8 @@ export const RUNE_LOCATE_MIN_ROWS = 2;
 export const RUNE_TIDY_MIN_ROWS = 3;
 /** 沒有標題當證據時右緣要更齊(截圖實測幾乎 0;尾端雜訊約 1 行高) */
 export const TIDY_RIGHT_LINES = 1.2;
-/** 面板列距 2.4–3.2 行高;地上物品標籤、聊天約 1.3–1.7 */
-export const TIDY_MIN_PITCH_LINES = 2.1;
+/** 面板列距 2.4–3.2 行高(720p 模型的框偏高,只剩 1.93);地上物品標籤、聊天約 1.3–1.7 */
+export const TIDY_MIN_PITCH_LINES = 1.85;
 /** 標題最多在第一列上方這麼多行高(標題下方可能有沒認出的列) */
 export const TITLE_ABOVE_LINES = 14;
 /** 分頁標題最多在第一列上方這麼多行高(截圖 2.8–5.2) */
@@ -323,8 +323,10 @@ export const PAD_RIGHT_LINES = 0.6;
 /** 外擴:左邊 max(框寬 × 0.5, 6 行高)(較長的名稱會往左延伸;左邊是符文圖示) */
 export const PAD_LEFT_RATIO = 0.5;
 export const PAD_LEFT_LINES = 6;
-/** 外擴:上下各半個列距(蓋住第一 / 最後一列整列,不碰面板標題上方的東西) */
+/** 外擴:往上半個列距(蓋住第一列整列,不碰面板標題上方的東西;標題在就從標題起算) */
 export const PAD_V_PITCH = 0.5;
+/** 外擴:往下一個半列距(整張 ×1 常漏掉捲動時切到一半的末列,多留一列讓裁切後讀得到;多框到的字由 `findRunePanel` 濾掉) */
+export const PAD_BOTTOM_PITCH = 1.5;
 
 const cy = (l: Rect) => l.y + l.h / 2;
 const right = (l: Rect) => l.x + l.w;
@@ -560,7 +562,7 @@ export function locateRunePanel(lines: OcrTextLine[], bounds: Rect, lang: OcrTex
   const top = Math.min(box.y, ...titles.filter((l) => underTitle([best!], l, lineH).length).map((l) => l.y));
   const y0 = Math.max(bounds.y, Math.floor(top - padV));
   const x1 = Math.min(bounds.x + bounds.w, Math.ceil(box.x + box.w + padR));
-  const y1 = Math.min(bounds.y + bounds.h, Math.ceil(box.y + box.h + padV));
+  const y1 = Math.min(bounds.y + bounds.h, Math.ceil(box.y + box.h + PAD_BOTTOM_PITCH * pitch));
   if (x1 - x0 < 1 || y1 - y0 < 1) return null;
   return { rows: best, box, lineH, pitch, crop: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, clusters: clusters.map((g) => g.length), ...(weak ? { weak } : {}) };
 }

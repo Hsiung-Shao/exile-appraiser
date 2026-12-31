@@ -722,9 +722,9 @@ describe('手動區域(runeshapeRegion 有值)', () => {
     h.state.verticalAt3 = true
     const r = await h.scan.tick()
     expect(r).toMatchObject({ kind: 'ocr', rows: 4, panelRows: 3, timings: { retry: 'vertical', mode: 'manual' } })
-    // 區域 (900,250 500x500);×1 找到的面板框夾進區域 → (900,250 212x290)
+    // 區域 (900,250 500x500);×1 找到的面板框夾進區域 → (900,250 212x400)
     expect(h.state.ocrRects.map(x => [x.rect.x, x.rect.y, x.rect.width, x.rect.height, x.scale])).toEqual([
-      [900, 250, 500, 500, 3], [900, 250, 500, 500, 1], [900, 250, 500, 500, 0.5], [900, 250, 212, 290, 3]
+      [900, 250, 500, 500, 3], [900, 250, 500, 500, 1], [900, 250, 500, 500, 0.5], [900, 250, 212, 400, 3]
     ])
     expect(h.events[0].rows.map(x => x.text)).toEqual(PANEL_LINES.map(l => l.text))
     // 之後同一區域有變化 → 直接 OCR 記住的那塊(不再先 ×3 整個區域)
@@ -792,14 +792,14 @@ describe('自動定位(沒框 runeshapeRegion)', () => {
     // 面板列(有前綴的 3 列)外框 (1010,300)-(1100,485),行高 20、列距中位數 110 → 左 120、右 12、上下 55
     expect(h.state.ocrRects).toEqual([
       { rect: { x: 0, y: 0, width: 1900, height: 1000 }, scale: 1 },
-      { rect: { x: 890, y: 245, width: 222, height: 295 }, scale: 3 }
+      { rect: { x: 890, y: 245, width: 222, height: 405 }, scale: 3 }
     ])
     expect(h.events[0].rows.map(x => x.text)).toEqual(PANEL_LINES.map(l => l.text)) // 沒前綴的「維里西姆堆」也在框內
     expect(h.events[0].rows[0]).toMatchObject({ text: '1x 崇高石', x: 1110 }) // + 擷取偏移 100
     const st = h.scan.snapshot()
     expect(st).toMatchObject({ mode: 'auto', panel: 'found', locates: 1, locateMisses: 0 })
     // client 比例:(890 + 100) / 2000
-    expect(st.autoRegion).toEqual({ x: 0.495, y: 0.245, w: 0.111, h: 0.295 })
+    expect(st.autoRegion).toEqual({ x: 0.495, y: 0.245, w: 0.111, h: 0.405 })
   })
 
   it('整張 ×1 漏了最上面的列、但讀到標題 → 框到標題為止(漏掉的列在框內)', async () => {
@@ -819,7 +819,7 @@ describe('自動定位(沒框 runeshapeRegion)', () => {
     expect(h.state.ocrs).toBe(3) // 定位 + 第一次區域 + 穩定後複查一次;之後畫面沒變
     h.state.frame = fp(99)
     await h.clk.advance(1000)
-    expect(h.state.ocrRects.slice(3)).toEqual([{ rect: { x: 890, y: 245, width: 222, height: 295 }, scale: 3 }])
+    expect(h.state.ocrRects.slice(3)).toEqual([{ rect: { x: 890, y: 245, width: 222, height: 405 }, scale: 3 }])
     expect(h.scan.snapshot().locates).toBe(1)
     h.scan.stop()
   })
@@ -909,7 +909,7 @@ describe('自動定位(沒框 runeshapeRegion)', () => {
     h.state.frame = fp(77)
     const r = await h.scan.tick()
     // 4 列、列距中位數 55 → 上下各 27.5
-    expect(r.kind === 'ocr' && r.rect).toEqual({ x: 890, y: 272, width: 222, height: 296 })
+    expect(r.kind === 'ocr' && r.rect).toEqual({ x: 890, y: 272, width: 222, height: 351 })
     expect(h.scan.snapshot().locates).toBe(2)
   })
 
@@ -1118,7 +1118,7 @@ describe('共用定位 OCR / tick 不重入 / 相同結果不重送', () => {
     expect((await shared.recognize(cap(2000), 500)).lines[0].x).toBe(1)
     expect(calls).toBe(1)
     expect((await shared.recognize(cap(2000), 1001)).shared).toBe(false)
-    expect((await shared.recognize(cap(2560), 1001)).shared).toBe(false)
+    expect((await shared.recognize(cap(1900), 1001)).shared).toBe(false)
     expect(calls).toBe(3)
     expect([shared.runs, shared.reuses]).toEqual([3, 2])
   })

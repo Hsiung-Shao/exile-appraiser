@@ -345,11 +345,15 @@ export const EXPAND_X_RATIO = 0.75;
 export const EXPAND_X_LINES = 8;
 /** 垂直每邊外擴 ≥ 3 × 行高 */
 export const EXPAND_Y_LINES = 3;
+/** 面板固定 3 組;整張 ×1 每少讀到一組,上下各多留一個組距(截圖 4.8 行高),漏掉的那組才在框內 */
+export const PANEL_GROUPS = 3;
+export const MISSED_GROUP_LINES = 5;
 
-/** 命中框四邊外擴,夾在 bounds 內(整數像素) */
-export function expandBox(box: Rect, lineH: number, bounds: Rect): Rect {
+/** 命中框四邊外擴,夾在 bounds 內(整數像素);`groups` = 讀到幾組 */
+export function expandBox(box: Rect, lineH: number, bounds: Rect, groups = PANEL_GROUPS): Rect {
   const dx = Math.max(EXPAND_X_RATIO * box.w, EXPAND_X_LINES * lineH);
-  const dy = Math.max(EXPAND_Y_LINES * lineH, (MIN_PANEL_LINES * lineH - box.h) / 2);
+  const missed = Math.max(0, PANEL_GROUPS - groups);
+  const dy = Math.max((EXPAND_Y_LINES + missed * MISSED_GROUP_LINES) * lineH, (MIN_PANEL_LINES * lineH - box.h) / 2);
   const x0 = Math.max(bounds.x, Math.floor(box.x - dx));
   const y0 = Math.max(bounds.y, Math.floor(box.y - dy));
   const x1 = Math.min(bounds.x + bounds.w, Math.ceil(box.x + box.w + dx));
@@ -365,7 +369,7 @@ export function locatePanel(
 ): (PanelHits & { crop: Rect }) | null {
   const found = findPanelHits(lines, idx);
   if (!found) return null;
-  const crop = expandBox(found.box, found.lineH, bounds);
+  const crop = expandBox(found.box, found.lineH, bounds, found.groups.length);
   if (crop.w <= 0 || crop.h <= 0) return null;
   return { ...found, crop };
 }

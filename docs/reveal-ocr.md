@@ -477,7 +477,7 @@ log:擷取有遮到東西時,掃描結果那行多「遮掉自己的徽章 N 塊
 | 段 | 檔案 | 做什麼 |
 |---|---|---|
 | 熱鍵 | `main/src/Shortcuts.ts` | 動作 `ocr-reveal`(`hotkeyOcrReveal`);`trigger` 最前面分支,只呼叫 `onOcrReveal` |
-| 擷取 | `main/src/ocr/capture.ts` + `overlay-shot.ts`(+ 第 18 步 `scan-mask.ts`:擷取後遮掉我們自己的徽章 / 提示再 OCR / 差分,見「遮掉自己畫的東西」) | **第 17 步起先用 overlay 原生 `OverlayController.screenshot()`**(只抓 attach 的遊戲 client,同步約 20 ms;throw / 尺寸不符 / 全黑才退回下面這條,見「擷取改用 overlay 原生 `screenshot()`」);後援:`desktopCapturer.getSources({ types: ['screen'], thumbnailSize: 該螢幕實體像素 })` → 用 `GameWindow.bounds`(client 區螢幕實體像素)減螢幕原點(`display.nativeOrigin`,沒有就 DIP × scaleFactor)裁出 client 區 |
+| 擷取 | `main/src/ocr/capture.ts` + `overlay-shot.ts`(+ 第 18 步 `scan-mask.ts`:擷取後遮掉我們自己的徽章 / 提示再 OCR / 差分,見「遮掉自己畫的東西」) | **第 17 步起先用 overlay 原生 `OverlayController.screenshot()`**(只抓 attach 的遊戲 client,同步約 20 ms;throw / 尺寸不符 / 全黑才退回下面這條,見「擷取改用 overlay 原生 `screenshot()`」);後援:`desktopCapturer.getSources({ types: ['screen'], thumbnailSize: 該螢幕實體像素 })` → 用 `GameWindow.bounds`(client 區螢幕實體像素)減螢幕原點(`displayRect`:Windows 問 `screen.dipToScreenRect`)裁出 client 區 |
 | 前處理 | `capture.ts` `prepareRect()` / `rectRecognizer()` | 可選 `ocrRegion`(client 比例,`strategy.ts` `regionSearchRect` 以 client 尺寸換算再減擷取偏移)= 優先搜尋範圍 → 依下一列選的矩形裁切 → 放大(`×1` 或 `s = min(3, floor(9000 / max(w, h)))`:1080p / 1440p 3×、4K 2×;WinRT `MaxImageDimension` = 10000)→ `nativeImage.resize({ quality: 'best' })` → **JPEG q95**(`toPNG` 對 5760×3240 要 1.3–1.6 秒,JPEG 約 0.1 秒;逐字結果相同) |
 | 選範圍 | `main/src/ocr/strategy.ts` `recognizeRegionFirst` / `smartRecognize` + `poe2/src/desecration/ocr-locate.ts` | 有框選區域 → 先只在區域內跑、找不到再整張(WP-S2,見「框選辨識區域」);每一輪都是**兩段式**:快取區 ×3 → 整張 ×1 定位 + 面板區 ×3 → 整張 ×3(見下節) |
 | OCR | `main/src/ocr/win-ocr.ps1` + `WinOcr.ts` | 常駐 PowerShell 5.1 + WinRT `Windows.Media.Ocr`(`zh-Hant-TW`;第 22 步起依客戶端語言,英文 → `en-US`,`WinOcr.setLang`);`-EncodedCommand` 傳腳本(stdin 留給資料);協定見 ps1 檔頭(2026-10-01 第 7 步起影像寫暫存檔送路徑、runtime 不要 words,見「擷取與 OCR 傳輸」);單張逾時 8 秒 / 崩潰 → 下一次自動重啟;閒置 10 分鐘結束;缺語言包的結果記 30 秒 |
@@ -504,7 +504,7 @@ log:擷取有遮到東西時,掃描結果那行多「遮掉自己的徽章 N 塊
 - **定位(`ocr-locate.ts`,main 經 esbuild 打包)**:與 renderer 同一套正規化 + skeleton(`ocr-text.ts`,兩邊共用),對 `tiers.json` 的模板 skeleton(`text.zh` 394 個 + `text.zhVariants` 其他寫法 = 706 個)做精確 / 模糊(Levenshtein ≥ 0.85、長度差 ≤ 2)命中;
   自己對不上、接下一行才對上的折行兩行都算命中。**只回答「像不像詞綴」**,不看數值範圍、不分 entry、不推 Tier(那些仍在 renderer)。
   命中行依 y 成簇(相鄰中心距 ≤ 6 × 行高、x 中心對齊),採用所有 ≥ 2 行的簇(畫面上另有詞綴簇,例如背包物品浮窗,一起框進來——寧可框大也不框錯,挑面板是 renderer 的事);沒有 ≥ 2 行的簇就用全部命中行。
-- **外擴**:水平每邊 `max(0.75 × 框寬, 8 × 行高)`(= 至少 1.5 倍半寬;最長的詞綴行可能比認出的行寬很多)、垂直每邊 `max(3 × 行高, (14 × 行高 − 框高) / 2)`(只認出 1–2 行時仍蓋得住 3 組 × 最多 3 行),夾在搜尋範圍內。
+- **外擴**:水平每邊 `max(0.75 × 框寬, 8 × 行高)`(= 至少 1.5 倍半寬;最長的詞綴行可能比認出的行寬很多)、垂直每邊 `max((3 + 5 × 少讀到的組數) × 行高, (14 × 行高 − 框高) / 2)`(只認出 1–2 組時仍蓋得住 3 組),夾在搜尋範圍內。
 - **`checkRegion`**(cached 與第 2 段的驗收):≥ 2 行像詞綴,且命中框離範圍每個邊 ≥ 1 個行高(該邊本來就是搜尋範圍邊界時不算)。貼邊 = 面板可能有一部分在框外 → 換下一條路。
 - **資料**:main 讀 `data/poe2/desecration/tiers.json`(`locate-data.ts`:打包後在 app 根目錄 `data/…`,renderer build 複製進去;開發 / selftest 讀 repo 根的 `data/`),第一次按熱鍵才讀(1.4 MB,解析 + 建索引約 17 ms)。
   選這個而不是「CJK + 數字」啟發式:真的對上模板才不會被小地圖、金幣、堆疊數、背包物品名誤導;代價只是 main 多讀一次資料檔。讀不到 → 只走 full(記一次 log)。

@@ -12,6 +12,7 @@ import { shallowRef } from 'vue'
 import { defaultStashRegion } from '../../../../core/src/stash/detect'
 import type { Poe2RevealCandidate, Poe2RevealResult } from '@poe2-entry'
 import type { OcrRegion, RevealScanEvent, RuneshapeStats } from '@ipc/types'
+import type { RegionAnchor } from '../../../../core/src/ocr-region'
 import { displayOcrText } from '../ocr-lang'
 import { regionPercent } from './region-geom'
 
@@ -286,6 +287,8 @@ export interface RegionPickerSpec {
   target: RegionPickerTarget
   /** 存到設定的哪個欄位(client 比例) */
   field: 'ocrRegion' | 'runeshapeRegion' | 'stashRegion' | 'ritualRegion'
+  /** 面板貼左緣還是置中(換長寬比時的換算;與 main 的掃描相同) */
+  anchor: RegionAnchor
   /** 說明條標題 / 副標(i18n 鍵) */
   titleKey: string
   subKey: string
@@ -304,6 +307,7 @@ export const REGION_PICKER_SPECS: Readonly<Record<RegionPickerTarget, RegionPick
   reveal: {
     target: 'reveal',
     field: 'ocrRegion',
+    anchor: 'center',
     titleKey: 'ppz.ocr.region.picker.help',
     subKey: 'ppz.ocr.region.picker.sub',
     afterConfirm: 'reveal-now',
@@ -312,6 +316,7 @@ export const REGION_PICKER_SPECS: Readonly<Record<RegionPickerTarget, RegionPick
   runeshape: {
     target: 'runeshape',
     field: 'runeshapeRegion',
+    anchor: 'left',
     titleKey: 'ppz.runeshape.picker.help',
     subKey: 'ppz.runeshape.picker.sub',
     afterConfirm: 'focus-game',
@@ -320,6 +325,7 @@ export const REGION_PICKER_SPECS: Readonly<Record<RegionPickerTarget, RegionPick
   ritual: {
     target: 'ritual',
     field: 'ritualRegion',
+    anchor: 'center',
     titleKey: 'ppz.ritual.picker.help',
     subKey: 'ppz.ritual.picker.sub',
     afterConfirm: 'focus-game',
@@ -328,6 +334,7 @@ export const REGION_PICKER_SPECS: Readonly<Record<RegionPickerTarget, RegionPick
   stash: {
     target: 'stash',
     field: 'stashRegion',
+    anchor: 'left',
     titleKey: 'ppz.stash.picker.help',
     subKey: 'ppz.stash.picker.sub',
     afterConfirm: 'focus-game',

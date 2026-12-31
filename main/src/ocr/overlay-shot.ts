@@ -7,7 +7,7 @@
  * 寬高 = 原生最後收到的 attach / moveresize bounds),回傳 BGRA Buffer(長度 = 寬 × 高 × 4)。非 win32 直接 throw。
  *
  * 為了讓辨識結果與 `desktopCapturer.getSources` 路徑相同:
- * - 裁切規則共用 `clientCropOnDisplay`:只留「含 client 中心點的那個螢幕」內的部分,`offset` = 影像左上在 client 內的位置
+ * - 裁切規則共用 `clientCropOnDisplay`:只留「和 client 重疊最大的那個螢幕」內的部分,`offset` = 影像左上在 client 內的位置
  *   (跨兩個螢幕 / 部分在螢幕外時與 getSources 路徑完全一致;BitBlt 對螢幕外的部分是黑的,也一併裁掉)。
  * - 任何一點不確定就退回 getSources(`OverlayShotFallback`):原生 throw、Buffer 長度不符、遊戲 bounds 與原生記得的不同、
  *   擷取結果全黑(全螢幕獨占 / 硬體 overlay 時 BitBlt 可能拿到黑畫面;用 `looksBlack` 抽樣判斷)。每種原因只記一次 log。
@@ -49,23 +49,43 @@ export function clientCropOnDisplay (bounds: PhysRect, display: PhysRect): { x0:
   return { x0, y0, x1, y1 }
 }
 
+/** Electron `Display` 用到的部分 */
+export interface DisplayGeometry {
+  bounds: PhysRect
+  size: { width: number, height: number }
+  scaleFactor: number
+  nativeOrigin?: { x: number, y: number }
+}
+
 /**
- * 含 client 中心點的螢幕;都不含時取重疊面積最大的;完全沒有重疊回 -1(`capture.ts` `pickDisplay` 與提示視窗選螢幕共用)。
+ * 螢幕的實體像素矩形。Windows 一定要問系統(`toScreen` = `screen.dipToScreenRect(null, …)`):Windows 的 `nativeOrigin`
+ * 在有縮放時是錯的(實測副螢幕在 -1440,-1114、縮放 150% 時給 -960,-743),DIP × 縮放在各螢幕縮放不同時也是錯的(主螢幕 200%、下方副螢幕 100% → 副螢幕被算到主螢幕中間,擷取只剩重疊那一塊)。
+ * macOS 維持 DIP × 縮放(與 windowing/mac-bounds.ts 同一個座標系)。
+ */
+export function displayRect (d: DisplayGeometry, platform: string, toScreen: (r: PhysRect) => PhysRect): PhysRect {
+  if (platform === 'win32') {
+    const r = toScreen(d.bounds)
+    return { x: r.x, y: r.y, width: r.width, height: r.height }
+  }
+  const origin = (platform === 'darwin' ? undefined : d.nativeOrigin) ??
+    { x: Math.round(d.bounds.x * d.scaleFactor), y: Math.round(d.bounds.y * d.scaleFactor) }
+  return { x: origin.x, y: origin.y, width: Math.round(d.size.width * d.scaleFactor), height: Math.round(d.size.height * d.scaleFactor) }
+}
+
+/**
+ * 和 client 重疊面積最大的螢幕(一樣大取先列的);完全沒有重疊回 -1(`capture.ts` `pickDisplay` 與提示視窗選螢幕共用)。
  * `rects` = 各螢幕的實體像素矩形(順序 = `screen.getAllDisplays()`)。
  */
 export function pickDisplayIndex (bounds: PhysRect, rects: readonly PhysRect[]): number {
-  const cx = bounds.x + bounds.width / 2
-  const cy = bounds.y + bounds.height / 2
   let best = -1
   let bestArea = 0
   for (let i = 0; i < rects.length; i++) {
     const rect = rects[i]
-    if (cx >= rect.x && cx < rect.x + rect.width && cy >= rect.y && cy < rect.y + rect.height) return i
     const ix = Math.max(0, Math.min(rect.x + rect.width, bounds.x + bounds.width) - Math.max(rect.x, bounds.x))
     const iy = Math.max(0, Math.min(rect.y + rect.height, bounds.y + bounds.height) - Math.max(rect.y, bounds.y))
-    if (best < 0 || ix * iy > bestArea) { best = i; bestArea = ix * iy }
+    if (ix * iy > bestArea) { best = i; bestArea = ix * iy }
   }
-  return best >= 0 && bestArea > 0 ? best : -1
+  return best
 }
 
 /**
@@ -112,7 +132,7 @@ export interface OverlayCaptureDeps<I extends CropImage<I>> {
   screenshot?: () => Buffer
   /** 原生擷取用的 bounds(`OverlayController.targetBounds`) */
   shotBounds: () => PhysRect
-  /** 含 client 中心點的螢幕(實體像素);都不含時取重疊最大的;沒有重疊 null(= getSources 路徑的 `pickDisplay`) */
+  /** 和 client 重疊最大的螢幕(實體像素);沒有重疊 null(= getSources 路徑的 `pickDisplay`) */
   display: (bounds: PhysRect) => PhysRect | null
   /** BGRA → 影像(`nativeImage.createFromBitmap`) */
   fromBitmap: (bgra: Buffer, width: number, height: number) => I

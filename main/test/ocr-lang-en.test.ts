@@ -172,7 +172,7 @@ describe('褻瀆偵測器:英文', () => {
     scan.stop()
     const rows = events.find(e => e.reason === 'rows')!
     expect(rows.rows.map(r => r.text)).toEqual([
-      'ATTACKS WITH THIS WEAPON PENETRATE 25% FIRE', 'RESISTANCE', 'ADDS 28 TO 45 COLD DAMAGE', 'ADDS 23 TO 54 PHYSICAL DAMAGE'
+      'ATTACKS WITH THIS WEAPON PENETRATE 25% FIRE', 'RESISTANCE', 'ADDS 28 TO 45 COLD DAMAGE', 'ADDS 23 TO 54 PHYSICAL DAMAGE', 'CONFIRM'
     ])
   })
 })

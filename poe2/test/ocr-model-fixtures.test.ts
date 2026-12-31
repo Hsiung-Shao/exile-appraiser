@@ -65,6 +65,8 @@ describe("符文塑形面板", () => {
     ["runeshape-skills-01", skills],
     ["runeshape-rewards-02", ["Ancient Rune of Control", "Rune of Accumulation", "?1x 崇敬巧技符文", "Rune of the Hunt", "Thaumaturgic Flux (Level 18)", "Adaptive Alloy", "Regal Orb"]],
     ["runeshape-two-rows-07", ["Perfect Chaos Orb", "Olroth's Saga"]],
+    // 使用者 2026-12-31 截圖:傳奇列比較高、最後一列被面板切到一半
+    ["runeshape-legends-09", ["Olroth's Saga", "Vorana's Saga", "Uhtred's Saga", "Medved's Saga", "Artificer's Orb", "Greater Robust Rune", "Greater Resolve Rune", "Greater Adept Rune", "Artificer's Orb"]],
     ["runeshape-runes-en-03", ["Thrud's Might", "Perfect Orb of Transmutation", "Perfect Orb of Augmentation", "Masterwork Rune", "Rune of Confrontation", "Rune of Reach", "Rune of Consistency", "Rune of the Blossom", "Rune of the Prism", "Rune of Foundations", "Rune of Accumulation"]],
     ["runeshape-uniques-en-04", ["Rare Unique Item", ...uniques]],
     ["runeshape-currency-en-05", ["Perfect Orb of Augmentation", "Orb of Chance", "Divine Orb", "Orb of Chance", "5x Random Currency", "Divine Orb", "Chaos Orb", "Orb of Alchemy", "Exalted Orb", "Thaumaturgic Flux (Level 18)"]],

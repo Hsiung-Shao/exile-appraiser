@@ -360,8 +360,8 @@ describe("面板定位 locateRunePanel", () => {
     for (const l of cjk) expect(inside(l, loc.crop), l.text).toBe(true);
     const banner = lines.find((l) => l.text.startsWith("Position"))!;
     expect(loc.crop.y).toBeGreaterThanOrEqual(banner.y + banner.h);
-    expect(loc.crop).toEqual({ x: 257, y: 109, w: 303, h: 540 });
-    expect(loc.crop).toEqual(f.detail.crop); // fixture 腳本用同一份規則裁的
+    expect(loc.crop).toEqual({ x: 257, y: 109, w: 303, h: 588 });
+    expect(loc.crop).toEqual({ ...f.detail.crop, h: f.detail.crop.h + 48 }); // 樣本裁的時候下方只留半列,現在多留一列
   });
 
   it("rewards-02:框住全部 7 列、不含右緣別的工具的數字(x ≥ 585)", () => {
@@ -373,6 +373,13 @@ describe("面板定位 locateRunePanel", () => {
     expect(loc.crop.x + loc.crop.w).toBeLessThan(585);
     expect(loc.crop).toEqual({ x: 237, y: 40, w: 343, h: 405 });
     expect(loc.crop).toEqual(f.detail.crop);
+  });
+
+  it("末列沒讀到(捲動時切到一半):框往下多留一列,放大後讀得到", () => {
+    const rows = [100, 160, 220].map((y, i) => ({ text: `${i + 1}x 富豪石`, x: 100, y, w: 80, h: 20 }));
+    const loc = locateRunePanel(rows, { x: 0, y: 0, w: 2000, h: 1000 })!;
+    expect(inside({ x: 100, y: 280, w: 80, h: 20 }, loc.crop)).toBe(true);
+    expect(loc.crop.y).toBe(70);
   });
 
   it("少於 2 列面板列 → null;右緣不對齊的兩列不算同一面板", () => {

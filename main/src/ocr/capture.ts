@@ -15,7 +15,7 @@ import type { OcrRegion } from '@ipc/types'
 import { ocrScale, regionRect, type PhysRect, type RecognizeRect } from './strategy'
 import type { WinOcr } from './WinOcr'
 // 第 17 步:overlay 原生擷取(決策是純函式,main vitest 可測)
-import { clientCropOnDisplay, createGameClientCapture, pickDisplayIndex, type ClientCapture, type GameClientCapture } from './overlay-shot'
+import { clientCropOnDisplay, createGameClientCapture, displayRect, pickDisplayIndex, type ClientCapture, type GameClientCapture } from './overlay-shot'
 // WP-R2:面板掃描(符文塑形 / 褻瀆)的縮圖差分
 import { FINGERPRINT_WIDTH, bgraToGray, type Fingerprint, type ScanCapture } from './panel-scan'
 // 第 18 步:遮掉我們自己畫在遊戲上的徽章 / 提示(擷取後、OCR / 差分前)
@@ -23,20 +23,12 @@ import { clipRects, fillMaskRects, fingerprintIgnore, type MaskRect } from './sc
 
 export { ocrScale, regionRect, type PhysRect }
 
-/** 螢幕的實體像素矩形(`nativeOrigin` 是 Electron 新版才有的欄位;沒有就以 DIP × scaleFactor 推) */
+/** 螢幕的實體像素矩形(算法 = 純函式 `displayRect`) */
 export function displayPhysRect (d: Display): PhysRect {
-  // macOS 不用`nativeOrigin`, 一律 DIP × scaleFactor(與 windowing/mac-bounds.ts 同一個座標系)
-  const origin = (process.platform === 'darwin' ? undefined : (d as Display & { nativeOrigin?: { x: number, y: number } }).nativeOrigin) ??
-    { x: Math.round(d.bounds.x * d.scaleFactor), y: Math.round(d.bounds.y * d.scaleFactor) }
-  return {
-    x: origin.x,
-    y: origin.y,
-    width: Math.round(d.size.width * d.scaleFactor),
-    height: Math.round(d.size.height * d.scaleFactor)
-  }
+  return displayRect(d, process.platform, r => screen.dipToScreenRect(null, r))
 }
 
-/** 含 client 中心點的螢幕;都不含時取重疊面積最大的(判斷本體 = 純函式 `pickDisplayIndex`) */
+/** 和 client 重疊面積最大的螢幕(判斷本體 = 純函式 `pickDisplayIndex`) */
 export function pickDisplay (bounds: PhysRect): { display: Display, rect: PhysRect } | null {
   const displays = screen.getAllDisplays()
   const rects = displays.map(displayPhysRect)

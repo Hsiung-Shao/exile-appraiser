@@ -323,6 +323,33 @@ export const SHARED_LOCATE_TTL_MS = 1000
  * 在 `SHARED_LOCATE_TTL_MS` 內只 OCR 一次,另一方直接用那份行資料跑自己的 `detector.locate`(只決定裁切框;
  * 區域 OCR 仍在各自的擷取上做)。main 建一個傳給兩個掃描;沒給 = 各自定位(selftest / 測試)。
  */
+/** 相鄰兩塊重疊多寬(× 高);比面板的任何一行都寬,所以每一行至少完整落在一塊裡 */
+const TILE_OVERLAP = 0.8
+/** 超過這個長寬比才分塊 */
+const TILE_MIN_ASPECT = 2
+
+/**
+ * 整張 ×1。模型偵測時把長邊縮到固定大小,超寬畫面的字會跟著變太小(32:9 常整塊認不出)→ 切成不寬於 16:9、互相重疊的幾塊。
+ * 每一行歸給「重疊區中線」那一側的塊,重疊處不會重複、也不會留下被切掉半截的行。
+ */
+async function recognizeWhole (cap: ScanCapture): Promise<{ lines: OcrTextLine[], ms: number }> {
+  const { w, h } = cap.size
+  if (w / h <= TILE_MIN_ASPECT) return await cap.recognize({ x: 0, y: 0, width: w, height: h }, 1)
+  const tile = Math.floor(h * 16 / 9)
+  const n = Math.ceil((w - TILE_OVERLAP * h) / (tile - TILE_OVERLAP * h))
+  const xs = Array.from({ length: n }, (_, i) => Math.round((w - tile) * i / (n - 1)))
+  const lines: OcrTextLine[] = []
+  let ms = 0
+  for (let i = 0; i < n; i++) {
+    const r = await cap.recognize({ x: xs[i], y: 0, width: tile, height: h }, 1)
+    ms += r.ms
+    const from = i === 0 ? -Infinity : (xs[i] + xs[i - 1] + tile) / 2
+    const to = i === n - 1 ? Infinity : (xs[i + 1] + xs[i] + tile) / 2
+    lines.push(...r.lines.filter(l => { const c = l.x + l.w / 2; return c >= from && c < to }))
+  }
+  return { lines, ms }
+}
+
 export class SharedLocateOcr {
   private last: { key: string, at: number, lines: OcrTextLine[], ms: number } | null = null
   /** 測試 / log:實際 OCR 次數、重用次數 */
@@ -337,7 +364,7 @@ export class SharedLocateOcr {
       this.reuses++
       return { lines: copy(last.lines), ms: last.ms, shared: true }
     }
-    const r = await cap.recognize({ x: 0, y: 0, width: cap.size.w, height: cap.size.h }, 1)
+    const r = await recognizeWhole(cap)
     this.runs++
     this.last = { key, at: now, lines: r.lines, ms: r.ms }
     return { lines: copy(r.lines), ms: r.ms, shared: false }
@@ -846,7 +873,7 @@ export class PanelScan {
       shared = r.shared
       if (shared) this.sched.locateShared++
     } else {
-      lines = (await cap.recognize(full, 1)).lines
+      lines = (await recognizeWhole(cap)).lines
     }
     // #98:字大(高解析度 / 大介面縮放)時 WinRT 把整張當成直書 → 縮小一半再認一次
     let small = ''

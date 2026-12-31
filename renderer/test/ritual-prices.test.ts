@@ -141,7 +141,10 @@ describe('框選區域', () => {
     expect(_roundTripForTest(JSON.stringify({ ritualRegion: { x: 2 } })).config.ritualRegion).toBeNull()
     expect(HOST_CONFIG_IMMEDIATE_KEYS).toContain('ritualRegion')
     expect(REGION_PICKER_SPECS.ritual).toMatchObject({ field: 'ritualRegion', afterConfirm: 'focus-game', showLastDetected: false })
-    expect(readFileSync(path.join(ROOT, 'main/src/main.ts'), 'utf8')).toContain('region: hostCfg?.ritualRegion ?? null')
+    expect(readFileSync(path.join(ROOT, 'main/src/main.ts'), 'utf8')).toContain("region: fitRegion(hostCfg?.ritualRegion, gameBounds(), 'center')")
+    // 框選當時的長寬比一起存(換長寬比時換算用);壞值丟掉、區域照用
+    expect(_roundTripForTest(JSON.stringify({ ritualRegion: { ...r, a: 2.3889 } })).config.ritualRegion).toEqual({ ...r, a: 2.3889 })
+    expect(_roundTripForTest(JSON.stringify({ ritualRegion: { ...r, a: 'x' } })).config.ritualRegion).toEqual(r)
   })
 })
 

@@ -111,6 +111,25 @@ describe('手把介面:面板比鍵盤滑鼠介面低約 56 px(2026-12-30 使用
   }
 })
 
+describe('左邊幾欄的格線被物品蓋住:不能整片往右偏', () => {
+  // 先縮放再貼(和遊戲一樣,面板可以落在任何像素位置);手把那張第一列是空的(獎勵已拿走)
+  const at = async (H: number, left: number) => {
+    const k = H / 1440
+    const m = await sharp(path.join(HERE, 'fixtures/favours-gamepad-01.webp')).metadata()
+    const panel = await sharp(path.join(HERE, 'fixtures/favours-gamepad-01.webp')).resize(Math.round(m.width * k), Math.round(m.height * k), { fit: 'fill' }).png().toBuffer()
+    const W = Math.round(H * 1.6)
+    return await pixels(await sharp({ create: { width: W, height: H, channels: 3, background: BLANK } }).composite([{ input: panel, left, top: Math.round(216 * k) }]).png().toBuffer(), W, H)
+  }
+  for (const [H, left] of [[1200, 94], [1200, 200], [1024, 30], [1050, 61], [900, 97], [768, 150], [1440, 241]]) {
+    it(`client 高 ${H}、面板左緣 ${left}:6 件、位置正確`, async () => {
+      const { g, rows, r } = got(await at(H, left), H)
+      expect(Math.abs(g.x - left - 57 * H / 1440)).toBeLessThan(3)
+      expect(rows.map(x => [x[0], x[1]])).toEqual([[0, 1], [0, 4], [0, 6], [0, 9], [2, 0], [2, 3]])
+      expect(r.unknownCells).toBe(0)
+    })
+  }
+})
+
 describe('傳奇藥劑:祭祀給的是 0 充能,遊戲畫成空瓶', () => {
   // 使用者 2026-12-28 的截圖(一格約 49 px,放大貼到 1440p 面板的空位)
   const at = async () => {

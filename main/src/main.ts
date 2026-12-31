@@ -41,6 +41,7 @@ import { RevealScan } from './ocr/reveal-scan'
 import { runOcrSelftest, runRuneshapeSelftest } from './ocr/selftest'
 import { loadLocateIndex } from './ocr/locate-data'
 import { ocrLangFor, textLangFor } from './ocr/ocr-lang'
+import { fitRegion } from '../../core/src/ocr-region'
 import { createOverlayClientCapture, displayPhysRect, toScanCapture } from './ocr/capture'
 import { captureBenchMode, reminderDevOptions } from './cli-flags'
 import {
@@ -951,7 +952,7 @@ if (!skipStartup) app.whenReady().then(() => {
     config: () => ({
       enabled: hostCfg?.revealAutoEnabled !== false,
       game: hostCfg?.game ?? 'poe1',
-      region: hostCfg?.ocrRegion ?? null,
+      region: fitRegion(hostCfg?.ocrRegion, gameBounds(), 'center'),
       intervalMs: hostCfg?.revealIntervalMs ?? DEFAULT_SCAN_INTERVAL_MS
     }),
     env: scanEnv,
@@ -974,7 +975,7 @@ if (!skipStartup) app.whenReady().then(() => {
     config: () => ({
       enabled: hostCfg?.runeshapeEnabled === true,
       game: hostCfg?.game ?? 'poe1',
-      region: hostCfg?.runeshapeRegion ?? null,
+      region: fitRegion(hostCfg?.runeshapeRegion, gameBounds(), 'left'),
       intervalMs: hostCfg?.runeshapeIntervalMs ?? DEFAULT_SCAN_INTERVAL_MS
     }),
     env: scanEnv,
@@ -1006,7 +1007,7 @@ if (!skipStartup) app.whenReady().then(() => {
       enabled: hostCfg != null && hostCfg.stashPricesEnabled !== false,
       game: hostCfg?.game ?? 'poe1',
       intervalMs: hostCfg?.stashPricesIntervalMs ?? DEFAULT_SCAN_INTERVAL_MS,
-      region: hostCfg?.stashRegion ?? null,
+      region: fitRegion(hostCfg?.stashRegion, gameBounds(), 'left'),
       readQuantity: hostCfg?.stashReadQuantity !== false,
       realm: hostCfg?.realm === 'tw' ? 'tw' : 'intl',
       triggerMode: stashTriggerMode()
@@ -1037,7 +1038,7 @@ if (!skipStartup) app.whenReady().then(() => {
     config: () => ({
       enabled: hostCfg?.ritualPricesEnabled === true,
       game: hostCfg?.game ?? 'poe1',
-      region: hostCfg?.ritualRegion ?? null
+      region: fitRegion(hostCfg?.ritualRegion, gameBounds(), 'center')
     }),
     env: scanEnv,
     hotkeyHold,
