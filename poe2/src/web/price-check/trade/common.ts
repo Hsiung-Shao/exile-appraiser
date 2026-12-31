@@ -122,7 +122,7 @@ function _adjustRateLimits(
   const limitRuleState = stateStr
     .split(",")
     .map((rule) => rule.split(":"))
-    .map((rule) => Number(rule[0]));
+    .map((rule) => ({ hits: Number(rule[0]), banned: Number(rule[2] ?? 0) })); // exile-appraiser: 第三欄 = 剩餘封鎖秒
   const limitRule = limitStr
     .split(",")
     .map((rule) => rule.split(":"))
@@ -144,29 +144,12 @@ function _adjustRateLimits(
     }
   }
 
-  // compare client<>server state
+  // exile-appraiser: 次數與封鎖的對齊在 core(上游在這裡把差額當成剛用掉的)
   for (const limit of clientLimits) {
-    const serverLimit = limitRule.find((serverLimit) =>
+    const { state } = limitRule.find((serverLimit) =>
       limit.isEqualLimit(serverLimit),
     )!;
-    const delta = serverLimit.state - limit.stack.length;
-
-    if (delta === 0) {
-      DEBUG && console.log("Limits are in sync");
-    } else if (delta > 0) {
-      DEBUG &&
-        console.error(
-          `Rate limit state on Server is greater by ${Math.abs(delta)}. Bursting to prevent rate limiting.`,
-        );
-      for (let i = 0; i < Math.min(delta, limit.available); ++i) {
-        limit.wait();
-      }
-    } else if (delta < 0) {
-      DEBUG &&
-        console.warn(
-          `Rate limit state on Client is greater by ${Math.abs(delta)}`,
-        );
-    }
+    limit.syncServer(state.hits, state.banned);
   }
 
   // add new
@@ -179,9 +162,7 @@ function _adjustRateLimits(
     clientLimits.add(rl);
     DEBUG && console.log("Add", rl.toString());
 
-    for (let i = 0; i < serverLimit.state; ++i) {
-      rl.wait();
-    }
+    rl.syncServer(serverLimit.state.hits, serverLimit.state.banned);
   }
 }
 

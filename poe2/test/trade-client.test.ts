@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { init } from '@/assets/data'
 import type { HttpFetch, HttpResponse } from '@exile-appraiser/core/http'
 import { tradeSession, resetTradeSessions } from '@/web/price-check/trade/common'
@@ -124,6 +124,26 @@ describe('search → fetch(/api/trade2)', () => {
     await requestTradeResultList(ctx, createTradeRequest(presetFor('intl'), item), 'Standard')
     const limits = [...tradeSession('intl').limits.SEARCH].map(l => `${l.max}:${l.window}`).sort()
     expect(limits).toEqual(['15:62', '60:302', '8:12'])
+  })
+
+  it('6 小時上限封鎖 1 小時:只擋 1 小時,之後照常查(2026-12-31 玩家記錄:原本擋 6 小時)', async () => {
+    vi.useFakeTimers()
+    try {
+      const rate = (state: string) => ({ 'x-rate-limit-rules': 'Ip', 'x-rate-limit-ip': '5:10:60,15:60:300,30:300:1800,300:21600:3600', 'x-rate-limit-ip-state': state })
+      const log: Recorded[] = []
+      const http = fakeHttp(() => log.length === 1
+        ? response(429, { error: { code: 3, message: 'Rate limit exceeded' } }, rate('1:10:0,2:60:0,2:300:0,305:21600:3600'))
+        : response(200, { id: 'x', result: [], total: 0 }, rate('1:10:0,1:60:0,1:300:0,280:21600:0')), log)
+      const ctx = { http, realm: 'intl' as const, latencySeconds: 2, accountName: '' }
+      const search = async () => await requestTradeResultList(ctx, createTradeRequest(presetFor('intl'), item), 'Standard')
+      await expect(search()).rejects.toThrow('Rate limit exceeded')
+      await vi.advanceTimersByTimeAsync(600_000)
+      await expect(search()).rejects.toThrow('Retry after 3000 seconds')
+      expect(log.length).toBe(1)
+      await vi.advanceTimersByTimeAsync(3_000_000)
+      await search()
+      expect(log.length).toBe(2)
+    } finally { vi.useRealTimers() }
   })
 
   it('API 回 error 物件時丟出其 message(例如 Query is too complex)', async () => {
