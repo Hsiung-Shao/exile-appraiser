@@ -40,6 +40,9 @@ const CONDS: AlgoValue[] = [
 ]
 const VALUES = [1, 2, 3, 5, 6, 7, 9, 10, 12, 13, 15, 19, 20, 25, 26, 29, 30, 31, 45, 70, 95, 99, 100, 105, 110, 111, 130, 200]
 
+/** 英文幾乎同字、意思相同的兩條:共用一個片段,互相會中(value-mods.ts SAME_MEANING) */
+const SAME = ['TowerAdditionalAzmeriWisp1', 'TowerMapBossAdditionalSpirit']
+
 describe('每一條有數值的碑牌詞綴', () => {
   for (const lang of LANGS) {
     it(`${lang}:中 = 值符合;不中其他詞綴與每件碑牌都有的行`, () => {
@@ -49,7 +52,8 @@ describe('每一條有數值的碑牌詞綴', () => {
       const ambient = pageAmbient(page, lang).lines ?? []
       page.entries.forEach((e, i) => {
         if (!entryHasValue(page, i, lang)) return
-        if (buildCorpus(page, lang).build([i], 'any').unresolved.length) {
+        const same = lang === 'en' && SAME.includes(e.id)
+        if (!same && buildCorpus(page, lang).build([i], 'any').unresolved.length) {
           expect(valueFragment(page, i, { min: 10 }, lang)).toBeNull()
           stuck.push(e.id)
           return
@@ -74,7 +78,7 @@ describe('每一條有數值的碑牌詞綴', () => {
           }
         }
         const any = new RegExp(valueFragment(page, i, { min: 2 }, lang)!, 'i')
-        for (const s of [...others.filter(o => o.i !== i).flatMap(o => o.lines), ...ambient]) {
+        for (const s of [...others.filter(o => o.i !== i && !(same && SAME.includes(page.entries[o.i].id))).flatMap(o => o.lines), ...ambient]) {
           for (const n of ['1', '10', '50(30-90)']) {
             const t = s.replace(/#/g, n)
             if (any.test(t)) throw new Error(`${e.id} ${any.source} 誤中 ${t}`)
@@ -82,7 +86,7 @@ describe('每一條有數值的碑牌詞綴', () => {
         }
       })
       // 原本就無法單獨指定的(兩句幾乎同字)
-      expect(stuck).toEqual(lang === 'zh' ? [] : ['TowerAdditionalAzmeriWisp1', 'TowerMapBossAdditionalSpirit', 'TowerMapBossRarity'])
+      expect(stuck).toEqual(lang === 'zh' ? [] : ['TowerMapBossRarity'])
       expect(checked).toBeGreaterThan(50000)
     })
   }

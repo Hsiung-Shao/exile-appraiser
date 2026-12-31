@@ -63,12 +63,12 @@ export function mergeSels (
   return { sels, picked, skippedPages: plan.skippedPages }
 }
 
-/** 語料頁勾選中有填的詞綴數值(value-mods.ts);沒有 = null */
+/** 語料頁勾選中有填的詞綴數值(value-mods.ts)與「單條就亮」;沒有 = null */
 function modValuesOf (page: RegexPage, picked: readonly number[], values: ValuesMap): Record<string, AlgoValue> | null {
   if (!isValuePage(page)) return null
   const cur = valuesOfPage(values, page.id) ?? {}
   const m: Record<string, AlgoValue> = {}
-  for (const i of picked) { const id = page.entries[i].id; if (rangeOp(cur[id])) m[id] = { ...cur[id] } }
+  for (const i of picked) { const id = page.entries[i].id; if (rangeOp(cur[id]) || cur[id]?.solo) m[id] = { ...cur[id] } }
   return Object.keys(m).length ? m : null
 }
 

@@ -648,6 +648,15 @@ export function setModValue (pageId: string, entryId: string, key: 'min' | 'max'
   scheduleSave()
 }
 
+/** 「任 n 個」時這一條單獨中就亮 */
+export function toggleSolo (pageId: string, entryId: string): void {
+  const v = { ...modValueOf(pageId, entryId) }
+  if (v.solo) delete v.solo
+  else v.solo = true
+  ui.numeric[pageId] = { ...(ui.numeric[pageId] ?? {}), [entryId]: v }
+  scheduleSave()
+}
+
 /** 數值區收合(以宿主頁 id 記,存檔;預設展開) */
 export function isCollapsed (hostId: string): boolean {
   return ui.collapsed.includes(hostId)
@@ -794,6 +803,9 @@ function applyCombo (s: ShareState, what: 'template' | 'share', name: string): v
   ui.mode = s.mode
   ui.need = s.need ?? 1
   ui.game = s.game
+  // 合併只看目前頁的物品組:目前頁那一組沒有勾選時切到有勾選的第一頁,不然套用後輸出是空的
+  const filled = combineSels(cat.pages, picks, ui.numeric)
+  if (filled.length && !mergeSels(cat.pages, picks, ui.numeric, page.value?.id ?? '').picked.length) switchPage(filled[0].page.id)
   ui.outScope = 'combined'
   panelView.value = 'combined'
   const lost = r.missed

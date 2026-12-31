@@ -29,6 +29,8 @@ export interface AlgoValue {
   min?: number
   max?: number
   choice?: string
+  /** 「任 n 個」時這一條單獨中就算數(目前只有碑牌詞綴;at-least.ts) */
+  solo?: true
 }
 
 export interface AlgoOption {

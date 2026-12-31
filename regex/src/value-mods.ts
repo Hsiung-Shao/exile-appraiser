@@ -26,6 +26,15 @@ const ONE_WORD: Readonly<Record<RegexLang, { re: RegExp, frag: string }>> = {
   en: { re: /\ban\b/i, frag: 'an' }
 }
 
+/** 同一件事、英文幾乎同字的兩條(「# additional Azmeri Spirit」/「… Spirits」):單獨指定不出來時共用一個片段 */
+const SAME_MEANING: readonly string[] = ['TowerAdditionalAzmeriWisp1', 'TowerMapBossAdditionalSpirit']
+
+/** 這一列與它的同義列(含自己) */
+function withSame (page: RegexPage, i: number): number[] {
+  if (!SAME_MEANING.includes(page.entries[i].id)) return [i]
+  return page.entries.flatMap((e, k) => SAME_MEANING.includes(e.id) ? [k] : [])
+}
+
 const RANGE_TEXT = '(\\([^)]*\\))?'
 const RANGE_TEXT_SHORT = '(\\(.*\\))?'
 const DIGITS = 3
@@ -64,6 +73,11 @@ export function valueActive (page: RegexPage, i: number, v: AlgoValue | undefine
   return !(op === 'ge' && v!.min! <= 1)
 }
 
+/** 「任 n 個」時這一列是不是「單條就亮」(只有數值頁有這個開關) */
+export function isSolo (page: RegexPage, i: number, values: Readonly<Record<string, AlgoValue>> | undefined): boolean {
+  return isValuePage(page) && values?.[page.entries[i]?.id]?.solo === true
+}
+
 /** 勾選拆成「沒有數值條件」與「有」兩組 */
 export function splitValued (
   page: RegexPage, picks: readonly number[], values: Readonly<Record<string, AlgoValue>> | undefined, lang: RegexLang
@@ -90,7 +104,9 @@ function specOf (page: RegexPage, i: number, lang: RegexLang): ValueSpec | null 
 
 function makeSpec (page: RegexPage, i: number, lang: RegexLang): ValueSpec | null {
   const e = page.entries[i]
-  const built = buildCorpus(page, lang).build([i], 'any')
+  const corpus = buildCorpus(page, lang)
+  let built = corpus.build([i], 'any')
+  if (built.unresolved.length) built = corpus.build(withSame(page, i), 'any')
   if (built.unresolved.length || !built.usedTokens.length) return null
   const l = entryLines(e, lang)
   const extra = REORDERED[e.id]?.[lang]
@@ -152,6 +168,8 @@ export function valueFragment (page: RegexPage, i: number, v: AlgoValue, lang: R
 
 /** 這一列自己的行(combine 的衝突檢查略過) */
 export function ownLinesOf (page: RegexPage, i: number, lang: RegexLang): Set<string> {
-  const l = entryLines(page.entries[i], lang)
-  return new Set([...l.texts, ...l.alts, ...l.hidden])
+  return new Set(withSame(page, i).flatMap(k => {
+    const l = entryLines(page.entries[k], lang)
+    return [...l.texts, ...l.alts, ...l.hidden]
+  }))
 }

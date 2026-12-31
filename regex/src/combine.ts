@@ -15,6 +15,7 @@
 //     跟著模式併進 any term / 各自一個 term / 併進 `!` term。整串超過上限時這些數值改用短寫(`\d`)再組一次。
 //   * any 模式的 `need` ≥ 2 = 「任 n 個」(at-least.ts):詞綴改用 `all` 的片段(一條一個、只中自己),any term 展開成多個 term;
 //     物品詞綴數值頁自己的任一 term 同樣展開(各組各自至少 n 個)。need = 1 時輸出與以前逐字相同。
+//     標了「單條就亮」(AlgoValue.solo)的片段併進每一個展開的 term:有它就亮,否則其餘的至少 n 個。
 //   順序:any term、all terms、演算法 terms、物品類型 term、自訂 terms、none term。
 //   只有一個語料頁時,結果與該頁 `Corpus.build().query` 逐字相同(有物品類型條件的頁再多那一段)。
 // 驗證:參與的語料頁 **corpus 聯集**(entries 與 ambient 都聯集)對「語料頁 token 組成的那部分」做 `Verify`
@@ -31,9 +32,9 @@ import { charCount, Corpus, type Ambient, type Check, type Entry, type Mode } fr
 import { buildCorpus, entryLines, isCorpusPage, pageAmbient, type PageKind, type RegexLang, type RegexPage } from './data'
 import { isAlgoPage, type AlgoEntry, type AlgoValue, type CondGuard } from './pages/types'
 import { parseRarityChoice, rarityConditionText, type RarityChoice } from './rarity'
-import { atLeastGroups, sanitizeNeed } from './at-least'
+import { sanitizeNeed, soloGroups } from './at-least'
 import { sharedClassTerm } from './class-term'
-import { ownLinesOf, splitValued, valueFragment } from './value-mods'
+import { isSolo, ownLinesOf, splitValued, valueFragment } from './value-mods'
 
 export interface CombineSel {
   page: RegexPage
@@ -281,6 +282,8 @@ function combineWith (input: CombineInput, compact: boolean): CombineResult {
   const anyTokens: string[] = []
   /** any 模式併進同一個 term 的數值條件(接在全部詞綴 token 後面) */
   const anyValues: string[] = []
+  /** need ≥ 2 時「單條就亮」的片段(不進 anyTokens) */
+  const soloFrags: string[] = []
   const allTerms: string[] = []
   const algoTerms: string[] = []
   const noneTokens: string[] = []
@@ -387,7 +390,12 @@ function combineWith (input: CombineInput, compact: boolean): CombineResult {
     }
     if (!isCorpusPage(sel.page)) continue
     const { plain, valued } = splitValued(sel.page, picks, sel.values, lang)
-    const r = buildCorpus(sel.page, lang).build(plain, need > 1 ? 'all' : mode)
+    const corpus = buildCorpus(sel.page, lang)
+    const solo = need > 1 ? plain.filter(i => isSolo(sel.page, i, sel.values)) : []
+    const r = corpus.build(solo.length ? plain.filter(i => !solo.includes(i)) : plain, need > 1 ? 'all' : mode)
+    const rs = solo.length ? corpus.build(solo, 'all') : null
+    const unresolved = [...r.unresolved, ...(rs?.unresolved ?? [])]
+    const soloUsed = [...(rs?.usedTokens ?? [])]
     const valueFrags: string[] = []
     let bad = 0
     for (const i of valued) {
@@ -399,20 +407,24 @@ function combineWith (input: CombineInput, compact: boolean): CombineResult {
         continue
       }
       const own = ownLinesOf(sel.page, i, lang)
-      valueFrags.push(f)
+      // 同義的兩條可能共用同一個片段(value-mods.ts SAME_MEANING):只說一次
+      const to = need > 1 && isSolo(sel.page, i, sel.values) ? soloUsed : valueFrags
+      if (!to.includes(f)) to.push(f)
       algoFrags.push({ page: sel.page.id, entry: e.id, frag: f, own: l => own.has(l) })
     }
     corpusSels.push({ page: sel.page, picks: plain })
     corpusValued.push(valued)
-    if (r.usedTokens.length || valueFrags.length) tokenPages.push(sel.page)
-    corpusUnresolved.push(r.unresolved)
-    modTokens.push(...r.usedTokens)
-    const used = [...r.usedTokens, ...valueFrags]
-    if (mode === 'any') anyTokens.push(...used)
+    if (r.usedTokens.length || valueFrags.length || soloUsed.length) tokenPages.push(sel.page)
+    corpusUnresolved.push(unresolved)
+    modTokens.push(...r.usedTokens, ...(rs?.usedTokens ?? []))
+    soloFrags.push(...soloUsed)
+    const counted = [...r.usedTokens, ...valueFrags]
+    const used = [...soloUsed, ...counted]
+    if (mode === 'any') anyTokens.push(...counted)
     else if (mode === 'none') noneTokens.push(...used)
     else allTerms.push(...used.map(quoteIfNeeded))
     perPage.push({
-      id: sel.page.id, kind, picked: picks.length, unresolved: r.unresolved.length + bad, fragments: used,
+      id: sel.page.id, kind, picked: picks.length, unresolved: unresolved.length + bad, fragments: used,
       length: used.reduce((n, t) => n + charCount(mode === 'all' ? quoteIfNeeded(t) : t) + 1, 0)
     })
   }
@@ -425,25 +437,28 @@ function combineWith (input: CombineInput, compact: boolean): CombineResult {
   noneTokens.push(...excludes.map(x => x.token))
 
   // 只算有產出 token 的語料頁:只勾了無法單獨指定的詞綴時,字串只剩物品類型 term 會亮整類物品 → 不加
-  const shared = sharedClassTerm(tokenPages, lang)
+  const cls = sharedClassTerm(tokenPages, lang)
+  // 已經限定某一種碑牌(「祭祀碑牌」)就不用再說一次「碑牌」
+  const shared = cls && algoTerms.some(t => !t.startsWith('"!') && t.toLowerCase().includes(cls)) ? null : cls
   const classTerm = shared ? `"${shared}"` : null
   const terms: string[] = []
   const anyFrags = [...anyTokens, ...anyValues]
   let tooMany = false
   if (need > 1) {
-    const expand = (frags: string[]): string[] => {
-      const gs = atLeastGroups(frags, need)
+    const expand = (frags: string[], solo: string[] = []): string[] => {
+      const gs = soloGroups(frags, solo, need)
       if (gs) return gs.map(g => g.length > 1 ? `"${g.join('|')}"` : quoteIfNeeded(g[0]))
       tooMany = true
       conflicts.push({ kind: 'tooMany', text: `${need} / ${frags.length}` })
       return []
     }
-    const anyTerms = expand(anyFrags)
+    const anyTerms = expand(anyFrags, soloFrags)
     terms.push(...anyTerms, ...allTerms, ...algoTerms.flatMap(t => followGroups.has(t) ? expand(followGroups.get(t)!) : [t]))
     // 各頁長度:同一個片段會出現在好幾個 term 裡
     const times = anyFrags.length ? anyTerms.length * (anyFrags.length - Math.min(need, anyFrags.length) + 1) / anyFrags.length : 0
     const inAny = new Set(anyFrags)
-    for (const c of perPage) for (const f of c.fragments) if (inAny.has(f)) c.length += (times - 1) * (charCount(f) + 1)
+    const inSolo = new Set(soloFrags)
+    for (const c of perPage) for (const f of c.fragments) if (inSolo.has(f) || inAny.has(f)) c.length += ((inSolo.has(f) ? anyTerms.length : times) - 1) * (charCount(f) + 1)
   } else {
     if (anyFrags.length) terms.push(`"${anyFrags.join('|')}"`)
     terms.push(...allTerms, ...algoTerms)

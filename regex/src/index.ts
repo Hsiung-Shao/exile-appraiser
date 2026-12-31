@@ -33,7 +33,7 @@ export {
 export type { ItemModCategory, ItemModData, ItemModEntryData, ItemModExcludeReason, ItemModFilter, ItemModForms, ModAnchor } from './pages'
 export { combine, escapeTerm } from './combine'
 export { NEED_MAX, sanitizeNeed } from './at-least'
-export { entryHasValue, isValuePage, splitValued, valueActive, valueFragment } from './value-mods'
+export { entryHasValue, isSolo, isValuePage, splitValued, valueActive, valueFragment } from './value-mods'
 export type { CombineInput, CombineResult, CombineSel, Conflict, ConflictKind, PageContribution } from './combine'
 export {
   SHARE_MAX_CODE_CHARS, SHARE_MAX_JSON_BYTES, SHARE_VERSION, base64url, decodeShare, encodeShare, fromBase64url, gunzipBase64url, gzipBase64url, migrateShareSections, normalizeShareState, parseTemplates,

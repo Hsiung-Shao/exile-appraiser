@@ -12,7 +12,7 @@
     <button type="button" class="rx-sec-head" data-regex="section-toggle" :aria-expanded="!collapsed"
       :title="t(collapsed ? 'ppz.regex.section_expand' : 'ppz.regex.section_collapse')" @click="toggle">
       <span class="rx-sec-caret" aria-hidden="true">{{ collapsed ? '▸' : '▾' }}</span>
-      <span class="rx-sec-title">{{ t(condSection ? 'ppz.regex.section_title_cond' : 'ppz.regex.section_title') }}</span>
+      <span class="rx-sec-title">{{ extraTitle }}{{ t(condSection ? 'ppz.regex.section_title_cond' : 'ppz.regex.section_title') }}</span>
       <span class="rx-sec-count num" data-regex="section-count">{{ t('ppz.regex.section_count', { n: picked.length, total: section.entries.length }) }}</span>
       <span v-if="contrib > 0" class="rx-sec-len num" data-regex="section-length">{{ t('ppz.regex.section_length', { n: contrib }) }}</span>
       <span v-if="collapsed" class="rx-sec-summary" data-regex="section-summary">
@@ -51,6 +51,10 @@ export default defineComponent({
     return {
       t,
       hostId,
+      /** 碑牌頁的條件區多一列「碑牌種類」 */
+      extraTitle: computed(() => isConditionSectionId(props.section.id)
+        ? props.section.entries.slice(1).map(e => `${config.uiLanguage === 'en' ? e.en[0] : e.zh[0]} / `).join('')
+        : ''),
       condSection: computed(() => isConditionSectionId(props.section.id)),
       collapsed,
       picked,

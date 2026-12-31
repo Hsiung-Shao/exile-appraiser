@@ -124,6 +124,7 @@ function numericValue (raw: unknown): AlgoValue | null {
   if (typeof raw.min === 'number' && Number.isFinite(raw.min)) v.min = Math.trunc(raw.min)
   if (typeof raw.max === 'number' && Number.isFinite(raw.max)) v.max = Math.trunc(raw.max)
   if (typeof raw.choice === 'string') v.choice = raw.choice.slice(0, 16)
+  if (raw.solo === true) v.solo = true
   return v
 }
 

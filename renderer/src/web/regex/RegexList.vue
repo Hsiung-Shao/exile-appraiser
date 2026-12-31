@@ -25,7 +25,7 @@
         @click="clearPicks">{{ t('ppz.regex.clear') }}</button>
     </div>
 
-    <p v-if="valuePage" class="dim rx-mv-hint" data-regex="mod-value-hint">{{ t('ppz.regex.mod_value_hint') }}</p>
+    <p v-if="valuePage" class="dim rx-mv-hint" data-regex="mod-value-hint">{{ t('ppz.regex.mod_value_hint') }}<template v-if="showSolo"> {{ t('ppz.regex.solo_hint', { n: need }) }}</template></p>
 
     <div ref="scroller" class="rx-rows" data-regex="rows" :data-count="visible.length" @scroll="onScroll"
       @mouseleave="hideTip">
@@ -43,8 +43,10 @@
             </span>
             <span v-if="bilingual" class="rx-sub">{{ otherLine(r.e, lang) || t('ppz.regex.no_counterpart') }}</span>
           </span>
-          <span v-if="pickedSet.has(r.idx) && hasValue(r.idx)" class="rx-mv" :class="{ bad: badRange(r.e.id) }" @click.stop.prevent>
-            <input v-for="k in (['min', 'max'] as const)" :key="k" class="input sm num" type="number" min="0"
+          <span v-if="pickedSet.has(r.idx) && (hasValue(r.idx) || showSolo)" class="rx-mv" :class="{ bad: badRange(r.e.id) }" @click.stop.prevent>
+            <button v-if="showSolo" type="button" class="rx-solo" :class="{ on: modValue(r.e.id).solo }" :aria-pressed="!!modValue(r.e.id).solo"
+              :title="t('ppz.regex.solo_tip')" :data-regex="`solo-${r.e.id}`" @click.stop.prevent="toggleSolo(r.e.id)">{{ t('ppz.regex.solo') }}</button>
+            <input v-for="k in (hasValue(r.idx) ? ['min', 'max'] as const : [])" :key="k" class="input sm num" type="number" min="0"
               :value="modValue(r.e.id)[k]" :placeholder="t(`ppz.regex.mod_value_${k}`)" :aria-label="t(`ppz.regex.mod_value_${k}`)"
               :data-regex="`mod-${k}-${r.e.id}`" @click.stop @input="setValue(r.e.id, k, $event)">
           </span>
@@ -83,7 +85,7 @@ import { entryHasValue, extraLines, hiddenPreview, isValuePage, lineIn, otherLin
 import { AppConfig } from '@/web/Config'
 import { useSettingsFs } from '@/web/settings/settings-fs'
 import { rafThrottle, windowEndIdx, windowStartIdx } from '../virtual-window'
-import { clearPicks, modValueOf, selectVisible, setModValue, togglePick, useRegexStore } from './store'
+import { clearPicks, modValueOf, selectVisible, setModValue, togglePick, toggleSolo, useRegexStore } from './store'
 
 const OVERSCAN = 6
 
@@ -186,6 +188,9 @@ export default defineComponent({
       valuePage: computed(() => !!store.page.value && isValuePage(store.page.value)),
       hasValue: (i: number) => !!store.page.value && entryHasValue(store.page.value, i, lang.value),
       modValue,
+      need: computed(() => store.ui.need),
+      showSolo: computed(() => store.ui.mode === 'any' && store.ui.need > 1 && !!store.page.value && isValuePage(store.page.value)),
+      toggleSolo: (id: string) => toggleSolo(pageId.value, id),
       badRange: (id: string) => { const v = modValue(id); return v.min !== undefined && v.max !== undefined && v.min > v.max },
       setValue: (id: string, key: 'min' | 'max', ev: Event) => setModValue(pageId.value, id, key, (ev.target as HTMLInputElement).value),
       fsStyle: settingsFs.style,
@@ -297,6 +302,23 @@ export default defineComponent({
   height: 1.7em;
   min-height: 0;
   padding: 0 4px;
+}
+.rx-solo {
+  height: 1.9em;
+  padding: 0 6px;
+  border: 1px solid var(--edge-1);
+  border-radius: var(--radius-s);
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.rx-solo.on {
+  border-color: var(--gold);
+  background: var(--gold-soft);
+  color: var(--ink-0);
 }
 .rx-mv.bad .input {
   border-color: var(--bad);

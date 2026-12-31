@@ -33,6 +33,17 @@ export function atLeastGroups (frags: readonly string[], need: number): string[]
   return out
 }
 
+/**
+ * 加上「單條就亮」的片段:有任一個 solo,或其餘的至少 `need` 個。
+ *   S ∨ (G1 ∧ G2 ∧ …) = (S ∨ G1) ∧ (S ∨ G2) ∧ …,所以把 solo 併進每一個 term 即可。
+ * 其餘片段一個都沒有 = 只剩「任一個 solo」。
+ */
+export function soloGroups (frags: readonly string[], solo: readonly string[], need: number): string[][] | null {
+  if (!solo.length) return atLeastGroups(frags, need)
+  if (!frags.length) return [[...solo]]
+  return atLeastGroups(frags, need)?.map(g => [...solo, ...g]) ?? null
+}
+
 /** 存檔 / 分享碼 / 輸入框的 n:整數 1–50;不合法 = 1 */
 export const NEED_MAX = 50
 export function sanitizeNeed (v: unknown): number {

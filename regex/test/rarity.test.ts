@@ -31,7 +31,11 @@ describe('條件區接線', () => {
         expect(host, id).toBeTruthy()
         const sec = sectionPageOf(pages[g], host) as AlgoPage
         expect(sec?.id, `${g} ${host}`).toBe(id)
-        expect(sec.entries.map(e => [e.id, e.input.kind, e.input.def])).toEqual([['item_rarity_class', 'rarity', { choice: 'r' }]])
+        expect(sec.entries.map(e => [e.id, e.input.kind, e.input.def])).toEqual([
+          ['item_rarity_class', 'rarity', { choice: 'r' }],
+          // 碑牌頁多一列「碑牌種類」(2026-12-31,tablet-solo.test.ts)
+          ...(id === 'tablet_mods_cond' ? [['tablet_type', 'select', { choice: 'irradiated' }]] : [])
+        ])
         expect(listedPages(pages[g]).some(p => p.id === id), id).toBe(false)
       }
       // 語料宿主(物品基底 / 碑牌)存在於清單,單頁輸出 = 宿主 + 條件區
