@@ -241,7 +241,7 @@ describe('R10-D 合併時稀有度 / 汙染條件取交集、去重', () => {
     const wn = byId('poe2', 'waystone_numeric') as AlgoPage
     const sel: CombineSel = { page: wn, picks: [idx(wn, 'pack')], values: { pack: min(20) } }
     const r = combine({ lang: 'zh', mode: 'any', pages: [sel, { ...sel }] })
-    expect(terms(r.query)).toEqual(['怪群大小: \\+?([2-9][0-9]|[1-9][0-9]{2,})%'])
+    expect(terms(r.query)).toEqual(['大小: .?([2-9]|\\d\\d+)\\d%'])
   })
 })
 
@@ -326,21 +326,21 @@ describe('R10-F 條件片段縮短(PoE2 / PoE1 皆「標籤: 值」)', () => {
   })
   it('F7b 階級下限高於上限(存檔值超出範圍)→ 維持開放寫法', () => {
     const t = wn.entries[idx(wn, 'tier')]
-    expect(t.fragment(min(20), 'zh')).toBe('階級 *[2-9][0-9]）')
+    expect(t.fragment(min(20), 'zh')).toBe('階級 *[2-9]\\d）')
   })
-  it('F8 PoE2 數值行縮短:怪群大小 ≥10% → 「怪群大小: \\+?…%」,命中 +13%、不中 +9%', () => {
+  it('F8 PoE2 數值行縮短:怪群大小 ≥10% → 「大小: .?…%」,命中 +13%、不中 +9%', () => {
     const f = wn.entries[idx(wn, 'pack')].fragment(min(10), 'zh')!
     expect(hits(f, '怪群大小: +13% (augmented)')).toBe(true)
     expect(hits(f, '怪群大小: +9% (augmented)')).toBe(false)
     expect(f).not.toContain('[:：]')
-    expect(f.startsWith('怪群大小: ')).toBe(true)
+    expect(f.startsWith('大小: ')).toBe(true)
     expect(f).not.toContain(' *%')
   })
-  it('F9 PoE1 也用新格式:稀有度 度: 稀、輿圖掉落物「輿圖掉落物: 」開頭、階級 ≥16 → 階級 *1[67])', () => {
+  it('F9 PoE1 也用新格式:稀有度 度: 稀、輿圖掉落物「落物: 」開頭、階級 ≥16 → 階級 *1[67])', () => {
     expect(sectionTerms(maps, mn, mR, choice(['rare']), 'zh')).toEqual(['度: 稀'])
     const q = mn.entries[idx(mn, 'atlas_drops')].fragment(min(60), 'zh')!
     expect(q).not.toContain('[:：]')
-    expect(q.startsWith('輿圖掉落物: ')).toBe(true)
+    expect(q.startsWith('落物: ')).toBe(true)
     const t = mn.entries[idx(mn, 'tier')]
     expect(t.input.kind === 'range' && t.input.hi).toBe(17)
     expect(t.fragment(min(16), 'zh')).toBe('階級 *1[67]）')

@@ -2,13 +2,15 @@
 // 每條 = clientstrings 標籤(`labels[key]`,暫代檔 data/regex/labels.<game>.json 或 schema 2 資料檔的 `labels`)+ 數值正則。
 // 標籤缺鍵 → 該條不出現(不猜譯名)。
 import type { RegexGame, RegexLabels, RegexLang } from '../data'
-import { isTierNameLine, labelBase, mapTierFragment, strictPropertyFragment } from './frag'
+import { isTierNameLine, labelBase, mapTierFragment, shortPropertyFragment } from './frag'
 import { RARITY_LABEL_KEYS, rarityConditionEntry } from '../rarity'
 import type { AlgoEntry, AlgoOption, AlgoPage, AlgoValue, RangeOp } from './types'
 
 interface NumSpec {
   id: string
   key: string
+  /** 標籤結尾、同頁不會中別行的幾個字(frag.ts shortPropertyFragment;測試 numeric-short.test.ts) */
+  short?: { zh: string, en: string }
   digits: 1 | 2 | 3
   percent: boolean
   def: AlgoValue
@@ -23,24 +25,24 @@ const ALL_OPS: RangeOp[] = ['ge', 'le', 'range']
 // 物品數量(`quantity`)2026-11-26 換成輿圖掉落物(`atlas_drops`):3.30 地圖拿掉物品數量(Discord 回報)。舊存檔勾過它 → 算進 missed
 const POE1_MAP: NumSpec[] = [
   { id: 'tier', key: 'ItemDisplayMapTier', digits: 2, percent: false, def: { min: 16 }, lo: 1, hi: 17 },
-  { id: 'atlas_drops', key: 'ItemDisplayMapDropScalingBonus', digits: 3, percent: true, def: { min: 80 } },
-  { id: 'rarity', key: 'ItemDisplayMapRarityIncrease', digits: 3, percent: true, def: { min: 80 } },
-  { id: 'pack', key: 'ItemDisplayMapPackSizeIncrease', digits: 3, percent: true, def: { min: 30 } },
-  { id: 'currency', key: 'ItemDisplayMapCurrencyDropBonus', digits: 3, percent: true, def: { min: 50 } },
-  { id: 'maps', key: 'ItemDisplayMapMapDropBonus', digits: 3, percent: true, def: { min: 50 } },
-  { id: 'divination', key: 'ItemDisplayMapDivinationCardDropBonus', digits: 3, percent: true, def: { min: 50 } }
+  { id: 'atlas_drops', key: 'ItemDisplayMapDropScalingBonus', short: { zh: '落物', en: 'Drops' }, digits: 3, percent: true, def: { min: 80 } },
+  { id: 'rarity', key: 'ItemDisplayMapRarityIncrease', short: { zh: '稀有度', en: 'Rarity' }, digits: 3, percent: true, def: { min: 80 } },
+  { id: 'pack', key: 'ItemDisplayMapPackSizeIncrease', short: { zh: '大小', en: 'Size' }, digits: 3, percent: true, def: { min: 30 } },
+  { id: 'currency', key: 'ItemDisplayMapCurrencyDropBonus', short: { zh: '通貨', en: 'Currency' }, digits: 3, percent: true, def: { min: 50 } },
+  { id: 'maps', key: 'ItemDisplayMapMapDropBonus', short: { zh: '地圖', en: 'Maps' }, digits: 3, percent: true, def: { min: 50 } },
+  { id: 'divination', key: 'ItemDisplayMapDivinationCardDropBonus', short: { zh: '運卡', en: 'Cards' }, digits: 3, percent: true, def: { min: 50 } }
 ]
 
 const POE2_WAYSTONE: NumSpec[] = [
   { id: 'tier', key: 'ItemDisplayMapTier', digits: 2, percent: false, def: { min: 15 }, lo: 1, hi: 16 },
-  { id: 'rarity', key: 'ItemDisplayMapItemRarity', digits: 3, percent: true, def: { min: 50 } },
-  { id: 'pack', key: 'ItemDisplayMapPack', digits: 3, percent: true, def: { min: 30 } },
-  { id: 'monster_rarity', key: 'ItemDisplayMapMonsterRarity', digits: 3, percent: true, def: { min: 30 } },
-  { id: 'waystone_drop', key: 'ItemDisplayMapWaystoneDropChance', digits: 3, percent: true, def: { min: 100 } },
-  { id: 'magic_monsters', key: 'ItemDisplayMapMagicMonsterQuantityBonus', digits: 3, percent: true, def: { min: 30 } },
-  { id: 'rare_monsters', key: 'ItemDisplayMapRareMonsterQuantityBonus', digits: 3, percent: true, def: { min: 30 } },
-  { id: 'experience', key: 'ItemDisplayMapExperienceGained', digits: 3, percent: true, def: { min: 20 } },
-  { id: 'effectiveness', key: 'ItemDisplayMapMonsterEffectiveness', digits: 3, percent: true, def: { min: 20 } }
+  { id: 'rarity', key: 'ItemDisplayMapItemRarity', short: { zh: '品稀有度', en: 'm Rarity' }, digits: 3, percent: true, def: { min: 50 } },
+  { id: 'pack', key: 'ItemDisplayMapPack', short: { zh: '大小', en: 'Size' }, digits: 3, percent: true, def: { min: 30 } },
+  { id: 'monster_rarity', key: 'ItemDisplayMapMonsterRarity', short: { zh: '物稀有度', en: 'r Rarity' }, digits: 3, percent: true, def: { min: 30 } },
+  { id: 'waystone_drop', key: 'ItemDisplayMapWaystoneDropChance', short: { zh: '落機率', en: 'Chance' }, digits: 3, percent: true, def: { min: 100 } },
+  { id: 'magic_monsters', key: 'ItemDisplayMapMagicMonsterQuantityBonus', short: { zh: '法怪物', en: 'c Monsters' }, digits: 3, percent: true, def: { min: 30 } },
+  { id: 'rare_monsters', key: 'ItemDisplayMapRareMonsterQuantityBonus', short: { zh: '有怪物', en: 'e Monsters' }, digits: 3, percent: true, def: { min: 30 } },
+  { id: 'experience', key: 'ItemDisplayMapExperienceGained', short: { zh: '經驗值', en: 'Gained' }, digits: 3, percent: true, def: { min: 20 } },
+  { id: 'effectiveness', key: 'ItemDisplayMapMonsterEffectiveness', short: { zh: '效能', en: 'ness' }, digits: 3, percent: true, def: { min: 20 } }
 ]
 
 /**
@@ -79,7 +81,7 @@ function numEntry (s: NumSpec, labels: RegexLabels): AlgoEntry | null {
     // 階級在物品名稱「（階級 N）」,不在屬性行(見 frag.ts mapTierFragment);其餘是「標籤: +N%」屬性行
     fragment: s.id === 'tier'
       ? (v, lang) => mapTierFragment(v, s.digits, lang, s.hi ?? 0)
-      : (v, lang) => strictPropertyFragment(lang === 'zh' ? zh : en, v, s.digits, s.percent),
+      : (v, lang) => shortPropertyFragment(lang === 'zh' ? zh : en, s.short?.[lang], v, s.digits),
     // 階級 = 篩哪一種地圖,不跟模式(否則「含任一個」只要階級符合就亮)
     ...(s.id === 'tier' ? { ownLine: isTierNameLine } : { followMode: true })
   }
@@ -100,8 +102,8 @@ export function numericPages (game: RegexGame, labels: RegexLabels | null): Algo
     title: poe1 ? '地圖數值條件' : '換界石數值條件',
     titleEn: poe1 ? 'Map values' : 'Waystone values',
     note: poe1
-      ? '地圖屬性行(階級、輿圖掉落物、稀有度…)的數值條件,跟著上方模式:含任一個 = 與詞綴一起算,任一成立;其他模式每條都要成立。階級、稀有度、汙染一律要成立。標籤取自 GGPK clientstrings;寫法依社群實用格式「標籤: +N%」(半形 / 全形冒號、+ 可有可無),階級比對名稱「（階級 N）」。'
-      : '換界石屬性行(階級、稀有度、怪群大小…)的數值條件,跟著上方模式:含任一個 = 與詞綴一起算,任一成立;其他模式每條都要成立。階級、稀有度、汙染一律要成立。標籤取自 GGPK clientstrings;寫法依社群實用格式「標籤: +N%」(半形 / 全形冒號、+ 可有可無),階級比對名稱「（階級 N）」。',
+      ? '地圖屬性行(階級、輿圖掉落物、稀有度…)的數值條件,跟著上方模式:含任一個 = 與詞綴一起算,任一成立;其他模式每條都要成立。階級、稀有度、汙染一律要成立。標籤取自 GGPK clientstrings;只取標籤結尾幾個字,比對「標籤: +N%」,階級比對名稱「（階級 N）」。'
+      : '換界石屬性行(階級、稀有度、怪群大小…)的數值條件,跟著上方模式:含任一個 = 與詞綴一起算,任一成立;其他模式每條都要成立。階級、稀有度、汙染一律要成立。標籤取自 GGPK clientstrings;只取標籤結尾幾個字,比對「標籤: +N%」,階級比對名稱「（階級 N）」。',
     limit: 250,
     groups: ['數值'],
     groupsEn: ['Values'],

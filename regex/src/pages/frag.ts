@@ -1,7 +1,7 @@
 // 演算法頁共用的片段組法(自寫)。只用 `.`、`*`、`[^\d]`、`\d`、`[…]`、`?`、`|`、`()`、`^`、`$`
 // (第 35 步的嚴格寫法另用 `\+`、`\)`、`{n,}`,依據見下方「嚴格寫法」段):
 // 不用大寫跳脫(`\D`、`\W`):萬一遊戲先把搜尋字串摺成小寫,`\D` 會變成意思相反的 `\d`。
-import { rangeRegex, readableRangeRegex } from '../numeric'
+import { atLeastRegex, rangeRegex, readableRangeRegex } from '../numeric'
 import { rangeOp, type AlgoValue } from './types'
 
 /** 標籤去掉數值佔位與尾端分隔(「物品等級：#」→「物品等級」、「Item Level #」→「Item Level」) */
@@ -32,7 +32,7 @@ export function propertyFragment (
   return `${anchorStart ? '^' : ''}${base}${needStart ? '.*[^\\d]' : '.*'}${re}${percent ? '%' : ''}${needEnd ? '$' : ''}`
 }
 
-// ---- 嚴格寫法(第 35 步:地圖 / 換界石數值區用;商店頁仍用上面的 propertyFragment)----
+// ---- 嚴格寫法(第 35 步;2026-12-31 起數值區的百分比行改用下面的 shortPropertyFragment)----
 //
 // 依據 = 遊戲實際顯示格式「標籤 + 半形 / 全形冒號 + 空白 + 可有可無的 + + 數值 + %」:
 //   * 社群在遊戲裡實際使用的寫法(使用者 2026-10-04 提供):`"怪群大小[:：] *\+?([2-9]\d|[1-9]\d{2,}) *%"`、
@@ -57,6 +57,23 @@ export function strictPropertyFragment (
   // 半形冒號 + 一個空白、% 前沒有空白
   if (percent) return `${base}: \\+?${re}%`
   return `${base}[:：]? *\\+?${re}${op === 'ge' ? '' : '([^0-9]|$)'}`
+}
+
+/**
+ * 屬性行「標籤: +N%」的短寫(2026-12-31,使用者:「換界石和地圖的數值條件都一起改短」;取代數值區原本的 strictPropertyFragment)。
+ *   換界石掉落機率 ≥ 130 → `落機率: .?(1[3-9]|[2-9]\d|\d{3,})\d%`
+ * `short` = 標籤的結尾幾個字(numeric-pages.ts 的表,測試驗過同頁不會中別行);資料改名對不上時退回整個標籤。
+ *   * ≥:`.?` 吃「+」或沒有;就算吃掉一個數字,剩下的尾段 ≥ N 整個數字也 ≥ N。不用 `.*`:`.` 會不會跨行沒有實測。
+ *   * ≤ / 區間:前面不能吃掉數字 → 維持 `\+?`。
+ */
+export function shortPropertyFragment (label: string, short: string | undefined, v: AlgoValue, digits: 1 | 2 | 3): string | null {
+  const op = rangeOp(v)
+  const base = labelBase(label)
+  if (!op || !base) return null
+  const name = short && base.endsWith(short) ? short : base
+  if (op === 'ge') return `${name}: .?${atLeastRegex(v.min!)}%`
+  const re = rangeRegex({ min: op === 'le' ? undefined : v.min, max: v.max }, { digits })
+  return re ? `${name}: \\+?${re}%` : null
 }
 
 /**
@@ -90,7 +107,7 @@ export function mapTierFragment (v: AlgoValue, digits: 1 | 2 | 3, lang: 'zh' | '
   if (!op) return null
   let max = op === 'ge' ? undefined : v.max
   if (op === 'ge' && hi > 0 && (v.min as number) <= hi) max = hi
-  const re = readableRangeRegex({ min: op === 'le' ? undefined : v.min, max }, { digits })
+  const re = rangeRegex({ min: op === 'le' ? undefined : v.min, max }, { digits })
   if (!re) return null
   const f = TIER_NAME_FORMAT[lang]
   return `${f.head}${re}${f.tail}`

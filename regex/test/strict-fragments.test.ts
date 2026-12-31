@@ -83,7 +83,7 @@ describe('① strictPropertyFragment:0–999 逐值 × 分隔寫法', () => {
       }
     }
   })
-  it('只寫 [0-9],不寫 \\d / 大寫跳脫 / `.*`', () => {
+  it('數值頁不寫大寫跳脫 / `.*`(2026-12-31 起改短寫,用 \\d)', () => {
     for (const game of GAMES) {
       for (const e of numPage(game).entries) {
         for (const lang of ['zh', 'en'] as const) {
@@ -91,7 +91,7 @@ describe('① strictPropertyFragment:0–999 逐值 × 分隔寫法', () => {
           for (const v of vals) {
             const f = e.fragment(v, lang)
             if (!f) continue
-            expect(f).not.toMatch(/\\[dDWS]|\.\*/)
+            expect(f).not.toMatch(/\\[DWS]|\.\*/)
           }
         }
       }
@@ -379,19 +379,20 @@ describe('④ 階級 = 名稱「（階級 N）」', () => {
 
 describe('⑤ 舊書籤 / 分享碼(只存數值)→ 新片段:對真實格式屬性行命中集合與舊片段相同', () => {
   /** 真實剪貼簿的屬性行(PoE1 繁中 / 英文地圖、PoE2 英文換界石)+ 每個標籤 0–999 的「: +N% (augmented)」「：+N%」行 */
-  function sampleLines (labels: string[]): string[] {
+  function sampleLines (game: 'poe1' | 'poe2', labels: string[]): string[] {
     const out: string[] = []
-    for (const dir of ['poe1/test/fixtures/cmn-Hant', 'poe1/test/fixtures/filter-visibility', 'poe1/test/fixtures/en']) {
+    // 各比各的遊戲:短寫只保證同一代的標籤互不誤中(PoE1「怪物群大小」與 PoE2「怪群大小」同樣取「大小」)
+    for (const dir of game === 'poe1' ? ['poe1/test/fixtures/cmn-Hant', 'poe1/test/fixtures/filter-visibility', 'poe1/test/fixtures/en'] : []) {
       for (const name of fs.readdirSync(path.join(ROOT, dir)).filter(n => /^map-.*\.txt$/.test(n))) out.push(...readLines(`${dir}/${name}`))
     }
-    out.push(...readLines('poe2/test/zhTW/fixtures/en/waystone-rare-01.txt'))
+    if (game === 'poe2') out.push(...readLines('poe2/test/zhTW/fixtures/en/waystone-rare-01.txt'))
     for (const lab of labels) for (let n = 0; n <= 999; n++) out.push(`${lab}: +${n}% (augmented)`, `${lab}：+${n}%`, `${lab}: ${n}%`)
     return out.filter(Boolean)
   }
   for (const game of GAMES) {
     it(`${game}:每個百分比項目 × 條件 × 兩語,屬性行(「標籤: …%」)逐行命中集合相同;不同的只有舊寫法誤中的非屬性行`, () => {
       const entries = percentEntries(numPage(game))
-      const lines = sampleLines(entries.flatMap(e => [e.zh[0], e.en[0]]))
+      const lines = sampleLines(game, entries.flatMap(e => [e.zh[0], e.en[0]]))
       let compared = 0
       let realHits = 0
       const oldOnly = new Set<string>()
