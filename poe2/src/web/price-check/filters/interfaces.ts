@@ -2,6 +2,7 @@ import { BaseType } from "@/assets/data";
 import type { ItemInfluence, ItemCategory } from "@/parser";
 import type { StatCalculated } from "@/parser/modifiers";
 import type { ParsedItem } from "@/parser/ParsedItem";
+import type { ModCount } from "@exile-appraiser/core/games/mod-count";
 import type { RarityFilter } from "@exile-appraiser/core/games/rarity-choice";
 
 export interface FilterPreset {
@@ -164,6 +165,8 @@ export interface StatFilter {
   noMechanism?: boolean;
   // mechanismExclude = 使用者在機制選擇選了「一般」(預設「不限」= 不排除;2026-10-18)
   mechanismExclude?: boolean;
+  // exile-appraiser: 2026-12-31 「詞綴數量」列(mod-count.ts);沒勾不送
+  modCount?: ModCount;
   // exile-appraiser: 2026-11-28 沒有數字的反向寫法(「…相當不幸」「…帶來厄運」):交易站同一個 id、不幸 = 負值 → 查詢送 max -1
   negatedFlag?: boolean;
 }

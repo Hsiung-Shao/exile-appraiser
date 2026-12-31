@@ -18,7 +18,7 @@
   if (/data\/leagues|api\/leagues/.test(url)) f = 'leagues' + n
   else if (/currency-exchange/.test(url)) f = 'cx' + n
   else if (/poe\.ninja/.test(url)) return new Promise(function () {})
-  else if (q.get('realm') === 'intl' && /\/search\//.test(url)) return Promise.resolve({ ok: true, status: 200, statusText: 'OK', headers: [['content-type', 'application/json']], body: '{"id":"x","complexity":8,"result":[],"total":0}' })
+  else if (q.get('realm') === 'intl' && /\/search\//.test(url)) { (window.__bodies = window.__bodies || []).push(init && init.body) ; return Promise.resolve({ ok: true, status: 200, statusText: 'OK', headers: [['content-type', 'application/json'], ['x-rate-limit-rules', 'Ip'], ['x-rate-limit-ip', '100:10:60'], ['x-rate-limit-ip-state', '1:10:0']], body: '{"id":"x","complexity":8,"result":[],"total":0}' }) }
   if (!f) return Promise.resolve({ ok: false, status: 404, statusText: '', headers: [], body: '{"error":{"message":"verify: no data"}}' })
   return fetch('/zz-verify/' + f + '.json').then(function (r) { return r.text() }).then(function (b) { return { ok: true, status: 200, statusText: 'OK', headers: [['content-type', 'application/json']], body: b } })
 }, windowMode: 'overlay', isPreview: false,

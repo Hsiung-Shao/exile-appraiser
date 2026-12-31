@@ -170,6 +170,13 @@
       "group": "查询方式",
       "title_normal": "查一般词缀(不限是否破裂)"
     },
+    "mod_count": {
+      "title": "词缀数量:#",
+      "group": "词缀数量",
+      "all": "全部",
+      "prefix": "前缀",
+      "suffix": "后缀"
+    },
     "mod_cards": {
       "raw": "原始词缀",
       "mods": "词缀",

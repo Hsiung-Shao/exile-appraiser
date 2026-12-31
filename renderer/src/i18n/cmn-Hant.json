@@ -170,6 +170,13 @@
       "group": "查詢方式",
       "title_normal": "查一般詞綴(不限是否破裂)"
     },
+    "mod_count": {
+      "title": "詞綴數量:#",
+      "group": "詞綴數量",
+      "all": "全部",
+      "prefix": "前綴",
+      "suffix": "後綴"
+    },
     "mod_cards": {
       "raw": "原始詞綴",
       "mods": "詞綴",

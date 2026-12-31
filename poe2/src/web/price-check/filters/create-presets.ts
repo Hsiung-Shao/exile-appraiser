@@ -12,6 +12,8 @@ import { createUniquePresets, PRESET_UNIQUES } from "./create-unique-filters";
 import { revealFracturedRows } from "./fractured-toggle";
 // exile-appraiser: 2026-10-16 機制選擇只對魔法 / 稀有物品(自寫 mechanism-toggle.ts)
 import { markMechanismEligibility } from "./mechanism-toggle";
+// exile-appraiser: 2026-12-31 「詞綴數量」條件(自寫 mod-count.ts)
+import { modCountFilter } from "./mod-count";
 
 const ROMAN_NUMERALS = ["I", "II", "III", "IV", "V"];
 
@@ -20,7 +22,11 @@ export function createPresets(
   ...args: Parameters<typeof createPresetsUpstream>
 ): ReturnType<typeof createPresetsUpstream> {
   const result = createPresetsUpstream(...args);
-  for (const p of result.presets) markMechanismEligibility(p.stats, args[0]);
+  for (const p of result.presets) {
+    markMechanismEligibility(p.stats, args[0]);
+    const count = modCountFilter(args[0]);
+    if (count) p.stats.push(count);
+  }
   return result;
 }
 

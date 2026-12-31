@@ -5,6 +5,8 @@ import { createMercenaryFilters } from './pseudo/mercenary'
 import { revealFracturedRows } from './fractured-toggle'
 // exile-appraiser: 2026-10-16 機制選擇只對魔法 / 稀有物品(自寫 mechanism-toggle.ts)
 import { markMechanismEligibility } from './mechanism-toggle'
+// exile-appraiser: 2026-12-31 「詞綴數量」條件(自寫 mod-count.ts)
+import { modCountFilter } from './mod-count'
 import { ModifierType, sumStatsByModType } from '@/parser/modifiers'
 import { ItemCategory, ItemRarity, ParsedItem } from '@/parser'
 import type { FilterPreset } from './interfaces'
@@ -21,7 +23,11 @@ export function createPresets (
   opts: CreatePresetsOptions
 ): { presets: FilterPreset[], active: string } {
   const result = createPresetsUpstream(item, opts)
-  for (const p of result.presets) markMechanismEligibility(p.stats, item)
+  for (const p of result.presets) {
+    markMechanismEligibility(p.stats, item)
+    const count = modCountFilter(item)
+    if (count) p.stats.push(count)
+  }
   return result
 }
 

@@ -170,6 +170,13 @@
       "group": "Search as",
       "title_normal": "Search the regular mod (fractured or not)"
     },
+    "mod_count": {
+      "title": "Number of modifiers: #",
+      "group": "Number of modifiers",
+      "all": "All",
+      "prefix": "Prefix",
+      "suffix": "Suffix"
+    },
     "mod_cards": {
       "raw": "Raw mods",
       "mods": "Mods",

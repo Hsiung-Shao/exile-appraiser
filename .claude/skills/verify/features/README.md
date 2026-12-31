@@ -13,6 +13,7 @@
 | 介面語言三種(繁中 / 簡中 / English 切換、簡中缺鍵退回繁中) | [ui-language.md](ui-language.md) | `check-ui-language.mjs` |
 | 符文面板:辨識語言繁中 → 切成英文後再辨識(真 Windows OCR) | [rune-ocr-language.md](rune-ocr-language.md) | `check-rune-ocr-language.mjs` |
 | 通貨價格卡:poe.ninja 與通貨交易所並排、份量相同(假 host + 事先抓好的資料) | [currency-prices.md](currency-prices.md) | `check-currency-prices.mjs` |
+| 詞綴數量(查價面板兩代、正則換界石) | [mod-count.md](mod-count.md) | `check-mod-count.mjs` |
 | 台服通貨交易所均價(查價面板卡片 / PoE2 符文徽章;假 host + 真實回應) | [exchange-tw.md](exchange-tw.md) | `check-exchange-tw.mjs` |
 
 | 祭祀價格清單:由貴到便宜、拖曳、蓋到獎勵格時重讀先收起(假 host) | [ritual-list.md](ritual-list.md) | — |
