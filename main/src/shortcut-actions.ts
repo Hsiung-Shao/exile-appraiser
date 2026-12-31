@@ -135,7 +135,7 @@ export function buildShortcutActions (cfg: ActionCfg, mode: WindowMode): Shortcu
         actions.push({ shortcut: normalizeHotkey(cfg.hotkeyRuneshapeRegion), keepModKeys: false, action: { type: 'runeshape-region' } })
       }
       // 2026-12-28:祭祀面板重新辨識(功能開著才註冊)
-      if (cfg.hotkeyRitualRefresh && cfg.ritualPricesEnabled !== false) {
+      if (cfg.hotkeyRitualRefresh && cfg.ritualPricesEnabled === true) {
         actions.push({ shortcut: normalizeHotkey(cfg.hotkeyRitualRefresh), keepModKeys: false, action: { type: 'ritual-refresh' } })
       }
     } else {

@@ -134,14 +134,14 @@ describe('PoE1 舊城鎮分段清單的設定遷移', () => {
     attempts: 5
   })
 
-  it('T7 configVersion 2 + 舊內建清單 → 區域換新、紀錄清空、場次保留,存檔版本為 4', () => {
+  it('T7 configVersion 2 + 舊內建清單 → 區域換新、紀錄清空、場次保留,存檔版本為 5', () => {
     const { config, serialized } = rt({ configVersion: 2, speedrun: { poe1: oldRoute() } })
     const r = config.speedrun.poe1 as Route
     expect(areasOf(r)).toEqual(NEW_POE1)
     expect(r.pb).toBeNull()
     expect(r.golds).toEqual(Array(10).fill(null))
     expect(r.attempts).toBe(5)
-    expect(JSON.parse(serialized).configVersion).toBe(4)
+    expect(JSON.parse(serialized).configVersion).toBe(5)
   })
 
   it('T8 configVersion 2 + 某段區域被使用者改過 → 區域與紀錄原樣', () => {

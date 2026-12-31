@@ -124,7 +124,7 @@ export interface Config {
   runeshapePriceShow: RunePriceShow
   /** PoE1 倉庫價格疊層(碎片頁「一般」;預設開;只在 PoE1 + overlay 有作用)。 */
   stashPricesEnabled: boolean
-  /** PoE2 祭祀面板價格(預設開;只在 PoE2 + overlay + 國際服有作用) */
+  /** PoE2 祭祀面板價格(預設關,2026-12-31 使用者裁定;只在 PoE2 + overlay + 國際服有作用) */
   ritualPricesEnabled: boolean
   ritualRegion: OcrRegion | null
   /** 祭祀價格清單的位置(overlay 內左上角比例;null = 面板旁邊,跟著面板走);顯示時夾回畫面內、不回寫。不進 host-config */
@@ -405,7 +405,7 @@ export function normRuneshapeThresholds (v: unknown, def: Readonly<RuneshapeThre
 function createConfig (): Config {
   const base = {
     // 2 = 2026-11-18 章節自動分段預設開(舊檔遷移見 applyLoaded)
-    configVersion: 4,
+    configVersion: 5,
     game: 'poe1' as Game,
     realm: 'intl' as Realm,
     language: 'cmn-Hant' as Language,
@@ -442,7 +442,7 @@ function createConfig (): Config {
     runeshapePriceUnit: RUNE_UNIT_AUTO,
     runeshapePriceShow: 'both' as RunePriceShow,
     stashPricesEnabled: true,
-    ritualPricesEnabled: true,
+    ritualPricesEnabled: false,
     ritualRegion: null as OcrRegion | null,
     ritualListPos: null as OverlayPos | null,
     ritualMin: normRitualMin(null),
@@ -714,7 +714,8 @@ function applyLoaded (raw: string) {
   config.runeshapePriceShow = normRunePriceShow(loaded.runeshapePriceShow)
   // PoE1 倉庫價格疊層(舊設定檔沒有 → 開、1000 ms、顯示名稱、預設門檻)
   config.stashPricesEnabled = loaded.stashPricesEnabled !== false
-  config.ritualPricesEnabled = loaded.ritualPricesEnabled !== false
+  // 2026-12-31 使用者裁定預設關:configVersion 5 以前存的 true 是舊預設,更新後一律關一次;之後自己開的照記住
+  config.ritualPricesEnabled = loaded.ritualPricesEnabled === true && typeof loaded.configVersion === 'number' && loaded.configVersion >= 5
   config.ritualRegion = normOcrRegion(loaded.ritualRegion)
   config.ritualListPos = normOverlayPos(loaded.ritualListPos)
   config.ritualMin = normRitualMin(loaded.ritualMin)
@@ -801,7 +802,7 @@ function applyLoaded (raw: string) {
   if (!(typeof loaded.configVersion === 'number' && loaded.configVersion >= 4)) {
     config.speedrun.poe2 = migratePoe2InterludePreset(config.speedrun.poe2, routeLang)
   }
-  config.configVersion = 4
+  config.configVersion = 5
   config.clientLogPath = typeof loaded.clientLogPath === 'string' ? loaded.clientLogPath : ''
   // 2026-12-06 章節助手(舊設定檔沒有 → 預設關)
   config.campaignGuide = normGuideConfig(loaded.campaignGuide)

@@ -15,15 +15,20 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { classifyTradeError } from '../trade-error'
+import { classifyTradeError, trackTooComplex } from '../trade-error'
 import { openTradeCheck } from '../trade-site'
 
 const props = defineProps<{ error: string }>()
 const { t } = useI18n()
 
 const info = computed(() => classifyTradeError(props.error))
+watch(() => info.value?.kind === 'login', (on, _old, onCleanup) => {
+  if (!on) return
+  trackTooComplex(1)
+  onCleanup(() => { trackTooComplex(-1) })
+}, { immediate: true })
 const body = computed(() => {
   const i = info.value
   if (!i) return ''

@@ -12,7 +12,7 @@ const keyOf = (j: any, k: string) => k.split('.').reduce((o: any, p) => o?.[p], 
 const full = (game: 'poe1' | 'poe2'): HotkeyConfigLike => ({
   hotkey: 'D', hotkeyHold: 'Ctrl', hotkeyLocked: 'Ctrl + Alt + D', overlayKey: 'Shift + Space', game,
   hotkeyOcrReveal: 'F1', hotkeyOcrRegion: 'F2', hotkeyRuneshapeToggle: 'F3', hotkeyRuneshapeRegion: 'F4', hotkeyRitualRefresh: 'Alt + 7',
-  revealAutoEnabled: true, runeshapeEnabled: true, hotkeyStashToggle: 'F5', hotkeyStashRegion: 'F6', stashPricesEnabled: true,
+  revealAutoEnabled: true, runeshapeEnabled: true, ritualPricesEnabled: true, hotkeyStashToggle: 'F5', hotkeyStashRegion: 'F6', stashPricesEnabled: true,
   commands: [{ text: '/hideout', hotkey: 'F7' }], stashSearch: [{ text: 'x', hotkey: 'F8' }], hotkeyRegexQuick: 'F9',
   regexBookmarkHotkeys: [{ index: 0, name: 'b', game, hotkey: 'F10' }],
   hotkeyPoedb: 'F11', hotkeyWiki: 'F12', hotkeyMapCheck: 'Alt + 1', timerDisplay: 'active',

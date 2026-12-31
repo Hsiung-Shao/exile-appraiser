@@ -1035,7 +1035,7 @@ if (!skipStartup) app.whenReady().then(() => {
   // PoE2 祭祀面板(恩賜之物)價格:圖示比對;OCR 只確認上方有「貢禮」
   const ritualScan = new RitualScan({
     config: () => ({
-      enabled: hostCfg != null && hostCfg.ritualPricesEnabled !== false,
+      enabled: hostCfg?.ritualPricesEnabled === true,
       game: hostCfg?.game ?? 'poe1',
       region: hostCfg?.ritualRegion ?? null
     }),

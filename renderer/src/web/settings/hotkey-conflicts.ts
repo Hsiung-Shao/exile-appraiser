@@ -91,7 +91,7 @@ export function hotkeySlots (c: HotkeyConfigLike): HotkeySlot[] {
     slots.push({ id: 'region', hotkey: c.hotkeyOcrRegion })
     if (c.runeshapeEnabled) slots.push({ id: 'runeshape', hotkey: c.hotkeyRuneshapeToggle })
     slots.push({ id: 'runeRegion', hotkey: c.hotkeyRuneshapeRegion ?? '' })
-    if (c.ritualPricesEnabled !== false) slots.push({ id: 'ritualRefresh', hotkey: c.hotkeyRitualRefresh ?? '' })
+    if (c.ritualPricesEnabled === true) slots.push({ id: 'ritualRefresh', hotkey: c.hotkeyRitualRefresh ?? '' })
   } else {
     slots.push({ id: 'map-check', hotkey: c.hotkeyMapCheck ?? '' })
     slots.push({ id: 'stashToggle', hotkey: c.hotkeyStashToggle ?? '' })

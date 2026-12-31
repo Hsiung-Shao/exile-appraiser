@@ -11,6 +11,6 @@ export function scanConfigKey (cfg: ScanCfg): string {
     cfg.runeshapeEnabled, cfg.runeshapeRegion ?? null, cfg.runeshapeIntervalMs,
     cfg.stashPricesEnabled, cfg.stashPricesIntervalMs, cfg.stashRegion ?? null, cfg.stashReadQuantity !== false,
     cfg.stashTriggerMode === 'hotkey' ? 'hotkey' : 'auto',
-    cfg.realm ?? 'intl', cfg.ritualPricesEnabled !== false, cfg.ritualRegion ?? null
+    cfg.realm ?? 'intl', cfg.ritualPricesEnabled === true, cfg.ritualRegion ?? null
   ])
 }

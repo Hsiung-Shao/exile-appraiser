@@ -3,9 +3,12 @@
  * 限流、Cloudflare 驗證、交易站故障、網路不通都不是程式問題:錯誤框改用一般說明(TradeErrorText.vue),
  * 而且不放「回報問題」(ReportInline.vue mode="trade")。回 null = 其他錯誤(查詢被拒、回應格式不對…)→ 照舊顯示原文並可回報。
  * login(2026-12-30):國際服調低未登入查詢的複雜度上限,幾個條件就回 400「Query is too complex … Logging in will increase this limit.」;
- * 在驗證視窗登入後恢復。只認帶「Logging in will increase」的,其他 too complex 照舊可回報。
+ * 在驗證視窗登入後恢復。2026-12-31 使用者裁定:凡是 too complex 都算這一類(不管有沒有提到登入),一律提醒登入、不顯示任何回報按鈕
+ * (錯誤框的與查價面板最下方的「回報這件 / 複製報告」,後者看 `tooComplexShown`)。
  * `error` 是交易層丟出的訊息字串:core/src/http(429、沒有結果清單)、host-fetch.ts(HTML)、兩代 common.ts(Retry after)、main/src/http.ts(逾時)。
  */
+import { computed, shallowRef } from 'vue'
+
 export type TradeErrorKind = 'rate_limit' | 'login' | 'cloudflare' | 'service_down' | 'network'
 
 export interface TradeErrorInfo {
@@ -33,7 +36,7 @@ export function classifyTradeError (error: string | null | undefined): TradeErro
     }
   }
   if (/^Rate limit exceeded/i.test(error)) return { kind: 'rate_limit' }
-  if (/Query is too complex[^]*Logging in will increase/i.test(error)) return { kind: 'login' }
+  if (/Query is too complex/i.test(error)) return { kind: 'login' }
   if (NETWORK_RE.test(error)) return { kind: 'network' }
   if (/^(?:Service|Temporarily) Unavailable/i.test(error)) return { kind: 'service_down' }
 
@@ -47,3 +50,8 @@ export function classifyTradeError (error: string | null | undefined): TradeErro
   if (error.startsWith('交易站回應格式不對') && status >= 500) return { kind: 'service_down', status }
   return null
 }
+
+const tooComplexBoxes = shallowRef(0)
+/** 畫面上正顯示「查詢超過上限」的錯誤框(TradeErrorText.vue 掛上 / 換錯誤 / 卸載時回報)→ App.vue 藏起最下方的回報按鈕。 */
+export const tooComplexShown = computed(() => tooComplexBoxes.value > 0)
+export function trackTooComplex (delta: 1 | -1): void { tooComplexBoxes.value += delta }

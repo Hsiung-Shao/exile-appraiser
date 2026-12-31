@@ -112,7 +112,7 @@ export interface HostConfigForMain {
   hotkeyRuneshapeToggle: string
   /** PoE1 倉庫價格疊層(碎片頁三子頁;預設開;只在 PoE1 + overlay 有作用)。舊 renderer 沒有這欄 = 開 */
   stashPricesEnabled?: boolean
-  /** PoE2 祭祀面板價格(預設開) */
+  /** PoE2 祭祀面板價格(預設關) */
   ritualPricesEnabled?: boolean
   /** 祭祀面板區域(client 比例);null / 省略 = 自動找 */
   ritualRegion?: OcrRegion | null

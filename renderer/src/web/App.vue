@@ -139,7 +139,7 @@
 
         <footer v-if="parsed || !isOverlay" class="bottombar">
           <button v-if="parsed" class="btn sm" data-action="paste-another" @click="reset">{{ t('ppz.paste') }}</button>
-          <template v-if="parsed?.isOk()">
+          <template v-if="parsed?.isOk() && !tooComplexShown">
             <button class="btn ghost sm" data-action="report-item" @click="reportItem">{{ t('ppz.report.item') }} ↗</button>
             <button class="btn ghost sm" data-action="report-copy" @click="copyItemReport">{{ t('ppz.report.copy') }}</button>
           </template>
@@ -272,6 +272,7 @@ import { REALMS, isSupportedCombination } from '@exile-appraiser/core/realm'
 import { reloadPhase, reloadError, retryReload } from './loadState'
 import { reportIssue, copyIssueReport, reportStatus, type ReportContext } from './report'
 import { REPORT_INLINE_KEY, inlineReportError } from './report-inline'
+import { tooComplexShown } from './trade-error'
 import { regexView, settingsTab } from './settings/tabState'
 import { resolveSettingsTab } from './settings/settings-tabs'
 import { createBackdropGuard } from './settings/settings-window-geom'
@@ -809,6 +810,7 @@ export default defineComponent({
       retryReload,
       copied,
       reportMessage: reportNotice,
+      tooComplexShown,
       reportItem () { void reportIssue(itemReportContext()) },
       copyItemReport () { void copyIssueReport(itemReportContext()) },
       reportParseError () {

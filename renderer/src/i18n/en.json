@@ -1202,8 +1202,8 @@
     },
     "trade_error": {
       "login": {
-        "title": "Search is over the trade site's signed-out limit",
-        "body": "The trade site lowered its limit for signed-out searches. Press \"Sign in to trade site\", sign in to your PoE account in the window that opens, then come back and press Retry. Signing in with Chrome or another browser does not help. If it still happens after signing in, select fewer filters.",
+        "title": "Sign in to the trade site to search this item",
+        "body": "The trade site lowered its limit for signed-out searches, and this one is over it. Press \"Sign in to trade site\", sign in to your PoE account in the window that opens, then come back and press Retry. Signing in with Chrome or another browser does not help. If it still happens after signing in, select fewer filters.",
         "open": "Sign in to trade site"
       },
       "rate_limit": {

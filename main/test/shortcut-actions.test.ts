@@ -322,11 +322,12 @@ describe('matchCopyHotkey(熱鍵沒觸發的診斷)', () => {
 })
 
 describe('祭祀面板重新辨識熱鍵', () => {
-  const cfg = { hotkey: 'D', hotkeyHold: 'Ctrl', hotkeyLocked: '', overlayKey: '', game: 'poe2' as const, hotkeyOcrReveal: '', hotkeyOcrRegion: '', hotkeyRitualRefresh: 'ctrl+f8' }
+  const cfg = { hotkey: 'D', hotkeyHold: 'Ctrl', hotkeyLocked: '', overlayKey: '', game: 'poe2' as const, hotkeyOcrReveal: '', hotkeyOcrRegion: '', hotkeyRitualRefresh: 'ctrl+f8', ritualPricesEnabled: true }
   const has = (c: Parameters<typeof buildShortcutActions>[0], m: 'overlay' | 'window' = 'overlay') => buildShortcutActions(c, m).some(a => a.action.type === 'ritual-refresh')
   it('只在 PoE2 + overlay + 功能開著時註冊', () => {
     expect(has(cfg)).toBe(true)
     expect(has({ ...cfg, ritualPricesEnabled: false })).toBe(false)
+    expect(has({ ...cfg, ritualPricesEnabled: undefined })).toBe(false) // 預設關
     expect(has({ ...cfg, hotkeyRitualRefresh: '' })).toBe(false)
     expect(has({ ...cfg, game: 'poe1' })).toBe(false)
     expect(has(cfg, 'window')).toBe(false)

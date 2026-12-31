@@ -5,7 +5,7 @@
 import * as fs from 'node:fs'
 import * as path from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
-import { defineComponent, h, nextTick, provide } from 'vue'
+import { defineComponent, h, nextTick, provide, ref } from 'vue'
 import { createI18n } from 'vue-i18n'
 import Poe1UnknownModifier from '@poe1/filters/UnknownModifier.vue'
 import Poe2UnknownModifier from '../../poe2/src/web/price-check/filters/UnknownModifier.vue'
@@ -14,6 +14,7 @@ import TradeErrorText from '../src/web/ui/TradeErrorText.vue'
 import { REALMS, TRADE_PATHS } from '@exile-appraiser/core/realm'
 import { AppConfig } from '../src/web/Config'
 import { Host } from '../src/web/background/IPC'
+import { tooComplexShown } from '../src/web/trade-error'
 import { REPORT_INLINE_KEY, type InlineReporter } from '../src/web/report-inline'
 import { mount, text, findAll, byAttr, type MiniNode } from './mini-dom'
 
@@ -107,10 +108,10 @@ describe('物品層級提示與查價錯誤', () => {
 
   it('trade:錯誤框的「回報問題」帶錯誤訊息', async () => {
     const calls: Array<[string, string | undefined]> = []
-    const { container, app } = render(() => h(ReportInline, { mode: 'trade', detail: 'Query is too complex.' }), { report: (k, d) => { calls.push([k, d]) } })
+    const { container, app } = render(() => h(ReportInline, { mode: 'trade', detail: 'Unknown stat provided: skill.x' }), { report: (k, d) => { calls.push([k, d]) } })
     await nextTick()
     click(byAction(container, 'report-trade-error')[0])
-    expect(calls).toEqual([['trade', 'Query is too complex.']])
+    expect(calls).toEqual([['trade', 'Unknown stat provided: skill.x']])
     app.unmount()
   })
 
@@ -133,8 +134,8 @@ describe('物品層級提示與查價錯誤', () => {
     expect(down.buttons).toBe(0)
     expect(down.text).toContain('交易站故障或維護中')
     expect(down.text).toContain('HTTP 502')
-    const other = await show('Query is too complex.')
-    expect(other).toEqual({ text: expect.stringContaining('Error: Query is too complex.'), buttons: 1 })
+    const other = await show('Unknown stat provided: skill.x')
+    expect(other).toEqual({ text: expect.stringContaining('Error: Unknown stat provided: skill.x'), buttons: 1 })
   })
 
   it('未登入的查詢上限(2026-12-30)→ 說明要登入、按鈕直接開驗證視窗、不畫回報鈕;Cloudflare 也有按鈕,限流沒有', async () => {
@@ -161,6 +162,23 @@ describe('物品層級提示與查價錯誤', () => {
     expect(byAction(queue.container, 'trade-check')).toHaveLength(0)
     queue.app.unmount()
     open.mockRestore()
+  })
+
+  // 失敗代表:玩家遇到查詢上限時,面板最下方還看得到「回報這件」,又會回報一次(#238–#285)
+  it('查詢上限的錯誤框在畫面上時藏起最下方的回報按鈕;換成別的錯誤或關掉就恢復', async () => {
+    const error = ref('Query is too complex. Please reduce the amount of filters used.')
+    const { app } = render(() => h(TradeErrorText, { error: error.value }), null)
+    expect(tooComplexShown.value).toBe(true)
+    error.value = 'Unknown stat provided: skill.x'
+    await nextTick()
+    expect(tooComplexShown.value).toBe(false)
+    error.value = 'Query is too complex.'
+    await nextTick()
+    expect(tooComplexShown.value).toBe(true)
+    app.unmount()
+    expect(tooComplexShown.value).toBe(false)
+    const footer = /<template v-if="([^"]+)">\s*<button[^>]*data-action="report-item"[^]*?data-action="report-copy"/.exec(fs.readFileSync(path.join(ROOT, 'renderer/src/web/App.vue'), 'utf8'))
+    expect(footer?.[1]).toBe('parsed?.isOk() && !tooComplexShown')
   })
 
   it('沒有注入 → summary / trade 都不畫', async () => {
