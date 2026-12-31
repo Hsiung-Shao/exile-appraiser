@@ -39,7 +39,7 @@ function deps (o: Partial<IncomingDeps> = {}): IncomingDeps & { apply: ReturnTyp
 describe('summarizeShare', () => {
   it('會套用的清單(只列有勾選的)、會被覆蓋的目前清單、自訂 / 排除 / 模式、找不到幾項', () => {
     expect(summarizeShare(STATE, RESOLVED, CUR, 1)).toEqual({
-      game: 'poe2', mode: 'any',
+      game: 'poe2', mode: 'any', need: 1,
       incoming: [{ id: 'waystone_mods', n: 2 }],
       replaced: [{ id: 'tablet_mods', n: 4 }],
       custom: 1, excludes: 0,

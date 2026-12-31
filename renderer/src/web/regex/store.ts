@@ -40,7 +40,7 @@ import {
   type AlgoEntry, type AlgoPage, type AlgoValue, type CombineResult, type Mode, type RegexBookmark, type RegexCatalogue,
   type RegexGame, type RegexLabels, type RegexLang, type RegexPage, type RegexTemplate, type Result, type ShareState, type T17Filter,
   type RegexUiState, type ResolvedState, type BookmarkPack, type MergeResult, bookmarkMissed, mergeBookmarks,
-  customBookmark, isCustomBookmark, splitValued, valueFragment
+  customBookmark, isCustomBookmark, splitValued, valueFragment, sanitizeNeed
 } from '@exile-appraiser/regex'
 import type { CurrentCombo } from './incoming-share'
 import { Host } from '@/web/background/IPC'
@@ -192,7 +192,7 @@ export const bookmarkRemap = shallowRef<((index: number) => number) | null>(null
 
 function bookmarkRemapOf (old: RegexBookmark[], next: RegexBookmark[]): (index: number) => number {
   const id = (b: RegexBookmark) => JSON.stringify([b.game, b.folder ?? '', b.name])
-  const body = (b: RegexBookmark) => JSON.stringify([b.game, b.page, b.mode, b.lang, b.keys])
+  const body = (b: RegexBookmark) => JSON.stringify([b.game, b.page, b.mode, b.need ?? 1, b.lang, b.keys])
   return (index) => {
     const b = old[index]
     if (!b) return -1
@@ -489,7 +489,7 @@ const result = computed<Result | null>(() => {
   // 有填數值的詞綴不走這裡(combine.ts 用「數值 + 唯一片段」);無法單獨指定的照樣列出來
   const values = ui.numeric[p.id]
   const { plain, valued } = splitValued(p, picked.value, values, ui.lang)
-  const r = buildCorpus(p, ui.lang).build(plain, ui.mode)
+  const r = buildCorpus(p, ui.lang).build(plain, ui.mode === 'any' && ui.need > 1 ? 'all' : ui.mode)
   const stuck = valued.filter(i => !valueFragment(p, i, { min: 2 }, ui.lang))
   return stuck.length ? { ...r, unresolved: [...r.unresolved, ...stuck].sort((a, b) => a - b) } : r
 })
@@ -504,7 +504,7 @@ const pageCombined = computed<CombineResult | null>(() => {
   const cat = catalogue.value
   const p = page.value
   if (!cat || !p) return null
-  return combine({ lang: ui.lang, mode: ui.mode, pages: combineSels(cat.pages, picks, ui.numeric, p.id) })
+  return combine({ lang: ui.lang, mode: ui.mode, need: ui.need, pages: combineSels(cat.pages, picks, ui.numeric, p.id) })
 })
 
 /**
@@ -524,6 +524,7 @@ const combined = computed<CombineResult | null>(() => {
   return combine({
     lang: ui.lang,
     mode: ui.mode,
+    need: ui.need,
     pages: m.sels,
     custom: ui.custom,
     excludes: ui.excludes
@@ -704,6 +705,14 @@ export function setPanelView (v: PanelView): void {
   panelView.value = v
 }
 
+/** any 模式:至少要中幾個 */
+export function setNeed (n: number): void {
+  const v = sanitizeNeed(n)
+  if (v === ui.need) return
+  ui.need = v
+  scheduleSave()
+}
+
 export function setMode (m: Mode): void {
   if (m === ui.mode) return
   ui.mode = m
@@ -752,7 +761,7 @@ export function removeCustom (kind: 'custom' | 'excludes', index: number): void 
 export function currentShareState (): ShareState | null {
   const cat = catalogue.value
   if (!cat) return null
-  return shareStateOf(selGame.value, cat.pages, picks, ui.numeric, { mode: ui.mode, custom: ui.custom, excludes: ui.excludes })
+  return shareStateOf(selGame.value, cat.pages, picks, ui.numeric, { mode: ui.mode, need: ui.need, custom: ui.custom, excludes: ui.excludes })
 }
 
 export async function makeShareCode (): Promise<string> {
@@ -783,6 +792,7 @@ function applyCombo (s: ShareState, what: 'template' | 'share', name: string): v
   ui.custom = [...s.custom]
   ui.excludes = [...s.excludes]
   ui.mode = s.mode
+  ui.need = s.need ?? 1
   ui.game = s.game
   ui.outScope = 'combined'
   panelView.value = 'combined'
@@ -892,7 +902,7 @@ function currentBookmarkBody (): Omit<RegexBookmark, 'name'> | null {
   const cat = catalogue.value
   const p = page.value
   if (!cat || !p) return null
-  const meta = { game: selGame.value, mode: ui.mode, lang: ui.lang }
+  const meta = { game: selGame.value, mode: ui.mode, lang: ui.lang, ...(ui.mode === 'any' && ui.need > 1 ? { need: ui.need } : {}) }
   const body = bookmarkBodyOf(cat.pages, p, picks, ui.numeric, meta)
   // 仲裁檔沒載入時暫存的還原不到的鍵(物品詞綴頁)也寫進書籤,連同它們在 ui.numeric 裡的值;否則儲存 / 更新書籤會永久丟掉
   const kept = keptKeys[p.id]
@@ -956,6 +966,7 @@ export function updateBookmark (index: number): void {
   }
   if (!body.numeric) delete b.numeric
   if (!body.num) delete b.num
+  if (!body.need) delete b.need
   Object.assign(b, body)
   notice.value = { key: 'ppz.regex.notice_updated', params: { name: b.name } }
   scheduleSave()
@@ -1016,6 +1027,7 @@ export function loadBookmark (index: number): void {
   selPageId.value = a.page.id
   panelView.value = 'page'
   ui.mode = b.mode
+  ui.need = b.need ?? 1
   ui.lang = b.lang
   for (const [id, list] of Object.entries(a.picks)) {
     picks[id] = list

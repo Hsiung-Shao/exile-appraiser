@@ -13,6 +13,8 @@
 //   * 物品類型條件(`class-term.ts`):勾選的語料頁全部屬於同一類(目前只有 PoE2 碑牌頁)時多一個 AND term(`"碑牌"`)。
 //   * 語料頁詞綴的數值條件(`value-mods.ts`;目前只有 PoE2 碑牌頁):那幾條不進 Corpus,改用「數值 + 唯一片段」,
 //     跟著模式併進 any term / 各自一個 term / 併進 `!` term。整串超過上限時這些數值改用短寫(`\d`)再組一次。
+//   * any 模式的 `need` ≥ 2 = 「任 n 個」(at-least.ts):詞綴改用 `all` 的片段(一條一個、只中自己),any term 展開成多個 term;
+//     物品詞綴數值頁自己的任一 term 同樣展開(各組各自至少 n 個)。need = 1 時輸出與以前逐字相同。
 //   順序:any term、all terms、演算法 terms、物品類型 term、自訂 terms、none term。
 //   只有一個語料頁時,結果與該頁 `Corpus.build().query` 逐字相同(有物品類型條件的頁再多那一段)。
 // 驗證:參與的語料頁 **corpus 聯集**(entries 與 ambient 都聯集)對「語料頁 token 組成的那部分」做 `Verify`
@@ -29,6 +31,7 @@ import { charCount, Corpus, type Ambient, type Check, type Entry, type Mode } fr
 import { buildCorpus, entryLines, isCorpusPage, pageAmbient, type PageKind, type RegexLang, type RegexPage } from './data'
 import { isAlgoPage, type AlgoEntry, type AlgoValue, type CondGuard } from './pages/types'
 import { parseRarityChoice, rarityConditionText, type RarityChoice } from './rarity'
+import { atLeastGroups, sanitizeNeed } from './at-least'
 import { sharedClassTerm } from './class-term'
 import { ownLinesOf, splitValued, valueFragment } from './value-mods'
 
@@ -42,6 +45,8 @@ export interface CombineSel {
 export interface CombineInput {
   lang: RegexLang
   mode: Mode
+  /** any 模式:至少要中幾個(沒給 = 1 = 任一) */
+  need?: number
   pages: readonly CombineSel[]
   custom?: readonly string[]
   excludes?: readonly string[]
@@ -60,8 +65,8 @@ export interface PageContribution {
   fragments: string[]
 }
 
-/** `conditionClash`(R10):合併的頁要求的稀有度 / 汙染條件不可能同時成立(稀有度交集為空、未汙染 vs 已汙染);結果不 ok、沒有字串 */
-export type ConflictKind = 'extra' | 'missing' | 'ambient' | 'fragment' | 'exclude' | 'invalid' | 'conditionClash'
+/** `tooMany` = 「任 n 個」的組合太多,一定超過字數上限,沒有字串。`conditionClash`(R10):合併的頁要求的稀有度 / 汙染條件不可能同時成立(稀有度交集為空、未汙染 vs 已汙染);結果不 ok、沒有字串 */
+export type ConflictKind = 'extra' | 'missing' | 'ambient' | 'fragment' | 'exclude' | 'invalid' | 'conditionClash' | 'tooMany'
 
 export interface Conflict {
   kind: ConflictKind
@@ -270,6 +275,9 @@ export function combine (input: CombineInput): CombineResult {
 
 function combineWith (input: CombineInput, compact: boolean): CombineResult {
   const { lang, mode } = input
+  const need = mode === 'any' ? sanitizeNeed(input.need) : 1
+  /** 物品詞綴數值頁的任一組:合成後的 term → 組內片段(need ≥ 2 時展開) */
+  const followGroups = new Map<string, string[]>()
   const anyTokens: string[] = []
   /** any 模式併進同一個 term 的數值條件(接在全部詞綴 token 後面) */
   const anyValues: string[] = []
@@ -369,6 +377,8 @@ function combineWith (input: CombineInput, compact: boolean): CombineResult {
           algoFrags.push({ page: sel.page.id, entry: e.id, frag: f, own: e.ownLine })
         }
       }
+      const fg = groups.get('followMode')
+      if (fg) followGroups.set(algoTerms[fg.term], fg.parts)
       perPage.push({
         id: sel.page.id, kind, picked: picks.length, unresolved: bad, fragments: frags,
         length: frags.reduce((n, f) => n + charCount(joined.has(f) ? f : quoteIfNeeded(f)) + 1, 0)
@@ -377,7 +387,7 @@ function combineWith (input: CombineInput, compact: boolean): CombineResult {
     }
     if (!isCorpusPage(sel.page)) continue
     const { plain, valued } = splitValued(sel.page, picks, sel.values, lang)
-    const r = buildCorpus(sel.page, lang).build(plain, mode)
+    const r = buildCorpus(sel.page, lang).build(plain, need > 1 ? 'all' : mode)
     const valueFrags: string[] = []
     let bad = 0
     for (const i of valued) {
@@ -418,13 +428,31 @@ function combineWith (input: CombineInput, compact: boolean): CombineResult {
   const shared = sharedClassTerm(tokenPages, lang)
   const classTerm = shared ? `"${shared}"` : null
   const terms: string[] = []
-  if (anyTokens.length || anyValues.length) terms.push(`"${[...anyTokens, ...anyValues].join('|')}"`)
-  terms.push(...allTerms, ...algoTerms)
+  const anyFrags = [...anyTokens, ...anyValues]
+  let tooMany = false
+  if (need > 1) {
+    const expand = (frags: string[]): string[] => {
+      const gs = atLeastGroups(frags, need)
+      if (gs) return gs.map(g => g.length > 1 ? `"${g.join('|')}"` : quoteIfNeeded(g[0]))
+      tooMany = true
+      conflicts.push({ kind: 'tooMany', text: `${need} / ${frags.length}` })
+      return []
+    }
+    const anyTerms = expand(anyFrags)
+    terms.push(...anyTerms, ...allTerms, ...algoTerms.flatMap(t => followGroups.has(t) ? expand(followGroups.get(t)!) : [t]))
+    // 各頁長度:同一個片段會出現在好幾個 term 裡
+    const times = anyFrags.length ? anyTerms.length * (anyFrags.length - Math.min(need, anyFrags.length) + 1) / anyFrags.length : 0
+    const inAny = new Set(anyFrags)
+    for (const c of perPage) for (const f of c.fragments) if (inAny.has(f)) c.length += (times - 1) * (charCount(f) + 1)
+  } else {
+    if (anyFrags.length) terms.push(`"${anyFrags.join('|')}"`)
+    terms.push(...allTerms, ...algoTerms)
+  }
   if (classTerm) terms.push(classTerm)
   terms.push(...custom.map(c => quoteIfNeeded(c.term)))
   if (noneTokens.length) terms.push(`"!${noneTokens.join('|')}"`)
-  // R10:條件不可能同時成立 = 不出字串
-  const query = condClash ? '' : terms.join(' ')
+  // R10:條件不可能同時成立 = 不出字串;「任 n 個」展不開也一樣
+  const query = condClash || tooMany ? '' : terms.join(' ')
 
   // ---- 驗證 ----
   const verifyQuery = modQuery(mode, modTokens)

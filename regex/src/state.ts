@@ -21,6 +21,7 @@
 // schema ≤ 4 的舊檔讀入 = 全部未分類、沒有資料夾(呼叫端不必為了版號立刻寫回);讀入時 `normalizeFolders` 整理
 // (指向不存在資料夾的書籤 → 補資料夾、同遊戲書籤依資料夾順序排好)。舊版程式讀 schema 5 檔會忽略資料夾(書籤內容照讀)。
 
+import { sanitizeNeed } from './at-least'
 import type { Mode } from './gen'
 import { normalizeLabel, type RegexEntry, type RegexGame, type RegexLang, type RegexPage } from './data'
 import type { AlgoValue } from './pages/types'
@@ -35,6 +36,8 @@ export interface RegexBookmark {
   /** 'poe1' | 'poe2';舊檔沒有時留空(不猜),由 UI 依 page id 補 */
   game: RegexGame | ''
   mode: Mode
+  /** any 模式至少要中幾個(「任 n 個」;沒有 = 1 = 任一,不寫出) */
+  need?: number
   /** 存書籤時的輸出語言;同一組勾選換語言是另一組 token */
   lang: RegexLang
   /** 英文行 */
@@ -74,6 +77,8 @@ export interface RegexUiState {
   game: RegexGame | ''
   page: string
   mode: Mode
+  /** any 模式至少要中幾個(1 = 任一) */
+  need: number
   lang: RegexLang
   bilingual: boolean
   current: RegexPagePicks[]
@@ -96,7 +101,7 @@ export interface RegexUiState {
 
 export function defaultRegexState (): RegexUiState {
   return {
-    game: '', page: '', mode: 'any', lang: 'zh', bilingual: true, current: [], bookmarks: [],
+    game: '', page: '', mode: 'any', need: 1, lang: 'zh', bilingual: true, current: [], bookmarks: [],
     numeric: {}, custom: [], excludes: [], outScope: 'combined', collapsed: [], folders: { poe1: [], poe2: [] }, uncatCollapsed: []
   }
 }
@@ -182,6 +187,7 @@ export function parseBookmark (b: unknown): RegexBookmark | null {
     keys: stringArray(b, 'keys'),
     alt: stringArray(b, 'alt')
   }
+  if (rec.mode === 'any' && sanitizeNeed(b.need) > 1) rec.need = sanitizeNeed(b.need)
   if (isObj(b.numeric)) rec.numeric = numericMap(b.numeric)
   const num = stringArray(b, 'num')
   if (num.length) rec.num = num
@@ -206,6 +212,7 @@ export function parseRegexState (text: string): ParsedRegexState {
     s.game = gameOf(str(doc, 'game', ''))
     s.page = str(doc, 'page', '')
     s.mode = oneOf(str(doc, 'mode', 'any'), 'any', 'all', 'none')
+    s.need = sanitizeNeed(doc.need)
     s.lang = oneOf(str(doc, 'lang', 'zh'), 'zh', 'en')
     if (doc.bilingual !== undefined) {
       if (typeof doc.bilingual !== 'boolean') throw new Error('bilingual 不是布林')
@@ -298,6 +305,7 @@ export function serializeRegexState (s: RegexUiState): string {
     game: s.game,
     page: s.page,
     mode: s.mode,
+    ...(s.need > 1 ? { need: s.need } : {}),
     lang: s.lang,
     bilingual: s.bilingual,
     current: s.current.filter(p => p.keys.length > 0 || (p.num?.length ?? 0) > 0).map(p => ({
@@ -305,6 +313,7 @@ export function serializeRegexState (s: RegexUiState): string {
     })),
     bookmarks: s.bookmarks.map(b => ({
       name: b.name, page: b.page, game: b.game, mode: b.mode, lang: b.lang, keys: b.keys, alt: b.alt,
+      ...(b.need && b.need > 1 ? { need: b.need } : {}),
       ...(b.numeric && Object.keys(b.numeric).length ? { numeric: b.numeric } : {}),
       ...(b.num?.length ? { num: b.num } : {}),
       ...(b.hotkey ? { hotkey: b.hotkey } : {}),

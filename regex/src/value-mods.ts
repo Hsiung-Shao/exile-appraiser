@@ -27,6 +27,7 @@ const ONE_WORD: Readonly<Record<RegexLang, { re: RegExp, frag: string }>> = {
 }
 
 const RANGE_TEXT = '(\\([^)]*\\))?'
+const RANGE_TEXT_SHORT = '(\\(.*\\))?'
 const DIGITS = 3
 const escapeText = (s: string): string => s.replace(/[\\^$.|?*+()[\]{}]/g, c => '\\' + c)
 
@@ -139,7 +140,7 @@ export function valueFragment (page: RegexPage, i: number, v: AlgoValue, lang: R
     // join:片段本身以單位開頭(「%怪物的」),單位後面有些詞綴印空白(「增加 12% 地圖內…」)
     const list = s.side === 'join' ? s.tokens.map(t => t.slice(s.unit.length)) : s.tokens
     const token = list.length > 1 ? `(${list.join('|')})` : list[0]
-    const value = `${num}${RANGE_TEXT}`
+    const value = `${num}${compact ? RANGE_TEXT_SHORT : RANGE_TEXT}`
     const unit = escapeText(s.unit)
     if (s.side === 'before') return `${token}${op === 'ge' ? '.*' : '(.*[^0-9])?'}${value}${unit}`
     const left = op === 'ge' ? '' : '(^|[^0-9])'

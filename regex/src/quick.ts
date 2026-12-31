@@ -32,7 +32,7 @@ export function bookmarkQuery (pages: readonly RegexPage[], b: RegexBookmark): B
   }
   const a = bookmarkApplyOf(pages, b)
   if (!a) return null
-  const r = combine({ lang: b.lang, mode: b.mode, pages: combineSels(pages, a.picks, a.values, a.page.id) })
+  const r = combine({ lang: b.lang, mode: b.mode, need: b.need, pages: combineSels(pages, a.picks, a.values, a.page.id) })
   return { query: r.query, length: r.length, limit: r.limit, missed: a.missed, page: a.page }
 }
 

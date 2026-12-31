@@ -69,7 +69,7 @@
                 {{ t('ppz.regex.bm_meta_custom', { n: charCount(x.b.keys[0] ?? '') }) }} · <code>{{ x.b.keys[0] }}</code>
               </div>
               <div v-else class="rx-bm-meta">{{ t('ppz.regex.bm_meta', {
-                page: pageTitle(x.b.page), mode: t(`ppz.regex.mode_${x.b.mode}`),
+                page: pageTitle(x.b.page), mode: x.b.need ? t('ppz.regex.mode_any_n', { n: x.b.need }) : t(`ppz.regex.mode_${x.b.mode}`),
                 lang: x.b.lang === 'en' ? 'English' : t('ppz.regex.lang_zh_short'), n: x.b.keys.length + (x.b.num?.length ?? 0)
               }) }}</div>
             </div>

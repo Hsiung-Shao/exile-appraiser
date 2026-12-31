@@ -75,11 +75,12 @@ function modValuesOf (page: RegexPage, picked: readonly number[], values: Values
 /** 宿主頁(或任何清單頁)目前內容 → 書籤本體;詞綴與數值區都沒勾 = null */
 export function bookmarkBodyOf (
   pages: readonly RegexPage[], page: RegexPage, picks: PicksMap, values: ValuesMap,
-  meta: { game: RegexGame, mode: Mode, lang: 'zh' | 'en' }
+  meta: { game: RegexGame, mode: Mode, need?: number, lang: 'zh' | 'en' }
 ): Omit<RegexBookmark, 'name'> | null {
   const own = [...(picks[page.id] ?? [])]
   const k = pageKeysOf(page, own)
   const body: Omit<RegexBookmark, 'name'> = { page: page.id, game: meta.game, mode: meta.mode, lang: meta.lang, keys: k.keys, alt: k.alt }
+  if (meta.mode === 'any' && (meta.need ?? 1) > 1) body.need = meta.need
   if (isAlgoPage(page)) {
     const m: Record<string, AlgoValue> = {}
     const cur = valuesOfPage(values, page.id) ?? {}
@@ -160,9 +161,10 @@ export function bookmarkApplyOf (pages: readonly RegexPage[], b: RegexBookmark):
 /** 目前遊戲的勾選 → 分享碼 / 範本形狀(v2;只含有勾選的頁,數值只含已勾選項目) */
 export function shareStateOf (
   game: RegexGame, pages: readonly RegexPage[], picks: PicksMap, values: ValuesMap,
-  rest: { mode: Mode, custom: readonly string[], excludes: readonly string[] }
+  rest: { mode: Mode, need?: number, custom: readonly string[], excludes: readonly string[] }
 ): ShareState {
   const s: ShareState = { v: 2, game, mode: rest.mode, pages: {}, sections: {}, numeric: {}, custom: [...rest.custom], excludes: [...rest.excludes] }
+  if (rest.mode === 'any' && (rest.need ?? 1) > 1) s.need = rest.need
   for (const p of pages) {
     if (p.game !== game) continue
     const pk = [...(picks[p.id] ?? [])]
