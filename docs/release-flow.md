@@ -40,7 +40,7 @@
    ```
    - 不要用 `--prerelease` / `--draft`:electron-updater 的 GitHub provider 預設只看正式 Release。
    - 四個檔缺一不可:少了 `latest.yml` 客戶端永遠看不到新版;少了 `.blockmap` 只是退回完整下載。
-   - **Linux 測試版**(v0.9.14 起):另外上傳 `ExileAppraiser-<version>-linux-x64.AppImage`、`latest-linux.yml`、`install.sh`、`linux-beta-guide.md`(= `feat/linux` 的 `docs/linux.md`)。
+   - **Linux 測試版**(v0.9.14 起):另外上傳 `ExileAppraiser-<version>-linux-x64.AppImage`、`latest-linux.yml`、`install.sh`、`linux-beta-guide.md`(= `docs/linux.md`);打包方式見 `docs/linux.md`「建置」。
      之後每一版都要附 AppImage 與 `latest-linux.yml`,少了 Linux 版檢查更新會失敗。
 6. 發完用舊版安裝檔驗一次:啟動與更新頁顯示「已下載 vX,下次開啟程式時自動更新」→ 托盤「結束」→ 再啟動會提示正在更新、關閉約一分鐘後自動開啟新版(從 v0.8.5 以前更新則是結束時就安裝)
    (右下角啟動提示第一行為「已更新至 vX,在背景執行中」)。
@@ -125,7 +125,7 @@
 - **v0.9.11**(2026-12-29,熱修):Windows 的 OCR 改用內建模型(`native/ocr`:oar-ocr + PP-OCRv6 small),移除 Windows OCR、語言包安裝與所有 PowerShell(含 electron-updater 的簽章驗證,`main/build/updater-verifier.mjs`);祭祀價格只留清單、由貴到便宜、可拖曳(`ritualListPos`)。測試版 0.9.11-test.5 使用者實測正常。更新說明 `docs/release-notes/v0.9.11.md`。
 - **v0.9.12**(2026-12-30):祭祀面板要讀得到「貢禮 / Tribute」才算(issue #234 #237 商店 / 商人倉庫誤判)、祭祀價格支援台服(只用台服通貨交易所均價)、探險與祭祀的交易所代號「通」→「市」、名稱後的「=3.07E」略過(#235;#236 的前綴「[10.33E]」是玩家另裝的功能造成,不處理)。測試版 0.9.12-test.2 使用者實測正常。更新說明 `docs/release-notes/v0.9.12.md`。
 - **v0.9.13**(2026-12-30 備妥):國際服未登入的查詢上限自 2026-12-30 起大幅調低(「Query is too complex … Logging in will increase this limit.」,issue #238–#254 #256)→ 錯誤框直接說明並放「登入交易站」按鈕(Cloudflare 同樣直接放「開啟驗證視窗」);不精簡查詢條件(使用者裁定),這類錯誤不顯示任何回報按鈕。祭祀價格改預設關、更新後一律先關(`configVersion` 5)。另修祭祀面板在手把介面找不到(面板較低)。另修 #267 神廟碑牌的實機寫法(句首沒有「有」)。更新說明 `docs/release-notes/v0.9.13.md`。
-- **v0.9.14**(2026-12-31 備妥):辨識修正(混合縮放螢幕只拍到一半、超寬與低解析度、祭祀格子偏移、手動區域跟著長寬比換算)、沒有 AVX2 的舊 CPU 自動下載相容引擎(issue #286;**先上傳 Release `ocr-compat-1` 才能發**)、「登入交易站」空白時重載並說明(issue #248)。未在遊戲內與真的舊 CPU 上實測。更新說明 `docs/release-notes/v0.9.14.md`。 同一個 Release 附 Linux 測試版(分支 `feat/linux` `4a458426`,還沒併入 main;實機未測)。
+- **v0.9.14**(2026-12-31 備妥):辨識修正(混合縮放螢幕只拍到一半、超寬與低解析度、祭祀格子偏移、手動區域跟著長寬比換算)、沒有 AVX2 的舊 CPU 自動下載相容引擎(issue #286;**先上傳 Release `ocr-compat-1` 才能發**)、「登入交易站」空白時重載並說明(issue #248)。未在遊戲內與真的舊 CPU 上實測。更新說明 `docs/release-notes/v0.9.14.md`。 同一個 Release 附 Linux 測試版(由 `4a458426` 打包,發布後才併入 main;實機未測)。
 - **v0.4.0**(2026-11-26):PoE1 倉庫價格偵測改成格子擬合(不再 OCR 子頁按鈕列,搜尋區域取代 OCR 區域)、設定 › 記錄「匯出記錄檔」與查價 / 倉庫診斷記錄、issue #75 #76 #77(史記 / 探險日誌地區等級照原值、寶石匠的稜鏡已儲存經驗、純才 3.30 單職業寫法(規則 34))、地圖不再送更多聖甲蟲、正則地圖數值區改輿圖掉落物;含新功能,升 minor。更新說明 `docs/release-notes/v0.4.0.md`。
 - **v0.3.7**(2026-11-14):PoE1 資料更新到 3.30 並改由本專案維護(`scripts/poe1-season/update.mjs`:詞綴新寫法 224 條、交易站失效 id 換新 128 / 移除 236、新詞綴 32、通貨改名 5、新通貨 23;舊寫法標 `superseded`)、查價顯示改用現行寫法、聯盟自動跟上新賽季(`pickLeagueOnLoad` + 查價時每小時重抓清單)。使用者指定版號 0.3.7。更新說明 `docs/release-notes/v0.3.7.md`。
 
