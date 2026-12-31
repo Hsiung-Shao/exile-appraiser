@@ -1,4 +1,4 @@
-// 「單條就亮」、碑牌種類條件與八組高價碑牌範本(2026-12-31)。
+// 「單條就亮」與碑牌種類條件(2026-12-31)。
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -7,7 +7,7 @@ import { TABLET_TYPES } from '../src/class-term'
 import { combine } from '../src/combine'
 import { buildCorpus, entryLines, type RegexLang } from '../src/data'
 import { bookmarkApplyOf, bookmarkBodyOf, combineSels, resolvedValues, shareStateOf } from '../src/embed'
-import { loadAllPagesFor, loadTemplatesFile } from '../src/node'
+import { loadAllPagesFor } from '../src/node'
 import { sectionPageOf, type AlgoValue } from '../src/pages'
 import { bookmarkQuery } from '../src/quick'
 import { decodeShare, encodeShare, resolveState } from '../src/share'
@@ -124,8 +124,8 @@ describe('碑牌種類', () => {
   })
 })
 
-describe('高價碑牌範本:逐一組合驗證條件', () => {
-  /** 範本 → [單條就亮的, 其餘, 其餘至少幾個] */
+describe('八種碑牌的實際用法:逐一組合驗證條件', () => {
+  /** 碑牌種類 → [單條就亮的, 其餘, 其餘至少幾個] */
   const X = 'TowerMapAdditionalModifier'
   const RULES: Record<string, [string[], string[], number]> = {
     irradiated: [[X], ['TowerMonsterEffectiveness1', 'TowerRarePackIncrease1'], 2],
@@ -147,10 +147,11 @@ describe('高價碑牌範本:逐一組合驗證條件', () => {
   }
   for (const [type, [solo, rest, need]] of Object.entries(RULES)) {
     it(type, () => {
-      const t = loadTemplatesFile().find(x => x.id === `poe2_tablet_${type}`)!
-      const r = resolveState(t.state, pages)
+      const picks = { tablet_mods: [...solo, ...rest].map(at), [cond.id]: [1] }
+      const values: Record<string, AlgoValue> = { tablet_type: { choice: type } }
+      for (const id of [...solo, ...rest]) values[id] = { ...(MIN[id] ? { min: MIN[id] } : {}), ...(rest.length && solo.includes(id) ? { solo: true as const } : {}) }
       for (const lang of LANGS) {
-        const c = combine({ lang, mode: 'any', need: t.state.need, pages: combineSels(pages, r.picks, resolvedValues(r.values)) })
+        const c = combine({ lang, mode: 'any', need, pages: combineSels(pages, picks, { tablet_mods: values }) })
         expect(c.conflicts).toEqual([])
         expect(c.length).toBeLessThanOrEqual(250)
         const val = (id: string): number => MIN[id] ?? 20

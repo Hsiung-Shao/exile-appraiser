@@ -120,10 +120,10 @@ describe('K3 分享碼往返不錯列(magic_affixes 英文首行重複的列)', 
 
 describe('範本 data/regex/templates.json', () => {
   const templates = loadTemplatesFile()
-  it('15 個範本、兩個遊戲都有、雙語名稱', () => {
-    expect(templates.length).toBe(15)
+  it('7 個範本、兩個遊戲都有、雙語名稱', () => {
+    expect(templates.length).toBe(7)
     expect(templates.filter(t => t.game === 'poe1').length).toBe(5)
-    expect(templates.filter(t => t.game === 'poe2').length).toBe(10)
+    expect(templates.filter(t => t.game === 'poe2').length).toBe(2)
     for (const t of templates) {
       expect(t.name.zh && t.name.en && t.desc.zh && t.desc.en).toBeTruthy()
     }
@@ -136,7 +136,7 @@ describe('範本 data/regex/templates.json', () => {
       expect(r.missed).toBe(0)
       const sels = Object.entries(r.picks).map(([id, picks]) => ({ page: pages.find(p => p.id === id)!, picks, values: r.values[id] }))
       for (const lang of ['zh', 'en'] as const) {
-        const c = combine({ lang, mode: t.state.mode, need: t.state.need, pages: sels, custom: t.state.custom, excludes: t.state.excludes })
+        const c = combine({ lang, mode: t.state.mode, pages: sels, custom: t.state.custom, excludes: t.state.excludes })
         expect(c.query.length).toBeGreaterThan(0)
         expect(c.conflicts, `${t.id} ${lang}`).toEqual([])
         expect(c.length).toBeLessThanOrEqual(c.limit)
