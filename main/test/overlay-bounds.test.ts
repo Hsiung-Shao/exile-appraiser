@@ -74,7 +74,7 @@ describe('overlay 大小 / 位置跟著遊戲', () => {
   })
 })
 
-/** 焦點離開遊戲時 Steam 可能把手把換成桌面配置,虛擬手把不再有按鍵 */
+/** 焦點離開遊戲時 Steam 把手把換成桌面配置:虛擬手把不再有按鍵,○ / B 變成鍵盤 Esc(2026-12-31 SteamOS 玩家記錄) */
 describe('Linux:手把操作時焦點留在遊戲', () => {
   it('手把開面板不換焦點;鍵盤開的照舊', () => {
     setPlatform('linux')
@@ -100,6 +100,21 @@ describe('Linux:手把操作時焦點留在遊戲', () => {
     w.holdGameFocus(false)
     expect(game.focusHeld).toBe(false)
     expect(overlay.activateOverlay).toHaveBeenCalledTimes(2)
+  })
+
+  it('錄製中的 Esc 不關面板(可能是手把的 ○);平常照樣回遊戲', async () => {
+    setPlatform('linux')
+    const { w, win } = setup(GAME)
+    const esc = () => { win.webContents.emit('before-input-event', { preventDefault: () => {} }, { type: 'keyDown', code: 'Escape' }) }
+    w.assertOverlayActive()
+    w.holdGameFocus(true)
+    esc()
+    await new Promise(resolve => { setImmediate(resolve) })
+    expect(w.isInteractable).toBe(true)
+    w.holdGameFocus(false)
+    esc()
+    await new Promise(resolve => { setImmediate(resolve) })
+    expect(w.isInteractable).toBe(false)
   })
 
   it('錄製途中切去別的視窗 → 結束時不搶焦點;面板關了就解除', () => {

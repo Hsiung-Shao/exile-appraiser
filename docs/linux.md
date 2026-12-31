@@ -42,7 +42,7 @@ bash install.sh --uninstall
 - 懸浮選單、鎖定的查價面板、設定開著時:十字鍵 / 左搖桿移動、A(✕)按下、B(○)關閉、右搖桿捲動、LB / RB 上一個 / 下一個、LT / RT 換設定分頁、左右改下拉選單與滑桿、**Y(△)加、X(□)減數值欄位**。
 - 這段時間程式會暫時獨占手把,遊戲收不到;關掉面板就還給遊戲。
 - **要用手把操作面板,請用手把的組合鍵打開它**:這樣鍵盤焦點會留在遊戲,Steam 才會繼續送手把按鍵。用鍵盤 `Shift + 空白` 打開的面板,手把可能沒反應。
-- 錄製按鍵時不用切視窗,按 `Esc` 取消。
+- 錄製按鍵時不用切視窗;要取消請按畫面上的「取消」(錄製中 `Esc` 沒有作用,因為 Steam 可能把手把的 B(○)變成 `Esc`)。
 - Steam 的虛擬手把有在用就只看它(按鍵照你的 Steam Input 設定;背鍵要先在那裡對應成一般按鍵);沒動靜時改看實體手把。
 - 打字(搜尋欄、名稱)請用鍵盤 `Shift + 空白` 打開面板:手把打開的面板不接鍵盤與滑鼠。
 
@@ -121,7 +121,7 @@ npm run package        # main/dist/ExileAppraiser-<版本>-linux-x64.AppImage �
 | 遊戲模式的疊加層 | 視窗標成 gamescope 外部疊加層;要操作時換成 Steam 疊加層並取得輸入。隱藏 = 透明度 0,不可真的隱藏視窗 | `linux/gamescope-overlay.ts` |
 | 找遊戲、擷取、游標 | 直接連遊戲所在的 X 畫面(遊戲模式是 `:1`) | `linux/session.ts`、`linux/xcb.ts` |
 | 熱鍵、送鍵 | 自己在遊戲畫面攔截熱鍵(不用 Electron 的),攔到立刻把鍵盤還給遊戲;送鍵用 XTest。KDE 的 XTest 經 KWin 轉送,放不掉實體鍵盤按著的鍵 | `linux/keys.ts` |
-| 手把 | 讀 evdev,操作面板時獨占。錄製與手把打開的面板不換鍵盤焦點:焦點離開遊戲時 Steam 可能改成桌面配置,虛擬手把就沒有按鍵 | `linux/evdev.ts`、`OverlayWindow.holdGameFocus` |
+| 手把 | 讀 evdev,操作面板時獨占。錄製與手把打開的面板不換鍵盤焦點:焦點離開遊戲時 Steam 會改成桌面配置,虛擬手把就沒有按鍵、B(○)變成鍵盤 Esc | `linux/evdev.ts`、`OverlayWindow.holdGameFocus` |
 | 重新啟動 | 不可用 `app.relaunch`:AppImage 掛載點卸載後新的起不來 | `linux/setup.ts` |
 | 診斷記錄 | 各功能呼叫 `note()` 記狀態;新增 Linux 功能時一併加 | `linux/status.ts`、`linux/diag.ts` |
 | Electron 內的原生呼叫 | 不可用 `koffi.view`、不可指名 libc 的 `free`,兩者都會整個當掉 | `linux/xcb.ts` |
@@ -140,4 +140,4 @@ npm run package        # main/dist/ExileAppraiser-<版本>-linux-x64.AppImage �
 
 **玩家實測**(SteamOS 3.9.5 桌面模式、PoE2):`Ctrl + D` 查價正常。
 
-**沒有驗證**:實體手把(玩家錄製仍失敗過,原因待下一份記錄確認)、遊戲模式的實機、遊戲模式的 systemd 服務是否隨開機啟動、效能。
+**沒有驗證**:實體手把(玩家錄製失敗的原因已由記錄確認,修正後還沒回報)、遊戲模式的實機、遊戲模式的 systemd 服務是否隨開機啟動、效能。

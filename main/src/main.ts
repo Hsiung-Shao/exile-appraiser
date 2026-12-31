@@ -1187,7 +1187,8 @@ if (!skipStartup) app.whenReady().then(() => {
   app.on('will-quit', () => { ctrlWatch?.dispose() })
   // 2026-12-21 手把熱鍵(gamepad.ts):只在 overlay 模式;有設定手把按鍵且遊戲在前景、或設定頁在錄製時才輪詢 XInput
   const gamepadWatcher = windowMode === 'overlay' && poeWindow ? new GamepadWatcher({ spawn: spawnGamepadProc }) : undefined
-  // Linux 錄製時焦點在遊戲:Esc 由我們攔下當成取消,不讓遊戲打開選單
+  // Linux 錄製時的 Esc 一律吃掉:Steam 還在桌面配置時,手把的 ○ / B 會變成鍵盤 Esc(2026-12-31 玩家:按 ○ 視窗就關掉)。
+  // 所以也不能當成取消,要取消按畫面上的按鈕
   const recordEsc = process.platform === 'linux' ? new GameHotkeys() : null
   const endRecord = (): void => { recordEsc?.unregisterAll(); overlay?.holdGameFocus(false) }
   const gamepad = gamepadWatcher
@@ -2291,7 +2292,7 @@ if (!skipStartup) app.whenReady().then(() => {
           endRecord()
           if (on === true) {
             overlay?.holdGameFocus(true)
-            recordEsc?.register('Escape', () => { gamepad.record(false); endRecord(); send('gamepad-record', { live: '', done: true }) })
+            recordEsc?.register('Escape', () => { console.log('[gamepad] 錄製中收到鍵盤 Esc(手把的 ○ / B 可能被 Steam 換成鍵盤),不處理') })
           }
           gamepad.record(on === true)
         }

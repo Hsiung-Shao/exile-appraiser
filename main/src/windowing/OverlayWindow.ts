@@ -113,7 +113,7 @@ export class OverlayWindow {
         this.window.focus()
       } else if (opts?.mouse !== false || process.platform !== 'linux') {
         // Linux 用手把操作時不換焦點:手把由我們獨占(linux/evdev.ts),而且焦點離開遊戲時
-        // Steam 可能把手把換成「桌面配置」(送鍵盤滑鼠),虛擬手把就沒有按鍵(2026-12-31 玩家錄製收到 0 次,原因未確認)
+        // Steam 會把手把換成「桌面配置」(送鍵盤滑鼠),虛擬手把就沒有按鍵(2026-12-31 玩家錄製收到 0 次,○ 變成 Esc)
         OverlayController.activateOverlay()
       }
       this.poeWindow.isActive = false
@@ -187,7 +187,7 @@ export class OverlayWindow {
       case 'Ctrl + W': {
         console.log(`[overlay] overlay 內按 ${code} → 回遊戲`)
         event.preventDefault()
-        process.nextTick(this.assertGameActive)
+        if (!this.poeWindow.focusHeld) process.nextTick(this.assertGameActive) // 錄製手把中:這個 Esc 可能就是手把的 ○ / B
         break
       }
       case this.overlayKey: {
