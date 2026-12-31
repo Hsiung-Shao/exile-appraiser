@@ -35,6 +35,8 @@ extraResources:
     to: "ocr"
 extraMetadata:
   main: "main.js"
+  # Linux 桌面用它把視窗對應到捷徑(圖示、工作列)
+  desktopName: "exile-appraiser.desktop"
 nsis:
   oneClick: false
   # 檔名固定(無空白):latest.yml 的 path/url 指向它,GitHub Release 的資產名必須一致
@@ -53,3 +55,16 @@ portable:
   artifactName: "${productName}-${version}-portable.${ext}"
   # true = 每次啟動解壓到自己的暫存目錄。預設是固定目錄,執行中再點一次 exe 會把正在用的檔案刪掉(2026-12-23)
   unpackDirName: true
+# Linux / SteamOS(docs/linux.md)。只能在 Linux 打包:辨識模組與 koffi 是各平台各一份
+linux:
+  icon: "../renderer/public/icon.png"
+  category: "Game"
+  executableName: "exile-appraiser"
+  syncDesktopName: true
+  executableArgs: ["--ozone-platform=x11"]
+  target:
+    - target: "AppImage"
+      arch: ["x64"]
+appImage:
+  # 檔名固定(無空白):latest-linux.yml 指向它,更新時換掉同一個檔
+  artifactName: "${productName}-${version}-linux-x64.${ext}"

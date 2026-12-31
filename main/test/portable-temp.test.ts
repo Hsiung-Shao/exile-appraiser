@@ -27,5 +27,5 @@ describe('stalePortableDirs', () => {
 it('打包設定與重新啟動接線', () => {
   const root = path.resolve(__dirname, '..')
   expect(readFileSync(path.join(root, 'electron-builder.yml'), 'utf8')).toMatch(/^ {2}unpackDirName: true/m)
-  expect(readFileSync(path.join(root, 'src/main.ts'), 'utf8')).toMatch(/app\.relaunch\(\{ args, \.\.\.\(portableExe \? \{ execPath: portableExe \}/)
+  expect(readFileSync(path.join(root, 'src/main.ts'), 'utf8')).toMatch(/appFile = process\.env\.PORTABLE_EXECUTABLE_FILE \?\? process\.env\.APPIMAGE[\s\S]*app\.relaunch\(\{ args, \.\.\.\(appFile \? \{ execPath: appFile \}/)
 })

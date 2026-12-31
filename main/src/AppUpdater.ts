@@ -69,6 +69,9 @@ function canWriteBeside (exe: string): boolean {
   }
 }
 
+/** AppImage 的 execPath 在暫存掛載點裡,更新換掉的是檔案本體 */
+const APP_FILE = process.env.APPIMAGE ?? process.execPath
+
 export type { SendUpdaterState } from './updater-core'
 
 export class AppUpdater extends UpdaterCore {
@@ -95,15 +98,16 @@ export class AppUpdater extends UpdaterCore {
         argv: process.argv,
         portableDir: process.env.PORTABLE_EXECUTABLE_DIR,
         platform: process.platform,
+        appImage: process.env.APPIMAGE,
         version: app.getVersion(),
         isDev
       },
       send,
       pending: pendingStore(),
-      startupInstallAllowed: () => !process.argv.includes(RELAUNCHED_FLAG) && !process.argv.includes('--preview') && canWriteBeside(process.execPath),
+      startupInstallAllowed: () => !process.argv.includes(RELAUNCHED_FLAG) && !process.argv.includes('--preview') && canWriteBeside(APP_FILE),
       announceStartupInstall,
       installBlocker: () => {
-        const s = findDiskShortage(os.tmpdir(), path.dirname(process.execPath), (dir) => {
+        const s = findDiskShortage(os.tmpdir(), path.dirname(APP_FILE), (dir) => {
           const st = fs.statfsSync(dir)
           return st.bavail * st.bsize
         })

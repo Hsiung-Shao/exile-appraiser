@@ -134,7 +134,8 @@ export class GameLogWatcher {
 export function resolveClientLogPath (opts: { manual: string, processExes: string[], exists: (p: string) => boolean, defaults: string[] }): string | null {
   if (opts.manual.trim()) return opts.manual
   for (const exe of opts.processExes) {
-    const p = path.win32.join(path.win32.dirname(exe), 'logs', 'Client.txt')
+    const lib = exe.startsWith('/') ? path.posix : path.win32
+    const p = lib.join(lib.dirname(exe), 'logs', 'Client.txt')
     if (opts.exists(p)) return p
   }
   return opts.defaults.find(p => opts.exists(p)) ?? null

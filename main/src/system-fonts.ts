@@ -3,7 +3,11 @@
  * 名稱由 `win-native.ts` `listFontFamilies` 直接向 Windows 查(目前系統語系的名稱,Chromium 認得各語系名稱);
  * 成功才快取;失敗 / 非 Windows → 空陣列(不擋 UI,設定頁只剩內建選項)。
  */
+import { execFileSync } from 'node:child_process'
 import { listFontFamilies } from './win-native'
+
+/** `fc-list` 一行可能有多個語言的名稱,以逗號分開 */
+const listLinuxFonts = (): string[] => execFileSync('fc-list', [':', 'family'], { encoding: 'utf8', maxBuffer: 1 << 24 }).split(/[\n,]/)
 
 /** 字體名上限(防呆;正常字體名遠短於此) */
 const MAX_NAME_LEN = 128
@@ -45,7 +49,7 @@ export function createFontLister (opts: {
   log?: (msg: string) => void
   now?: () => number
 } = {}): FontLister {
-  const run = opts.run ?? listFontFamilies
+  const run = opts.run ?? (process.platform === 'linux' ? listLinuxFonts : listFontFamilies)
   const platform = opts.platform ?? process.platform
   const log = opts.log ?? ((m: string) => { console.log(m) })
   const now = opts.now ?? Date.now
@@ -55,7 +59,7 @@ export function createFontLister (opts: {
   return {
     async list () {
       if (cached) return cached
-      if (platform !== 'win32') return []
+      if (platform !== 'win32' && platform !== 'linux') return []
       const sinceFail = now() - failedAt
       if (sinceFail >= 0 && sinceFail < FONT_NEGATIVE_CACHE_MS) return []
       const t0 = Date.now()

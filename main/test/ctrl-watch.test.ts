@@ -143,11 +143,11 @@ describe('CtrlWatcher', () => {
     expect(s.procs.length).toBe(2)
   })
 
-  it('spawn 丟例外(DLL 載入不了)→ 3 次後 unavailable;非 Windows 一開始就 unavailable', () => {
+  it('spawn 丟例外(DLL 載入不了)→ 3 次後 unavailable;macOS 一開始就 unavailable', () => {
     const a = setup({ spawnThrows: true })
     a.w.setWanted(true)
     expect(a.w.state).toBe('unavailable')
-    const b = setup({ platform: 'linux' })
+    const b = setup({ platform: 'darwin' })
     expect(b.w.state).toBe('unavailable')
     b.w.setWanted(true)
     expect(b.procs.length).toBe(0)

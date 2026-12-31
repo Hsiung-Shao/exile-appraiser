@@ -21,6 +21,7 @@
  * 連續失敗 `maxStartFailures` 次後停止重試(記一次),避免每次 acquire 都噴錯;成功一次就歸零。
  */
 import { uIOhook } from 'uiohook-napi'
+import { inputDisplay, isGamescope } from './linux/session'
 
 export interface HookControl {
   start: () => void
@@ -132,4 +133,11 @@ export class UiohookGate {
 }
 
 /** main 行程共用的一份(WidgetAreaTracker acquire / release;main.ts 結束 / 重新啟動時 shutdown) */
-export const uiohookGate = new UiohookGate(uIOhook)
+export const uiohookGate = new UiohookGate({
+  start: () => {
+    // uiohook 監聽 `$DISPLAY`;SteamOS 遊戲模式裡遊戲在另一個畫面(Electron 自己的早就連好了,改了不受影響)
+    if (isGamescope()) process.env.DISPLAY = inputDisplay()?.name
+    uIOhook.start()
+  },
+  stop: () => { uIOhook.stop() }
+})

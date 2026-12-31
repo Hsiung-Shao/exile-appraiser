@@ -3,7 +3,9 @@
 // 效能修正第 17 步加回 screenshot()(OCR 擷取;原本移植時因沒有 OCR 而去掉)。
 import type { BrowserWindow } from 'electron'
 import { EventEmitter } from 'events'
-import { OverlayController, type AttachEvent } from 'electron-overlay-window'
+import type { AttachEvent } from 'electron-overlay-window'
+import { captureGame } from '../linux/gamescope-overlay'
+import { OverlayController } from './overlay-controller'
 import { macGameBounds } from './mac-game-bounds'
 
 export interface GameWindow {
@@ -12,6 +14,7 @@ export interface GameWindow {
 export class GameWindow extends EventEmitter {
   private _isActive = false
   private _isTracking = false
+  private title = ''
 
   // macOS 的 targetBounds 是含標題列的 point 外框 必須換成 mac client 的實體像素
   get bounds () { return process.platform === 'darwin' ? macGameBounds(OverlayController) : OverlayController.targetBounds }
@@ -37,6 +40,7 @@ export class GameWindow extends EventEmitter {
         console.log(`[overlay] attach hasAccess=${e.hasAccess} fullscreen=${e.isFullscreen} bounds=${e.x},${e.y} ${e.width}x${e.height}`)
       })
       console.log(`[overlay] attachByTitle "${title}"${game ? ` (game=${game})` : ''}`)
+      this.title = title
       OverlayController.attachByTitle(window, title, { hasTitleBarOnMac: true })
       this._isTracking = true
     } else {
@@ -46,11 +50,11 @@ export class GameWindow extends EventEmitter {
   }
 
   /**
-   * 目前 attach 的遊戲 client 區截圖(BGRA top-down,寬高 = 原生最後收到的 attach / moveresize bounds;非 win32 throw)。
+   * 目前 attach 的遊戲 client 區截圖(BGRA top-down,寬高 = 原生最後收到的 attach / moveresize bounds;Linux 由 X server 取;macOS throw)。
    * 呼叫端是 `ocr/capture.ts` `createOverlayClientCapture`(會驗尺寸 / 全黑,不行就退回 desktopCapturer)。
    */
   screenshot (): Buffer {
-    return OverlayController.screenshot()
+    return process.platform === 'linux' ? captureGame(this.title, this.bounds) : OverlayController.screenshot()
   }
 
   /** 遊戲視窗關閉(electron-overlay-window detach;不一定伴隨 blur)。倉庫頁籤捲動用來放掉 uiohook 掛鉤 */

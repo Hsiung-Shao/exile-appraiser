@@ -31,6 +31,8 @@ function forkWorker (env: NodeJS.ProcessEnv): OcrProc {
 export function createOcr (opts: WinOcrOptions): WinOcr {
   if (process.platform === 'darwin') return new MacOcr(MAC_OCR_SCRIPT, opts)
   const dir = path.join(app.isPackaged ? process.resourcesPath : __dirname, 'ocr')
+  // Linux:微軟官方的 ONNX Runtime 自己挑 CPU 指令集,新舊電腦同一份
+  if (process.platform === 'linux') return new WinOcr('', { ...opts, native: env => forkWorker({ ...env, EXILE_OCR_DIR: dir, ORT_DYLIB_PATH: path.join(dir, 'libonnxruntime.so') }) })
   // 開發版可用環境變數模擬舊 CPU、改用本機的下載來源
   const dev = app.isPackaged ? {} : process.env
   if (hasAvx2() && !dev.EXILE_OCR_FORCE_COMPAT) return new WinOcr('', { ...opts, native: env => forkWorker({ ...env, EXILE_OCR_DIR: dir }) })

@@ -6,6 +6,8 @@
  */
 import { BrowserWindow, type Session, type WebContents } from 'electron'
 import type { ToastLang } from './startup-toast'
+import { markWindow } from './linux/gamescope-overlay'
+import { isGamescope } from './linux/session'
 
 const POLL_MS = 1000
 /** 還在載入、也沒有檔案失敗 → 最多等這麼久才當成空白 */
@@ -63,6 +65,11 @@ export function createTradeWindow (deps: TradeWindowDeps): (url: string) => void
 
   const open = (url: string): BrowserWindow => {
     const w = new BrowserWindow({ width: 1000, height: 760, title: 'ExileAppraiser — trade site', autoHideMenuBar: true })
+    if (isGamescope()) {
+      // SteamOS 遊戲模式只畫有標記的視窗,而且沒有標題列可以關 → Esc 關閉
+      markWindow(w, true)
+      w.webContents.on('before-input-event', (_e, i) => { if (i.type === 'keyDown' && i.code === 'Escape') w.close() })
+    }
     const wc = w.webContents
     const ses: Session = wc.session
     /** 這次導覽裡載入失敗的主機 → 原因 */

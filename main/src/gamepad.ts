@@ -215,6 +215,7 @@ export class GamepadWatcher {
   private proc: CtrlProc | null = null
   private ready = false
   private wanted = false
+  private grab = false
   private failures = 0
   private _state: GamepadState = 'idle'
   private startTimer: unknown = null
@@ -234,7 +235,7 @@ export class GamepadWatcher {
     this.setTimer = deps.setTimer ?? ((fn, ms) => setTimeout(fn, ms))
     this.clearTimer = deps.clearTimer ?? ((t) => { clearTimeout(t as ReturnType<typeof setTimeout>) })
     this.log = deps.log ?? ((m) => { console.log(m) })
-    if ((deps.platform ?? process.platform) !== 'win32') this.fail('不是 Windows')
+    if (!['win32', 'linux'].includes(deps.platform ?? process.platform)) this.fail('這個系統不支援')
   }
 
   get state (): GamepadState { return this._state }
@@ -257,6 +258,12 @@ export class GamepadWatcher {
       this.cancel('idle')
       this.idleTimer = this.setTimer(() => { this.idleTimer = null; this.stop('閒置') }, idleMs)
     }
+  }
+
+  /** 操作介面時不讓遊戲收到手把(只有 SteamOS 遊戲模式需要;linux/evdev.ts) */
+  setGrab (on: boolean): void {
+    this.grab = on
+    if (this.ready) this.proc?.write(on ? 'g1' : 'g0')
   }
 
   dispose (): void {
@@ -284,6 +291,7 @@ export class GamepadWatcher {
         this.cancel('start')
         this._state = 'ready'
         this.log('[gamepad] 手把輪詢器就緒')
+        if (this.grab) p.write('g1')
         if (this.wanted) p.write('1')
       } else if (!this.wanted || !ev) {
         // 不需要期間收到的行不回報

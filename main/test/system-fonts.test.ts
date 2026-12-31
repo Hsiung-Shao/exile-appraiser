@@ -51,9 +51,9 @@ describe('createFontLister', () => {
     expect(await l.list()).toEqual([])
     expect(run).toHaveBeenCalledTimes(2)
   })
-  it('非 Windows → 空陣列、不查', async () => {
+  it('macOS → 空陣列、不查', async () => {
     const run = vi.fn(() => ['Arial'])
-    expect(await createFontLister({ run, platform: 'linux', log: () => {} }).list()).toEqual([])
+    expect(await createFontLister({ run, platform: 'darwin', log: () => {} }).list()).toEqual([])
     expect(run).not.toHaveBeenCalled()
   })
 })

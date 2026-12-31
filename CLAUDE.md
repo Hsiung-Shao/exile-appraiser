@@ -19,7 +19,7 @@ PoE1 / PoE2 查價工具(Electron + Vue 3 + TypeScript,npm workspaces)。公開 
 | `scripts/` | 開季、同步、檢查、發版 |
 | `tools-local/` | 只在主資料夾、不進版控:GGPK 抽取工具 |
 
-改某個功能前先讀 `docs/` 裡對應那篇(`poe2-port-notes`、`reveal-ocr`、`runeshape`、`stash-prices`、`ritual-prices`、`regex-port`、`release-flow`…)。
+改某個功能前先讀 `docs/` 裡對應那篇(`poe2-port-notes`、`reveal-ocr`、`runeshape`、`stash-prices`、`ritual-prices`、`regex-port`、`linux`、`release-flow`…)。
 
 ## 必守規則
 編號被程式註解引用,**不可重新編號**。

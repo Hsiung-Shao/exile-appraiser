@@ -37,6 +37,8 @@ export interface FilterSyncDeps {
   dataDir: string
   /** 要用到預設資料夾時才呼叫:沒配對的人不讀「文件」資料夾(2026-12-26 使用者裁定;啟動時先讀曾讓整個程式停住) */
   documentsDir: () => string
+  /** 遊戲自己的「文件」資料夾(Linux 的 Proton);null = 用 `documentsDir` */
+  gameDocumentsDir?: (game: FilterGame) => string | null
   fetch: SyncFetch
   crypt: SyncCrypt
   now?: () => number
@@ -165,7 +167,7 @@ export class FilterSyncService {
 
   folderFor (game: FilterGame | null): string | null {
     if (this.st.folder) return this.st.folder
-    return game ? defaultFilterFolder(this.d.documentsDir(), game) : null
+    return game ? defaultFilterFolder(this.d.gameDocumentsDir?.(game) ?? this.d.documentsDir(), game) : null
   }
 
   async view (): Promise<FilterSyncView> {

@@ -33,6 +33,8 @@ export interface UpdaterEnv {
   /** `PORTABLE_EXECUTABLE_DIR`(electron-builder portable 啟動器設的)有值 = portable。 */
   portableDir?: string
   platform: string
+  /** `APPIMAGE`(Linux):有值才能就地更新 */
+  appImage?: string
   version: string
   /** 開發模式(`VITE_DEV_SERVER_URL`)。 */
   isDev: boolean
@@ -58,9 +60,9 @@ export function releaseTagUrl (version: string): string {
   return `${RELEASES_URL}/tag/v${version}`
 }
 
-export function resolveReason (env: Pick<UpdaterEnv, 'argv' | 'portableDir' | 'platform'>): NoDownloadReason {
+export function resolveReason (env: Pick<UpdaterEnv, 'argv' | 'portableDir' | 'platform' | 'appImage'>): NoDownloadReason {
   if (env.argv.includes('--no-updates')) return 'disabled-by-flag'
-  if (env.portableDir || env.platform !== 'win32') return 'not-supported'
+  if (env.portableDir || !(env.platform === 'win32' || (env.platform === 'linux' && env.appImage))) return 'not-supported'
   return 'unsigned-build'
 }
 

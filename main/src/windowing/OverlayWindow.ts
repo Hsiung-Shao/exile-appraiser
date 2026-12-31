@@ -9,7 +9,8 @@
 //               要等 overlay 真的取得焦點(window 'focus')才降:鎖定查價在面板還沒畫出來時就 activateOverlay,
 //               同時降層級會在全螢幕遊戲下被蓋住(快速查價是面板先顯示、游標移開物品面板就直接消失了,所以沒事)。
 import { BrowserWindow, dialog, screen } from 'electron'
-import { OverlayController } from 'electron-overlay-window'
+import { isGamescope } from '../linux/session'
+import { OverlayController } from './overlay-controller'
 import type { GameWindow } from './GameWindow'
 import { boundsDrifted } from './overlay-bounds'
 import type { FocusChangeEvent } from '@ipc/types'
@@ -106,8 +107,10 @@ export class OverlayWindow {
         // 套件 activateOverlay 的焦點部分(focusNext 讓它的 blur 處理不把 overlay 藏起來),不碰 setIgnoreMouseEvents
         ;(OverlayController as unknown as { focusNext?: string }).focusNext = 'overlay'
         this.window.focus()
-      } else {
+      } else if (opts?.mouse !== false || !isGamescope()) {
+        // SteamOS 遊戲模式用手把操作時不換焦點:手把由我們獨占(linux/evdev.ts),不需要鍵盤滑鼠
         OverlayController.activateOverlay()
+        if (opts?.mouse === false && process.platform === 'linux') this.window.setIgnoreMouseEvents(true)
       }
       this.poeWindow.isActive = false
     }

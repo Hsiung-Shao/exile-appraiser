@@ -240,7 +240,7 @@ describe('接線守門', () => {
     const arm = shortcuts.indexOf('this.clipboard.armItemRead()')
     expect(arm).toBeGreaterThan(before)
     expect(shortcuts.indexOf('this.sendCopy(', arm)).toBeGreaterThan(arm)
-    const cursor = shortcuts.lastIndexOf('screen.getCursorScreenPoint()', before)
+    const cursor = shortcuts.lastIndexOf('cursorDip()', before)
     expect(cursor).toBeGreaterThan(-1)
     expect(shortcuts.slice(cursor, before)).not.toMatch(/\bawait\b/)
   })

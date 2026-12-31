@@ -6,6 +6,7 @@
  * 協定(與手把輪詢器共用 `CtrlProc`):收 `1` / `0` = 開始 / 停止;送 `ready` / `c1`(按著)/ `c0`(放開)。
  * 狀態機是純邏輯,輪詢器以 `spawn` 注入(測試 `main/test/ctrl-watch.test.ts` 用假的 + 假時鐘)。
  */
+import { ctrlDown } from './linux/keys'
 import { isCtrlDown } from './win-native'
 
 /** 輪詢間隔;按下 Ctrl 到回報的最壞延遲 ≈ 50 ms + Windows 計時器刻度(15.6 ms),< 100 ms */
@@ -46,8 +47,8 @@ export interface CtrlWatcherDeps {
   log?: (msg: string) => void
 }
 
-/** 在主程式裡每 `POLL_MS` 讀一次 Ctrl(`GetAsyncKeyState`,一次約 1 µs);載入不了 → 丟例外 */
-export function startCtrlPoller (down: () => boolean = isCtrlDown()): CtrlProc {
+/** 在主程式裡每 `POLL_MS` 讀一次 Ctrl(Windows `GetAsyncKeyState`,一次約 1 µs;Linux 問 X server);載入不了 → 丟例外 */
+export function startCtrlPoller (down: () => boolean = process.platform === 'linux' ? ctrlDown() : isCtrlDown()): CtrlProc {
   let timer: NodeJS.Timeout | undefined
   let last: boolean | undefined
   const fns: Array<(l: string) => void> = []
@@ -89,7 +90,7 @@ export class CtrlWatcher {
     this.setTimer = deps.setTimer ?? ((fn, ms) => setTimeout(fn, ms))
     this.clearTimer = deps.clearTimer ?? ((t) => { clearTimeout(t as ReturnType<typeof setTimeout>) })
     this.log = deps.log ?? ((m) => { console.log(m) })
-    if ((deps.platform ?? process.platform) !== 'win32') this.fail('不是 Windows')
+    if (!['win32', 'linux'].includes(deps.platform ?? process.platform)) this.fail('這個系統不支援')
   }
 
   get state (): CtrlState { return this._state }

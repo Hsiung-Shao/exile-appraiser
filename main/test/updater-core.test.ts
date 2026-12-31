@@ -85,6 +85,7 @@ describe('resolveReason / updaterFlags', () => {
     expect(resolveReason({ argv: [], platform: 'win32' })).toBe('unsigned-build')
     expect(resolveReason({ argv: [], platform: 'win32', portableDir: 'D:/x' })).toBe('not-supported')
     expect(resolveReason({ argv: [], platform: 'linux' })).toBe('not-supported')
+    expect(resolveReason({ argv: [], platform: 'linux', appImage: '/home/u/x.AppImage' })).toBe('unsigned-build')
     expect(resolveReason({ argv: ['--no-updates'], platform: 'win32', portableDir: 'D:/x' })).toBe('disabled-by-flag')
   })
   it('旗標:autoInstallOnAppQuit 一律 false;autoDownload = 安裝版且 autoUpdate', () => {

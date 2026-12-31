@@ -6,6 +6,7 @@
  * 最小化的視窗也算在(getSources 不列)。載入不了(路徑過長等)→ null,呼叫端退回原本的方法。
  */
 import { createRequire } from 'node:module'
+import { findTitles as findLinuxTitles } from '../linux/session'
 
 export type FindTitles = (titles: readonly string[]) => string[]
 
@@ -49,7 +50,7 @@ function loadUser32 (): User32 {
 let cached: FindTitles | null | undefined
 export function nativeFindTitles (): FindTitles | null {
   if (cached !== undefined) return cached
-  cached = null
+  cached = process.platform === 'linux' ? findLinuxTitles : null
   if (process.platform === 'win32') {
     try {
       const api = loadUser32()

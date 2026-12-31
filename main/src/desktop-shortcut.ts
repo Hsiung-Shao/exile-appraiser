@@ -1,5 +1,6 @@
 // 設定 › 啟動與更新「建立桌面捷徑」的純邏輯(不 import electron;main.ts 注入 shell.writeShortcutLink 等)。
 // 釘選到工作列 Windows 不讓程式自己做,只能由使用者在捷徑上按右鍵。
+import { chmodSync, copyFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 /** 與安裝檔建立的捷徑同名(electron-builder 用 productName),按了不會多出第二個(安裝時選「所有使用者」除外:那個在公用桌面) */
@@ -37,4 +38,26 @@ export function createDesktopShortcut (deps: ShortcutDeps): ShortcutResult {
     console.warn('[shortcut] 建立桌面捷徑失敗', e)
     return { ok: false, reason: 'failed' }
   }
+}
+
+/** Linux:桌面放一個 `.desktop`(指向 AppImage;圖示在 AppImage 裡,要先複製出來) */
+export function createLinuxShortcut (appImage: string | undefined, desktopDir: string, dataDir: string, icon: string): ShortcutResult {
+  if (!appImage) return { ok: false, reason: 'dev' }
+  const file = path.join(desktopDir, 'ExileAppraiser.desktop')
+  try {
+    const png = path.join(dataDir, 'icon.png')
+    copyFileSync(icon, png)
+    writeFileSync(file, linuxDesktopEntry(appImage, png))
+    chmodSync(file, 0o755) // KDE 只執行有執行權限的捷徑
+    return { ok: true, path: file }
+  } catch (e) {
+    console.warn('[shortcut] 建立桌面捷徑失敗', e)
+    return { ok: false, reason: 'failed' }
+  }
+}
+
+export function linuxDesktopEntry (appImage: string, icon: string): string {
+  // Exec 的引號內要跳脫 " ` $ \\,`%` 要寫成 %%
+  const exec = appImage.replace(/["`$\\]/g, '\\\\$&').replace(/%/g, '%%')
+  return `[Desktop Entry]\nType=Application\nName=ExileAppraiser\nExec="${exec}" --ozone-platform=x11\nIcon=${icon}\nCategories=Game;Utility;\nTerminal=false\n`
 }

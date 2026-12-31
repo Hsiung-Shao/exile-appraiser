@@ -73,6 +73,11 @@ vi.mock('uiohook-napi', () => ({
     }
   }
 }))
+// 在 Linux 跑測試時送鍵出口走 X11 → 一律接到上面的假鍵盤
+vi.mock('../src/key-out', async () => {
+  const { uIOhook } = await import('uiohook-napi')
+  return { keyTap: (k: never) => { uIOhook.keyTap(k) }, keyToggle: (k: never, s: 'down' | 'up') => { uIOhook.keyToggle(k, s) } }
+})
 
 import { uIOhook } from 'uiohook-napi'
 import { Shortcuts } from '../src/Shortcuts'

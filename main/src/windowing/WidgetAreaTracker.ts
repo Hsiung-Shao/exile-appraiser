@@ -6,7 +6,11 @@ import { type Rectangle, type Point, screen } from 'electron'
 import { uIOhook, type UiohookMouseEvent } from 'uiohook-napi'
 import type { OverlayWindow, SendToRenderer } from './OverlayWindow'
 import type { TrackAreaOpts } from '@ipc/types'
+import { dipToGame, overlayCursor } from '../cursor'
+import { isGamescope } from '../linux/session'
 import { uiohookGate, type UiohookGate } from '../uiohook-gate'
+
+const OVERLAY_CURSOR_MS = 100
 
 export class WidgetAreaTracker {
   private holdKey!: string
@@ -15,6 +19,7 @@ export class WidgetAreaTracker {
   private closeThreshold!: number
   /** 這次追蹤是否持有 uiohook 掛鉤 */
   private hookHeld = false
+  private overlayTimer: NodeJS.Timeout | undefined
 
   constructor (
     private send: SendToRenderer,
@@ -34,6 +39,13 @@ export class WidgetAreaTracker {
         width: Math.round(opts.area.width),
         height: Math.round(opts.area.height)
       })
+    } else if (process.platform === 'linux') {
+      const { x, y, width, height } = opts.area
+      const tl = dipToGame({ x: Math.round(x), y: Math.round(y) })
+      const br = dipToGame({ x: Math.round(x + width), y: Math.round(y + height) })
+      this.closeThreshold = opts.closeThreshold * (br.x - tl.x) / Math.max(1, width)
+      this.from = dipToGame(opts.from)
+      this.area = { x: tl.x, y: tl.y, width: br.x - tl.x, height: br.y - tl.y }
     } else {
       this.closeThreshold = opts.closeThreshold
       this.from = opts.from
@@ -46,9 +58,22 @@ export class WidgetAreaTracker {
     uIOhook.addListener('mousedown', this.handleMouseDown)
     this.hookHeld = true
     this.gate.acquire()
+    if (isGamescope()) this.watchOverlayCursor()
+  }
+
+  /** SteamOS 遊戲模式:滑鼠交給 overlay 之後,遊戲那個畫面就收不到移動 → 改看 overlay 自己的游標;進過面板才算離開 */
+  private watchOverlayCursor () {
+    let entered = false
+    this.overlayTimer = setInterval(() => {
+      const p = this.overlay.isInteractable ? overlayCursor() : null
+      if (!p) { entered = false; return }
+      if (isPointInsideRect(p, this.area)) entered = true
+      else if (entered) { this.removeListeners(); this.overlay.assertGameActive() }
+    }, OVERLAY_CURSOR_MS)
   }
 
   removeListeners () {
+    clearInterval(this.overlayTimer)
     uIOhook.removeListener('mousemove', this.handleMouseMove)
     uIOhook.removeListener('mousedown', this.handleMouseDown)
     if (this.hookHeld) {
