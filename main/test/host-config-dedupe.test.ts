@@ -8,6 +8,11 @@ vi.mock('electron', () => ({
   clipboard: {},
   app: {}
 }))
+// Linux 用自己的熱鍵攔截(linux/keys.ts):換成同一套假熱鍵,測試在哪個平台跑都一樣
+vi.mock('../src/linux/keys', async (original) => {
+  const { globalShortcut } = await import('electron')
+  return { ...await original<object>(), GameHotkeys: function () { return globalShortcut }, modsReleased: async () => {} }
+})
 vi.mock('uiohook-napi', () => ({ uIOhook: { on: () => {} }, UiohookKey: {} }))
 
 import { HOTKEY_RETRY_MS, Shortcuts } from '../src/Shortcuts'

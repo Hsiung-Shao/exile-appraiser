@@ -39,7 +39,8 @@ function load (): Lib {
     changeProp: req('xcb_change_property', 'uint8_t mode, uint32_t w, uint32_t prop, uint32_t type, uint8_t format, uint32_t n, void* data'),
     checkRequest: x.func('void* xcb_request_check(void* c, uint32_t cookie)'),
     grabKey: req('xcb_grab_key_checked', 'uint8_t owner, uint32_t w, uint16_t mods, uint8_t key, uint8_t pm, uint8_t km'),
-    ungrabKey: req('xcb_ungrab_key', 'uint8_t key, uint32_t w, uint16_t mods')
+    ungrabKey: req('xcb_ungrab_key', 'uint8_t key, uint32_t w, uint16_t mods'),
+    ungrabKeyboard: req('xcb_ungrab_keyboard', 'uint32_t time')
   }
   for (const [name, args] of [
     ['xcb_intern_atom', 'uint8_t only, uint16_t n, const char* name'],
@@ -221,6 +222,16 @@ export class XConn {
 
   ungrabKey (keycode: number, mods: number): void { load().ungrabKey(this.c, keycode, this.root, mods) }
   flush (): void { load().flush(this.c) }
+
+  /**
+   * 放開鍵盤:攔到的組合鍵在實體按鍵放開前,所有按鍵(含 XTest 送的)都只會送到攔截的這條連線,遊戲收不到。
+   * 等一次回覆才返回,確保之後從別條連線送的鍵已經不受影響。不影響已登記的組合鍵。
+   */
+  ungrabKeyboard (): void {
+    if (!this.alive) return
+    load().ungrabKeyboard(this.c, 0)
+    this.ask('xcb_query_keymap')
+  }
 
   /** 收走等著的事件,只回按下的鍵 */
   keyPresses (): KeyPress[] {

@@ -8,6 +8,7 @@
  * - L1 / R1(LB / RB):照畫面順序的上一個 / 下一個(方向找不到時的退路)
  * - L2 / R2(LT / RT):設定視窗的上一個 / 下一個分頁(左選單可能被懸浮選單蓋住)
  * - 焦點在下拉選單 / 滑桿上:左右改值,上下照常移動
+ * - 焦點在數值欄位上:□ / X 減、△ / Y 加(按住連續變;左右留給移動,否則走不過整排數值框)
  * 目前的元件加 class `ppz-pad-focus`(外框),滑鼠一動就拿掉。
  *
  * 純邏輯(方向挑選、按鍵邊緣與重複)可測;DOM 接線在 `installGamepadNav`。
@@ -15,7 +16,7 @@
 
 export const PAD = {
   Up: 0x0001, Down: 0x0002, Left: 0x0004, Right: 0x0008,
-  LB: 0x0100, RB: 0x0200, LT: 0x10000, RT: 0x20000, A: 0x1000, B: 0x2000,
+  LB: 0x0100, RB: 0x0200, LT: 0x10000, RT: 0x20000, A: 0x1000, B: 0x2000, X: 0x4000, Y: 0x8000,
   LUp: 0x40000, LDown: 0x80000, LLeft: 0x100000, LRight: 0x200000, RUp: 0x400000, RDown: 0x800000
 } as const
 
@@ -70,6 +71,8 @@ export interface NavActions {
   step: (delta: 1 | -1) => void
   tab: (delta: 1 | -1) => void
   scroll: (dy: number) => void
+  /** 數值欄位加減 */
+  bump: (delta: 1 | -1) => void
 }
 
 export interface NavTimers {
@@ -91,7 +94,14 @@ export function createNavInput (act: NavActions, timers: NavTimers) {
   let repeatDir: NavDir | null = null
   let scrollTimer: unknown = null
   let scrollDir = 0
+  let bump: unknown = null
+  let bumpDir = 0
 
+  const stopBump = () => {
+    if (bump != null) { timers.clearTimeout(bump); timers.clearInterval(bump) }
+    bump = null
+    bumpDir = 0
+  }
   const stopRepeat = () => {
     if (repeat != null) { timers.clearTimeout(repeat); timers.clearInterval(repeat) }
     repeat = null
@@ -119,6 +129,15 @@ export function createNavInput (act: NavActions, timers: NavTimers) {
       if (pressed & PAD.RB) act.step(1)
       if (pressed & PAD.LT) act.tab(-1)
       if (pressed & PAD.RT) act.tab(1)
+      const bd = mask & PAD.Y ? 1 : mask & PAD.X ? -1 : 0
+      if (bd !== bumpDir) {
+        stopBump()
+        bumpDir = bd
+        if (bd) {
+          act.bump(bd)
+          bump = timers.setTimeout(() => { bump = timers.setInterval(() => { act.bump(bd) }, REPEAT_MS) }, REPEAT_DELAY_MS)
+        }
+      }
       const sd = mask & PAD.RUp ? -1 : mask & PAD.RDown ? 1 : 0
       if (sd !== scrollDir) {
         if (scrollTimer != null) timers.clearInterval(scrollTimer)
@@ -132,6 +151,7 @@ export function createNavInput (act: NavActions, timers: NavTimers) {
     },
     dispose (): void {
       stopRepeat()
+      stopBump()
       if (scrollTimer != null) timers.clearInterval(scrollTimer)
       scrollTimer = null
       prev = 0
@@ -289,6 +309,13 @@ export function installGamepadNav (host: { onGamepadNav: (cb: (mask: number) => 
     scroll (dy) {
       const box = scrollParent(live()) ?? scrollParent(candidates()[0] ?? null)
       box?.scrollBy({ top: dy })
+    },
+    bump (delta) {
+      const el = live()
+      if (!(el instanceof HTMLInputElement) || el.type !== 'number' || el.readOnly) return
+      el.value = bumpNumber(el, delta)
+      el.dispatchEvent(new Event('input', { bubbles: true }))
+      el.dispatchEvent(new Event('change', { bubbles: true }))
     }
   }
 
@@ -330,6 +357,19 @@ export function pressElement (el: HTMLElement): void {
   el.dispatchEvent(new MouseEvent('mousedown', { ...opts, buttons: 1 }))
   el.dispatchEvent(new MouseEvent('mouseup', opts))
   el.dispatchEvent(new MouseEvent('click', opts))
+}
+
+/** 數值欄位加減一格後的值。不用 `stepUp`:`step="any"` 會丟例外,而且會把值對齊到格線;空的從 min(沒有就 0)開始 */
+export function bumpNumber (el: { value: string, step: string, min: string, max: string }, delta: 1 | -1): string {
+  const num = (s: string): number | null => s.trim() !== '' && Number.isFinite(Number(s)) ? Number(s) : null
+  const step = Math.abs(num(el.step) ?? 0) || 1
+  const min = num(el.min)
+  const cur = num(el.value)
+  let v = cur == null ? min ?? 0 : cur + delta * step
+  if (min != null) v = Math.max(min, v)
+  const max = num(el.max)
+  if (max != null) v = Math.min(max, v)
+  return String(Number(v.toFixed(6)))
 }
 
 /** 下拉選單 / 滑桿:左右改值。改了回傳 true */

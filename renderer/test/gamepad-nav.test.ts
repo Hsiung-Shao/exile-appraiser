@@ -1,7 +1,7 @@
 // 2026-12-21 手把操控介面:方向挑選、按鍵邊緣 / 重複 / 捲動(純邏輯,假計時器)與接線
 import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { PAD, REPEAT_DELAY_MS, REPEAT_MS, createNavInput, dirOf, pickInDirection, type NavDir, type Rect } from '../src/web/gamepad-nav'
+import { PAD, REPEAT_DELAY_MS, REPEAT_MS, bumpNumber, createNavInput, dirOf, pickInDirection, type NavDir, type Rect } from '../src/web/gamepad-nav'
 
 const box = (left: number, top: number, w = 40, h = 20): Rect => ({ left, top, right: left + w, bottom: top + h })
 
@@ -71,7 +71,8 @@ describe('createNavInput', () => {
       activate: () => { log.push('A') },
       step: d => { log.push(d > 0 ? 'next' : 'prev') },
       tab: d => { log.push(d > 0 ? 'tab+' : 'tab-') },
-      scroll: dy => { log.push(`scroll${dy > 0 ? '+' : '-'}`) }
+      scroll: dy => { log.push(`scroll${dy > 0 ? '+' : '-'}`) },
+      bump: d => { log.push(d > 0 ? '+1' : '-1') }
     }, timers)
     return { nav, log }
   }
@@ -101,6 +102,15 @@ describe('createNavInput', () => {
     nav.update(PAD.RT); nav.update(PAD.RT | PAD.LT)
     expect(log).toEqual(['A', 'A', 'next', 'prev', 'tab+', 'tab-'])
   })
+  it('△ / Y 加、□ / X 減,按住重複,放開停', () => {
+    const { nav, log } = setup()
+    nav.update(PAD.Y)
+    vi.advanceTimersByTime(REPEAT_DELAY_MS + REPEAT_MS)
+    nav.update(PAD.X)
+    nav.update(0)
+    vi.advanceTimersByTime(1000)
+    expect(log).toEqual(['+1', '+1', '-1'])
+  })
   it('右搖桿按住持續捲動,放開停', () => {
     const { nav, log } = setup()
     nav.update(PAD.RDown)
@@ -111,6 +121,22 @@ describe('createNavInput', () => {
     nav.update(0)
     vi.advanceTimersByTime(200)
     expect(log.length).toBe(n)
+  })
+})
+
+describe('數值欄位加減', () => {
+  const el = (value: string, step = '', min = '', max = '') => ({ value, step, min, max })
+  it('照欄位的一格加減,不對齊格線、不超出範圍', () => {
+    expect(bumpNumber(el('35'), 1)).toBe('36')
+    expect(bumpNumber(el('0.29', '0.01'), 1)).toBe('0.3')
+    expect(bumpNumber(el('7', '5'), -1)).toBe('2')
+    expect(bumpNumber(el('10', '1', '0', '10'), 1)).toBe('10')
+    expect(bumpNumber(el('0', '1', '0'), -1)).toBe('0')
+    expect(bumpNumber(el('1.5', 'any'), 1)).toBe('2.5')
+  })
+  it('空的從最小值(沒有就 0)開始', () => {
+    expect(bumpNumber(el('', '1', '20', '40'), 1)).toBe('20')
+    expect(bumpNumber(el(''), -1)).toBe('0')
   })
 })
 

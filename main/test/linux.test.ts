@@ -7,14 +7,15 @@ import { KeyToElectron } from '../../ipc/KeyToCode'
 import { linuxDesktopEntry } from '../src/desktop-shortcut'
 import { resolveClientLogPath } from '../src/game-log'
 import { GAMEPAD_BUTTONS, STICK_BITS } from '../src/gamepad'
-import { PadState, parsePads, pickPads } from '../src/linux/evdev'
+import { mergeMasks, PadState, parsePads } from '../src/linux/evdev'
 import { gameFocused } from '../src/linux/gamescope-overlay'
-import { keysym, parseAccelerator } from '../src/linux/keys'
+import { GameHotkeys, keysym, modsReleased, parseAccelerator } from '../src/linux/keys'
 import { parseLibraries } from '../src/linux/paths'
 import { displayNames } from '../src/linux/session'
 import { distro } from '../src/linux/diag'
 import { needsX11Relaunch, relaunchArgs } from '../src/linux/setup'
 import { ITEMS, StatusBoard } from '../src/linux/status'
+import type { XConn } from '../src/linux/xcb'
 
 describe('熱鍵', () => {
   it('設定頁能選的鍵都轉得出來', () => {
@@ -31,17 +32,105 @@ describe('熱鍵', () => {
   })
 })
 
+describe('在遊戲的畫面攔截熱鍵', () => {
+  /** 假的 X 畫面:keycode = keysym & 0xff;`taken` 的 keycode 被別的程式佔用 */
+  const fakeX = (log: string[], taken: number[] = []) => {
+    const queue: Array<{ keycode: number, state: number }> = []
+    const x = {
+      name: ':0', alive: true, queue,
+      keycodes: () => (sym: number) => sym & 0xff,
+      grabKey: (code: number, mods: number) => { log.push(`grab ${code}/${mods}`); return !taken.includes(code) },
+      ungrabKey: (code: number, mods: number) => { log.push(`ungrab ${code}/${mods}`) },
+      ungrabKeyboard: () => { log.push('放開鍵盤') },
+      flush: () => {},
+      keyPresses: () => queue.splice(0)
+    }
+    return x as typeof x & XConn
+  }
+  const D = 0x64
+
+  it('先把鍵盤還給遊戲才執行動作,否則補送的 Ctrl + C 進不了遊戲', () => {
+    vi.useFakeTimers()
+    try {
+      const log: string[] = []
+      const x = fakeX(log)
+      const h = new GameHotkeys(() => x)
+      expect(h.register('Ctrl+D', () => { log.push('查價') })).toBe(true)
+      log.length = 0
+      x.queue.push({ keycode: D, state: 4 | 16 }) // NumLock 開著
+      vi.advanceTimersByTime(20)
+      expect(log).toEqual(['放開鍵盤', '查價'])
+      vi.advanceTimersByTime(100)
+      expect(log).toHaveLength(2)
+      h.unregisterAll()
+      expect(log.slice(2)).toEqual([4, 6, 20, 22].map(m => `ungrab ${D}/${m}`))
+    } finally { vi.useRealTimers() }
+  })
+  it('等修飾鍵放開才繼續;一直不放也有期限', async () => {
+    vi.useFakeTimers()
+    try {
+      let held = true
+      const x = { alive: true, keycodes: () => (sym: number) => sym & 0xff, keysDown: () => (code: number) => held && code === 0xe9 } as unknown as XConn
+      let done = 0
+      void modsReleased(['Ctrl', 'Alt'], 500, x).then(() => { done++ })
+      await vi.advanceTimersByTimeAsync(200)
+      expect(done).toBe(0)
+      held = false
+      await vi.advanceTimersByTimeAsync(20)
+      expect(done).toBe(1)
+      held = true
+      void modsReleased(['Alt'], 500, x).then(() => { done++ })
+      await vi.advanceTimersByTimeAsync(600)
+      expect(done).toBe(2)
+    } finally { vi.useRealTimers() }
+  })
+  it('被別的程式佔用、不認得的組合鍵、沒有畫面 → false', () => {
+    const h = new GameHotkeys(() => fakeX([], [D]))
+    expect(h.register('Ctrl+D', () => {})).toBe(false)
+    expect(h.register('Hyper+D', () => {})).toBe(false)
+    expect(new GameHotkeys(() => null).register('Ctrl+D', () => {})).toBe(false)
+  })
+  it('遊戲換了畫面就改在新的畫面攔截', () => {
+    vi.useFakeTimers()
+    try {
+      const logs: [string[], string[]] = [[], []]
+      const xs = [fakeX(logs[0]), fakeX(logs[1])]
+      let now = 0
+      let hits = 0
+      const h = new GameHotkeys(() => xs[now])
+      h.register('F5', () => { hits++ })
+      now = 1
+      vi.advanceTimersByTime(20)
+      expect(logs[0].filter(l => l.startsWith('ungrab'))).toHaveLength(4)
+      xs[1].queue.push({ keycode: 0xc2, state: 0 })
+      vi.advanceTimersByTime(20)
+      expect(hits).toBe(1)
+      h.unregisterAll()
+    } finally { vi.useRealTimers() }
+  })
+})
+
 describe('手把', () => {
   const block = (vendor: string, product: string, event: string, key: string) =>
     `I: Bus=0003 Vendor=${vendor} Product=${product} Version=0110\nN: Name="pad"\nH: Handlers=kbd ${event} js0 \nB: PROP=0\nB: EV=20000b\nB: KEY=${key}\n`
   const PAD_KEYS = '7cdb000000000000 0 0 0 0'
   const devices = [block('28de', '11ff', 'event9', PAD_KEYS), block('045e', '028e', 'event7', PAD_KEYS), block('046d', 'c31c', 'event3', '1000000000007 ff9f207ac14057ff febeffdfffefffff fffffffffffffffe')].join('\n')
 
-  it('只挑手把;有 Steam 虛擬手把就只讀它', () => {
+  it('只挑手把', () => {
     const pads = parsePads(devices)
     expect(pads.map(p => p.path)).toEqual(['/dev/input/event9', '/dev/input/event7'])
-    expect(pickPads(pads).map(p => p.path)).toEqual(['/dev/input/event9'])
-    expect(pickPads(pads.slice(1)).map(p => p.path)).toEqual(['/dev/input/event7'])
+  })
+  it('Steam 虛擬手把有在用就只看它;沒動靜才看實體手把', () => {
+    const real = { virtual: false, used: true, mask: 0x1000 }
+    expect(mergeMasks([{ virtual: true, used: true, mask: 0x2000 }, real])).toBe(0x2000)
+    expect(mergeMasks([{ virtual: true, used: false, mask: 0 }, real])).toBe(0x1000)
+    expect(mergeMasks([real])).toBe(0x1000)
+    expect(mergeMasks([])).toBe(0)
+  })
+  it('任天堂:北 = X 鍵的位置 = Xbox 的 Y', () => {
+    const p = new PadState('057e', () => ({ min: 0, max: 0 }))
+    p.feed(1, 0x133, 1)
+    expect(p.mask).toBe(bit('Y'))
   })
   const range = (a: number) => a === 2 || a === 5 ? { min: 0, max: 255 } : { min: -32768, max: 32767 }
   const bit = (n: string) => GAMEPAD_BUTTONS.find(b => b[0] === n)![1]

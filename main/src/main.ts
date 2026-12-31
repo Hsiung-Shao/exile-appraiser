@@ -1198,7 +1198,7 @@ if (!skipStartup) app.whenReady().then(() => {
     : undefined
   if (gamepad && overlay) {
     const prevInteractable = overlay.onInteractableChange
-    overlay.onInteractableChange = (v) => { prevInteractable?.(v); gamepad.setUiActive(v); if (isGamescope()) gamepadWatcher?.setGrab(v) }
+    overlay.onInteractableChange = (v) => { prevInteractable?.(v); gamepad.setUiActive(v); if (process.platform === 'linux') gamepadWatcher?.setGrab(v) }
   }
   poeWindow?.on('active-change', (isActive) => {
     gamepad?.setGameActive(isActive)

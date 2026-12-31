@@ -265,7 +265,7 @@ export class GamepadWatcher {
     }
   }
 
-  /** 操作介面時不讓遊戲收到手把(只有 SteamOS 遊戲模式需要;linux/evdev.ts) */
+  /** 操作介面時不讓遊戲收到手把(只有 Linux 需要;linux/evdev.ts) */
   setGrab (on: boolean): void {
     this.grab = on
     if (this.ready) this.proc?.write(on ? 'g1' : 'g0')
@@ -395,7 +395,8 @@ export class GamepadHotkeys {
   private gameActive = false
   private uiActive = false
   private backArmed = false
-  private recording: { best: number, sony: boolean } | null = null
+  /** `seen` = 錄製期間收到幾次手把變化(記錄用:分得出「沒收到按鍵」和「收到了但沒錄成」) */
+  private recording: { best: number, sony: boolean, seen: number } | null = null
   private recordTimer: unknown = null
   private prev = 0
 
@@ -441,12 +442,13 @@ export class GamepadHotkeys {
   record (on: boolean): void {
     this.stopRecordTimer()
     if (!on) { this.recording = null; this.sync(); return }
+    console.log(`[gamepad] 開始錄製(輪詢器 ${this.deps.watcher.state})`)
     if (this.deps.watcher.state === 'unavailable') { this.deps.onRecord({ live: '', done: true, unavailable: true }); return }
     // 錄製期間不轉送遮罩:先告訴畫面「全放開」,否則用手把按「錄製」的那個鍵會一直算按著
     if (this.uiActive) this.deps.onNav?.(0)
-    this.recording = { best: 0, sony: false }
+    this.recording = { best: 0, sony: false, seen: 0 }
     const set = this.deps.setTimer ?? ((fn, ms) => setTimeout(fn, ms))
-    this.recordTimer = set(() => { this.recordTimer = null; this.recording = null; this.deps.onRecord({ live: '', done: true }); this.sync() }, 15_000)
+    this.recordTimer = set(() => { this.recordTimer = null; console.log(`[gamepad] 錄製逾時,期間收到 ${this.recording?.seen ?? 0} 次手把變化`); this.recording = null; this.deps.onRecord({ live: '', done: true }); this.sync() }, 15_000)
     this.sync()
   }
 
@@ -465,6 +467,7 @@ export class GamepadHotkeys {
     const prev = this.prev
     this.prev = mask
     if (this.recording) {
+      this.recording.seen++
       // 錄製開始前就按著的鍵先放開才算(避免把剛才按的鍵錄進去);搖桿方向不算
       if ((mask & BUTTON_BITS) === (prev & BUTTON_BITS) && mask !== 0) return
       if (!this.recording.best && (prev & BUTTON_BITS) && (mask & BUTTON_BITS)) return
@@ -472,7 +475,7 @@ export class GamepadHotkeys {
       const r = recordStep(this.recording, mask)
       if (this.recording.best !== before) this.recording.sony = sony
       this.deps.onRecord({ live: r.live, done: r.done != null, sony: this.recording.sony })
-      if (r.done != null) { this.stopRecordTimer(); this.recording = null; this.sync() }
+      if (r.done != null) { console.log(`[gamepad] 錄到 ${r.done}`); this.stopRecordTimer(); this.recording = null; this.sync() }
       return
     }
     if (this.uiActive) {

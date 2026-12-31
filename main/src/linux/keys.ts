@@ -1,10 +1,11 @@
 /**
  * Linux 送鍵與熱鍵。
  * - 送鍵用 XTest(與真的鍵盤事件相同);uiohook-napi 在 Linux 編的是 XSendEvent,事件帶「假的」標記,遊戲可以不理。
- * - 遊戲模式的熱鍵:Electron `globalShortcut` 只聽得到自己的畫面 → 在遊戲的畫面攔截組合鍵。
+ * - 熱鍵:自己在遊戲的畫面攔截組合鍵,攔到就立刻把鍵盤還給遊戲(原因見 `GameHotkeys`)。
  */
+import { readdirSync, readFileSync } from 'node:fs'
 import { koffi } from '../win-native'
-import { inputDisplay } from './session'
+import { inputDisplay, isGamescope } from './session'
 import { note } from './status'
 import type { XConn } from './xcb'
 
@@ -29,8 +30,25 @@ export function keysym (name: string): number {
 
 let sender: { name: string, dpy: unknown } | null = null
 let xtest: { open: (n: string) => unknown, close: (d: unknown) => void, code: (d: unknown, sym: number) => number, key: (d: unknown, code: number, down: number, delay: number) => number, sync: (d: unknown, discard: number) => void, query: (d: unknown, ev: Int32Array, err: Int32Array, major: Int32Array, minor: Int32Array) => number } | undefined
-/** 已確認按鍵真的到得了的畫面 */
-let verified = ''
+/** 最近一次按下的鍵有沒有到 X 畫面 */
+let arrived: boolean | null = null
+
+/** Wayland 桌面的 XTest 會先交給桌面(KWin)再轉回來:第一次要使用者允許,而且晚一點才到 → 送完馬上看不準 */
+const viaDesktop = (): boolean => process.env.XDG_SESSION_TYPE === 'wayland' && !isGamescope()
+
+/** KDE「Remote Control」權限視窗還開著(行程名稱最多 15 字) */
+function promptOpen (): boolean {
+  return readdirSync('/proc').some((pid) => {
+    if (!/^\d+$/.test(pid)) return false
+    try { return /\(kwin_eis_prompt\) [^Z]/.test(readFileSync(`/proc/${pid}/stat`, 'utf8')) } catch { return false } // 行程剛好結束
+  })
+}
+
+/** 複製失敗時一起記:按鍵送出去後怎麼了 */
+export function describeSent (): string {
+  if (viaDesktop()) return promptOpen() ? 'KDE 正在詢問是否允許模擬按鍵(要按「允許」)' : '按鍵經桌面轉送'
+  return `送出的鍵${arrived === null ? '還沒送過' : arrived ? '有到' : '沒有到'}`
+}
 
 /** 開好送鍵用的連線並確認 XTest 可用(不送任何鍵);不行就丟例外 */
 export function openSender (): NonNullable<typeof sender> & { x: XConn, lib: NonNullable<typeof xtest> } {
@@ -72,13 +90,24 @@ export function sendKey (name: string, down: boolean): void {
   try { s = openSender() } catch (e) { note('送鍵', 'fail', (e as Error).message); throw e }
   const code = s.lib.code(s.dpy, keysym(name))
   if (!code) { note('送鍵', 'fail', `${s.name} 的鍵盤配置沒有 ${name} 這個鍵`); return }
+  // 使用者還按著熱鍵時自動重複會再攔一次
+  if (down) s.x.ungrabKeyboard()
   const sent = s.lib.key(s.dpy, code, down ? 1 : 0, 0)
   s.lib.sync(s.dpy, 0)
-  // 有些 XWayland 會把 XTest 轉給桌面審核,呼叫成功但鍵沒有到 → 第一次按下時回頭看鍵盤狀態
-  if (down && verified !== s.name) {
-    const arrived = sent !== 0 && s.x.keysDown()(code)
-    if (arrived) verified = s.name
-    note('送鍵', arrived ? 'ok' : 'fail', arrived ? `按鍵有送到 ${s.name}` : `${name} 沒有送到 ${s.name}(XTest 回傳 ${sent});可能是桌面環境擋下模擬按鍵`)
+  if (!down) return
+  if (viaDesktop()) { note('送鍵', 'wait', `已交給桌面轉送到 ${s.name}(第一次會跳出「Remote Control」詢問,要按允許)`); return }
+  arrived = sent !== 0 && s.x.keysDown()(code)
+  note('送鍵', arrived ? 'ok' : 'fail', arrived ? `按鍵有送到 ${s.name}` : `${name} 沒有送到 ${s.name}(XTest 回傳 ${sent});可能是桌面環境擋下模擬按鍵`)
+}
+
+const MOD_KEYS: Record<string, string[]> = { Ctrl: ['Ctrl', 'CtrlRight'], Alt: ['Alt', 'AltRight'], Shift: ['Shift', 'ShiftRight'], Meta: ['Meta', 'MetaRight'] }
+/** 送鍵放不掉實體鍵盤按著的鍵 → 等使用者自己放開這些修飾鍵(最多 `limit` 毫秒),否則會湊成 Ctrl + Alt + C */
+export async function modsReleased (mods: readonly string[], limit = 1500, x = inputDisplay()): Promise<void> {
+  const code = x?.keycodes()
+  const codes = mods.flatMap(m => MOD_KEYS[m] ?? []).map(k => code?.(SYMS[k]) ?? 0)
+  for (const end = Date.now() + limit; codes.length && x?.alive && Date.now() < end;) {
+    if (!codes.some(x.keysDown())) return
+    await new Promise<void>(resolve => { setTimeout(resolve, POLL_MS) })
   }
 }
 
@@ -121,52 +150,73 @@ const LOCKS = [0, 2, 16, 18]
 const MOD_MASK = 1 | 4 | 8 | 64
 const POLL_MS = 15
 
-/** `globalShortcut` 的替身(只用到這兩個方法);在遊戲所在的畫面攔截 */
+interface Hotkey { accel: string, mods: number, sym: number, code: number, fn: () => void }
+
+/**
+ * `globalShortcut` 的替身(只用到這兩個方法);在遊戲所在的畫面攔截。
+ * 桌面也不用 Electron 的:它攔到後要等實體按鍵放開才還鍵盤,這段時間補送的 Ctrl + C 進不了遊戲。
+ * KDE Wayland 的 XTest 經 KWin 轉送,「放開 D」放不掉實體鍵盤按著的 D(2026-12-31 SteamOS 實機記錄:查價 200 多次
+ * 幾乎全部逾時;KWin 6.8 重現)。一般 X server 放得掉,所以只在 Xvfb 測不出來。
+ */
 export class GameHotkeys {
-  private readonly keys: Array<{ accel: string, mods: number, sym: number, fn: () => void }> = []
-  private grabbed: { x: XConn, codes: number[] } | null = null
+  private keys: Hotkey[] = []
+  private x: XConn | null = null
   private timer: NodeJS.Timeout | undefined
 
+  constructor (private readonly display: () => XConn | null = inputDisplay) {}
+
+  /** 不認得、鍵盤配置沒有這個鍵、被別的程式佔用 → false(不登記,可以之後再試) */
   register (accel: string, fn: () => void): boolean {
     const k = parseAccelerator(accel)
-    if (!k) { note('熱鍵', 'fail', `不認得的組合鍵 ${accel}`); return false }
-    this.keys.push({ accel, ...k, fn })
-    this.release()
+    if (!k) return false
+    this.follow()
+    const key = { accel, ...k, code: 0, fn }
+    if (!this.x || !this.grab(this.x, key)) return false
+    this.keys.push(key)
     this.timer ??= setInterval(() => { this.poll() }, POLL_MS)
     return true
   }
 
   unregisterAll (): void {
     this.release()
-    this.keys.length = 0
+    this.keys = []
     clearInterval(this.timer)
     this.timer = undefined
   }
 
+  private grab (x: XConn, k: Hotkey): boolean {
+    k.code = x.keycodes()(k.sym)
+    if (!k.code) return false
+    const got = LOCKS.filter(l => x.grabKey(k.code, k.mods | l))
+    if (got.length === LOCKS.length) return true
+    for (const l of got) x.ungrabKey(k.code, k.mods | l)
+    x.flush()
+    return false
+  }
+
   private release (): void {
-    const g = this.grabbed
-    this.grabbed = null
-    if (!g?.x.alive) return
-    g.codes.forEach((c, i) => { for (const l of LOCKS) g.x.ungrabKey(c, this.keys[i].mods | l) })
-    g.x.flush()
+    const { x } = this
+    if (!x?.alive) return
+    for (const k of this.keys) for (const l of LOCKS) x.ungrabKey(k.code, k.mods | l)
+    x.flush()
+  }
+
+  /** 遊戲換了畫面(遊戲模式重開遊戲)→ 改在新的畫面攔截 */
+  private follow (): void {
+    const x = this.display()
+    if (!x || x === this.x) return
+    this.release()
+    this.x = x
+    const failed = this.keys.filter(k => !this.grab(x, k))
+    if (this.keys.length) note('熱鍵', failed.length ? 'fail' : 'ok', `改在 ${x.name} 攔截 ${this.keys.length} 組${failed.length ? `;攔不到:${failed.map(k => k.accel).join('、')}` : ''}`)
   }
 
   private poll (): void {
-    const x = inputDisplay()
-    if (!x) return
-    if (this.grabbed?.x !== x) {
-      this.release()
-      const code = x.keycodes()
-      const codes = this.keys.map(k => code(k.sym))
-      const names = (test: (c: number, i: number) => boolean): string => this.keys.filter((_, i) => test(codes[i], i)).map(k => k.accel).join('、')
-      const taken = names((c, i) => c > 0 && !LOCKS.map(l => x.grabKey(c, this.keys[i].mods | l)).every(Boolean))
-      const absent = names(c => c === 0)
-      note('熱鍵', taken || absent ? 'fail' : 'ok', `在 ${x.name} 攔截 ${this.keys.length} 組${taken ? `;被別的程式佔用:${taken}` : ''}${absent ? `;鍵盤配置沒有這些鍵:${absent}` : ''}`)
-      this.grabbed = { x, codes }
-    }
-    for (const e of x.keyPresses()) {
-      const i = this.grabbed.codes.findIndex((c, n) => c === e.keycode && this.keys[n].mods === (e.state & MOD_MASK))
-      if (i >= 0) this.keys[i].fn()
-    }
+    this.follow()
+    const { x } = this
+    const pressed = x?.keyPresses() ?? []
+    if (!x || !pressed.length) return
+    x.ungrabKeyboard()
+    for (const e of pressed) this.keys.find(k => k.code === e.keycode && k.mods === (e.state & MOD_MASK))?.fn()
   }
 }
