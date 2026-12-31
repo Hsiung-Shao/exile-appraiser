@@ -18,6 +18,8 @@ export class GameWindow extends EventEmitter {
   private _isActive = false
   private _isTracking = false
   private title = ''
+  /** true = 面板開著但焦點刻意留在遊戲(OverlayWindow.holdGameFocus):遊戲取得焦點不算「回到遊戲」 */
+  focusHeld = false
 
   // macOS 的 targetBounds 是含標題列的 point 外框 必須換成 mac client 的實體像素
   get bounds () { return process.platform === 'darwin' ? macGameBounds(OverlayController) : OverlayController.targetBounds }
@@ -35,7 +37,7 @@ export class GameWindow extends EventEmitter {
 
   attach (window: BrowserWindow | undefined, title: string, game?: string) {
     if (!this._isTracking) {
-      OverlayController.events.on('focus', () => { console.log('[overlay] 遊戲視窗 focus'); this.isActive = true })
+      OverlayController.events.on('focus', () => { console.log('[overlay] 遊戲視窗 focus'); if (!this.focusHeld) this.isActive = true })
       OverlayController.events.on('blur', () => { console.log('[overlay] 遊戲視窗 blur'); this.isActive = false })
       OverlayController.events.on('detach', () => { console.log('[overlay] detach(遊戲視窗關閉)') })
       // attach log 只在這裡註冊一次(onAttach 有多處呼叫,放在它裡面會每次 attach 印多行)

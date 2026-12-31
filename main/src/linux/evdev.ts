@@ -156,7 +156,7 @@ export function createEvdevReader (out: (line: string) => void, now: () => numbe
         } catch (e) {
           if ((e as NodeJS.ErrnoException).code !== 'EAGAIN') { drop(path); continue } // EAGAIN = 沒有新事件
         }
-        if (d.state.mask & BUTTON_BITS) d.used = true
+        if (!d.used && (d.state.mask & BUTTON_BITS)) { d.used = true; out(`lok ${d.virtual ? 'Steam 虛擬手把' : '實體手把'}有收到按鍵`); said = '' }
       }
       const mask = mergeMasks([...devs.values()].map(d => ({ virtual: d.virtual, used: d.used, mask: d.state.mask })))
       // 每支各自放開後才換:被略過的實體手把可能還按著

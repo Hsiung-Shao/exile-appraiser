@@ -33,6 +33,19 @@ function envLines (): string[] {
   ]
 }
 
+/**
+ * Steam 的手把記錄最後幾次配置切換:`app: 遊戲編號` = 遊戲配置,`413080` = 桌面配置(虛擬手把沒有按鍵)。
+ * 只挑切換那幾行並只留編號,不整份帶出。
+ */
+export function steamInputLog (log = read(path.join(os.homedir(), '.steam/steam/logs/controller.txt'))): string {
+  const hits = [...log.matchAll(/^\[([^\]]+)\].*activation for controller:? *(\d+),? *app:? *(\d+)/gim)].slice(-4)
+  return hits.map(m => `${m[1]} 手把 ${m[2]} → ${m[3]}${m[3] === '413080' ? '(桌面配置)' : ''}`).join('、') || (log ? '沒有切換記錄' : '讀不到 controller.txt')
+}
+
+/** 所有輸入裝置的名稱與編號(不含序號、藍牙位址):手把沒被認成手把時看得出來 */
+export const inputNames = (text = read('/proc/bus/input/devices')): string =>
+  [...text.matchAll(/^I:.*Vendor=(\w+) Product=(\w+).*\nN: Name="(.*)"$/gm)].map(m => `${m[3]}(${m[1]}:${m[2]})`).join('、') || '無'
+
 function checkGameFiles (): void {
   const libs = steamLibraries(os.homedir())
   const games = [['PoE1', 'Path of Exile', '238960'], ['PoE2', 'Path of Exile 2', '2694490']].map(([name, dir, id]) => {

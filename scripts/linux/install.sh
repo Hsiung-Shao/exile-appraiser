@@ -110,6 +110,7 @@ part() { echo; echo "##### $1"; shift; timeout 20 "$@" 2>&1 || echo "(指令結�
   part glibc ldd --version
   part gamescope版本 gamescope --version
   part 安裝的檔案 ls -la "$(dirname "$0")"
+  part Steam手把配置切換 sh -c "grep -aiE 'activation for controller|OnFocusWindowChanged' ~/.steam/steam/logs/controller*.txt | tail -n 60"
   part 顯示卡 sh -c "lspci | grep -iE 'vga|3d|display'"
   # 只取名稱與編號,不含手把的序號(藍牙位址)
   part 輸入裝置 grep -E '^(I|N|H):' /proc/bus/input/devices

@@ -12,7 +12,7 @@ import { gameFocused } from '../src/linux/gamescope-overlay'
 import { GameHotkeys, keysym, modsReleased, parseAccelerator } from '../src/linux/keys'
 import { parseLibraries } from '../src/linux/paths'
 import { displayNames } from '../src/linux/session'
-import { distro } from '../src/linux/diag'
+import { distro, inputNames, steamInputLog } from '../src/linux/diag'
 import { needsX11Relaunch, relaunchArgs } from '../src/linux/setup'
 import { ITEMS, StatusBoard } from '../src/linux/status'
 import type { XConn } from '../src/linux/xcb'
@@ -211,5 +211,18 @@ describe('診斷記錄', () => {
   it('發行版名稱', () => {
     expect(distro('NAME="SteamOS"\nPRETTY_NAME="SteamOS"\nVERSION_ID="3.7"\nBUILD_ID=20250101.1\n')).toBe('SteamOS 3.7 20250101.1')
     expect(distro('')).toBe('不明')
+  })
+})
+
+describe('Steam 手把配置切換', () => {
+  it('輸入裝置只留名稱與編號,不含藍牙位址', () => {
+    expect(inputNames('I: Bus=0005 Vendor=054c Product=0ce6 Version=8100\nN: Name="DualSense"\nP: Phys=aa:bb:cc\nU: Uniq=11:22:33\n\nI: Bus=0003 Vendor=28de Product=11ff Version=0001\nN: Name="Pad 0"\n')).toBe('DualSense(054c:0ce6)、Pad 0(28de:11ff)')
+    expect(inputNames('')).toBe('無')
+  })
+  it('只留時間與編號,桌面配置標出來', () => {
+    const log = '[2026-12-31 15:58:00] Queueing activation for controller: 0 app: 2694490\n[2026-12-31 15:58:01] Loaded /home/someone/x.vdf\n[2026-12-31 15:58:02] Queueing activation for controller: 0 app: 413080\n'
+    expect(steamInputLog(log)).toBe('2026-12-31 15:58:00 手把 0 → 2694490、2026-12-31 15:58:02 手把 0 → 413080(桌面配置)')
+    expect(steamInputLog('別的內容')).toBe('沒有切換記錄')
+    expect(steamInputLog('')).toBe('讀不到 controller.txt')
   })
 })

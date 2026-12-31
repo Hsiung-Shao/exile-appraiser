@@ -405,6 +405,8 @@ export class GamepadHotkeys {
     onAction: (action: GamepadAction) => void
     /** 錄製中目前的組合(`done` = 錄好了) */
     onRecord: (e: { live: string, done: boolean, unavailable?: boolean, sony?: boolean }) => void
+    /** 錄製逾時(記錄用) */
+    onRecordTimeout?: () => void
     /** 介面操控:目前的手把狀態(按鍵 + 搖桿方向;變了才呼叫,離開時送 0) */
     onNav?: (mask: number) => void
     /** 介面操控:○ / B 剛按下 */
@@ -448,7 +450,7 @@ export class GamepadHotkeys {
     if (this.uiActive) this.deps.onNav?.(0)
     this.recording = { best: 0, sony: false, seen: 0 }
     const set = this.deps.setTimer ?? ((fn, ms) => setTimeout(fn, ms))
-    this.recordTimer = set(() => { this.recordTimer = null; console.log(`[gamepad] 錄製逾時,期間收到 ${this.recording?.seen ?? 0} 次手把變化`); this.recording = null; this.deps.onRecord({ live: '', done: true }); this.sync() }, 15_000)
+    this.recordTimer = set(() => { this.recordTimer = null; console.log(`[gamepad] 錄製逾時,期間收到 ${this.recording?.seen ?? 0} 次手把變化`); this.recording = null; this.deps.onRecordTimeout?.(); this.deps.onRecord({ live: '', done: true }); this.sync() }, 15_000)
     this.sync()
   }
 

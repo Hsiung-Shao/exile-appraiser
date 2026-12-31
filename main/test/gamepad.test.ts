@@ -214,7 +214,7 @@ describe('介面操控(overlay 可互動)', () => {
   })
   it('main:overlay 可互動狀態接到手把(保留原本的閒置隱藏通知)、○ = 回遊戲', () => {
     const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8')
-    expect(main).toMatch(/overlay\.onInteractableChange = \(v\) => \{ prevInteractable\?\.\(v\); gamepad\.setUiActive\(v\); if \(process\.platform === 'linux'\) gamepadWatcher\?\.setGrab\(v\) \}/)
+    expect(main).toMatch(/overlay\.onInteractableChange = \(v\) => \{ prevInteractable\?\.\(v\); if \(!v\) recordEsc\?\.unregisterAll\(\); gamepad\.setUiActive\(v\); if \(process\.platform === 'linux'\) gamepadWatcher\?\.setGrab\(v\) \}/)
     expect(main).toContain("onBack: () => { console.log('[gamepad] ○ / B → 回遊戲'); overlay?.assertGameActive() }")
   })
 })

@@ -7,8 +7,9 @@ import { uIOhook } from 'uiohook-napi'
 import { cursorPhys } from './cursor'
 import { keyTap } from './key-out'
 import { clientLogs, gameExePaths, protonDocuments } from './linux/paths'
-import { launchOutput, startLinuxDiag, statusReport } from './linux/diag'
+import { launchOutput, startLinuxDiag, statusReport, steamInputLog, inputNames } from './linux/diag'
 import { markWindow } from './linux/gamescope-overlay'
+import { GameHotkeys } from './linux/keys'
 import { isGamescope } from './linux/session'
 import { StashScroll } from './stash-scroll'
 import { CtrlWatcher } from './ctrl-watch'
@@ -1186,11 +1187,18 @@ if (!skipStartup) app.whenReady().then(() => {
   app.on('will-quit', () => { ctrlWatch?.dispose() })
   // 2026-12-21 手把熱鍵(gamepad.ts):只在 overlay 模式;有設定手把按鍵且遊戲在前景、或設定頁在錄製時才輪詢 XInput
   const gamepadWatcher = windowMode === 'overlay' && poeWindow ? new GamepadWatcher({ spawn: spawnGamepadProc }) : undefined
+  // Linux 錄製時焦點在遊戲:Esc 由我們攔下當成取消,不讓遊戲打開選單
+  const recordEsc = process.platform === 'linux' ? new GameHotkeys() : null
+  const endRecord = (): void => { recordEsc?.unregisterAll(); overlay?.holdGameFocus(false) }
   const gamepad = gamepadWatcher
     ? new GamepadHotkeys({
       watcher: gamepadWatcher,
       onAction: (action) => { shortcuts.triggerGamepad(action) },
-      onRecord: (e) => { send('gamepad-record', e) },
+      onRecord: (e) => {
+        if (e.done) endRecord()
+        send('gamepad-record', e)
+      },
+      onRecordTimeout: () => { if (process.platform === 'linux') console.log(`[gamepad] 遊戲${poeWindow?.targetHasFocus ? '在' : '不在'}前景;Steam 最近的手把配置切換:${steamInputLog()};輸入裝置:${inputNames()}`) },
       // 2026-12-21 介面操控:overlay 可互動時把手把狀態交給 renderer;○ / B = overlay 裡按 Esc
       onNav: (mask) => { send('gamepad-nav', mask) },
       onBack: () => { console.log('[gamepad] ○ / B → 回遊戲'); overlay?.assertGameActive() }
@@ -1198,7 +1206,7 @@ if (!skipStartup) app.whenReady().then(() => {
     : undefined
   if (gamepad && overlay) {
     const prevInteractable = overlay.onInteractableChange
-    overlay.onInteractableChange = (v) => { prevInteractable?.(v); gamepad.setUiActive(v); if (process.platform === 'linux') gamepadWatcher?.setGrab(v) }
+    overlay.onInteractableChange = (v) => { prevInteractable?.(v); if (!v) recordEsc?.unregisterAll(); gamepad.setUiActive(v); if (process.platform === 'linux') gamepadWatcher?.setGrab(v) }
   }
   poeWindow?.on('active-change', (isActive) => {
     gamepad?.setGameActive(isActive)
@@ -2279,7 +2287,14 @@ if (!skipStartup) app.whenReady().then(() => {
       kind: 'send',
       preview: false,
       fn: (_ctx, on: unknown) => {
-        if (gamepad) gamepad.record(on === true)
+        if (gamepad) {
+          endRecord()
+          if (on === true) {
+            overlay?.holdGameFocus(true)
+            recordEsc?.register('Escape', () => { gamepad.record(false); endRecord(); send('gamepad-record', { live: '', done: true }) })
+          }
+          gamepad.record(on === true)
+        }
         else if (on === true) send('gamepad-record', { live: '', done: true, unavailable: true })
       }
     },
