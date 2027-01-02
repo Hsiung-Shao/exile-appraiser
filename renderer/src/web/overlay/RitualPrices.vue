@@ -258,4 +258,5 @@ export default defineComponent({
 .rt-layer .rt-price.rt-high { color: var(--badge-high, var(--gold)); }
 .rt-layer .rt-lc { margin-left: 0.15em; color: var(--warn); }
 .rt-layer .rt-more { font-size: var(--badge-fs-xs, var(--fs-xs)); color: var(--ink-2); }
+.rt-layer .rt-name .rt-more { margin-left: 0.5em; }
 </style>
