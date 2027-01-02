@@ -270,6 +270,7 @@ export class StashScan {
   private timer: unknown = null
   private running = false
   private ticking = false
+  private lastError: string | null = null
   private inFlight = false
   private idleBlocked = false
   private ui: RuneshapeUiState = { panel: false, settings: false, picker: false }
@@ -616,10 +617,13 @@ export class StashScan {
     try {
       const res = await this.runTick()
       this.countArmMiss(res)
+      this.lastError = null
       return res
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e)
-      this.deps.log?.(`[stash] 掃描失敗:${message}`)
+      // 連續同一種錯誤只記一次,不然會把記錄洗掉
+      if (message !== this.lastError) this.deps.log?.(`[stash] 掃描失敗:${message}`)
+      this.lastError = message
       return { kind: 'error', message }
     } finally {
       this.ticking = false

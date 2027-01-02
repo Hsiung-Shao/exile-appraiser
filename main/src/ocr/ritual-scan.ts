@@ -129,6 +129,7 @@ export class RitualScan {
   private cursorTimer: unknown = null
   private running = false
   private ticking = false
+  private lastError: string | null = null
   private ui: RuneshapeUiState = { panel: false, settings: false, picker: false }
   private block: RitualBlock | null = null
   private blackMs = 0
@@ -238,9 +239,14 @@ export class RitualScan {
     if (this.ticking) return 'overlap'
     this.ticking = true
     try {
-      return await this.run()
+      const r = await this.run()
+      this.lastError = null
+      return r
     } catch (e) {
-      this.deps.log?.(`[ritual] 掃描失敗:${e instanceof Error ? e.message : String(e)}`)
+      const message = e instanceof Error ? e.message : String(e)
+      // 連續同一種錯誤只記一次,不然會把記錄洗掉
+      if (message !== this.lastError) this.deps.log?.(`[ritual] 掃描失敗:${message}`)
+      this.lastError = message
       this.answer({ kind: 'error' })
       return 'error'
     } finally {

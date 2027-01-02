@@ -125,6 +125,20 @@ const last = (e: RitualScanEvent[]) => e[e.length - 1]
 const names = (e: RitualScanEvent) => e.rewards.map(r => r.items.join('/'))
 
 describe('RitualScan', () => {
+  it('擷取一直失敗:照常再試,同一種錯誤只記一次;恢復後再失敗才再記', async () => {
+    const h = harness()
+    const errors = () => h.logs.filter(l => l.includes('掃描失敗')).length
+    h.s.fail = true
+    h.scan.start()
+    await h.clk.advance(20_000)
+    expect(h.s.captures).toBeGreaterThan(5)
+    expect(errors()).toBe(1)
+    h.s.fail = false; await h.clk.advance(4000)
+    h.s.fail = true; await h.clk.advance(4000)
+    expect(errors()).toBe(2)
+    h.scan.stop()
+  })
+
   it('沒開面板:每 2 秒看一次、不送事件;打開 → 9 件;關掉 → 收起', async () => {
     const h = harness()
     h.scan.start()

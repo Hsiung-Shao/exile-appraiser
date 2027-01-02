@@ -15,7 +15,7 @@ const read = (p: string) => fs.readFileSync(path.join(ROOT, p), 'utf8')
 const e = (c: number, t: string, more: Partial<NinjaSnapshotEntry> = {}): NinjaSnapshotEntry => ({ c, n: 10, lc: false, t, ...more })
 
 function snap (prices: Record<string, NinjaSnapshotEntry>): NinjaSnapshot {
-  return { schema: 4, game: 'poe1', league: 'L', fetchedAt: 1, divineRate: 200, exaltedRate: null, prices }
+  return { schema: 5, game: 'poe1', league: 'L', fetchedAt: 1, divineRate: 200, exaltedRate: null, prices }
 }
 
 const ZH: Record<string, { name: string, icon?: string }> = {
@@ -207,7 +207,7 @@ describe('走勢依顯示單位換算(2026-11-30 使用者回報神聖石走勢�
   const pick = (t: { points: number[], change: number | null, drawMin: number, drawMax: number }) => ({ points: t.points, change: t.change, drawMin: t.drawMin, drawMax: t.drawMax })
 
   it('PoE2 神聖石以崇高石顯示 = 市況列(點、漲跌、縱軸範圍逐一相同)', () => {
-    const m = marketRateOf({ schema: 4, game: 'poe2', league: 'L', fetchedAt: 1, divineRate: 9.61, exaltedRate: 0.01573157, prices: poe2 }, { game: 'poe2', league: 'L' })!
+    const m = marketRateOf({ schema: 5, game: 'poe2', league: 'L', fetchedAt: 1, divineRate: 9.61, exaltedRate: 0.01573157, prices: poe2 }, { game: 'poe2', league: 'L' })!
     const t = trackTrendIn('poe2', poe2, 'currency|Divine Orb', 'exalted')
     expect(t.points.length).toBe(m.points.length)
     t.points.forEach((p, i) => { expect(p).toBeCloseTo(m.points[i], 9) })
@@ -233,7 +233,7 @@ describe('走勢依顯示單位換算(2026-11-30 使用者回報神聖石走勢�
   })
   it('PoE1:神聖石以混沌石顯示 = 市況列;以神聖石顯示 = 持平;物品以神聖石顯示 = ÷ 神聖石走勢', () => {
     const p1 = { 'currency|Divine Orb': { ...DIV, c: 200 }, 'currency|X': { c: 5, n: 0, lc: false, t: 'Currency', s: [0, 2, 4, 6, 8, 10, 12], sc: 12 } }
-    const m = marketRateOf({ schema: 4, game: 'poe1', league: 'L', fetchedAt: 1, divineRate: 200, exaltedRate: null, prices: p1 }, { game: 'poe1', league: 'L' })!
+    const m = marketRateOf({ schema: 5, game: 'poe1', league: 'L', fetchedAt: 1, divineRate: 200, exaltedRate: null, prices: p1 }, { game: 'poe1', league: 'L' })!
     const t = trackTrendIn('poe1', p1, 'currency|Divine Orb', 'chaos')
     expect(pick(t)).toEqual({ points: m.points, change: m.change, drawMin: m.drawMin, drawMax: m.drawMax })
     expect(trackTrendIn('poe1', p1, 'currency|Divine Orb', 'div').tone).toBe('const')

@@ -22,9 +22,10 @@ describe('倉庫子頁名稱與綢帶價格', () => {
     expect(stash(zh).hint).toContain('綢帶')
     expect(stash(en).hint).toContain('Threads')
   })
-  it('加了 Thread 類別後快照 schema 升到 4(舊快照沒有綢帶價格,要整批作廢)', () => {
+  it('加類別就升快照 schema,舊快照整批作廢(4 = PoE1 Thread、5 = PoE2 Forgemarks)', () => {
     expect(NINJA_CATEGORIES.poe1.exchange).toContain('Thread')
-    expect(NINJA_SNAPSHOT_SCHEMA).toBe(4)
+    expect(NINJA_CATEGORIES.poe2.exchange).toContain('Forgemarks')
+    expect(NINJA_SNAPSHOT_SCHEMA).toBe(5)
   })
   it('poe.ninja 綢帶網頁 slug 是 threads(thread 會 404,2026-11-18 實測)', () => {
     expect(ninjaCategorySlug('Thread')).toBe('threads')

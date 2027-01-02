@@ -135,9 +135,9 @@ function belowMin (top: number, prices: RitualPrices, min: RitualMin): boolean {
   return top >= 0 ? top / rate < min.value * (1 - 1e-9) : !prices.loading
 }
 
-/** 沒到最低顯示價值、不顯示的獎勵(索引);已延後的另外計,不算在內 */
+/** 每一種可能都沒到最低顯示價值、不顯示的獎勵(索引);已延後的另外計,不算在內 */
 export function ritualHidden (rewards: RitualScanEvent['rewards'], prices: RitualPrices, min: RitualMin): Set<number> {
-  return new Set(rewards.flatMap((r, i) => !r.deferred && belowMin(topPrice(r.items, r.unique, prices), prices, min) ? [i] : []))
+  return new Set(rewards.flatMap((r, i) => !r.deferred && r.items.every(ref => belowMin(topPrice([ref], r.unique, prices), prices, min)) ? [i] : []))
 }
 
 /**

@@ -177,6 +177,11 @@ describe('最低顯示價值(2026-12-29 使用者要求)', () => {
     expect(listOf({ rewards: r, min: { value: 50, unit: 'ex' }, rows: 1 })[0].lines[0].prices[0].value).not.toContain('–')
     expect(listOf({ rewards: r }).map(x => [x.lines.length, x.of, x.more])).toEqual([[3, 3, 0]])
   })
+  it('其中一種的價格還在讀 → 仍列出,就不能同時算進「未達門檻」', () => {
+    const r = [reward(['Omen A', 'Nope'])]; const min = { value: 50, unit: 'ex' as const }; const p = { ...prices(), loading: true }
+    expect(listOf({ rewards: r, min, prices: p }).map(x => x.lines.map(l => l.name))).toEqual([['Nope']])
+    expect(ritualHidden(r, p, min).size).toBe(0)
+  })
   it('已延後的不列,也不算進「未達門檻」', () => {
     const r = [{ ...reward(['Omen B']), deferred: true }, { ...reward(['Omen A']), deferred: true }, reward(['Omen A'])]
     expect(listOf({ rewards: r }).map(x => x.key)).toEqual([2])
