@@ -54,7 +54,9 @@ export const NINJA_CATEGORIES: Record<NinjaGame, NinjaCategories> = {
   },
   poe2: {
     exchange: ['Currency', 'Fragments', 'Abyss', 'UncutGems', 'LineageSupportGems', 'Essences', 'SoulCores',
-      'Idols', 'Runes', 'Ritual', 'Expedition', 'Delirium', 'Breach', 'Verisium'],
+      'Idols', 'Runes', 'Ritual', 'Expedition', 'Delirium', 'Breach', 'Verisium',
+      // 1.0 熔爐標記的材料(君王鐵錠等;2026-12-31 使用者要求)
+      'Forgemarks'],
     item: ['UniqueWeapons', 'UniqueArmours', 'UniqueAccessories', 'UniqueFlasks', 'UniqueCharms', 'UniqueJewels', 'UniqueTablets']
   }
 }

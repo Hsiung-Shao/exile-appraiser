@@ -18,6 +18,8 @@ GET https://poe.ninja/poe2/api/economy/exchange/current/overview?league=<聯盟 
   符文塑形面板用到的 `Verisium`(24 列,合金 `Adaptive Alloy` 等、`Verisium`)、`Expedition`(18 列,`Thaumaturgic Flux (Level N)` 有 13~20)、
   `LineageSupportGems`(75 列,傳承輔助寶石;**沒有**符文技能寶石 `Conductive Runes` / `Concussive Runes` 等)。其餘 PoE2 類別見 `NINJA_CATEGORIES.poe2`。
   符文塑形面板的列怎麼對到這些鍵見 `docs/runeshape.md`。
+- `Forgemarks`(17 列;1.0 新分類,網站選單叫「Forgemarks & Bloodmarks」、網址 `forgemarks-and-bloodmarks`):2026-12-31 加入,錄製檔在 `core/test/recordings/ninja/poe2-1.0/`。
+  類別名稱打錯不會報錯,只回沒有列的空內容。
 - 不需要登入 / cookie;main 的 `http.ts` 已放行 `poe.ninja`。只有國際服(台服沒有 → UI 顯示「無價格來源」)。
 
 ## 回應結構

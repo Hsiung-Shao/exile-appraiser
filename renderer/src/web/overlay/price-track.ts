@@ -127,7 +127,7 @@ export const TRACK_GROUP_ORDER: Record<NinjaGame, readonly string[]> = {
   poe1: ['Currency', 'Fragment', 'Essence', 'Fossil', 'Resonator', 'Oil', 'DeliriumOrb', 'Omen', 'Tattoo', 'Runegraft', 'Thread',
     'DivinationCard', 'SkillGem', 'Map', TRACK_UNIQUE_GROUP],
   poe2: ['Currency', 'Fragments', 'Abyss', 'UncutGems', 'LineageSupportGems', 'Essences', 'SoulCores', 'Idols', 'Runes', 'Ritual',
-    'Expedition', 'Delirium', 'Breach', 'Verisium', TRACK_UNIQUE_GROUP]
+    'Expedition', 'Delirium', 'Breach', 'Verisium', 'Forgemarks', TRACK_UNIQUE_GROUP]
 }
 
 /** 快照裡實際有的分組,依 `TRACK_GROUP_ORDER` 排 */

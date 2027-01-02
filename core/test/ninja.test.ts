@@ -409,6 +409,18 @@ describe('PoE2 exchange 錄製檔', () => {
     for (const n of ['Conductive Runes', 'Concussive Runes', 'Repulsion', 'Frostflame Nova']) expect(lineage).not.toContain(`currency|${n}`)
   })
 
+  it('熔爐標記與鮮血標記(1.0 新分類,2026-12-31 使用者要求):有列在清單、名稱都對得到專案資料、網址正確', () => {
+    expect(NINJA_CATEGORIES.poe2.exchange).toContain('Forgemarks')
+    const d = JSON.parse(fs.readFileSync(path.join(DIR2, '../poe2-1.0/exchange_Forgemarks.json'), 'utf8'))
+    const { lines } = parseExchangeOverview(d, 'Forgemarks')
+    expect(lines).toHaveLength(17)
+    expect(lines.map(l => l.key)).toContain('currency|Sovereign Iron')
+    expect(lines.every(l => l.chaos > 0)).toBe(true)
+    const names = new Set(fs.readFileSync(path.join(DIR2, '../../../../../data/poe2/en/items.ndjson'), 'utf8').split(/\r?\n/).filter(Boolean).map(l => JSON.parse(l).refName))
+    expect(lines.map(l => l.key.slice('currency|'.length)).filter(n => !names.has(n))).toEqual([])
+    expect(ninjaCategorySlug('Forgemarks')).toBe('forgemarks-and-bloodmarks')
+  })
+
   it('未切割寶石:名稱帶等級 `Uncut Skill Gem (Level 20)`,每個等級一列', () => {
     const gems = parseExchangeOverview(doc('UncutGems'), 'UncutGems')
     const keys = gems.lines.map(l => l.key)

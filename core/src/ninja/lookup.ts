@@ -139,7 +139,8 @@ const CATEGORY_SLUG: Record<string, string> = {
   Ritual: 'omens',
   Abyss: 'abyssal-bones',
   Delirium: 'liquid-emotions',
-  Breach: 'breach-catalyst'
+  Breach: 'breach-catalyst',
+  Forgemarks: 'forgemarks-and-bloodmarks'
 }
 
 /** 沒列在表上的(PoE2 類別)照 CamelCase → kebab-case。
