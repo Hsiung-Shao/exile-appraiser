@@ -564,8 +564,11 @@ PAGES = [
         # A tablet prints its modifiers as lines, including the ones a waystone
         # would have folded into a property. Nothing to drop here.
         "aggregate": lambda sid: False,
-        "files": ["tablet_stat_descriptions.csd", "endgame_map_stat_descriptions.csd",
-                  "map_stat_descriptions.csd", "stat_descriptions.csd"],
+        # The tablet itself prints the plain item wording; the two map files
+        # word the same stat for the player's map (zh adds 你地圖內的), which the
+        # tooltip does not show (player report, 2026-12-31). They only fill gaps.
+        "files": ["tablet_stat_descriptions.csd", "stat_descriptions.csd",
+                  "endgame_map_stat_descriptions.csd", "map_stat_descriptions.csd"],
         # 通用 is where the default-tagged affixes go: every tablet can roll
         # them, and the Irradiated tablet rolls nothing else -- so naming it here
         # is the only place that tablet appears at all.

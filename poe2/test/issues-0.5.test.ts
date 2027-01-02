@@ -303,4 +303,19 @@ describe('PoE2 GitHub issue 的實機文字', () => {
     expect(gems.length).toBeGreaterThan(1000)
     expect(gems.filter((t: string) => !ITEM_BY_REF('GEM', t) && !ITEM_BY_REF('ITEM', t))).toEqual([])
   })
+
+  it('#288 固定詞綴「最後一擊時淨化」解析得到', () => {
+    const item = read('issue-288.cmn-Hant.txt')
+    expect(unknownOf(item)).toEqual([])
+    expect(item.statsByType.map(s => s.stat.ref)).toContain('Purifies on Killing Blow')
+  })
+
+  it('#287 未鑑定傳奇的同名基底(緊繃十字弓 = Taut / Tense):取有傳奇的那一種,才選得到壁壘猛禽', () => {
+    const item = read('issue-287.cmn-Hant.txt')
+    expect(item.info.refName).toBe('Tense Crossbow')
+    expect(ITEM_BY_REF('UNIQUE', 'Rampart Raptor')!.some(u => u.unique?.base === item.info.refName)).toBe(true)
+    // 一般物品照舊用力量需求分辨
+    const rare = (str: number) => parseClipboard(['物品種類: 十字弓', '稀有度: 稀有', '測試', '緊繃十字弓', '--------', `需求: 等級 1, ${str} 力量`, '--------', '物品等級: 80', ''].join('\r\n'))._unsafeUnwrap().info.refName
+    expect([rare(45), rare(9)]).toEqual(['Taut Crossbow', 'Tense Crossbow'])
+  })
 })

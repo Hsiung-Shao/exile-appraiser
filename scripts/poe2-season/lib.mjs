@@ -59,6 +59,7 @@ export const EXTRA_ZH_MATCHERS = [
   // 2026-12-26:解析器已容忍數字旁的空白與「地圖中 / 地圖內」(stat-translations.ts looseChineseForms),#215 是給正則頁用的(遊戲搜尋要逐字);#216 不標 printed:英文句太長,物品詞綴數值頁本來就沒收這條(碑牌頁搜得到)
   { ref: '#% increased Rarity of Items found', zh: '增加 #% 地圖內找到的物品稀有度', printed: true, evidence: 'GitHub issue #215 實機剪貼簿(神廟碑牌,數字兩側有空白)' },
   { ref: '#% increased Stack size of Simulacrum Splinters found in Map', zh: '增加#%地圖中掉落的幻像斷片數量', evidence: 'GitHub issue #216 實機剪貼簿(譫妄碑牌;GGPK 1.0.1.2 是「地圖內掉落」)' },
+  { ref: 'Purifies on Killing Blow', zh: '最後一擊時淨化', evidence: 'GitHub issue #288 實機剪貼簿(固定詞綴;資料與台服交易站是「致命一擊時淨化」)' },
   { ref: '#% chance to gain an additional Crystal from Vaal Beacons in Map', zh: '#%機率從地圖中的瓦爾烽塔獲得額外一個額外水晶', printed: true, evidence: 'GitHub issue #267 實機剪貼簿(神廟碑牌;資料是「有#%機率從地圖內的…」)' },
   // 2026-12-23:以下三條在 1.0.0.5.3 客戶端的 GGPK 描述檔與台服交易站都沒有這種寫法,只有實機剪貼簿;「減少 / 增加」的另一句是推論
   { ref: '#% increased Quantity of Waystones found in Map', zh: '增加 #% 地圖中找到的換界石數量', printed: true, evidence: 'GitHub issue #178 實機剪貼簿(探險碑牌,數字兩側有空白)' },

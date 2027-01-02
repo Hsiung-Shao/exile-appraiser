@@ -198,6 +198,18 @@ describe('實機碑牌的詞綴,碑牌頁單選都搜得到', () => {
   })
 })
 
+// 2026-12-31 玩家回報:遊戲印的沒有「你地圖內的」,照地圖版的寫法產生的字串選不到
+describe('碑牌「傳奇怪物會擁有#個額外的詞綴」', () => {
+  const p = page('tablet_mods')
+  const n = p.entries.findIndex(e => e.id === 'TowerMapAdditionalUniqueMonsterModifier')
+  it.each(['any', 'all'] as const)('%s:照遊戲印的寫法亮', (mode) => {
+    const { query } = combine({ lang: 'zh', mode, pages: [{ page: p, picks: [n] }] })
+    expect(query).not.toContain('你')
+    const ok = query.match(/"[^"]*"|\S+/g)!.map(t => t.replace(/"/g, '')).every(t => ['輻照碑牌', '傳奇怪物會擁有1個額外的詞綴'].some(l => new RegExp(t, 'i').test(l)))
+    expect(ok, query).toBe(true)
+  })
+})
+
 // GitHub issue #226:畫面印「變動」、#158 的剪貼簿印「隨機」,只認一種的字串在另一種上一張都不亮
 describe('碑牌「地圖有#個額外…詞綴」兩種寫法', () => {
   const p = page('tablet_mods')

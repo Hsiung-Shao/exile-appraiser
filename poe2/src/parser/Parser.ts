@@ -3,6 +3,7 @@ import {
   CLIENT_STRINGS as _$,
   CLIENT_STRINGS_REF as _$REF,
   ITEM_BY_REF,
+  ITEMS_ITERATOR,
   STAT_BY_MATCH_STR,
   BaseType,
   ITEM_BY_TRANSLATED,
@@ -613,10 +614,24 @@ function parseFractured(item: ParserState) {
   }
 }
 
+/** exile-appraiser: 同名底材裡唯一有傳奇的那一種;零種或好幾種 = 不能用這個分辨 */
+function onlyBaseWithUnique(variants: readonly BaseType[]): string | undefined {
+  const bases = variants.filter((v) => {
+    for (const u of ITEMS_ITERATOR(JSON.stringify(v.refName)))
+      if (u.unique?.base === v.refName) return true;
+    return false;
+  });
+  return bases.length === 1 ? bases[0].refName : undefined;
+}
+
 function pickCorrectVariant(item: ParserState) {
   performance.mark("pickCorrectVariant");
   if (!item.info.disc) return;
 
+  const uniqueBase =
+    item.rarity === ItemRarity.Unique && item.isUnidentified
+      ? onlyBaseWithUnique(item.infoVariants)
+      : undefined;
   for (const variant of item.infoVariants) {
     const cond = variant.disc!;
 
@@ -651,10 +666,16 @@ function pickCorrectVariant(item: ParserState) {
 
     if (cond.sectionText && !item.rawText.includes(cond.sectionText)) continue;
 
-    // exile-appraiser: 規則 P20
-    if (cond.minStr && !((item.requires?.str ?? 0) >= cond.minStr)) continue;
-    if (cond.maxStr && !(item.requires && item.requires.str <= cond.maxStr))
-      continue;
+    // exile-appraiser: 未鑑定傳奇的力量需求會被看不到的詞綴改掉(GitHub issue #287:壁壘猛禽 9 → 27,被當成需求 45 的那把),
+    // 改看哪一種底材有傳奇
+    if ((cond.minStr || cond.maxStr) && uniqueBase) {
+      if (variant.refName !== uniqueBase) continue;
+    } else {
+      // exile-appraiser: 規則 P20
+      if (cond.minStr && !((item.requires?.str ?? 0) >= cond.minStr)) continue;
+      if (cond.maxStr && !(item.requires && item.requires.str <= cond.maxStr))
+        continue;
+    }
     // 同名但不同種類(詛咒之刃 = 匕首 / 雙手劍):種類原本取自第一筆,跟著換
     if (
       variant.craftable &&

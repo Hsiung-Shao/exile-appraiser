@@ -1192,10 +1192,10 @@
     {
      "id": "TowerMapAdditionalUniqueMonsterModifier",
      "zh": [
-      "你地圖內的傳奇怪物會擁有#個額外的詞綴"
+      "傳奇怪物會擁有#個額外的詞綴"
      ],
      "en": [
-      "Unique Monsters in your Maps have # additional Rare Modifier"
+      "Unique Monsters have # additional Rare Modifier"
      ],
      "g": 0,
      "affixZh": "挑戰之",
