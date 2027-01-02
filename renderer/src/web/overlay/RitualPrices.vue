@@ -15,7 +15,7 @@
       <div v-if="list.length" class="rt-grid" :style="{ gridTemplateRows: `repeat(${Math.min(place.rows, list.length)}, auto)` }">
       <div v-for="r in list" :key="r.key" class="rt-row" :class="{ hovered: r.hovered }" :data-ritual-row="r.key">
         <template v-for="(l, i) in r.lines" :key="i">
-          <div class="rt-name">{{ l.name }}<span v-if="r.more && r.lines.length === 1" class="rt-more"> +{{ r.more }}</span></div>
+          <div class="rt-name">{{ l.name }}<span v-if="r.of > 1 && !i" class="rt-more" data-ritual-of> {{ t('ppz.ritual.one_of', { n: r.of }) }}</span></div>
           <div class="rt-cols">
             <template v-for="(p, j) in l.prices" :key="p.source"><span v-if="j" class="rt-sep">|</span><span class="rt-price" :class="`rt-${p.tier}`"><span class="rt-tag">{{ tag(p.source) }}</span>{{ p.value }} {{ unit(p.unit) }}<span v-if="p.lowConfidence" class="rt-lc">?</span></span></template>
             <span v-if="l.ninjaOnly" class="rt-only">{{ t('ppz.ritual.ninja_only') }}</span>
@@ -26,6 +26,7 @@
       </div>
       </div>
       <div v-if="hidden.size" class="rt-note" data-ritual-hidden>{{ t('ppz.ritual.min_note', { n: hidden.size, min: `${config.ritualMin.value} ${unit(config.ritualMin.unit)}` }) }}</div>
+      <div v-if="deferred" class="rt-note" data-ritual-deferred>{{ t('ppz.ritual.deferred_note', { n: deferred }) }}</div>
       <div v-if="cxNote" class="rt-note" data-ritual-note>{{ t('ppz.runeshape.cx_note', cxNote) }}</div>
     </div>
   </div>
@@ -94,11 +95,12 @@ export default defineComponent({
     const nameOf = (refName: string, unique: boolean) =>
       config.uiLanguage === 'en' ? refName : itemByRef(unique ? 'UNIQUE' : 'ITEM', refName)?.name
     const hidden = computed(() => ritualHidden(shown.value?.rewards ?? [], prices.value, config.ritualMin))
+    const deferred = computed(() => shown.value?.rewards.filter(r => r.deferred).length ?? 0)
     const list = computed(() => {
       const e = shown.value
       if (!e) return []
       void dataGeneration.value
-      return ritualList({ rewards: e.rewards, hidden: hidden.value, hover: e.hover, prices: prices.value, rows: place.value?.rows ?? 1, thresholds: config.runeshapeThresholds, nameOf })
+      return ritualList({ rewards: e.rewards, min: config.ritualMin, hover: e.hover, prices: prices.value, rows: place.value?.rows ?? 1, thresholds: config.runeshapeThresholds, nameOf })
     })
     /** 拖曳中的位置;放開才寫設定 */
     const draft = shallowRef<{ left: number, top: number } | null>(null)
@@ -128,8 +130,8 @@ export default defineComponent({
       const font = config.ocrBadgeStyle.fontSize ?? config.fsBase
       const at = custom.value
       return {
-        // 有門檻 → 最下面多一行「還有幾件沒顯示」。拖到別處也照預設位置的高度分欄,拖曳時內容才不會重排
-        rows: ritualListRows(p.top, viewport.value.h - (config.ritualMin.value > 0 ? font * 1.5 : 0), font),
+        // 有門檻 / 有延後的 → 最下面各多一行說明。拖到別處也照預設位置的高度分欄,拖曳時內容才不會重排
+        rows: ritualListRows(p.top, viewport.value.h - font * 1.5 * (Number(config.ritualMin.value > 0) + Number(deferred.value > 0)), font),
         box: at
           ? { left: `${at.left}px`, top: `${at.top}px`, transformOrigin: '0 0' }
           : { ...(p.left != null ? { left: `${p.left}px` } : { right: `${p.right}px` }), top: `${p.top}px`, transformOrigin: p.left != null ? '0 0' : '100% 0' },
@@ -137,7 +139,7 @@ export default defineComponent({
       }
     })
     const listShown = computed(() => {
-      if (!list.value.length && !hidden.value.size) return false
+      if (!list.value.length && !hidden.value.size && !deferred.value) return false
       const panel = panelBox.value
       const covers = custom.value && panel && ritualListCover({ ...custom.value, ...size.value }, { ...panel, top: panel.top - panel.h * HEADER, h: panel.h * (1 + HEADER) }) > 0
       return !(shown.value?.peek && covers && !props.interactive)
@@ -197,7 +199,7 @@ export default defineComponent({
       source: 'ritual',
       subscribe: cb => Host.onRitualScanResult?.(cb) ?? (() => {}),
       handleEvent: onScan,
-      drawn: [listShown, listScale, list, hidden, place, cxNote, styleVars, labelLang],
+      drawn: [listShown, listScale, list, hidden, deferred, place, cxNote, styleVars, labelLang],
       showing: () => shown.value != null,
       beforeAck: measure,
       onFontsLoaded: () => { if (!measure()) report() }
@@ -215,7 +217,7 @@ export default defineComponent({
     // 重讀(peek)時仍算有內容:overlay 視窗不要跟著閃
     watch(() => shown.value != null, (v) => { overlayLayers.ritual = v }, { immediate: true })
 
-    return { t, config, layer, listEl, shown, listShown, listScale, list, hidden, place, cxNote, unit, tag, styleVars, dragging, onDown, onMove, onUp }
+    return { t, config, layer, listEl, shown, listShown, listScale, list, hidden, deferred, place, cxNote, unit, tag, styleVars, dragging, onDown, onMove, onUp }
   }
 })
 </script>

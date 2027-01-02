@@ -168,8 +168,19 @@ describe('最低顯示價值(2026-12-29 使用者要求)', () => {
     expect([20, 100, 101].map(value => ritualHidden([reward(['Omen A'])], p, { value, unit: 'ex' }).size)).toEqual([0, 0, 1])
   })
   it('清單過濾後照樣排序', () => {
-    const h = ritualHidden(rewards, prices(), { value: 20, unit: 'ex' })
-    expect(listOf({ rewards, hidden: h, hover: 1 }).map(r => [r.key, r.hovered])).toEqual([[2, false], [3, false], [1, true]])
+    expect(listOf({ rewards, min: { value: 20, unit: 'ex' }, hover: 1 }).map(r => [r.key, r.hovered])).toEqual([[2, false], [3, false], [1, true]])
+  })
+  it('同一件分不出的幾種各自看門檻:沒到的不列、算進「還有幾種」(2026-12-31 使用者回報:設 50 仍列出 5.3)', () => {
+    const r = [reward(['Omen A', 'Omen B', 'Nope'])]
+    const rows = listOf({ rewards: r, min: { value: 50, unit: 'ex' } })
+    expect(rows.map(x => [x.lines.map(l => l.name), x.of, x.more])).toEqual([[['Omen B'], 3, 2]])
+    expect(listOf({ rewards: r, min: { value: 50, unit: 'ex' }, rows: 1 })[0].lines[0].prices[0].value).not.toContain('–')
+    expect(listOf({ rewards: r }).map(x => [x.lines.length, x.of, x.more])).toEqual([[3, 3, 0]])
+  })
+  it('已延後的不列,也不算進「未達門檻」', () => {
+    const r = [{ ...reward(['Omen B']), deferred: true }, { ...reward(['Omen A']), deferred: true }, reward(['Omen A'])]
+    expect(listOf({ rewards: r }).map(x => x.key)).toEqual([2])
+    expect([...ritualHidden(r, prices(), { value: 50, unit: 'ex' })]).toEqual([2])
   })
   it('設定:預設 0 崇高、往返、壞值回預設', () => {
     expect(_roundTripForTest(null).config.ritualMin).toEqual({ value: 0, unit: 'ex' })
@@ -179,7 +190,7 @@ describe('最低顯示價值(2026-12-29 使用者要求)', () => {
     for (const bad of [null, 3, { value: -1, unit: 'x' }, { value: 'a' }, { value: '' }]) expect(normRitualMin(bad)).toEqual({ value: 0, unit: 'ex' })
     for (const l of ['cmn-Hant', 'cmn-Hans', 'en']) {
       const p = JSON.parse(readFileSync(path.join(ROOT, `renderer/src/i18n/${l}.json`), 'utf8')).ppz.ritual
-      for (const k of ['min', 'min_hint', 'min_all', 'min_ex', 'min_div', 'min_note']) expect(p[k], `${l} ${k}`).toBeTruthy()
+      for (const k of ['min', 'min_hint', 'min_all', 'min_ex', 'min_div', 'min_note', 'one_of', 'deferred_note']) expect(p[k], `${l} ${k}`).toBeTruthy()
     }
   })
 })

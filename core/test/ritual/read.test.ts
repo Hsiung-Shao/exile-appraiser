@@ -88,6 +88,30 @@ describe('祭祀面板:真實截圖', () => {
   })
 })
 
+describe('已延後的獎勵:右下角有延後標記(2026-12-31 使用者截圖)', () => {
+  const at = async (file: string, H: number) => {
+    const W = Math.round(2560 * H / 1440)
+    const full = await sharp({ create: { width: 2560, height: 1440, channels: 3, background: BLANK } })
+      .composite([{ input: path.join(HERE, 'fixtures', file), left: LEFT, top: 216 }]).png().toBuffer()
+    return got(await pixels(await sharp(full).resize(W, H).png().toBuffer(), W, H), H).r
+  }
+  it.each([1080, 1440, 2160])('client 高 %i:灰色的全是已延後,有顏色的都不是', async (H) => {
+    const r = await at('favours-deferred-01.webp', H)
+    expect(r.unknownCells).toBe(0)
+    expect(r.rewards.filter(x => x.deferred).map(x => [x.col, x.row, x.w, x.h])).toEqual([[0, 0, 1, 1], [0, 1, 1, 1], [0, 2, 2, 2], [0, 4, 1, 1], [0, 5, 1, 1], [0, 6, 1, 1], [0, 7, 1, 1]])
+    expect(r.rewards.filter(x => !x.deferred).map(x => x.items.join(' / '))).toEqual([
+      'Radiant Grief', 'Gifts from Above', 'Birthright Buckle', "Erian's Cobble", 'Blackheart', 'Omen of Bartering', "Brynhand's Mark", 'Dusk Vigil'])
+    const two = await at('favours-deferred-02.webp', H)
+    expect(two.rewards.filter(x => x.deferred).map(x => [x.col, x.row])).toEqual([[0, 0]])
+    expect(two.rewards).toHaveLength(9)
+  })
+  it('貢禮不夠的灰色沒有標記 → 不算已延後', async () => {
+    const r = await at('favours-1440p-01.webp', 1440)
+    expect(r.rewards.some(x => x.grey)).toBe(true)
+    expect(r.rewards.filter(x => x.deferred)).toEqual([])
+  })
+})
+
 describe('手把介面:面板比鍵盤滑鼠介面低約 56 px(2026-12-30 使用者回報找不到面板)', () => {
   // 使用者截圖(原圖 2560×1440,收到的是縮成 2000 寬的,放大回來)裁出面板
   const pad = async (H: number) => {

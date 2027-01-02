@@ -2,6 +2,7 @@
  * PoE2 祭祀面板:一張畫面 → 每件獎勵是什麼(圖示比對)。
  * - 遊戲一欄一欄由上往下放 → 照這個順序,第一個還沒處理的格子就是下一件的左上角;每種可能的大小都試,最像的定案。
  * - 比「形狀」(灰階相關係數,不受明暗影響)。貢禮不夠的獎勵遊戲畫成灰色、沒有顏色可比,只看形狀;有顏色的再加上色差。
+ * - 已延後的獎勵也是灰色,另外在右下角有一個圓形標記 → `deferred`(貢禮不夠的灰色沒有標記)。
  * - 要夠像;跟第一名幾乎一樣像的其他物品一起列出(只差顏色的兆變灰後分不出來)→ 呼叫端顯示範圍。認不出就說認不出。
  */
 import { COLS, ROWS, cellRect, forPixels, isFilled, isRed, type Pixels, type Rect, type RitualGrid } from './grid'
@@ -13,9 +14,11 @@ export interface RitualReward {
   w: number
   h: number
   unique: boolean
-  /** 灰色 = 貢禮不夠(或被物品過濾器隱藏) */
+  /** 灰色 = 貢禮不夠、已延後(或被物品過濾器隱藏) */
   grey: boolean
-  /** 可能的物品(英文 refName);一個 = 確定 */
+  /** 已延後(右下角有延後標記) */
+  deferred: boolean
+  /** 可能的物品(英文 refName);一個 = 確定;空的 = 認不出(只有已延後的會這樣) */
   items: string[]
   /** 形狀相似度(1 = 相同) */
   score: number
@@ -124,6 +127,39 @@ function colourGap (a: ArrayLike<number>, b: ArrayLike<number>, mask: number[]):
   return Math.sqrt(s / (mask.length * 3))
 }
 
+/**
+ * 延後標記(格子右下角的圓形圖案)的灰階範本,0–f = 暗到亮;取自 2026-12-31 使用者三張 1440p 截圖的 18 個標記(中位數)。
+ * 標記大小固定,不隨物品大小變;只比圓圈裡面,外側是物品框。
+ */
+const MARK = [
+  '53444121100b63', '213444bc310a63', '21334aa8d72962', '22387ab7dbc952', '117de7bb5e9e42', '32d6eccd9e4d72', '25c3dda6f969b2',
+  '16c2ecc8be86c2', '16c2e37c5896d2', '12d3da8bd698b3', '0196c2ee669d83', '002cb16d35d773', '6656db7c7d8372', 'ddcbaa99876662'
+].flatMap(r => Array.from(r, c => { const v = parseInt(c, 16); return [v, v, v] })).flat()
+const MARK_N = 14
+/** 標記範圍(格長):邊長、離格子右緣 */
+const MARK_SIZE = 28 / 70.2
+const MARK_RIGHT = 1 / 70.2
+/** 對位:1440p 下左右上下各試幾個像素 */
+const MARK_SHIFT = 3
+/** 實測(1080–2160 高):有標記 ≥ 0.69,沒有的 ≤ 0.26 */
+const MARK_MIN = 0.5
+const MARK_MASK = Array.from({ length: MARK_N * MARK_N }, (_, k) => k)
+  .filter(k => Math.hypot(k % MARK_N - 6.5, Math.floor(k / MARK_N) - 6.5) <= 6)
+const MARK_SHAPE = shape(MARK, MARK_MASK)
+
+/** 獎勵右下角像不像延後標記(相關係數) */
+function markLikeness (sums: Sums, box: Rect, pitch: number, step: number): number {
+  const size = MARK_SIZE * pitch
+  const x = box.x + box.w - MARK_RIGHT * pitch - size; const y = box.y + box.h - size
+  let best = -1
+  for (let dy = -MARK_SHIFT; dy <= MARK_SHIFT; dy++) {
+    for (let dx = -MARK_SHIFT; dx <= MARK_SHIFT; dx++) {
+      best = Math.max(best, dot(shape(sums.shrink({ x: x + dx * step, y: y + dy * step, w: size, h: size }, MARK_N, MARK_N), MARK_MASK), MARK_SHAPE))
+    }
+  }
+  return best
+}
+
 interface SizeSet { w: number, h: number, n: number, mask: number[], icons: Array<{ icon: RitualIcon, shape: Float32Array }> }
 
 /** 圖示庫先算好形狀(建一次重用) */
@@ -162,10 +198,18 @@ export class RitualMatcher {
         for (const s of this.sizes) {
           if (!free(col, row, s.w, s.h)) continue
           const r = this.identify(p, sums, cellRect(grid, col, row, s.w, s.h), s, step)
-          if (r && (!best || r.score > best.score)) best = { col, row, w: s.w, h: s.h, ...r }
+          if (r && (!best || r.score > best.score)) best = { col, row, w: s.w, h: s.h, deferred: false, ...r }
         }
-        if (!best) { unknownCells++; open[row][col] = false; continue }
+        if (!best) {
+          open[row][col] = false
+          // 延後的圖示又暗又多一圈框,低解析度可能認不出是什麼;反正不列價格,知道是延後的就好
+          const box = cellRect(grid, col, row)
+          if (isGrey(p, box) && markLikeness(sums, box, grid.pitch, step) >= MARK_MIN) rewards.push({ col, row, w: 1, h: 1, unique: false, grey: true, deferred: true, items: [], score: 0 })
+          else unknownCells++
+          continue
+        }
         for (let r = row; r < row + best.h; r++) for (let c = col; c < col + best.w; c++) open[r][c] = false
+        best.deferred = best.grey && markLikeness(sums, cellRect(grid, col, row, best.w, best.h), grid.pitch, step) >= MARK_MIN
         rewards.push(best)
       }
     }

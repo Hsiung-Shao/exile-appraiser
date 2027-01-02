@@ -57,9 +57,9 @@ it('只有清單、物品上沒有標籤;由貴到便宜;停格標出、重讀�
   // 整層只有清單一個元素
   expect(findAll(m.container, byAttr('data-ritual-layer'))[0].children.filter(c => !c.tag.startsWith('#'))).toEqual([list()])
   // 預設跟著介面語言(繁中)
-  expect(rows()).toEqual(['大幅提升之兆 N 2 神聖 左旋煉金之兆 N 20 崇高 ?', '長卷 N 8 崇高 僅 ninja'])
+  expect(rows()).toEqual(['大幅提升之兆 2 選 1(圖示相同) N 2 神聖 左旋煉金之兆 N 20 崇高 ?', '長卷 N 8 崇高 僅 ninja'])
   AppConfig().ritualUnitLang = 'en'; await nextTick()
-  expect(rows()).toEqual(['大幅提升之兆 N 2 div 左旋煉金之兆 N 20 ex ?', '長卷 N 8 ex 僅 ninja'])
+  expect(rows()).toEqual(['大幅提升之兆 2 選 1(圖示相同) N 2 div 左旋煉金之兆 N 20 ex ?', '長卷 N 8 ex 僅 ninja'])
   expect(overlayLayers.ritual).toBe(true)
   AppConfig().ritualUnitLang = 'zh'
   // 最低顯示價值:長卷 8 崇高不到 → 收起,寫還有幾件
@@ -70,6 +70,11 @@ it('只有清單、物品上沒有標籤;由貴到便宜;停格標出、重讀�
   AppConfig().ritualMin = { value: 50, unit: 'div' }; await nextTick()
   expect([rows().length, note()]).toEqual([0, ['另有 2 件未達 50 神聖 或沒有價格']])
   AppConfig().ritualMin = { value: 0, unit: 'ex' }
+  // 已延後:不列價格,最下面寫幾件;全部都延後時也要有這行,不然像沒辨識到
+  const off = () => findAll(m.container, byAttr('data-ritual-deferred')).map(text)
+  expect(off()).toEqual([])
+  send({ ...base, rewards: base.rewards.map(r => ({ ...r, deferred: true })) }); await nextTick(); await nextTick()
+  expect([rows().length, off()]).toEqual([0, ['已延後 2 件,不列價格']])
   send({ ...base, seq: 2, hover: 0 }); await nextTick(); await nextTick()
   expect(rowNodes().map(n => String(n.attrs.class).includes('hovered'))).toEqual([false, true])
   send({ ...base, seq: 3, peek: true }); await nextTick(); await nextTick()

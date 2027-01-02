@@ -88,6 +88,12 @@
         "1month": "within 1 month",
         "2months": "within 2 months"
       },
+      "only": {
+        "exalted": "Exalted prices only",
+        "chaos": "Chaos prices only",
+        "divine": "Divine prices only",
+        "exalted_divine": "Exalted/Divine prices only"
+      },
       "time_hint": "Only items listed {time} are searched, and none matched.",
       "time_hint_clear": "Search any time",
       "mostly_other_currency": "Mostly non-standard currency:",
@@ -352,6 +358,8 @@
       "hint": "While the Ritual favours panel is open, a list beside it shows each reward's name and price, most expensive first.",
       "enabled": "Show prices automatically",
       "more": "…{n} more possible",
+      "one_of": "one of {n} (same icon)",
+      "deferred_note": "{n} deferred, not listed",
       "region": "Panel area",
       "region_unset": "Not set (found automatically)",
       "region_hint": "Once you mark the reward grid of the favours panel, prices are only read when the panel appears there; the stash, shops and other screens are ignored. The panel moves sideways depending on which side windows are open, so mark it the way you normally play (for example with the inventory open). If it moves, mark it again or clear the area to go back to automatic.",
@@ -1181,7 +1189,8 @@
         "Expedition": "Expedition",
         "Delirium": "Delirium",
         "Breach": "Breach",
-        "Verisium": "Verisium"
+        "Verisium": "Verisium",
+        "Forgemarks": "Forgemarks & Bloodmarks"
       },
       "enable": "Turn on price track",
       "disable": "Turn off price track",

@@ -2,6 +2,7 @@
  * PoE2 祭祀面板旁價格清單的純邏輯(`RitualPrices.vue` 用;`renderer/test/ritual-prices.test.ts` 測)。
  * 價格:傳奇 = poe.ninja 一般底材(符鍛 / 符煉底材不算);其他 = 一個的單價。兩個來源都列(通貨交易所上 1 小時均價、poe.ninja),只有 poe.ninja 有的另外標出;
  * 每個價格前面都標來源簡稱(`ritualSourceTag`)。灰色圖示分不出的多個候選 → 各列一行,放不下時顯示最低–最高。
+ * 已延後的獎勵不列(2026-12-31 使用者要求),清單最下面寫幾件。
  * 物品上不放標籤、清單依最高價格由高到低(2026-12-29 使用者裁定);「最高價格」= 兩個來源、所有候選裡最高的那個。
  */
 import type { CxHour } from '@exile-appraiser/core/exchange'
@@ -100,7 +101,7 @@ function amountsOf (hits: SourcedHit[], rates: Partial<RuneRates>, thresholds: R
 }
 
 export interface RitualListLine { name: string, status: 'ok' | 'no-price' | 'loading', prices: RitualAmount[], /** 只有 poe.ninja 有價格 */ ninjaOnly: boolean }
-export interface RitualListRow { /** 第幾件獎勵(面板順序) */ key: number, hovered: boolean, lines: RitualListLine[], /** 還有幾種可能沒列出 */ more: number }
+export interface RitualListRow { /** 第幾件獎勵(面板順序) */ key: number, hovered: boolean, lines: RitualListLine[], /** 圖示分不出來:幾種裡的一種;1 = 確定 */ of: number, /** 還有幾種可能沒列出 */ more: number }
 
 const LIST_LINES = 3
 /** 一欄最多幾件 */
@@ -126,21 +127,26 @@ function spansOf (r: RitualScanEvent['rewards'][number], prices: RitualPrices): 
 const topPrice = (items: readonly string[], unique: boolean, prices: RitualPrices): number =>
   Math.max(-1, ...items.flatMap(i => prices.of(i, unique)).map(h => h.high))
 
-/** 沒到最低顯示價值、不顯示的獎勵(索引)。看最高價格;確定沒有價格的也不顯示;價格或匯率還沒讀到 = 不能判斷,照常顯示 */
-export function ritualHidden (rewards: RitualScanEvent['rewards'], prices: RitualPrices, min: RitualMin): Set<number> {
+/** 最高價格沒到最低顯示價值;確定沒有價格的也算。價格或匯率還沒讀到 = 不能判斷,當成有到 */
+function belowMin (top: number, prices: RitualPrices, min: RitualMin): boolean {
   const rate = min.unit === 'div' ? prices.rates.divine : prices.rates.exalted
-  if (!(min.value > 0) || !rate) return new Set()
-  return new Set(rewards.flatMap((r, i) => {
-    const top = topPrice(r.items, r.unique, prices)
-    // 容許浮點誤差:剛好等於門檻要顯示
-    return (top >= 0 ? top / rate < min.value * (1 - 1e-9) : !prices.loading) ? [i] : []
-  }))
+  if (!(min.value > 0) || !rate) return false
+  // 容許浮點誤差:剛好等於門檻要顯示
+  return top >= 0 ? top / rate < min.value * (1 - 1e-9) : !prices.loading
 }
 
-/** 面板旁的清單:一件一列,最高價格由高到低(同價照面板順序);灰色分不出的把可能的物品各列一次,貴的在前 */
+/** 沒到最低顯示價值、不顯示的獎勵(索引);已延後的另外計,不算在內 */
+export function ritualHidden (rewards: RitualScanEvent['rewards'], prices: RitualPrices, min: RitualMin): Set<number> {
+  return new Set(rewards.flatMap((r, i) => !r.deferred && belowMin(topPrice(r.items, r.unique, prices), prices, min) ? [i] : []))
+}
+
+/**
+ * 面板旁的清單:一件一列,最高價格由高到低(同價照面板順序);圖示分不出的把可能的物品各列一次,貴的在前。
+ * 門檻也逐一看每種可能:同一件裡沒到門檻的那幾種不列(2026-12-31 使用者回報:設 50 仍列出 5.3),算進 `more`。
+ */
 export function ritualList (o: {
   rewards: RitualScanEvent['rewards']
-  hidden?: ReadonlySet<number>
+  min?: RitualMin
   hover: number | null
   prices: RitualPrices
   /** 一欄放得下幾件;每種可能各列一次放不下 → 每件只列一次(分不出的寫「最貴那種 +N」與價格範圍) */
@@ -148,19 +154,25 @@ export function ritualList (o: {
   thresholds: RuneThresholds
   nameOf: (refName: string, unique: boolean) => string | undefined
 }): RitualListRow[] {
-  const shown = o.rewards.flatMap((r, key) => o.hidden?.has(key) ? [] : [{ r, key, top: topPrice(r.items, r.unique, o.prices) }])
-  const need = shown.reduce((n, { r }) => n + Math.min(r.items.length, LIST_LINES + 1), 0)
+  const shown = o.rewards.flatMap((r, key) => {
+    if (r.deferred) return []
+    const items = r.items
+      .map(ref => ({ ref, top: topPrice([ref], r.unique, o.prices) }))
+      .filter(i => !o.min || !belowMin(i.top, o.prices, o.min))
+      .sort((a, b) => b.top - a.top)
+    return items.length ? [{ r, key, items, top: items[0].top }] : []
+  })
+  const need = shown.reduce((n, { items }) => n + Math.min(items.length, LIST_LINES + 1), 0)
   const cap = need > o.rows ? 1 : LIST_LINES
-  return shown.sort((a, b) => b.top - a.top || a.key - b.key).map(({ r, key }) => ({
+  return shown.sort((a, b) => b.top - a.top || a.key - b.key).map(({ r, key, items }) => ({
     key,
     hovered: o.hover === key,
-    more: Math.max(0, r.items.length - cap),
-    lines: r.items
-      .map(ref => ({ ref, top: topPrice([ref], r.unique, o.prices) }))
-      .sort((a, b) => b.top - a.top)
+    of: r.items.length,
+    more: r.items.length - Math.min(items.length, cap),
+    lines: items
       .slice(0, cap)
       .map(({ ref }) => {
-        const hits = cap === 1 ? spansOf(r, o.prices) : o.prices.of(ref, r.unique)
+        const hits = cap === 1 ? spansOf({ ...r, items: items.map(i => i.ref) }, o.prices) : o.prices.of(ref, r.unique)
         return {
           name: o.nameOf(ref, r.unique) ?? ref,
           status: hits.length ? 'ok' as const : o.prices.loading ? 'loading' as const : 'no-price' as const,
