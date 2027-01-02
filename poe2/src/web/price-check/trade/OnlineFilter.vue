@@ -24,6 +24,9 @@
         <span v-if="timeLimit()" data-listing-time>
           · {{ t(`ppz.listing.within.${timeLimit()}`) }}</span
         >
+        <span v-if="currencyLimit()" data-listing-currency>
+          · {{ t(`ppz.listing.only.${currencyLimit()}`) }}</span
+        >
         <span v-if="showLeagueName()">, {{ filters.trade.league }}</span>
       </button>
     </template>
@@ -142,6 +145,9 @@ export default defineComponent({
       tradeLeagues: leagues.list,
       timeLimit: () =>
         props.byTime ? listedLimit(props.filters.trade, "poe2") : null,
+      // exile-appraiser: 限定的標價通貨會一直記住 → 直接寫在按鈕上,才看得出來也找得到哪裡改(GitHub issue #290)
+      currencyLimit: () =>
+        props.byTime ? props.filters.trade.currency : undefined,
       showLeagueName: () =>
         leagues.selectedId.value !== props.filters.trade.league,
       showWarning: () =>

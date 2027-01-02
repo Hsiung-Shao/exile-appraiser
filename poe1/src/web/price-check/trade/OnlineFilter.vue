@@ -4,6 +4,7 @@
       <button class="rounded-sm mr-1 px-2 truncate" :class="showWarning() ? 'text-orange-500' : 'text-gray-500'">
         <span><i class="fas fa-history"></i> {{ t(popoverLabelId()) }}</span>
         <span v-if="timeLimit()" data-listing-time> · {{ t(`ppz.listing.within.${timeLimit()}`) }}</span>
+        <span v-if="currencyLimit()" data-listing-currency> · {{ t(`ppz.listing.only.${currencyLimit()}`) }}</span>
         <span v-if="showLeagueName()">, {{ filters.trade.league }}</span>
       </button>
     </template>
@@ -41,6 +42,8 @@ export default defineComponent({
     return {
       t,
       timeLimit: () => listedLimit(props.filters.trade, 'poe1'),
+      // exile-appraiser: 限定的標價通貨會一直記住 → 直接寫在按鈕上(GitHub issue #290);chaos_divine 是一般預設,不標
+      currencyLimit: () => props.filters.trade.currency === 'chaos_divine' ? null : props.filters.trade.currency,
       showLeagueName: () => leagues.selectedId.value !== props.filters.trade.league,
       showWarning: () => Boolean(
         (props.filters.trade.listed &&

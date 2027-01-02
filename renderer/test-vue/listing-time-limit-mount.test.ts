@@ -158,6 +158,20 @@ describe.each(GAMES)('$game 上架時間限制看得見、0 筆時可以一鍵�
     r.app.unmount()
   })
 
+  it('記住只看混沌石標價 → 按鈕標出(GitHub issue #290);沒限定不標', async () => {
+    cfg().onlineFilterMemory![game].currency = 'chaos'
+    const r = render(game, comp, { item: item(), advancedCheck: false })
+    await settle(1200)
+    expect(r.errors).toEqual([])
+    expect(part(r.container, 'data-listing-currency').map(text).join('')).toContain('只看混沌石標價')
+    r.app.unmount()
+    cfg().onlineFilterMemory![game].currency = null
+    const r2 = render(game, comp, { item: item(), advancedCheck: false })
+    await settle(1200)
+    expect(part(r2.container, 'data-listing-currency')).toEqual([])
+    r2.app.unmount()
+  })
+
   it('沒有限制時不標示也不提示', async () => {
     const r = render(game, comp, { item: item(), advancedCheck: false })
     await settle(1200)
