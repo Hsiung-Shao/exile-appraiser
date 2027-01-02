@@ -99,6 +99,9 @@ bash install.sh --uninstall
 | 手把 | 哪一支開不了、沒有權限、無法獨占 | `linux/evdev.ts` |
 | 遊戲檔案 | 遊戲庫、`Client.txt`、Proton 資料夾有沒有找到 | `linux/paths.ts` |
 
+**擷取失敗不可退回 Electron 的 `desktopCapturer`**(2026-12-31 Steam Deck 桌面模式的記錄):Wayland 上它會跳出「分享螢幕」視窗、遊戲失焦,沒有人回應就一直不回來,
+所有自動辨識從此停住、整天沒有一筆。遊戲剛開的全黑畫面就會觸發。現在這次失敗就算了,下一次掃描再試(`ocr/overlay-shot.ts` 的 `fallback` 省略)。
+
 另外會記:`上次沒有正常結束`、`畫面行程結束`、`子行程結束`、`未處理的錯誤`。
 
 ## 建置

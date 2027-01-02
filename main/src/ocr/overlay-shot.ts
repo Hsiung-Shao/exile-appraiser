@@ -11,6 +11,8 @@
  *   (跨兩個螢幕 / 部分在螢幕外時與 getSources 路徑完全一致;BitBlt 對螢幕外的部分是黑的,也一併裁掉)。
  * - 任何一點不確定就退回 getSources(`OverlayShotFallback`):原生 throw、Buffer 長度不符、遊戲 bounds 與原生記得的不同、
  *   擷取結果全黑(全螢幕獨占 / 硬體 overlay 時 BitBlt 可能拿到黑畫面;用 `looksBlack` 抽樣判斷)。每種原因只記一次 log。
+ * - Linux 沒有退回(`fallback` 省略;2026-12-31 Steam Deck 記錄):Wayland 桌面上 getSources 會跳出「分享螢幕」視窗、蓋過遊戲,
+ *   沒有人回應就一直不回來 → 掃描從此停住。遊戲剛開的黑畫面就會觸發。所以這次不成功就丟 `capture-failed`,下一次掃描再試,也不鎖存。
  * - code review 第 B 批:
  *   - 鎖存:同一原因(throw / size-mismatch / black)**連續** `LATCH_AFTER`(3)次 → 停用 overlay 路徑(直接 getSources,
  *     不再每 tick 先付一次同步 BitBlt + 整張 BGRA Buffer),直到 `reset()`(遊戲 attach)、bounds 改變、或 `LATCH_RETRY_MS`(30 秒)
@@ -136,8 +138,8 @@ export interface OverlayCaptureDeps<I extends CropImage<I>> {
   display: (bounds: PhysRect) => PhysRect | null
   /** BGRA → 影像(`nativeImage.createFromBitmap`) */
   fromBitmap: (bgra: Buffer, width: number, height: number) => I
-  /** 退回的擷取(getSources) */
-  fallback: (bounds: PhysRect) => Promise<ClientCapture<I>>
+  /** 退回的擷取(getSources);省略 = 不能退回(Linux),擷取不成功就丟錯誤 */
+  fallback?: (bounds: PhysRect) => Promise<ClientCapture<I>>
   log?: (msg: string) => void
   /** 時鐘(鎖存 30 秒用;測試給假的) */
   now?: () => number
@@ -178,6 +180,11 @@ export function createGameClientCapture<I extends CropImage<I>> (deps: OverlayCa
   let latch: { key: string, at: number, reason: OverlayShotFallback } | null = null
   const fall = (bounds: PhysRect, reason: OverlayShotFallback, detail?: string) => {
     stats.fallback[reason] = (stats.fallback[reason] ?? 0) + 1
+    if (!deps.fallback) {
+      if (!logged.has(reason)) deps.log?.(`[capture] overlay screenshot 不可用(${reason}${detail ? `:${detail}` : ''}),下次掃描再試(同原因不再記錄)`)
+      logged.add(reason)
+      throw new Error(`capture-failed:${reason}`)
+    }
     if (!logged.has(reason)) {
       logged.add(reason)
       deps.log?.(`[capture] overlay screenshot 不可用(${reason}${detail ? `:${detail}` : ''}),改用 desktopCapturer(同原因不再記錄)`)
@@ -193,10 +200,14 @@ export function createGameClientCapture<I extends CropImage<I>> (deps: OverlayCa
     }
     return deps.fallback(bounds)
   }
+  const viaSources = (bounds: PhysRect): Promise<ClientCapture<I>> => {
+    if (!deps.fallback) throw new Error('no-game-window')
+    return deps.fallback(bounds)
+  }
   const capture = async (requested: PhysRect): Promise<ClientCapture<I>> => {
     if (!(requested.width > 0 && requested.height > 0)) throw new Error('no-game-window')
     const shot = deps.screenshot
-    if (!shot) return deps.fallback(requested)
+    if (!shot) return viaSources(requested)
     // 擷取前重讀原生記得的 bounds(tick 開始後視窗移動過 → 用現在的位置;無效時沿用傳入值,planOverlayShot 會判 bounds-mismatch)
     const sb = deps.shotBounds()
     const bounds = sb.width > 0 && sb.height > 0 ? { x: sb.x, y: sb.y, width: sb.width, height: sb.height } : requested
@@ -207,7 +218,7 @@ export function createGameClientCapture<I extends CropImage<I>> (deps: OverlayCa
         streak = null
       } else if (now() - latch.at < LATCH_RETRY_MS && now() >= latch.at) {
         stats.latched++
-        return deps.fallback(bounds)
+        return viaSources(bounds)
       } else {
         // 期滿再試一次:再失敗一次就立刻重新鎖存
         streak = { reason: latch.reason, n: LATCH_AFTER - 1 }
@@ -216,7 +227,7 @@ export function createGameClientCapture<I extends CropImage<I>> (deps: OverlayCa
     }
     const display = deps.display(bounds)
     // 沒有任何螢幕含這個 client:getSources 路徑會 throw no-game-window,交給它(行為相同)
-    if (!display) return deps.fallback(bounds)
+    if (!display) return viaSources(bounds)
     let buf: Buffer
     try {
       buf = shot()

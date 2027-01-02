@@ -73,7 +73,7 @@ export async function captureGameClientViaSources (bounds: PhysRect): Promise<Cl
 }
 
 /**
- * 第 17 步:OCR 掃描用的擷取(main 建一個給 `SharedCapture`)。`screenshot` = `OverlayController.screenshot()`
+ * 第 17 步:OCR 掃描用的擷取(Linux 不退回 getSources,原因見 `overlay-shot.ts`)(main 建一個給 `SharedCapture`)。`screenshot` = `OverlayController.screenshot()`
  * (overlay 模式才有;視窗模式不傳 → 一律 getSources,反正掃描在視窗模式不跑),`shotBounds` = `OverlayController.targetBounds`。
  * 原生 BGRA 直接 `nativeImage.createFromBitmap`(實測 BitBlt 的 alpha 全是 255;fixture 比對送進 OCR 的 JPEG 與 getSources 路徑逐位元組相同,docs/reveal-ocr.md「擷取與 OCR 傳輸」)。
  */
@@ -87,7 +87,7 @@ export function createOverlayClientCapture (opts: {
     shotBounds: opts.shotBounds,
     display: b => pickDisplay(b)?.rect ?? null,
     fromBitmap: (buf, width, height) => nativeImage.createFromBitmap(buf, { width, height }),
-    fallback: captureGameClientViaSources,
+    fallback: process.platform === 'linux' ? undefined : captureGameClientViaSources,
     log: opts.log
   })
 }

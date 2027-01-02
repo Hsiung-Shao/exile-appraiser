@@ -1,7 +1,8 @@
 // 效能修正第 17 步:OCR 擷取改用 overlay `screenshot()` 的決策與退回(mock 原生擷取;不啟動 Electron)
+import { readFileSync } from 'node:fs'
 import { describe, expect, it, vi } from 'vitest'
 import {
-  clientCropOnDisplay, createGameClientCapture, looksBlack, planOverlayShot,
+  LATCH_AFTER, clientCropOnDisplay, createGameClientCapture, looksBlack, planOverlayShot,
   type ClientCapture, type PhysRect
 } from '../src/ocr/overlay-shot'
 
@@ -36,7 +37,7 @@ function fakeSources () {
   })
 }
 
-function setup (opts: { shot?: () => Buffer, shotBounds?: PhysRect | (() => PhysRect), displays?: PhysRect[], now?: () => number } = {}) {
+function setup (opts: { shot?: () => Buffer, shotBounds?: PhysRect | (() => PhysRect), displays?: PhysRect[], now?: () => number, noFallback?: boolean } = {}) {
   const fallback = fakeSources()
   const log = vi.fn()
   const sbOpt = opts.shotBounds
@@ -60,7 +61,7 @@ function setup (opts: { shot?: () => Buffer, shotBounds?: PhysRect | (() => Phys
       return best
     },
     fromBitmap,
-    fallback,
+    fallback: opts.noFallback ? undefined : fallback,
     log
   })
   return { cap, fallback, log, fromBitmap }
@@ -310,6 +311,30 @@ describe('createGameClientCapture', () => {
       expect(cap.isLatched).toBe(false)
       await cap.capture(cur)
       expect(shot).toHaveBeenCalledTimes(7)
+    })
+  })
+
+  describe('Linux:沒有退回(getSources 在 Wayland 會跳出分享螢幕視窗,沒人回應就一直不回來)', () => {
+    const b = { x: 0, y: 0, width: 200, height: 100 }
+    it('遊戲剛開的黑畫面 → 丟錯誤、不鎖存;畫面出來的下一次就成功', async () => {
+      let black = true
+      const { cap, fallback, log } = setup({ shot: () => bgra(200, 100, black ? b : undefined), shotBounds: b, noFallback: true })
+      for (let i = 0; i < LATCH_AFTER + 2; i++) await expect(cap.capture(b)).rejects.toThrow('capture-failed:black')
+      expect([cap.isLatched, cap.blackLatchRemainingMs()]).toEqual([false, 0])
+      expect(log).toHaveBeenCalledTimes(1)
+      black = false
+      expect((await cap.capture(b)).client).toEqual({ w: 200, h: 100 })
+      expect(fallback).not.toHaveBeenCalled()
+    })
+    it('原生丟錯、尺寸不符、不在任何螢幕上、沒有 screenshot → 也都是錯誤,不會卡住', async () => {
+      const fails = async (o: Parameters<typeof setup>[0]) => { const { cap, fallback } = setup({ shotBounds: b, noFallback: true, ...o }); await expect(cap.capture(b)).rejects.toThrow(); expect(fallback).not.toHaveBeenCalled() }
+      await fails({ shot: () => { throw new Error('XGetImage') } })
+      await fails({ shot: () => bgra(10, 10) })
+      await fails({ shot: () => bgra(200, 100), displays: [SECONDARY] })
+      await fails({})
+    })
+    it('接線:只有 Linux 不給退回', () => {
+      expect(readFileSync(new URL('../src/ocr/capture.ts', import.meta.url), 'utf8')).toContain("fallback: process.platform === 'linux' ? undefined : captureGameClientViaSources")
     })
   })
 
